@@ -114,7 +114,7 @@ for f in "$SRC"/*.py; do
     case "$(basename "$f")" in test_api.py|hello.py|voice_samples.py) continue ;; esac
     cp "$f" "$NEW_APP/"
 done
-cp -r "$SRC/web" "$SRC/icons" "$NEW_APP/"
+cp -r "$SRC/web" "$SRC/icons" "$SRC/study_notes" "$NEW_APP/"
 cp "$SRC/requirements.txt" "$SRC/README.md" "$SRC/uninstall.sh" "$NEW_APP/"
 # the course materials, ready-made, if they were packed (python android/build_materials.py
 # --out course_materials.db): a fresh install then has them from the first start

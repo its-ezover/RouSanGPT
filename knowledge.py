@@ -141,6 +141,45 @@ if count() == 0:
     if _moved:
         print(f"  (course materials: {_moved} pieces ready in {STORE_FILE.name})")
 
+NOTES_DIR = CODE_DIR / "study_notes"     # RouSanGPT's own study notes, shipped with the app
+
+
+def _import_notes():
+    """Add the study notes that ship with the app (new or changed files only; a file's
+    fingerprint is kept, so an updated app replaces its old notes)."""
+    import hashlib
+    import ingest_lib
+    if not NOTES_DIR.is_dir():
+        return 0
+    with _db_lock:
+        _db.execute("CREATE TABLE IF NOT EXISTS notes_seen (source TEXT PRIMARY KEY, sha TEXT)")
+        seen = dict(_db.execute("SELECT source, sha FROM notes_seen").fetchall())
+    added = 0
+    for path in sorted(NOTES_DIR.glob("*.md")):
+        sha = hashlib.sha256(path.read_bytes()).hexdigest()
+        if seen.get(path.name) == sha:
+            continue
+        pieces = [(f"{path.name}|{loc}|{i}", loc, piece)
+                  for loc, text in ingest_lib.read_md(path)
+                  for i, piece in enumerate(ingest_lib.split_text(text)) if piece.strip()]
+        with _db_lock:
+            _db.execute("DELETE FROM pieces WHERE source = ?", (path.name,))
+            _db.commit()
+        _insert([(pid, path.name, loc, text) for pid, loc, text in pieces])
+        with _db_lock:
+            _db.execute("INSERT OR REPLACE INTO notes_seen VALUES (?, ?)", (path.name, sha))
+            _db.commit()
+        added += len(pieces)
+    return added
+
+
+try:
+    _notes = _import_notes()
+    if _notes:
+        print(f"  (study notes: {_notes} pieces added)")
+except Exception as e:                       # never stop the app over the notes
+    print("  (could not add the study notes:", str(e)[:120], ")")
+
 
 # ---------------------------------------------------------------- which files
 

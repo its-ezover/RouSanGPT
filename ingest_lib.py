@@ -8,7 +8,7 @@ import binaries
 # The PDF and PowerPoint readers are imported when a file is added, not when the
 # app starts (they take a while to load and most starts never need them).
 logging.getLogger("pypdf").setLevel(logging.ERROR)
-SUPPORTED = (".pdf", ".pptx", ".ppt", ".txt")
+SUPPORTED = (".pdf", ".pptx", ".ppt", ".txt", ".md")
 
 
 def split_text(text, size=800, overlap=150):
@@ -74,7 +74,24 @@ def read_txt(path, progress=None):
         yield f"lines {i + 1}-{i + 4}", "\n".join(lines[i:i + 4])
 
 
-READERS = {".pdf": read_pdf, ".pptx": read_pptx, ".ppt": read_ppt, ".txt": read_txt}
+def read_md(path, progress=None):
+    """Markdown notes (for example study_notes/): one piece group per '## ' section, the
+    section name as the location, and the topic at the start of each section's text."""
+    title, heading, lines, sections = Path(path).stem, "introduction", [], []
+    for line in Path(path).read_text(encoding="utf-8", errors="ignore").splitlines():
+        if line.startswith("## "):
+            sections.append((heading, lines))
+            heading, lines = line[3:].strip(), []
+        elif not line.startswith("# "):
+            lines.append(line)
+    sections.append((heading, lines))
+    for heading, body in sections:
+        text = "\n".join(body).strip()
+        if text:
+            yield heading, f"{title} - {heading}\n{text}"
+
+
+READERS = {".pdf": read_pdf, ".pptx": read_pptx, ".ppt": read_ppt, ".txt": read_txt, ".md": read_md}
 
 
 def remove_source(name):

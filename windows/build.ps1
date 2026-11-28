@@ -81,7 +81,7 @@ Remove-Item -Recurse -Force -ErrorAction SilentlyContinue (Join-Path $sitePackag
 Step "RouSanGPT"
 Get-ChildItem -Path $Repo -Filter *.py | Where-Object { @("test_api.py", "hello.py", "voice_samples.py") -notcontains $_.Name } |
     ForEach-Object { Copy-Item $_.FullName $App }
-Copy-Item -Recurse (Join-Path $Repo "web"), (Join-Path $Repo "icons") $App
+Copy-Item -Recurse (Join-Path $Repo "web"), (Join-Path $Repo "icons"), (Join-Path $Repo "study_notes") $App
 Copy-Item (Join-Path $Repo "requirements.txt"), (Join-Path $Repo "README.md") $App
 # the course materials, ready-made, if you packed them (python android/build_materials.py
 # --out course_materials.db). Never in the public build: the file is not in git.

@@ -69,6 +69,21 @@ def files():
     return dict(out)
 
 
+def summary():
+    """What this copy holds, in words: 'slides, homework and study notes'."""
+    names = [s.lower() for files_ in files().values() for s in files_]
+    parts = []
+    if files().get("slides"):
+        parts.append("slides")
+    if files().get("homework"):
+        parts.append("homework")
+    if any(n.endswith(".md") for n in names):
+        parts.append("study notes")
+    if any(not n.endswith(".md") for n in files().get("other", [])):
+        parts.append("books")
+    return ", ".join(parts[:-1]) + (" and " if len(parts) > 1 else "") + parts[-1] if parts else "notes"
+
+
 # ---------- the Python search, for phones without FTS5 ----------
 
 class _PyIndex:
@@ -147,7 +162,7 @@ def as_context(found):
 
 
 def search_course_materials(query: str) -> dict:
-    """Search the course materials (lecture slides, homework questions, textbooks)
+    """Search the course materials (lecture slides, homework questions, study notes)
     by keywords. Use it when the excerpts you were given do not fit the question,
     or when the student wrote in Arabic: the materials are in English, so search
     with English technical keywords (for example 'TCP three-way handshake SYN ACK').

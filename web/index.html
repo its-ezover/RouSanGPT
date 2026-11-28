@@ -770,7 +770,7 @@
   <div>
     <svg class="flat-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7 9l5-5 5 5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg><img class="ai" data-icon="upload" src="/static/looks/aero/upload.png" alt="">
     <b>Drop to add to the course materials</b>
-    <span class="muted">PDF, PPTX, PPT or TXT files, or a folder of them</span>
+    <span class="muted">PDF, PPTX, PPT, TXT or MD files, or a folder of them</span>
   </div>
 </div>
 
@@ -1468,7 +1468,7 @@ function showModal(title) {
 function hideModal() { modalEl.classList.add("hidden"); materialsView = null; }
 
 // ---- Course materials: the panel, and adding files (drag and drop or "choose files") ----
-const MATERIAL_TYPES = [".pdf", ".pptx", ".ppt", ".txt"];
+const MATERIAL_TYPES = [".pdf", ".pptx", ".ppt", ".txt", ".md"];
 const UPLOAD_ICON = '<svg class="flat-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7 9l5-5 5 5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg><img class="ai" data-icon="upload" src="/static/looks/aero/upload.png" alt="">';
 const uploads = [];          // files being added: { file, name, state, text }
 let uploading = false;       // the upload loop is running
@@ -1497,7 +1497,7 @@ async function openMaterials(note) {
   const drop = el("div", "drop");
   drop.tabIndex = 0; drop.setAttribute("role", "button");
   drop.innerHTML = UPLOAD_ICON + "<b>Drop files here</b><span>or <u>choose files</u></span>";
-  drop.appendChild(el("span", "muted", "PDF, PPTX, PPT or TXT - you can also drop them anywhere in the window"));
+  drop.appendChild(el("span", "muted", "PDF, PPTX, PPT, TXT or MD - you can also drop them anywhere in the window"));
   drop.onclick = function () { picker.click(); };
   drop.onkeydown = function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); picker.click(); } };
   const queue = el("div", "uploads");
@@ -1580,7 +1580,7 @@ function addUploads(files) {
   if (!uploadsActive()) uploads.length = 0;
   files.forEach(function (f) {
     if (isMaterial(f.name)) uploads.push({ file: f, name: f.name, state: "waiting", text: "waiting" });
-    else uploads.push({ name: f.name, state: "failed", text: "skipped: only PDF, PPTX, PPT or TXT" });
+    else uploads.push({ name: f.name, state: "failed", text: "skipped: only PDF, PPTX, PPT, TXT or MD" });
   });
   if (!materialsView) openMaterials();
   renderUploads();

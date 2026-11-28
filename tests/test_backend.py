@@ -82,14 +82,21 @@ notes.write_text("\n".join([
     "A resolver asks root, TLD and authoritative servers.", "", "",
     "Dijkstra's algorithm finds the shortest paths from one router.",
     "OSPF uses it to build forwarding tables.", "", ""]), encoding="utf-8")
+notes_files = [n for n in knowledge.PIECES if n.endswith("(RouSanGPT study notes).md")]
+check(f"the study notes that ship with the app are loaded ({len(notes_files)} files)", len(notes_files) == 11)
+check("unchanged study notes are not loaded twice", knowledge._import_notes() == 0)
+check("study notes are BOOK/OTHER material", all(knowledge.classify(n) == "other" for n in notes_files))
+base = knowledge.count()
 pieces = ingest_lib.add_file(notes)
 knowledge.refresh_sources()
 check(f"a text file is split into pieces ({pieces})", pieces == 3)
-check("the materials list knows the file", knowledge.materials() == [
-    {"name": "notes.txt", "group": "other", "pieces": 3}])
+check("the materials list knows the file",
+      [m for m in knowledge.materials() if m["name"] == "notes.txt"] == [
+          {"name": "notes.txt", "group": "other", "pieces": 3}])
+in_chroma = lambda name: len(knowledge._collection().get(where={"source": name}, include=[])["ids"])  # noqa: E731
 check("the pieces are in the materials file and the meaning index",
-      knowledge.count() == 3 and knowledge._collection().count() == 3)
-other = [("BOOK/OTHER", knowledge.SOURCES["other"], 2)]
+      knowledge.count() == base + 3 and in_chroma("notes.txt") == 3)
+other = [("BOOK/OTHER", ["notes.txt"], 2)]
 found = knowledge.search("How does name resolution work?", other)
 check("meaning search: other words for DNS find the DNS piece first", "DNS" in found[0][1])
 check("keyword search: an exact term finds its piece first",
@@ -103,16 +110,17 @@ check("an all-Arabic message needs an English search", knowledge.needs_english("
 check("contents pages and outline slides are skipped", knowledge.is_toc("Chapter 3 outline 3.1 services")
       and not knowledge.is_toc("TCP opens a connection with a three-way handshake"))
 import agent  # noqa: E402
-tool = agent.search_course_materials("DNS resolver root servers")
-check("the search tool returns excerpts with file and place",
-      tool["excerpts"] and tool["excerpts"][0]["file"] == "notes.txt" and "where" in tool["excerpts"][0])
+tool = agent.search_course_materials("Feistel cipher decryption subkeys reverse order")
+check("the search tool returns excerpts with file and place (here from the study notes)",
+      any("Crypto Ch4" in e["file"] for e in tool["excerpts"]) and "where" in tool["excerpts"][0])
 check("old excerpts are cut, the question stays",
       agent._without_excerpts("Course material excerpts:\n[x]\nabc\n\nStudent message: hi\n\n(n)")
       == "Student message: hi\n\n(n)")
 ingest_lib.remove_source("notes.txt")
 knowledge.refresh_sources()
 check("removing a file removes it from both parts",
-      knowledge.count() == 0 and knowledge._collection().count() == 0 and knowledge.materials() == [])
+      knowledge.count() == base and in_chroma("notes.txt") == 0
+      and not [m for m in knowledge.materials() if m["name"] == "notes.txt"])
 ingest_lib.add_file(notes)                       # (later tests use it)
 knowledge.refresh_sources()
 

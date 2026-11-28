@@ -231,7 +231,7 @@ def main(page: ft.Page):
                 on_click=lambda e, t=text: send(t), ink=True)
                 for emoji, text in SUGGESTIONS]
             note = ([muted(f"📚 Your course materials are on this phone "
-                           f"({materials.count():,} pieces from the slides, homework and books).",
+                           f"({materials.count():,} pieces: {materials.summary()}).",
                            size=12, text_align=ft.TextAlign.CENTER)]
                     if materials.available() else [])
             return ft.Container(ft.Column([
