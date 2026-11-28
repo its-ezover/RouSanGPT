@@ -301,8 +301,8 @@ def _run_ingest(job_id, path, progress):
             progress("waiting for the file before it")
         with ingest_lock:
             progress("reading")
-            knowledge.warm_up()                 # load the search model safely, once
-            pieces = ingest_lib.add_file(agent.collection, path, progress)
+            knowledge.warm_up()                 # load the meaning model safely, once
+            pieces = ingest_lib.add_file(path, progress)
             agent.refresh_sources()
         if pieces == 0:
             raise ValueError("no text could be read from this file")
@@ -332,7 +332,7 @@ def upload_material(file: UploadFile = File(...)):
 def delete_material(name: str):
     name = Path(name).name
     with ingest_lock:
-        ingest_lib.remove_source(agent.collection, name)
+        ingest_lib.remove_source(name)
         agent.refresh_sources()
         # The installed app keeps its own copy of every added file: delete it too.
         # (In dev mode the materials folder holds your original files, used by

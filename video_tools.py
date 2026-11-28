@@ -265,7 +265,7 @@ def _draw_slide_classic(title, bullets, number, total, out_path, diagram_png=Non
 
 
 def draw_slide(title, bullets, number, total, out_path, diagram_png=None):
-    """A slide in the look chosen in Settings (Classic, Frutiger Aero, Cybercore or Y2K)."""
+    """A slide in the look chosen in Settings (Minimal, Classic, Frutiger Aero, Cybercore or Y2K)."""
     look = settings.look()
     if look == "classic":
         _draw_slide_classic(title, bullets, number, total, out_path, diagram_png)
@@ -274,7 +274,7 @@ def draw_slide(title, bullets, number, total, out_path, diagram_png=None):
 
 
 def _draw_slide_styled(title, bullets, number, total, out_path, diagram_png=None, look="aero"):
-    """A slide in the Aero, Cybercore or Y2K look: the look's background, a panel
+    """A slide in the Minimal, Aero, Cybercore or Y2K look: the look's background, a panel
     behind the bullets (or a card around the picture), its bullets and title effect."""
     img = looks.background(look, False).copy()
     if diagram_png:

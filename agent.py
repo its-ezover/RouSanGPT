@@ -45,12 +45,36 @@ def local_model():
     return settings.local_model()
 
 
-# ---- The search database (see knowledge.py) ----
-collection = knowledge.collection
+# ---- The course materials (see knowledge.py) ----
 classify = knowledge.classify
 SOURCES = knowledge.SOURCES
 refresh_sources = knowledge.refresh_sources
 warm_up = knowledge.warm_up
+
+
+def find_material(question):
+    """Fair search: some pieces from each group. Answer keys are never searched."""
+    return knowledge.search(question, [
+        ("LECTURE SLIDES", SOURCES["slides"], 3),
+        ("HOMEWORK QUESTIONS", SOURCES["homework"], 2),
+        ("BOOK/OTHER", SOURCES["other"], 3),
+    ])
+
+
+def search_course_materials(query: str) -> dict:
+    """Search the course materials (lecture slides, homework questions, textbooks) again.
+    Use it when the excerpts you were given do not fit the question, when the student's
+    message is a follow-up that does not name the topic (search for the topic you are
+    talking about), or when the student wrote in Arabic: the materials are in English,
+    so search with English technical keywords, for example 'TCP three-way handshake SYN
+    ACK' or 'Caesar cipher shift'. Returns the best matching excerpts with their file and
+    slide or page."""
+    found = find_material(query)
+    if not found:
+        return {"excerpts": [], "note": "Nothing matched. Try other English keywords, or answer "
+                                        "from general knowledge and say it is not from the course materials."}
+    return {"excerpts": [{"kind": kind, "file": m["source"], "where": m["location"], "text": d}
+                         for kind, d, m in found]}
 
 TUTOR_PERSONALITY = """You are RouSanGPT, a friendly and encouraging teaching assistant
 for two courses: Computer Networks, and Cryptography and Network Security (number
@@ -100,6 +124,10 @@ labelled LECTURE SLIDES, HOMEWORK QUESTIONS or BOOK/OTHER.
   general knowledge and make clear that it is not from the course materials.
 - If an excerpt contains a link to a recorded lecture that matches the topic,
   mention that link.
+- The excerpts were found by searching with the student's words, so some may not fit.
+  Call search_course_materials (with English technical keywords) before answering
+  when the excerpts do not fit, when the message is a follow-up that does not name
+  the topic, or when the message is in Arabic: the materials are in English.
 
 ACADEMIC INTEGRITY (very important)
 HOMEWORK QUESTIONS excerpts are the course's own homework and practice problems.
@@ -210,7 +238,7 @@ diagram that you did not just create with a tool."""
 # ---- Tools (built-in ones plus formula tools added in the app) ----
 # the drawing tools keep a recipe next to each picture, so Settings > Look can redraw it
 _DRAWING = [recipes.remember(f) for f in DIAGRAM_TOOLS + ANIMATION_TOOLS + EXPLAINER_TOOLS]
-BASE_TOOLS = (ALL_TOOLS + MORE_TOOLS + QUIZ_TOOLS + EXTRA_TOOLS + VIDEO_TOOLS + _DRAWING
+BASE_TOOLS = ([search_course_materials] + ALL_TOOLS + MORE_TOOLS + QUIZ_TOOLS + EXTRA_TOOLS + VIDEO_TOOLS + _DRAWING
               + NUMBER_THEORY_TOOLS + FINITE_FIELD_TOOLS + CIPHER_TOOLS)
 TOOLS_VERSION = 0
 CONFIG = None
@@ -278,16 +306,6 @@ def disable_popups():
     video_tools._open_file = _record_media
     animation_tools._open_file = _record_media
 
-
-# ---- Searching the course materials ----
-
-def find_material(question):
-    """Fair search: some pieces from each group. Answer keys are never searched."""
-    return knowledge.search(question, [
-        ("LECTURE SLIDES", SOURCES["slides"], 3),
-        ("HOMEWORK QUESTIONS", SOURCES["homework"], 2),
-        ("BOOK/OTHER", SOURCES["other"], 3),
-    ])
 
 
 # ---- Reading what the tools did during an answer ----
@@ -428,6 +446,15 @@ def _to_contents(messages):
     return contents or None
 
 
+EXCERPT_START = "Course material excerpts:"
+
+
+def _without_excerpts(text):
+    """'Course material excerpts: ... Student message: Q (note)' -> 'Student message: Q (note)'."""
+    cut = text.find("\n\nStudent message: ")
+    return text[cut + 2:] if cut != -1 else text
+
+
 class Session:
     def __init__(self, history=None):
         self.model_index = 0
@@ -485,7 +512,28 @@ class Session:
                 or self.key_version != gemini_client.key_version()):
             self._fresh_gemini_chat()
         reply = self.send(prompt)
+        self._drop_old_excerpts()
         return reply.text or "", tools_used(reply), saved_paths(reply), MODELS[self.model_index]
+
+    def _drop_old_excerpts(self):
+        """Only the latest question keeps its course excerpts in Gemini's memory. The older
+        ones would be sent again with every request (about 6 KB each), which makes long
+        chats slow and uses up the free quota. Gemini's own answers, which already used
+        them, stay."""
+        try:
+            history = self.chat.get_history()
+            asks = [i for i, c in enumerate(history) if c.role == "user"
+                    and any((p.text or "").startswith(EXCERPT_START) for p in (c.parts or []))]
+            if len(asks) < 2:
+                return
+            for i in asks[:-1]:
+                c = history[i]
+                parts = [p.model_copy(update={"text": _without_excerpts(p.text)})
+                         if (p.text or "").startswith(EXCERPT_START) else p for p in c.parts]
+                history[i] = c.model_copy(update={"parts": parts})
+            self.chat = make_chat(MODELS[self.model_index], history)
+        except Exception as e:                       # never lose an answer over this
+            print("  (could not shorten the chat memory:", str(e)[:100], ")")
 
     # ---- Local model (Ollama) ----
     def _ask_local(self, prompt):
@@ -564,16 +612,25 @@ class Session:
         self.on_status = on_status
         started = time.time() - 1
         quiz.use_state(self.quiz)
-        found = find_material(question)
+        all_arabic = knowledge.needs_english(question) and knowledge.count() > 0
+        found = [] if all_arabic else find_material(question)
         context = "\n\n".join(
             f"[{kind}: {m['source']} - {m['location']}]\n{d}" for kind, d, m in found
         )
         note = LANGUAGE_NOTES.get(language, LANGUAGE_NOTES["auto"])
-        if not found:
+        if all_arabic:
+            # the materials are in English: Arabic words find nothing, so the tutor
+            # searches with English keywords itself (it found 6 of 8 good pieces in tests)
+            context = ("(Not searched yet: the message is in Arabic and the course materials are in "
+                       "English. Before answering, call search_course_materials with English technical "
+                       "keywords for the topic.)")
+        elif not found:
             context = ("(No course material matched this question"
-                       + (", because no course files have been added yet" if not collection.count() else "")
-                       + ". Answer from your general Computer Networks or Cryptography knowledge and say briefly "
-                       "that this answer is not based on the course materials.)")
+                       + (", because no course files have been added yet" if not knowledge.count() else
+                          ". If the question uses other words for the topic, try search_course_materials "
+                          "with English technical keywords")
+                       + ". Otherwise answer from your general Computer Networks or Cryptography knowledge "
+                       "and say briefly that this answer is not based on the course materials.)")
         prompt = (f"Course material excerpts:\n{context}\n\n"
                   f"Student message: {question}\n\n({note})")
 

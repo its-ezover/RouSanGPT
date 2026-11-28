@@ -18,9 +18,9 @@ DEFAULTS = {
     "local_model": "",
     "default_language": "auto",       # auto, english or arabic
     "default_backend": "auto",        # auto, gemini or local
-    "look": "aero",                   # aero (the default), classic, cybercore or y2k (see looks.py)
+    "look": "minimal",                # minimal (the default), classic, aero, cybercore or y2k (see looks.py)
 }
-LOOKS = ("classic", "aero", "cybercore", "y2k")
+LOOKS = ("minimal", "classic", "aero", "cybercore", "y2k")
 _lock = threading.Lock()
 
 
@@ -69,7 +69,7 @@ _look_cache = [0.0, DEFAULTS["look"]]
 
 
 def look():
-    """The look chosen in Settings > Look: classic, aero, cybercore or y2k. The pictures
+    """The look chosen in Settings > Look: minimal, classic, aero, cybercore or y2k. The pictures
     and animations ask for every frame, so the answer is kept for one second instead
     of reading the file each time."""
     now = time.monotonic()

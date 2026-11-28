@@ -77,32 +77,27 @@ def read_txt(path, progress=None):
 READERS = {".pdf": read_pdf, ".pptx": read_pptx, ".ppt": read_ppt, ".txt": read_txt}
 
 
-def remove_source(collection, name):
-    collection.delete(where={"source": name})
+def remove_source(name):
+    import knowledge
+    knowledge.remove_source(name)
 
 
-def add_file(collection, path, progress=None):
-    """Read one file and add its pieces to the database. Returns the number of pieces."""
+def add_file(path, progress=None):
+    """Read one file and add its pieces to the course materials (the materials file and
+    the meaning index, see knowledge.py). Returns the number of pieces."""
+    import knowledge
     path = Path(path)
     reader = READERS.get(path.suffix.lower())
     if reader is None:
         raise ValueError(f"{path.suffix} files are not supported")
-    remove_source(collection, path.name)          # replace an older copy of the same file
-    total = 0
-    ids, docs, metas = [], [], []
+    pieces = []
     for location, text in reader(path, progress):
         for i, piece in enumerate(split_text(text)):
             if piece.strip():
-                ids.append(f"{path.name}|{location}|{i}")
-                docs.append(piece)
-                metas.append({"source": path.name, "location": location})
-        if len(ids) >= 200:
-            collection.upsert(ids=ids, documents=docs, metadatas=metas)
-            total += len(ids)
-            ids, docs, metas = [], [], []
-            if progress:
-                progress(f"{total} pieces stored")
-    if ids:
-        collection.upsert(ids=ids, documents=docs, metadatas=metas)
-        total += len(ids)
-    return total
+                pieces.append((f"{path.name}|{location}|{i}", location, piece))
+        if progress and len(pieces) and len(pieces) % 200 < 20:
+            progress(f"{len(pieces)} pieces read")
+    knowledge.remove_source(path.name)            # replace an older copy of the same file
+    if progress:
+        progress(f"storing {len(pieces)} pieces")
+    return knowledge.add_pieces(path.name, pieces)

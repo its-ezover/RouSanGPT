@@ -83,6 +83,9 @@ Get-ChildItem -Path $Repo -Filter *.py | Where-Object { @("test_api.py", "hello.
     ForEach-Object { Copy-Item $_.FullName $App }
 Copy-Item -Recurse (Join-Path $Repo "web"), (Join-Path $Repo "icons") $App
 Copy-Item (Join-Path $Repo "requirements.txt"), (Join-Path $Repo "README.md") $App
+# the course materials, ready-made, if you packed them (python android/build_materials.py
+# --out course_materials.db). Never in the public build: the file is not in git.
+if (Test-Path (Join-Path $Repo "course_materials.db")) { Copy-Item (Join-Path $Repo "course_materials.db") $App }
 Copy-Item (Join-Path $PSScriptRoot "rousangpt-console.cmd") $Stage
 
 # ---------- 4. FFmpeg and Graphviz (found by binaries.py in app\bin) ----------

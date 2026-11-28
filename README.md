@@ -32,8 +32,10 @@ is built only with free tools.
 
 ## Features
 - **A tutor that knows the course:** answers from the lecture slides, textbooks
-  and homework files (retrieval-augmented generation with a local ChromaDB search
-  database) and shows which slide or page it used.
+  and homework files (retrieval-augmented generation with hybrid search: keywords
+  and meaning together) and shows which slide or page it used. When the first
+  excerpts do not fit, for follow-ups, and for questions written all in Arabic, it
+  searches again itself with English keywords.
 - **Exact calculators:** subnetting (CIDR), transmission and propagation delays,
   bandwidth-delay product, CRC, Internet checksum, Dijkstra's shortest paths and a
   safe general calculator, so the AI never guesses numbers.
@@ -68,11 +70,16 @@ is built only with free tools.
   Bob, Trudy the attacker, key, lock, shield, document, envelope, certificate
   authority, globe, home, building, gear), chosen from each device's name, in
   topologies, sequence diagrams, every animation and the explainers.
-- **Four looks (Settings > Look),** each for the whole app (the page and its
+- **An Android app** (`android/`, see `android/README.md`): the same tutor, tools,
+  quizzes and course materials on the phone, with chat history. The APK is on the
+  Releases page.
+- **Five looks (Settings > Look),** each for the whole app (the page and its
   icons, device icons, pictures, diagrams, animations and video slides), in the
   light and the dark theme:
-  - *Frutiger Aero* (the default): glass panels over a sky, glossy buttons,
-    bubbles and icons.
+  - *Minimal* (the default): calm and warm, an off-white (or warm charcoal) page,
+    the logo's indigo as the one accent colour, soft grey bubbles for your messages,
+    plain answers and a serif welcome title.
+  - *Frutiger Aero*: glass panels over a sky, glossy buttons, bubbles and icons.
   - *Classic*: flat.
   - *Cybercore*: neon on near-black, a grid and scanlines, HUD panels with cut
     corners, glitch titles, a monospace font and glowing neon icons.
@@ -360,7 +367,7 @@ flowchart LR
     U[You] -->|type or speak| P[Web page<br/>web/index.html]
     P -->|HTTP on 127.0.0.1| S[Server<br/>server.py, FastAPI]
     S --> A[Tutor<br/>agent.py]
-    A -->|search| DB[(Course database<br/>ChromaDB)]
+    A -->|hybrid search| DB[(Course materials<br/>SQLite keywords + ChromaDB meaning)]
     A -->|question + excerpts + tools| G[Gemini<br/>online]
     A -->|question + excerpts + tools| L[Ollama<br/>local model]
     G -->|tool calls| T[Tools: calculators, diagrams,<br/>animations, videos, quizzes,<br/>your formula tools]
@@ -405,11 +412,27 @@ other computers on the network cannot reach it.
   text page by page (PDF with pypdf), slide by slide (PPTX with python-pptx; old
   PPT through LibreOffice or catppt) or a few lines at a time (TXT). The text is cut
   into pieces of 800 characters that overlap by 150, so no idea is cut in half.
-  Each piece is stored in ChromaDB (`course_db/`) with its file name and location
-  ("slide 12", "page 157").
-- **Embeddings:** ChromaDB turns every piece into a vector with a small local model
-  (all-MiniLM-L6-v2, downloaded once). Searching compares vectors, so it finds
-  pieces with the same meaning even when the words differ.
+- **The materials file** (`course_materials.db` in the data folder) holds every
+  piece with its file name and location ("slide 12", "page 157") in SQLite, with a
+  keyword index (FTS5). It is the same format as the phone app's. The installer
+  ships a ready-made one when you packed it (`python android/build_materials.py
+  --out course_materials.db`), so a fresh install has the materials at once. The
+  file is never in git: the textbooks are copyrighted.
+- **The meaning index** (`course_db/`, ChromaDB) holds the same pieces as vectors
+  from a small local model (all-MiniLM-L6-v2, downloaded once), so it finds pieces
+  with the same meaning even when the words differ. It keeps itself in step with the
+  materials file in the background (rebuilt by itself when missing).
+- **Hybrid search:** every question is searched both ways and the two lists are
+  merged (reciprocal rank fusion): a piece found by both ranks highest. Index pages,
+  contents pages and "Chapter outline" slides are skipped, and a keyword hit counts
+  only when it has most of the question's important (rare) words. On 25 real course
+  questions this was better than meaning search alone on 9, the same on 15 and
+  worse on 1. Without ChromaDB, keyword search alone still answers.
+- **Searching again:** the tutor has a `search_course_materials` tool for when the
+  excerpts do not fit, for follow-ups that do not name the topic, and for questions
+  written all in Arabic (the materials are in English, so it searches with English
+  keywords; those questions skip the first search). Only the latest question keeps
+  its excerpts in Gemini's memory, so long chats stay fast.
 - **The kind of file comes from its name:** `.ppt`/`.pptx` files are lecture
   slides; names with "solution" or "answer" are **answer keys** and are never
   searched; names with "hw", "homework" or "question" are homework; everything else
@@ -581,7 +604,7 @@ with the install command instead of a crash.
 | File | Purpose |
 |---|---|
 | `agent.py` | the tutor: prompt, Gemini and local model, tools, media |
-| `knowledge.py` | the course database: which files it holds, the search model, searching |
+| `knowledge.py` | the course materials: the materials file, the meaning index, hybrid search |
 | `server.py` | web server (FastAPI): chats, answers, materials, tools, voice, settings, app lifecycle |
 | `web/index.html` | the whole user interface (HTML, CSS and JavaScript in one file) |
 | `launcher.py` | desktop app: single instance, server, app window, stopping by itself |
@@ -594,7 +617,7 @@ with the install command instead of a crash.
 | `tts.py` | read-aloud with edge-tts |
 | `voice.py` | speech-to-text with Gemini (and microphone recording for the terminal app) |
 | `history_store.py` | saved chats (`chats.db`) |
-| `ingest_lib.py`, `ingest.py` | reading course files into the search database |
+| `ingest_lib.py`, `ingest.py` | reading course files into the course materials |
 | `formula_tools.py` | user formula tools: safe evaluator, AI drafts, turning formulas into tools |
 | `tools.py`, `more_tools.py`, `extra_tools.py` | exact networking calculators |
 | `number_theory_tools.py`, `finite_field_tools.py`, `cipher_tools.py` | exact cryptography solvers |
@@ -612,7 +635,7 @@ with the install command instead of a crash.
 | `install.sh`, `uninstall.sh` | Linux installer |
 | `windows/` | Windows setup: `build.ps1`, `RouSanGPT.iss`, `check_bundle.py`, `rousangpt-console.cmd` |
 | `tests/` | automatic tests (see [Tests](#tests)) |
-| `icons/`, `web/logo.png`, `web/logo-mark.png`, `logo.png` | app icons and logo: a network, a graduation cap and a padlock (`python logo_art.py` draws them again) |
+| `logo.svg`, `icons/`, `web/logo.png`, `web/logo-mark.png`, `logo.png` | the logo: a minimal one-colour mark (a graduation cap on a padlock, in a small network). `logo.svg` is the source; `python logo_art.py` makes the PC images from it and `android/art/make_icons.sh` the phone ones |
 
 ---
 

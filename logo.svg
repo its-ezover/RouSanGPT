@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- RouSanGPT, minimal one-colour mark: a graduation cap on a padlock, linked into a
+       small network. Everything is one colour (currentColor); gaps keep the parts apart. -->
+  <defs>
+    <mask id="keyhole">
+      <rect width="512" height="512" fill="#fff"/>
+      <circle cx="256" cy="352" r="19" fill="#000"/>
+      <path d="M247 360 h18 l5 40 h-28 z" fill="#000"/>
+    </mask>
+    <mask id="capgap">
+      <rect width="512" height="512" fill="#fff"/>
+      <path d="M176 166 V198 C200 222 312 222 336 198 V166 Z" fill="#000" stroke="#000"
+            stroke-width="28" stroke-linejoin="round"/>
+    </mask>
+  </defs>
+  <g fill="currentColor" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+    <!-- the network: two nodes on each side, linked together and to the lock -->
+    <g stroke-width="14" fill="none">
+      <path d="M92 300 L92 420 M420 300 L420 420"/>
+      <path d="M92 300 L170 330 M92 420 L170 392 M420 300 L342 330 M420 420 L342 392"/>
+    </g>
+    <circle cx="92" cy="300" r="28" stroke="none"/>
+    <circle cx="92" cy="420" r="28" stroke="none"/>
+    <circle cx="420" cy="300" r="28" stroke="none"/>
+    <circle cx="420" cy="420" r="28" stroke="none"/>
+    <!-- the padlock -->
+    <path d="M206 290 V250 a50 50 0 0 1 100 0 V290" fill="none" stroke-width="24" mask="url(#capgap)"/>
+    <rect x="170" y="286" width="172" height="150" rx="30" stroke="none" mask="url(#keyhole)"/>
+    <!-- the graduation cap, sitting on the lock -->
+    <path d="M256 70 L420 132 L256 194 L92 132 Z" stroke="none"/>
+    <path d="M176 166 V198 C200 222 312 222 336 198 V166 L256 196 Z" stroke="none"/>
+    <path d="M256 132 L392 150 V214" fill="none" stroke-width="9"/>
+    <circle cx="392" cy="222" r="13" stroke="none"/>
+  </g>
+</svg>

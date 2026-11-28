@@ -49,7 +49,7 @@ with tempfile.TemporaryDirectory() as tmp:
                        capture_output=True, text=True)
     assert r.returncode == 0 and os.path.getsize(png) > 100, r.stderr
 print("app, FFmpeg and Graphviz: ok")
-knowledge.collection.count()
+knowledge.count()
 
 # 4. precompile, so the first start is faster
 assert compileall.compile_dir(str(app), quiet=1, legacy=False)

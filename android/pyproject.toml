@@ -1,0 +1,23 @@
+[project]
+name = "rousangpt"
+version = "1.6.7"
+description = "RouSanGPT tutor for Computer Networks and Cryptography (Android version)"
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{ name = "AbdulAzez Sawalma" }]
+dependencies = [
+  "flet==0.28.3",
+  "certifi",
+]
+
+[tool.flet]
+org = "com.ezover"
+product = "RouSanGPT"
+company = "RouSanGPT"
+copyright = "Copyright (C) 2026 AbdulAzez Sawalma"
+
+[tool.flet.app]
+path = "src"
+
+[tool.flet.android.permission]
+"android.permission.INTERNET" = true

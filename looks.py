@@ -1,4 +1,5 @@
-"""The app's looks (Settings > Look): Classic, Frutiger Aero, Cybercore and Y2K.
+"""The app's looks (Settings > Look): Minimal (the default), Classic, Frutiger Aero,
+Cybercore and Y2K.
 
 Everything that differs between the looks is here: the colours of the pictures and
 animations, the backgrounds, titles and boxes of every frame, and the panels and
@@ -18,11 +19,16 @@ import settings
 
 W, H = 1280, 720
 NAMES = {
+    "minimal": "Minimal (calm, warm and flat)",
     "classic": "Classic (flat)",
     "aero": "Frutiger Aero (glass and gloss)",
     "cybercore": "Cybercore (neon, grid and scanlines)",
     "y2k": "Y2K (chrome, holographic and sparkles)",
 }
+
+
+FLAT = ("minimal", "classic")             # looks without gloss, glow or sparkles
+ACCENT = {"light": "#4f5bd5", "dark": "#8c95f0"}   # Minimal's one colour (the logo's indigo)
 
 
 def current():
@@ -43,6 +49,14 @@ _BASE_DARK = dict(bg="#0f172a", text="#e2e8f0", muted="#94a3b8", line="#334155",
                   accent="#38bdf8", mark="#854d0e", cell="#111827", good="#4ade80", bad="#f87171",
                   on_accent="#062030", second="#a78bfa", warn="#fb923c")
 PICTURE = {
+    "minimal": {
+        "light": dict(bg="#faf9f6", text="#1f1e1c", muted="#6b6862", line="#dedbd3", head="#eceefb",
+                      accent="#4f5bd5", mark="#fbe7b0", cell="#ffffff", good="#2f855a", bad="#c53030",
+                      on_accent="#ffffff", second="#0f8b8d", warn="#b7791f"),
+        "dark": dict(bg="#1f1e1c", text="#ece9e2", muted="#a9a69f", line="#3d3c38", head="#2b2c45",
+                     accent="#8c95f0", mark="#5a4a1e", cell="#262523", good="#68d391", bad="#fc8181",
+                     on_accent="#14152b", second="#5fd3c9", warn="#f6c164"),
+    },
     "classic": {"light": _BASE_LIGHT, "dark": _BASE_DARK},
     "aero": {"light": _BASE_LIGHT, "dark": _BASE_DARK},
     "cybercore": {
@@ -65,6 +79,7 @@ PICTURE = {
 
 # packets and arrows in the animations, one colour after the other
 PACKETS = {
+    "minimal": ["#8c95f0", "#5fd3c9", "#f6c164", "#fc8181", "#c4b5fd", "#68d391"],
     "classic": ["#38bdf8", "#a78bfa", "#f472b6", "#fb923c", "#facc15", "#4ade80"],
     "aero": ["#38bdf8", "#a78bfa", "#f472b6", "#fb923c", "#facc15", "#4ade80"],
     "cybercore": ["#00f0ff", "#ff00e5", "#39ff14", "#ffb300", "#b026ff", "#ff2a6d"],
@@ -208,6 +223,8 @@ def background(look=None, light=False):
         img = _cyber_bg(light)
     elif look == "y2k":
         img = _y2k_bg(light)
+    elif look == "minimal":
+        return Image.new("RGB", (W, H), PICTURE["minimal"]["light" if light else "dark"]["bg"])
     else:
         return Image.new("RGB", (W, H), "#ffffff" if light else "#0f172a")
     return img.convert("RGB")
@@ -235,6 +252,8 @@ def title_text(d, xy, text, size, look=None, light=False, font_fn=None):
     elif look == "y2k":
         put(3, 4, "#b98ce0" if light else "#0b0216")
         put(0, 0, "#ffffff", stroke_width=3, stroke_fill="#e83fb0" if light else "#ff7ad9")
+    elif look == "minimal":
+        put(0, 0, PICTURE["minimal"]["light" if light else "dark"]["text"])
     else:
         put(0, 0, "#0f172a" if light else "white")
 
@@ -255,6 +274,8 @@ def title(d, text, look=None, light=False):
         for k, color in enumerate(("#ff7ad9", "#c9a6ff", "#7ad7ff", "#9ff5d6")):
             d.rectangle([k * W / 4, 0, (k + 1) * W / 4, 10], fill=color)
         d.rectangle([0, 0, W, 3], fill="#ffffff")
+    elif look == "minimal":
+        d.rectangle([0, 0, W, 5], fill=ACCENT["light" if light else "dark"])     # one thin line
     else:
         d.rectangle([0, 0, W, 12], fill="#0284c7" if light else "#38bdf8")
     shown = text[:48]                     # never upper case: n and N are different in math
@@ -275,7 +296,7 @@ def box(d, xy, radius, fill, outline=None, width=1, light=False, look=None):
     elif look == "y2k":
         radius = min(radius * 1.8 + 2, h / 2, w / 2)
     d.rounded_rectangle(xy, radius=radius, fill=fill, outline=outline, width=width)
-    if fill is None or w < 6 or h < 6 or look == "classic":
+    if fill is None or w < 6 or h < 6 or look in FLAT:
         return
     if look == "cybercore":
         d.line([(x0 + 2, y0 + 1), (x1 - 2, y0 + 1)], fill=mix(fill, "#ffffff", 0.55), width=2)
@@ -302,9 +323,10 @@ def panel(img, box_xy, look=None, card=False):
     look = look or current()
     x0, y0, x1, y1 = box_xy
     out = img.convert("RGBA")
-    if look == "classic":
+    if look in FLAT:
         if card:
-            ImageDraw.Draw(out).rounded_rectangle(box_xy, radius=18, fill="white")
+            ImageDraw.Draw(out).rounded_rectangle(box_xy, radius=18,
+                                                  fill="#faf9f6" if look == "minimal" else "white")
         return out.convert("RGB")
     radius = {"aero": 18 if card else 24, "cybercore": 2, "y2k": 34 if card else 40}[look]
     shadow = Image.new("RGBA", img.size, (0, 0, 0, 0))
@@ -347,12 +369,14 @@ def bullet(d, x, y, look=None):
     elif look == "y2k":
         _sparkle(d, x, y, 15, "#ff7ad9")
         _sparkle(d, x, y, 6, "#ffffff")
+    elif look == "minimal":
+        d.ellipse([x - 6, y - 6, x + 6, y + 6], fill=ACCENT["dark"])
     else:
         d.ellipse([x - 7, y - 7, x + 7, y + 7], fill="#38bdf8")
 
 
 def slide_text_color(look=None):
-    return {"classic": "#e2e8f0", "aero": "#e7f5ff", "cybercore": "#e8f7ff", "y2k": "#fbe9ff"}[look or current()]
+    return {"minimal": "#ece9e2", "classic": "#e2e8f0", "aero": "#e7f5ff", "cybercore": "#e8f7ff", "y2k": "#fbe9ff"}[look or current()]
 
 
 # ---------- Graphviz and matplotlib diagrams ----------

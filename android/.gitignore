@@ -1,0 +1,14 @@
+# copied from the main project by copy_tools.py
+src/tools.py
+src/more_tools.py
+src/extra_tools.py
+src/number_theory_tools.py
+src/finite_field_tools.py
+src/cipher_tools.py
+# made from the PC database by build_materials.py
+src/course_materials.db
+src/course_materials.tmp
+build/
+.venv/
+__pycache__/
+build.log

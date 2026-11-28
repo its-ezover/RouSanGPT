@@ -116,6 +116,10 @@ for f in "$SRC"/*.py; do
 done
 cp -r "$SRC/web" "$SRC/icons" "$NEW_APP/"
 cp "$SRC/requirements.txt" "$SRC/README.md" "$SRC/uninstall.sh" "$NEW_APP/"
+# the course materials, ready-made, if they were packed (python android/build_materials.py
+# --out course_materials.db): a fresh install then has them from the first start
+[ -f "$SRC/course_materials.db" ] && cp "$SRC/course_materials.db" "$NEW_APP/" \
+    && ok "Course materials included ($(du -h "$SRC/course_materials.db" | cut -f1))"
 [ -d "$SRC/bin" ] && cp -r "$SRC/bin" "$NEW_APP/"
 rm -rf "$APP"
 mv "$NEW_APP" "$APP"
@@ -149,7 +153,7 @@ if [ -n "$IMPORT_FROM" ]; then
     bold "Importing data from $IMPORT_FROM"
     IMPORT_FROM="$(cd "$IMPORT_FROM" && pwd)" || { fail "Folder not found"; exit 1; }
     stamp="$(date +%Y%m%d-%H%M%S)"
-    for item in course_db chats.db formula_tools.json materials videos animations diagrams quizzes; do
+    for item in course_materials.db course_db chats.db formula_tools.json materials videos animations diagrams quizzes; do
         [ -e "$IMPORT_FROM/$item" ] || continue
         if [ -e "$DATA/$item" ] && [ -n "$(ls -A "$DATA/$item" 2>/dev/null)" ]; then
             mv "$DATA/$item" "$DATA/$item.before-import-$stamp"

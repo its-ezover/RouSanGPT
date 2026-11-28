@@ -82,18 +82,39 @@ notes.write_text("\n".join([
     "A resolver asks root, TLD and authoritative servers.", "", "",
     "Dijkstra's algorithm finds the shortest paths from one router.",
     "OSPF uses it to build forwarding tables.", "", ""]), encoding="utf-8")
-pieces = ingest_lib.add_file(knowledge.collection, notes)
+pieces = ingest_lib.add_file(notes)
 knowledge.refresh_sources()
 check(f"a text file is split into pieces ({pieces})", pieces == 3)
 check("the materials list knows the file", knowledge.materials() == [
     {"name": "notes.txt", "group": "other", "pieces": 3}])
-found = knowledge.search("How does name resolution work?", [("BOOK/OTHER", knowledge.SOURCES["other"], 2)])
-old_way = knowledge.collection.query(query_texts=["How does name resolution work?"], n_results=2,
-                                     where={"source": {"$in": ["notes.txt"]}})
-check("the search finds the DNS piece first", "DNS" in found[0][1])
-check("the search gives the same pieces as asking Chroma directly",
-      [doc for _, doc, _ in found] == old_way["documents"][0])
+check("the pieces are in the materials file and the meaning index",
+      knowledge.count() == 3 and knowledge._collection().count() == 3)
+other = [("BOOK/OTHER", knowledge.SOURCES["other"], 2)]
+found = knowledge.search("How does name resolution work?", other)
+check("meaning search: other words for DNS find the DNS piece first", "DNS" in found[0][1])
+check("keyword search: an exact term finds its piece first",
+      "Dijkstra" in knowledge.search("Dijkstra", other)[0][1])
+check("the keyword part works alone", "Dijkstra" in knowledge._keyword("Dijkstra OSPF", ["notes.txt"], 2)[0][3])
+check("words like AND / NEAR( are not search commands",
+      isinstance(knowledge.search('TCP AND "NEAR(', other), list))
 check("groups without files are skipped", knowledge.search("x", [("SLIDES", [], 3)]) == [])
+check("an all-Arabic message needs an English search", knowledge.needs_english("شو هو تشفير قيصر")
+      and not knowledge.needs_english("شو يعني TCP handshake؟"))
+check("contents pages and outline slides are skipped", knowledge.is_toc("Chapter 3 outline 3.1 services")
+      and not knowledge.is_toc("TCP opens a connection with a three-way handshake"))
+import agent  # noqa: E402
+tool = agent.search_course_materials("DNS resolver root servers")
+check("the search tool returns excerpts with file and place",
+      tool["excerpts"] and tool["excerpts"][0]["file"] == "notes.txt" and "where" in tool["excerpts"][0])
+check("old excerpts are cut, the question stays",
+      agent._without_excerpts("Course material excerpts:\n[x]\nabc\n\nStudent message: hi\n\n(n)")
+      == "Student message: hi\n\n(n)")
+ingest_lib.remove_source("notes.txt")
+knowledge.refresh_sources()
+check("removing a file removes it from both parts",
+      knowledge.count() == 0 and knowledge._collection().count() == 0 and knowledge.materials() == [])
+ingest_lib.add_file(notes)                       # (later tests use it)
+knowledge.refresh_sources()
 
 # ---- the key test: "Google is busy" is not "the key is wrong" ----
 import gemini_client  # noqa: E402
@@ -447,7 +468,8 @@ check("read-aloud skips emojis but keeps Arabic",
 # ---- Settings > Look: Classic (flat) or Frutiger Aero ----
 import animation_tools  # noqa: E402
 
-check("the look starts as Frutiger Aero (the default)", server.get_settings()["look"] == "aero" and settings.aero())
+check("the look starts as Minimal (the default)", server.get_settings()["look"] == "minimal"
+      and settings.look() == "minimal" and not settings.aero())
 try:
     server.change_settings(server.SettingsRequest(look="shiny"))
     refused = False
@@ -484,7 +506,7 @@ import diagram_tools as dt2  # noqa: E402
 import looks  # noqa: E402
 
 drawn = {}
-for look_name in ("cybercore", "y2k"):
+for look_name in ("minimal", "cybercore", "y2k"):
     server.change_settings(server.SettingsRequest(look=look_name))
     broken = []
     for kind_name in visual_kit.KINDS:
@@ -506,6 +528,8 @@ for look_name in ("cybercore", "y2k"):
 check("Cybercore and Y2K slides, icons and frames differ",
       drawn["cybercore"][0] != drawn["y2k"][0] and drawn["cybercore"][1] != drawn["y2k"][1]
       and drawn["cybercore"][2] != drawn["y2k"][2])
+check("Minimal frames have its warm flat background (not Classic's navy)",
+      drawn["minimal"][2][:3] == (0x1f, 0x1e, 0x1c) and drawn["minimal"][0] != drawn["cybercore"][0])
 check("the sequence diagrams are drawn in both looks", all(v[3] for v in drawn.values()))
 check("the Graphviz colours follow the look", "-Gbgcolor=#05010d" in looks.graphviz_args("cybercore")
       and looks.graphviz_args("classic") == [])

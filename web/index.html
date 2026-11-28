@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-look="aero">
+<html lang="en" data-look="minimal">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -360,6 +360,48 @@
     #chat { padding:16px 12px 8px; }
     .composer-wrap { padding:6px 10px 10px; }
   }
+
+  /* ================= Minimal (the default) =================
+     Calm and warm: an off-white (or warm charcoal) page, the logo's indigo as the
+     one accent colour, your messages in soft grey bubbles, the tutor's answers as
+     plain text, a serif welcome title and the page's own line icons. */
+  :root[data-look="minimal"] {
+    --bg:#faf9f6; --surface:#ffffff; --surface-2:#f1efe9; --surface-3:#e6e3db; --border:#e3e0d8;
+    --text:#1f1e1c; --muted:#6b6862; --accent:#4f5bd5; --accent-2:#6d77e0; --on-accent:#ffffff;
+    --user:#ecebe6; --on-user:#1f1e1c; --code:#f3f1ec; --side:#f3f1ec;
+    --shadow:0 1px 2px rgba(31,30,28,.05), 0 6px 20px rgba(31,30,28,.05); color-scheme:light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root[data-look="minimal"]:not([data-theme="light"]) {
+      --bg:#1f1e1c; --surface:#262523; --surface-2:#2e2d2a; --surface-3:#3a3935; --border:#3a3935;
+      --text:#ece9e2; --muted:#a9a69f; --accent:#8c95f0; --accent-2:#a3abf4; --on-accent:#14152b;
+      --user:#33322e; --on-user:#ece9e2; --code:#1a1918; --side:#1b1a18;
+      --shadow:0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.3); color-scheme:dark;
+    }
+  }
+  :root[data-look="minimal"][data-theme="dark"] {
+    --bg:#1f1e1c; --surface:#262523; --surface-2:#2e2d2a; --surface-3:#3a3935; --border:#3a3935;
+    --text:#ece9e2; --muted:#a9a69f; --accent:#8c95f0; --accent-2:#a3abf4; --on-accent:#14152b;
+    --user:#33322e; --on-user:#ece9e2; --code:#1a1918; --side:#1b1a18;
+    --shadow:0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.3); color-scheme:dark;
+  }
+  :root[data-look="minimal"] #side { background:var(--side); border-right:1px solid var(--border); }
+  :root[data-look="minimal"] header { background:var(--bg); border-bottom-color:transparent; }
+  :root[data-look="minimal"] .item.active { background:var(--surface-3); }
+  :root[data-look="minimal"] .item:hover { background:var(--surface-2); }
+  :root[data-look="minimal"] .user .msg { border-radius:20px; padding:10px 16px; }
+  :root[data-look="minimal"] .bot .msg { background:none; border:0; box-shadow:none; }
+  :root[data-look="minimal"] #bar { border-radius:24px; box-shadow:var(--shadow); }
+  :root[data-look="minimal"] #bar:focus-within { border-color:var(--surface-3); box-shadow:var(--shadow), 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
+  :root[data-look="minimal"] #send { border-radius:50%; }
+  :root[data-look="minimal"] .hero h2 { font-family:Georgia, "Noto Serif", "Times New Roman", serif;
+    font-weight:400; font-size:2rem; letter-spacing:-.01em; }
+  :root[data-look="minimal"] .hero-logo { width:72px; }
+  :root[data-look="minimal"] .suggest button { border-radius:16px; box-shadow:none; }
+  :root[data-look="minimal"] .suggest button:hover { border-color:var(--surface-3); background:var(--surface-2); box-shadow:none; }
+  :root[data-look="minimal"] .suggest .sg-ico { background:none; }
+  :root[data-look="minimal"] #newChat { border-radius:12px; }
+  :root[data-look="minimal"] .brand b, :root[data-look="minimal"] .brand strong { font-family:Georgia, "Noto Serif", serif; font-weight:400; }
 
   /* ================= Frutiger Aero =================
      Glass panels over a bright sky, glossy buttons and bubbles. Only colours and
@@ -1960,12 +2002,13 @@ async function openTools(note) {
   mbody.appendChild(builtIn);
 }
 
-// Settings > Look: classic, aero (Frutiger Aero), cybercore or y2k. The pictures, videos
+// Settings > Look: minimal (the default), classic, aero (Frutiger Aero), cybercore or y2k. The pictures, videos
 // and animations made from then on follow it too (the server reads the same setting).
-const LOOKS = ["classic", "aero", "cybercore", "y2k"];
+const LOOKS = ["minimal", "classic", "aero", "cybercore", "y2k"];
 function iconSrc(name) {
   const look = document.documentElement.dataset.look;
-  return "/static/looks/" + (look && look !== "classic" ? look : "aero") + "/" + name + ".png";
+  // Minimal and Classic show the page's line icons; only these looks have picture icons
+  return "/static/looks/" + (["aero", "cybercore", "y2k"].indexOf(look) !== -1 ? look : "aero") + "/" + name + ".png";
 }
 function lookIcons(root) {             // every look icon shows the chosen look's picture
   (root || document).querySelectorAll("img.ai[data-icon]").forEach(function (img) {
@@ -1974,7 +2017,7 @@ function lookIcons(root) {             // every look icon shows the chosen look'
   });
 }
 function applyLook(look) {
-  look = LOOKS.indexOf(look) !== -1 ? look : "aero";              // Frutiger Aero is the default
+  look = LOOKS.indexOf(look) !== -1 ? look : "minimal";           // Minimal is the default
   document.documentElement.dataset.look = look;
   try { localStorage.setItem("look", look); } catch (e) {}
   lookIcons();
@@ -2103,9 +2146,10 @@ async function openSettings(note) {
   // Look
   const lk = section("Look", "How the app, its icons, pictures, animations and videos look. Pictures and " +
                      "videos you already made keep their look until you redraw them (below).");
-  const look = selectBox(lk, "Style", [["classic", "Classic (flat)"], ["aero", "Frutiger Aero (glass and gloss)"],
+  const look = selectBox(lk, "Style", [["minimal", "Minimal (calm, warm and flat)"], ["classic", "Classic (flat)"],
+                                       ["aero", "Frutiger Aero (glass and gloss)"],
                                        ["cybercore", "Cybercore (neon, grid and scanlines)"],
-                                       ["y2k", "Y2K (chrome, holographic and sparkles)"]], s.look || "aero");
+                                       ["y2k", "Y2K (chrome, holographic and sparkles)"]], s.look || "minimal");
   const lmsg = el("p", "muted", "");
   lk.appendChild(lmsg);
   look.onchange = async function () {

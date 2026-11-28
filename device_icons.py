@@ -485,7 +485,7 @@ CANDY_COLORS = {
     "light": dict(line="#8a3fb0", body="#fff0fb", screen="#8fd3ff", accent="#ff6fd0", second="#a99bff",
                   warn="#ffb347", bad="#ff5c8a", good="#4fd1b5", paper="#ffffff", dim="#d9b8ea"),
 }
-LOOK_COLORS = {"classic": FLAT_COLORS, "aero": COLORS, "cybercore": CYBER_COLORS, "y2k": CANDY_COLORS}
+LOOK_COLORS = {"minimal": FLAT_COLORS, "classic": FLAT_COLORS, "aero": COLORS, "cybercore": CYBER_COLORS, "y2k": CANDY_COLORS}
 
 
 def _neon(img, theme):
@@ -512,7 +512,7 @@ def _candy(img, theme):
     return out
 
 
-FINISH = {"classic": None, "aero": _aero, "cybercore": _neon, "y2k": _candy}
+FINISH = {"minimal": None, "classic": None, "aero": _aero, "cybercore": _neon, "y2k": _candy}
 
 
 def icon_image(kind, size, theme="dark", look=None):

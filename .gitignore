@@ -4,6 +4,8 @@
 # rebuilt by commands
 venv/
 course_db/
+course_materials.db
+course_materials.tmp
 __pycache__/
 *.pyc
 
