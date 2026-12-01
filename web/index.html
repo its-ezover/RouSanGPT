@@ -68,7 +68,6 @@
   .logo { width:36px; height:36px; object-fit:contain; flex-shrink:0; }
   .brand b { font-size:1.02rem; letter-spacing:-.01em; }
   .brand small { display:block; color:var(--muted); font-size:.78rem; margin-top:-2px; }
-  .brand .ico { margin-left:auto; }
   #newChat { margin:4px 12px 10px; display:flex; align-items:center; justify-content:center; gap:8px;
              background:var(--accent); color:var(--on-accent); font-weight:600; border-radius:12px; padding:10px; }
   #newChat:hover { filter:brightness(1.08); background:var(--accent); }
@@ -684,9 +683,6 @@
     <div class="brand">
       <img class="logo" src="/static/logo-mark.png" alt="">
       <div><b>RouSanGPT</b><small>Networks &amp; Crypto tutor</small></div>
-      <button class="ico" id="hideSide" title="Hide the sidebar" aria-label="Hide the sidebar">
-        <svg class="flat-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg><img class="ai" data-icon="sidebar" src="/static/looks/aero/sidebar.png" alt="">
-      </button>
     </div>
     <button id="newChat">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
@@ -2395,7 +2391,6 @@ backendEl.onchange = async function () {
 if (localStorage.getItem("sideCollapsed") === "1") appEl.classList.add("collapsed");
 
 micBtn.innerHTML = ICON.mic;
-document.getElementById("hideSide").onclick = toggleSide;
 document.getElementById("scrim").onclick = function () { sideEl.classList.remove("open"); };
 searchEl.addEventListener("input", renderList);
 document.getElementById("theme").onclick = function () {
@@ -2406,7 +2401,9 @@ document.getElementById("theme").onclick = function () {
   try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
 };
 document.addEventListener("keydown", function (e) {
-  if (e.key === "Escape" && !modalEl.classList.contains("hidden")) hideModal();
+  if (e.key !== "Escape") return;
+  if (!modalEl.classList.contains("hidden")) hideModal();
+  else sideEl.classList.remove("open");          // the sidebar covers its button on narrow screens
 });
 
 sendBtn.onclick = function () { send(); };

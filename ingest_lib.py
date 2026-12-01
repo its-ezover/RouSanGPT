@@ -30,15 +30,25 @@ def read_pdf(path, progress=None):
         yield f"page {n}", page.extract_text() or ""
 
 
+def _all_shapes(shapes):
+    """Every shape, also the ones inside groups: figures and the values of many slide
+    tables (such as Dijkstra's) are grouped text boxes."""
+    for shape in shapes:
+        if hasattr(shape, "shapes"):
+            yield from _all_shapes(shape.shapes)
+        else:
+            yield shape
+
+
 def read_pptx(path, progress=None):
     from pptx import Presentation
     prs = Presentation(path)
     for n, slide in enumerate(prs.slides, start=1):
         parts = []
-        for shape in slide.shapes:
+        for shape in _all_shapes(slide.shapes):
             if shape.has_text_frame:
                 parts.append(shape.text_frame.text)
-            if shape.has_table:
+            if getattr(shape, "has_table", False):
                 for row in shape.table.rows:
                     parts.append(" | ".join(cell.text for cell in row.cells))
         if slide.has_notes_slide and slide.notes_slide.notes_text_frame:

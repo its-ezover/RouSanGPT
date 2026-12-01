@@ -153,7 +153,7 @@ The installer needs **no sudo**. It:
    | Python 3.10+ (with venv) | everything | `python` | `python3 python3-venv` | `python3` |
    | FFmpeg | videos, animations, voice input | `ffmpeg` | `ffmpeg` | `ffmpeg` |
    | Graphviz | topology diagrams | `graphviz` | `graphviz` | `graphviz` |
-   | LibreOffice or catdoc (optional) | old `.ppt` files | `libreoffice-fresh` | `libreoffice-impress` | `libreoffice-impress` |
+   | LibreOffice (optional) | letting Gemini see PowerPoint slides as pictures, old `.ppt` files (catdoc is enough for their text) | `libreoffice-fresh` | `libreoffice-impress` | `libreoffice-impress` |
    | Chromium-based browser (optional) | the most app-like window | `chromium` | `chromium-browser` | `chromium` |
    | Ollama (optional) | the offline local model | `ollama` | see ollama.com | see ollama.com |
 
@@ -236,7 +236,7 @@ the course-search model. It installs the program to
 the desktop if you tick the box), and lists it in **Settings > Apps**.
 
 Optional extras you can install yourself: [LibreOffice](https://www.libreoffice.org/)
-for old `.ppt` files, and [Ollama](https://ollama.com/download) for the offline
+so Gemini can see PowerPoint slides as pictures (and for old `.ppt` files), and [Ollama](https://ollama.com/download) for the offline
 local model.
 
 Silent install (for labs): `RouSanGPT-Setup.exe /VERYSILENT /TASKS=desktopicon`.
@@ -440,6 +440,15 @@ other computers on the network cannot reach it.
 - **Fair search:** every question gets up to 3 slide pieces, 2 homework pieces and
   3 book pieces, so one big textbook cannot crowd out the slides. The sources are
   shown under the answer.
+- **A slide by its number:** "chapter 5 slide 14", "slide 5-14" or "شابتر 5 سلايد 14"
+  opens that exact slide before the search (topic search cannot find numbers). A
+  follow-up such as "now slide 15" uses the last chapter named in the chat.
+- **Slide pictures (`slide_images.py`):** Gemini also gets a picture of each slide
+  asked for this way (at most 3), so it can read graphs and figures. LibreOffice turns
+  a `.pptx` into a PDF the first time (up to a minute); the PDF is kept in
+  `slide_cache/` until the file changes or is removed. Slides saved as PDF need no
+  LibreOffice. Only the latest question's pictures stay in Gemini's memory. Without
+  LibreOffice, and with the local model, the tutor uses the slide's text only.
 
 ### The tools
 | Group | Tools |
@@ -614,6 +623,7 @@ with the install command instead of a crash.
 | `gemini_client.py` | Gemini connection that follows the current API key; key test |
 | `local_ai.py` | Ollama: status, start, memory-based recommendation, downloads |
 | `binaries.py` | finding FFmpeg, Graphviz, LibreOffice and Ollama; opening files |
+| `slide_images.py` | pictures of lecture slides for Gemini |
 | `tts.py` | read-aloud with edge-tts |
 | `voice.py` | speech-to-text with Gemini (and microphone recording for the terminal app) |
 | `history_store.py` | saved chats (`chats.db`) |

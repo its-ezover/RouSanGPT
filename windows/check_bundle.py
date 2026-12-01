@@ -17,7 +17,7 @@ app = Path(sys.argv[1]).resolve()
 assert Path(sys.executable).parent.parent == app.parent, "run this with the bundled Python"
 
 # 1. every package loads (a missing DLL shows up here, not on a student's computer)
-import chromadb, onnxruntime, fastapi, uvicorn, google.genai, pptx, pypdf  # noqa: E401,F401
+import chromadb, onnxruntime, fastapi, uvicorn, google.genai, pptx, pypdf, pypdfium2  # noqa: E401,F401
 import matplotlib, PIL, numpy, edge_tts, psutil, truststore, ollama  # noqa: E401,F401
 print("packages load: ok")
 

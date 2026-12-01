@@ -74,9 +74,9 @@ else fail "FFmpeg is missing: videos, animations and voice input will not work."
 if command -v dot >/dev/null; then ok "Graphviz (network diagrams)"
 else fail "Graphviz is missing: topology diagrams will not work."; hint graphviz graphviz graphviz graphviz; MISSING+=("graphviz"); fi
 
-if command -v soffice >/dev/null || command -v libreoffice >/dev/null; then ok "LibreOffice (old .ppt files)"
-elif command -v catppt >/dev/null; then ok "catppt (old .ppt files, text only)"
-else warn "Optional: LibreOffice or catdoc, only needed to add old .ppt files."; hint "libreoffice-fresh (or catdoc)" "libreoffice-impress (or catdoc)" "libreoffice-impress (or catdoc)"; fi
+if command -v soffice >/dev/null || command -v libreoffice >/dev/null; then ok "LibreOffice (slide pictures for Gemini, old .ppt files)"
+elif command -v catppt >/dev/null; then ok "catppt (old .ppt files, text only; LibreOffice would add slide pictures for Gemini)"
+else warn "Optional: LibreOffice, so Gemini can see the pictures on PowerPoint slides (and to add old .ppt files)."; hint "libreoffice-fresh" "libreoffice-impress" "libreoffice-impress"; fi
 
 BROWSER=""
 for b in chromium chromium-browser google-chrome-stable google-chrome brave brave-browser microsoft-edge-stable vivaldi-stable; do

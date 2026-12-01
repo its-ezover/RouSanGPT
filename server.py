@@ -23,6 +23,7 @@ import recipes
 import knowledge
 import local_ai
 import settings
+import slide_images
 import tts
 from app_paths import CODE_DIR, DATA_DIR, INSTALLED
 
@@ -339,6 +340,7 @@ def delete_material(name: str):
         # ingest.py, so they are kept.)
         if INSTALLED:
             (MATERIALS / name).unlink(missing_ok=True)
+        slide_images.forget(name)
     return {"ok": True}
 
 

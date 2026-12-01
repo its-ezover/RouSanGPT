@@ -116,6 +116,151 @@ check("the search tool returns excerpts with file and place (here from the study
 check("old excerpts are cut, the question stays",
       agent._without_excerpts("Course material excerpts:\n[x]\nabc\n\nStudent message: hi\n\n(n)")
       == "Student message: hi\n\n(n)")
+
+# ---- a slide named by its number ("chapter 5 slide 14") ----
+ref = knowledge.slide_reference
+check("slide numbers are read from the message",
+      ref("animate chapter 5 slide 14") == (5, [14]) and ref("Slide #14 of Ch.05") == (5, [14])
+      and ref("ch5 slide no. 14") == (5, [14]) and ref("explain slide 14") == (None, [14]))
+check("'slide 5-14' is the printed number, 'slides 5-7' is a range",
+      ref("animate slide 5-14") == (5, [14]) and ref("chapter 3 slides 5-7") == (3, [5, 6, 7])
+      and ref("chapter 3 slides 5 and 9") == (3, [5, 9])
+      and len(ref("chapter 3 slides 1 to 60")[1]) == knowledge.MAX_SLIDES)
+check("Arabic words and digits work too", ref("اشرح شابتر 5 سلايد 14") == (5, [14])
+      and ref("اشرح شابتر ٥ سلايد ١٤") == (5, [14]))
+check("other messages name no slide", ref("how does a sliding window of 14 work?") is None
+      and ref("explain chapter 5") is None)
+from pptx import Presentation  # noqa: E402
+from pptx.util import Inches  # noqa: E402
+for chapter in (5, 6):
+    deck = Presentation()
+    for n in range(1, 4):
+        slide = deck.slides.add_slide(deck.slide_layouts[6])
+        if n == 3:
+            continue                             # a slide without text
+        inner = slide.shapes.add_group_shape().shapes.add_group_shape()
+        inner.shapes.add_textbox(0, 0, Inches(1), Inches(1)).text_frame.text = f"grouped {chapter}-{n} " + "x" * 900
+    deck.save(Path(DATA) / f"Chapter_{chapter}_V7.pptx")
+    ingest_lib.add_file(Path(DATA) / f"Chapter_{chapter}_V7.pptx")
+knowledge.refresh_sources()
+got = agent.find_material("animate chapter 5 slide 2")
+asked = [f for f in got if f[0] == "REQUESTED SLIDE"]
+check("the named slide comes first, whole, with the text inside groups",
+      got[:2] == asked and len(asked) == 2 and "grouped 5-2" in asked[0][1]
+      and all(m == {"source": "Chapter_5_V7.pptx", "location": "slide 2"} for _, _, m in asked))
+check("the named slide is not repeated by the search",
+      sum(m["source"] == "Chapter_5_V7.pptx" and m["location"] == "slide 2" for _, _, m in got) == 2)
+check("the search tool opens a slide by its number",
+      agent.search_course_materials("chapter 6 slide 1")["excerpts"][0]["file"] == "Chapter_6_V7.pptx")
+check("a slide without text is explained",
+      "no text is stored" in knowledge.find_slides("chapter 5 slide 3", knowledge.SOURCES["slides"])[0][0])
+check("no chapter and several slide files: no guess",
+      knowledge.find_slides("explain slide 2", knowledge.SOURCES["slides"]) == []
+      and knowledge.find_slides("chapter 9 slide 2", knowledge.SOURCES["slides"]) == [])
+check("a follow-up without a chapter uses the chat's chapter",
+      agent.find_material("now slide 2", 6)[0][2] == {"source": "Chapter_6_V7.pptx", "location": "slide 2"})
+check("the chat's chapter is the last one named with a slide",
+      agent.Session([{"role": "user", "text": "chapter 5 slide 2"}, {"role": "model", "text": "chapter 6 slide 1"},
+                     {"role": "user", "text": "thanks"}])._chat_chapter() == 5
+      and agent.Session()._chat_chapter() is None)
+
+# ---- pictures of the slides, for Gemini ----
+import io  # noqa: E402
+import slide_images  # noqa: E402
+from PIL import Image  # noqa: E402
+from google.genai import types as gtypes  # noqa: E402
+slide_images.MATERIALS.mkdir(exist_ok=True)
+pages = [Image.new("RGB", (400, 300), c) for c in ("red", "lime", "blue")]
+pdf_deck = slide_images.MATERIALS / "Ch07-Colours.pdf"
+pages[0].save(pdf_deck, save_all=True, append_images=pages[1:])
+
+
+def colour(png):
+    r, g, b = Image.open(io.BytesIO(png)).convert("RGB").getpixel((700, 500))
+    return "red" if r > 200 else "lime" if g > 200 else "blue" if b > 200 else "?"
+
+
+check("a slide picture is the right page",
+      [colour(slide_images.slide_png(pdf_deck.name, n)) for n in (1, 2, 3)] == ["red", "lime", "blue"])
+check("no picture: a page that does not exist, a missing file, a path outside the materials",
+      slide_images.slide_png(pdf_deck.name, 4) is None and slide_images.slide_png(pdf_deck.name, 0) is None
+      and slide_images.slide_png("nothing.pptx", 1) is None
+      and slide_images.slide_png("../chats.db", 1) is None)
+
+pptx_deck = slide_images.MATERIALS / "Chapter_5_V7.pptx"
+shutil.copy(Path(DATA) / "Chapter_5_V7.pptx", pptx_deck)
+real_convert, conversions, told = slide_images._convert, [], []
+
+
+def fake_convert(path, target):
+    conversions.append(path.name)
+    slide_images.CACHE.mkdir(exist_ok=True)
+    shutil.copy(pdf_deck, target)
+
+
+slide_images._convert = fake_convert
+pictures = [slide_images.slide_png(pptx_deck.name, n, lambda: told.append(1)) for n in (1, 2)]
+check("a PowerPoint file is converted once, and the student is told",
+      [colour(p) for p in pictures] == ["red", "lime"] and len(conversions) == len(told) == 1)
+os.utime(pptx_deck, (1, 1))
+slide_images.slide_png(pptx_deck.name, 1)
+check("a changed file is converted again, and its old PDF is deleted",
+      len(conversions) == 2 and len(list(slide_images.CACHE.glob("*.pdf"))) == 1)
+
+session = agent.Session()
+wanted = [{"source": pptx_deck.name, "location": "slide 2"}] * 2
+message = session._with_pictures("Course material excerpts:\nx\n\nStudent message: hi", wanted)
+check("Gemini gets the prompt, the slide's name and one picture of it",
+      len(message) == 3 and message[0].text.endswith("hi")
+      and message[1].text == "[Picture of: Chapter_5_V7.pptx - slide 2]"
+      and message[2].inline_data.mime_type == "image/png" and colour(message[2].inline_data.data) == "lime")
+kept = []
+
+
+class PictureChat:
+    def get_history(self):
+        return [gtypes.Content(role="user", parts=list(message)),
+                gtypes.Content(role="model", parts=[gtypes.Part(text="answer")]),
+                gtypes.Content(role="user", parts=list(message))]
+
+
+real_make = agent.make_chat
+agent.make_chat = lambda model, history=None: kept.extend(history)
+session.chat = PictureChat()
+session._drop_old_excerpts()
+agent.make_chat = real_make
+check("old pictures leave Gemini's memory, the latest one stays",
+      [p.text for p in kept[0].parts] == ["Student message: hi"] and len(kept[2].parts) == 3)
+
+slide_images.forget(pptx_deck.name)
+check("removing a file deletes its saved PDF", not list(slide_images.CACHE.glob("*.pdf")))
+
+
+def broken_convert(path, target):
+    conversions.append(path.name)
+    raise RuntimeError("no LibreOffice (test)")
+
+
+slide_images._convert, conversions = broken_convert, []
+check("without a picture the prompt is sent as before, and a failed file is not tried again",
+      session._with_pictures("prompt", wanted) == "prompt"
+      and session._with_pictures("prompt", wanted) == "prompt" and len(conversions) == 1)
+slide_images._convert = real_convert
+slide_images._failed.clear()
+sent = []
+session._ask_gemini = lambda prompt, slides=(): sent.append(slides) or ("ok", [], [], "test")
+session.ask("animate chapter 5 slide 2", backend="gemini")
+session.ask("now slide 1", backend="gemini")
+session.ask("what is UDP?", backend="gemini")
+check("only the slides the student asks for are sent as pictures (also in a follow-up)",
+      [{m["location"] for m in s} for s in sent] == [{"slide 2"}, {"slide 1"}, set()])
+for f in (pdf_deck, pptx_deck):
+    f.unlink()
+
+for chapter in (5, 6):
+    ingest_lib.remove_source(f"Chapter_{chapter}_V7.pptx")
+knowledge.refresh_sources()
+
 ingest_lib.remove_source("notes.txt")
 knowledge.refresh_sources()
 check("removing a file removes it from both parts",

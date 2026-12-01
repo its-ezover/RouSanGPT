@@ -16,6 +16,7 @@ import knowledge
 import quiz
 import recipes
 import settings
+import slide_images
 
 import animation_tools
 import diagram_tools
@@ -52,13 +53,19 @@ refresh_sources = knowledge.refresh_sources
 warm_up = knowledge.warm_up
 
 
-def find_material(question):
-    """Fair search: some pieces from each group. Answer keys are never searched."""
-    return knowledge.search(question, [
+def find_material(question, chat_chapter=None):
+    """The slides the question names by number ("chapter 5 slide 14"), then a fair
+    search: some pieces from each group. Answer keys are never searched. The search
+    always runs too, so a homework question that names a slide is still recognised."""
+    asked = [("REQUESTED SLIDE", doc, m)
+             for doc, m in knowledge.find_slides(question, SOURCES["slides"], chat_chapter)]
+    places = {(m["source"], m["location"]) for _, _, m in asked}
+    found = knowledge.search(question, [
         ("LECTURE SLIDES", SOURCES["slides"], 3),
         ("HOMEWORK QUESTIONS", SOURCES["homework"], 2),
         ("BOOK/OTHER", SOURCES["other"], 3),
     ])
+    return asked + [f for f in found if (f[2]["source"], f[2]["location"]) not in places]
 
 
 def search_course_materials(query: str) -> dict:
@@ -67,7 +74,8 @@ def search_course_materials(query: str) -> dict:
     message is a follow-up that does not name the topic (search for the topic you are
     talking about), or when the student wrote in Arabic: the materials are in English,
     so search with English technical keywords, for example 'TCP three-way handshake SYN
-    ACK' or 'Caesar cipher shift'. Returns the best matching excerpts with their file and
+    ACK' or 'Caesar cipher shift'. To open one exact slide, write its chapter and number,
+    for example 'chapter 5 slide 14' (also for a follow-up like 'and the next slide?'). Returns the best matching excerpts with their file and
     slide or page."""
     found = find_material(query)
     if not found:
@@ -116,7 +124,29 @@ LANGUAGE (very important): answer in the language of the student's LATEST messag
 - The hint-mode rules apply in both languages.
 
 Each student message comes with excerpts from the course materials. They are
-labelled LECTURE SLIDES, HOMEWORK QUESTIONS or BOOK/OTHER.
+labelled REQUESTED SLIDE, LECTURE SLIDES, HOMEWORK QUESTIONS or BOOK/OTHER.
+- REQUESTED SLIDE is the exact slide the student named by number. Work from it, and
+  never say that this slide is not in the materials; the other excerpts are only
+  background. If slides from two courses match, use the one that fits the chat, or
+  ask which course. If the student names a slide without its chapter, take the
+  chapter from the chat and call search_course_materials ('chapter 5 slide 14'), or
+  ask for the chapter.
+- A requested slide can come with its picture, after a line "[Picture of: file -
+  slide]". Read figures from the picture: follow every line of a graph from end to
+  end, so each cost goes with the right two nodes, and list all the links. Colored or
+  thick arrows can be drawn on top of a link: they are not extra links. Then check
+  what you read against the slide's text and tables, and check the tool's result
+  against them too (for Dijkstra, the first row of the table gives the costs of the
+  source's own links). If they differ, look at the picture again and fix the inputs.
+- Without a picture you only see the slide's text: in a drawn graph that is the node
+  names and costs, but not which link each cost belongs to.
+- To draw or animate a requested
+  slide, use that slide's own values as the tool's inputs. Never use [] or an example
+  from another slide, the notes or the book instead: they can be different examples
+  (the Dijkstra example of [] and of the notes is NOT the one on chapter 5 slide 14).
+  If you cannot see or clearly read a value you need, do not guess it: say which slide you
+  found and what it shows, and ask the student for what is missing (for example the
+  links as u-v:7). The hint-mode rules below still apply to a requested slide.
 - The lecture slides are what the professor teaches, so use them first
   whenever they are relevant, and name the slide file and slide number.
 - Use the BOOK/OTHER excerpts to add detail, and name the file and page too.
@@ -447,6 +477,8 @@ def _to_contents(messages):
 
 
 EXCERPT_START = "Course material excerpts:"
+PICTURE_START = "[Picture of: "
+MAX_PICTURES = 3                         # slide pictures sent with one question
 
 
 def _without_excerpts(text):
@@ -507,16 +539,40 @@ class Session:
         self._status("")
         return reply
 
-    def _ask_gemini(self, prompt):
+    def _chat_chapter(self):
+        """The chapter of the last slide the student named, for "now slide 15"."""
+        for m in reversed(self.transcript):
+            ref = knowledge.slide_reference(m["text"]) if m["role"] == "user" else None
+            if ref and ref[0] is not None:
+                return ref[0]
+        return None
+
+    def _with_pictures(self, prompt, slides):
+        """The message for Gemini: the prompt, then a picture of each requested slide
+        (slides: their metadata). Just the prompt when there is no picture."""
+        parts = []
+        for source, location in list(dict.fromkeys(
+                (m["source"], m["location"]) for m in slides))[:MAX_PICTURES]:
+            png = slide_images.slide_png(
+                source, int(location.split()[-1]),
+                on_convert=lambda: self._status("Preparing the slide pictures (only the first "
+                                                "time for this file, up to a minute)..."))
+            if png:
+                parts += [types.Part(text=f"{PICTURE_START}{source} - {location}]"),
+                          types.Part.from_bytes(data=png, mime_type="image/png")]
+        self._status("")
+        return [types.Part(text=prompt)] + parts if parts else prompt
+
+    def _ask_gemini(self, prompt, slides=()):
         if (self.chat is None or self.tools_version != TOOLS_VERSION or self.gemini_stale
                 or self.key_version != gemini_client.key_version()):
             self._fresh_gemini_chat()
-        reply = self.send(prompt)
+        reply = self.send(self._with_pictures(prompt, slides) if slides else prompt)
         self._drop_old_excerpts()
         return reply.text or "", tools_used(reply), saved_paths(reply), MODELS[self.model_index]
 
     def _drop_old_excerpts(self):
-        """Only the latest question keeps its course excerpts in Gemini's memory. The older
+        """Only the latest question keeps its course excerpts and slide pictures in Gemini's memory. The older
         ones would be sent again with every request (about 6 KB each), which makes long
         chats slow and uses up the free quota. Gemini's own answers, which already used
         them, stay."""
@@ -529,7 +585,8 @@ class Session:
             for i in asks[:-1]:
                 c = history[i]
                 parts = [p.model_copy(update={"text": _without_excerpts(p.text)})
-                         if (p.text or "").startswith(EXCERPT_START) else p for p in c.parts]
+                         if (p.text or "").startswith(EXCERPT_START) else p for p in c.parts
+                         if not p.inline_data and not (p.text or "").startswith(PICTURE_START)]
                 history[i] = c.model_copy(update={"parts": parts})
             self.chat = make_chat(MODELS[self.model_index], history)
         except Exception as e:                       # never lose an answer over this
@@ -595,13 +652,13 @@ class Session:
             self._status("")
         return True
 
-    def _answer(self, prompt, backend):
+    def _answer(self, prompt, backend, slides=()):
         if backend == "local":
             if not self._start_ollama():
                 raise RuntimeError("Ollama is not installed. Install it from https://ollama.com/download")
             return self._ask_local(prompt)
         try:
-            return self._ask_gemini(prompt)
+            return self._ask_gemini(prompt, slides)
         except Exception as e:
             if backend == "gemini" or not local_available()[0]:
                 raise
@@ -612,8 +669,11 @@ class Session:
         self.on_status = on_status
         started = time.time() - 1
         quiz.use_state(self.quiz)
-        all_arabic = knowledge.needs_english(question) and knowledge.count() > 0
-        found = [] if all_arabic else find_material(question)
+        chapter = self._chat_chapter()
+        all_arabic = (knowledge.needs_english(question) and knowledge.count() > 0
+                      and not knowledge.find_slides(question, SOURCES["slides"], chapter))   # "سلايد ١٤"
+        found = [] if all_arabic else find_material(question, chapter)
+        slides = [m for kind, _, m in found if kind == "REQUESTED SLIDE"]
         context = "\n\n".join(
             f"[{kind}: {m['source']} - {m['location']}]\n{d}" for kind, d, m in found
         )
@@ -636,7 +696,7 @@ class Session:
 
         _media.paths = []                  # start collecting the files the tools make
         try:
-            text, names, paths, model_used = self._answer(prompt, backend)
+            text, names, paths, model_used = self._answer(prompt, backend, slides)
         finally:
             made_files, _media.paths = _media.paths, None
 

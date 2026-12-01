@@ -410,6 +410,66 @@ def _fuse(lists, n, k=60):
     return [piece[pid] for pid in sorted(score, key=score.get, reverse=True)[:n]]
 
 
+# "chapter 5 slide 14" names a place, not a topic: the numbers are in the file name and
+# the location, not in the text, so the searches below cannot find it. Arabic words
+# ("شابتر 5 سلايد 14") and Arabic digits work too (\d and int() read them).
+_CHAPTER = re.compile(r"(?:(?<![a-z])(?:chapter|chap|ch)|شابتر|تشابتر|الفصل|فصل)[\s._#-]*(\d{1,2})(?!\d)", re.I)
+_SLIDE = re.compile(r"(?:(?<![a-z])(slides?)|سلايدات|سلايد|شريحة)\s*(?:number|num|no\.?|رقم)?\s*#?\s*(\d{1,3})(?!\d)"
+                    r"(?:\s*(-|–|to|and|&)\s*(\d{1,3})(?!\d))?", re.I)
+MAX_SLIDES = 5                           # "slides 1-60" must not fill the whole prompt
+
+
+def slide_reference(text):
+    """(chapter or None, [slide numbers]) that a message names, or None without a slide.
+    'slide 5-14' is the number printed on the slide (chapter 5, slide 14);
+    'slides 5-8' is a range."""
+    m = _SLIDE.search(text)
+    if not m:
+        return None
+    c = _CHAPTER.search(text)
+    chapter = int(c.group(1)) if c else None
+    first, sep, last = int(m.group(2)), m.group(3), m.group(4)
+    if not last:
+        return chapter, [first]
+    last = int(last)
+    plural = (m.group(1) or "").lower() == "slides"
+    if sep in ("-", "–") and not plural and chapter in (None, first):
+        return first, [last]
+    if sep in ("and", "&", "AND", "And"):
+        return chapter, [first, last]
+    return chapter, list(range(first, last + 1))[:MAX_SLIDES] or [first]
+
+
+def find_slides(text, files, chat_chapter=None):
+    """The slides a message names by number, whole and in order: [(text, metadata)].
+    chat_chapter: the chapter the chat is about, for a follow-up like "now slide 15".
+    Without any chapter it only answers when there is one slide file (else it would be a
+    guess). Two courses can both have a chapter 5: then both files' slides are given."""
+    ref = slide_reference(text)
+    if ref is None:
+        return []
+    chapter, numbers = ref
+    if chapter is None:
+        chapter = chat_chapter
+    if chapter is None:
+        files = files if len(files) == 1 else []
+    else:
+        files = [f for f in files if (c := _CHAPTER.search(f)) and int(c.group(1)) == chapter]
+    found = []
+    for name in files:
+        for n in numbers:
+            with _db_lock:                       # 'page' for slides saved as PDF
+                rows = _db.execute("SELECT pid, location, text FROM pieces WHERE source = ? "
+                                   "AND location IN (?, ?)", (name, f"slide {n}", f"page {n}")).fetchall()
+            rows.sort(key=lambda r: int(r[0].rsplit("|", 1)[1]))
+            found.extend((doc, {"source": name, "location": loc}) for _, loc, doc in rows)
+            if not rows:
+                found.append(("(This file is in the materials, but no text is stored for this slide: "
+                              "it is only a picture (use it if it is attached), or the file has fewer slides.)",
+                              {"source": name, "location": f"slide {n}"}))
+    return found
+
+
 def search(text, groups):
     """Search several groups of files with one question.
     groups: [(label, file names, how many pieces)]. Returns [(label, text, metadata)].
