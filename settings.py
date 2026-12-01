@@ -18,6 +18,7 @@ DEFAULTS = {
     "local_model": "",
     "default_language": "auto",       # auto, english or arabic
     "default_backend": "auto",        # auto, gemini or local
+    "new_models": "all",              # all, or known: no Gemini families with an unknown name
     "look": "minimal",                # minimal (the default), classic, aero, cybercore or y2k (see looks.py)
 }
 LOOKS = ("minimal", "classic", "aero", "cybercore", "y2k")

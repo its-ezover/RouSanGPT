@@ -413,48 +413,63 @@ def _fuse(lists, n, k=60):
 # "chapter 5 slide 14" names a place, not a topic: the numbers are in the file name and
 # the location, not in the text, so the searches below cannot find it. Arabic words
 # ("شابتر 5 سلايد 14") and Arabic digits work too (\d and int() read them).
-_CHAPTER = re.compile(r"(?:(?<![a-z])(?:chapter|chap|ch)|شابتر|تشابتر|الفصل|فصل)[\s._#-]*(\d{1,2})(?!\d)", re.I)
-_SLIDE = re.compile(r"(?:(?<![a-z])(slides?)|سلايدات|سلايد|شريحة)\s*(?:number|num|no\.?|رقم)?\s*#?\s*(\d{1,3})(?!\d)"
-                    r"(?:\s*(-|–|to|and|&)\s*(\d{1,3})(?!\d))?", re.I)
+_WORD_NUMBERS = {w: n for n, w in enumerate(
+    "one two three four five six seven eight nine ten eleven twelve".split(), 1)}
+_NUMBER = r"(\d{1,2}(?!\d)|(?:" + "|".join(_WORD_NUMBERS) + r")\b)"
+_CHAPTER = re.compile(r"(?:(?<![a-z])(?:chapter|chap|ch)|شابتر|تشابتر|الفصل|فصل)"
+                      r"[\s._#-]*(?:(?:number|num|no\.?|رقم)\s*)?" + _NUMBER, re.I)
+_SLIDE = re.compile(r"(?:(?<![a-z])(slides?)|سلايدات|سلايد|شريحة)\s*(?:number|num|no\.?|رقم)?\s*#?\s*"
+                    r"(\d{1,3}(?!\d)(?:\s*(?:,\s*and|-|–|,|to\b|and\b|&)\s*\d{1,3}(?!\d))*)", re.I)
+_NTH_SLIDE = re.compile(r"\b(\d{1,3})(?:st|nd|rd|th)\s+slide\b", re.I)
 MAX_SLIDES = 5                           # "slides 1-60" must not fill the whole prompt
+
+
+def chapter_reference(text):
+    """The chapter number a message names, or None."""
+    m = _CHAPTER.search(text)
+    return (_WORD_NUMBERS.get(m.group(1).lower()) or int(m.group(1))) if m else None
 
 
 def slide_reference(text):
     """(chapter or None, [slide numbers]) that a message names, or None without a slide.
     'slide 5-14' is the number printed on the slide (chapter 5, slide 14);
-    'slides 5-8' is a range."""
+    'slides 5-8' is a range and 'slides 5, 7 and 9' a list."""
+    chapter = chapter_reference(text)
     m = _SLIDE.search(text)
     if not m:
-        return None
-    c = _CHAPTER.search(text)
-    chapter = int(c.group(1)) if c else None
-    first, sep, last = int(m.group(2)), m.group(3), m.group(4)
-    if not last:
-        return chapter, [first]
-    last = int(last)
+        m = _NTH_SLIDE.search(text)
+        return (chapter, [int(m.group(1))]) if m else None
     plural = (m.group(1) or "").lower() == "slides"
-    if sep in ("-", "–") and not plural and chapter in (None, first):
-        return first, [last]
-    if sep in ("and", "&", "AND", "And"):
-        return chapter, [first, last]
-    return chapter, list(range(first, last + 1))[:MAX_SLIDES] or [first]
+    parts = re.split(r"\s*(,\s*and|-|–|,|to|and|&)\s*", m.group(2), flags=re.I)
+    numbers = [int(parts[0])]
+    for sep, number in zip(parts[1::2], parts[2::2]):
+        number = int(number)
+        if sep in ("-", "–") and len(parts) == 3 and not plural and chapter in (None, numbers[0]):
+            return numbers[0], [number]
+        if sep in ("-", "–") or sep.lower() == "to":
+            numbers += range(numbers[-1] + 1, min(number, numbers[-1] + MAX_SLIDES) + 1)
+        else:
+            numbers.append(number)
+    # ("slide 14, 5 times": without the plural, a comma does not start a list)
+    if not plural and m.group(1) and "," in parts[1:2]:
+        numbers = numbers[:1]
+    return chapter, list(dict.fromkeys(numbers))[:MAX_SLIDES]
 
 
-def find_slides(text, files, chat_chapter=None):
-    """The slides a message names by number, whole and in order: [(text, metadata)].
-    chat_chapter: the chapter the chat is about, for a follow-up like "now slide 15".
-    Without any chapter it only answers when there is one slide file (else it would be a
-    guess). Two courses can both have a chapter 5: then both files' slides are given."""
+def find_slides(text, files):
+    """The slides a message names by number (see slides_at)."""
     ref = slide_reference(text)
-    if ref is None:
-        return []
-    chapter, numbers = ref
-    if chapter is None:
-        chapter = chat_chapter
+    return slides_at(*ref, files) if ref else []
+
+
+def slides_at(chapter, numbers, files, count=None):
+    """These slides of a chapter, whole and in order: [(text, metadata)]. count(file): its
+    number of slides, or None. Without a chapter it only answers when there is one slide
+    file (else it would be a guess). Two courses can both have a chapter 5: then both files' slides are given."""
     if chapter is None:
         files = files if len(files) == 1 else []
     else:
-        files = [f for f in files if (c := _CHAPTER.search(f)) and int(c.group(1)) == chapter]
+        files = [f for f in files if chapter_reference(f) == chapter]
     found = []
     for name in files:
         for n in numbers:
@@ -463,7 +478,15 @@ def find_slides(text, files, chat_chapter=None):
                                    "AND location IN (?, ?)", (name, f"slide {n}", f"page {n}")).fetchall()
             rows.sort(key=lambda r: int(r[0].rsplit("|", 1)[1]))
             found.extend((doc, {"source": name, "location": loc}) for _, loc, doc in rows)
-            if not rows:
+            total = count(name) if count and not rows else None
+            if total and n > total:
+                found.append((f"(This slide does not exist: the file has only {total} slides, fewer slides than {n}.)",
+                              {"source": name, "location": f"slide {n}"}))
+            elif total:
+                found.append(("(This slide exists, but no text is stored for it: it is only a picture. Use the "
+                              "attached picture; without one, say that you cannot see it.)",
+                              {"source": name, "location": f"slide {n}"}))
+            elif not rows:
                 found.append(("(This file is in the materials, but no text is stored for this slide: "
                               "it is only a picture (use it if it is attached), or the file has fewer slides.)",
                               {"source": name, "location": f"slide {n}"}))

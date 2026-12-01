@@ -330,6 +330,8 @@ def main():
         # load the search model while the window opens (questions wait for it)
         try:
             server.agent.warm_up()
+            server.agent.prepare_slides()
+            server.agent.watch_models()
         except Exception as e:
             print(f"  (warm-up failed: {e})", flush=True)
     threading.Thread(target=warm_up, daemon=True, name="warm-up").start()
@@ -383,6 +385,7 @@ def main():
         pass
     print(f"===== {APP_NAME} stopped {time.strftime('%H:%M:%S')} =====", flush=True)
     sys.stdout.flush()
+    server.slide_images.stop()
     os._exit(0)                                  # do not wait for background jobs (videos)
 
 

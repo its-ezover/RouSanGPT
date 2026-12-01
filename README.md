@@ -441,12 +441,47 @@ other computers on the network cannot reach it.
   3 book pieces, so one big textbook cannot crowd out the slides. The sources are
   shown under the answer.
 - **A slide by its number:** "chapter 5 slide 14", "slide 5-14" or "شابتر 5 سلايد 14"
-  opens that exact slide before the search (topic search cannot find numbers). A
-  follow-up such as "now slide 15" uses the last chapter named in the chat.
+  opens that exact slide before the search (topic search cannot find numbers).
+- **Follow-ups (`followups.py`):** the search reads a message together with the earlier
+  ones. "Explain the process" after a slide or a question searches for that topic
+  again (and Gemini gets the slide again), "slide 15" uses the last chapter named in
+  the chat, and "next slide" works. This uses simple rules, not another AI request.
+- **The chat map:** before each answer the AI gets all the student's messages of this
+  chat, numbered, each with the one it continues ("goes back to #6"), and the link of
+  the new message right next to it. Long chats shorten older messages but leave none
+  out. The links come from rules, so they can be wrong; the AI is told to follow the
+  words then. This gives the AI the right context; it cannot stop every mistake.
+- **Models that stay up to date (`gemini_models.py`):** once a day the app asks Google
+  which models the key can use. Removed models are dropped. New ones, also of families
+  with a new name, are first tested (look at a picture and call a tool). Newer versions
+  come first and "lite" models last, because the others have few free requests a day.
+  A model that is busy or reached its limit is skipped for as long as needed, then used
+  again. Checks, translations and speech use the lite models first. Families known to be
+  paid are never used, and **Settings > New Gemini models** can turn off unknown ones
+  (useful for keys with billing). Changes to Google's API itself still need an update.
+- **Checks by the app:** things the AI got wrong in live tests are now done or checked
+  by the app. They lower the number of mistakes; explanations can still be wrong.
+  - *Quizzes (`quiz.py`):* the app shows the questions, checks the answers and keeps the
+    score. Written answers are compared word by word.
+  - *Graphs (`graph_check.py`):* before a Dijkstra graph from a `.pptx` slide is drawn or
+    solved, its nodes, costs and (if there is one) results table are compared with the
+    slide. A missing cost is always noticed, two swapped costs only if the table changes.
+  - *Homework (`homework.py`):* a number the student got is compared with two solutions
+    that Gemini makes without seeing it. Hint mode turns off the tools that solve problems. A
+    second AI request rewrites the answer, then rules look for results and formulas.
+  - *Language and claims (`reply_check.py`):* an answer in the wrong language is
+    translated (one more request), and "I made a video" without a file gets a note.
+  - *Slides:* the app asks for a missing chapter and knows how many slides a file has.
+- **Everything in a chat stays connected:** the inputs of the last 30 tool calls (for
+  example a graph's links; as many as fit are sent, linked messages first) and the quiz are saved with the chat, so they survive a
+  restart and switching between Gemini and the local model. Chats never share them,
+  and the page never gets the quiz answers.
 - **Slide pictures (`slide_images.py`):** Gemini also gets a picture of each slide
   asked for this way (at most 3), so it can read graphs and figures. LibreOffice turns
-  a `.pptx` into a PDF the first time (up to a minute); the PDF is kept in
-  `slide_cache/` until the file changes or is removed. Slides saved as PDF need no
+  each `.pptx` into a PDF in the background when the app starts or a file is added
+  (about 30 seconds per file, once); the PDF is kept in `slide_cache/` until the file
+  changes or is removed. A question that comes earlier converts only its own slide
+  (under 10 seconds). Slides saved as PDF need no
   LibreOffice. Only the latest question's pictures stay in Gemini's memory. Without
   LibreOffice, and with the local model, the tutor uses the slide's text only.
 
@@ -620,9 +655,12 @@ with the install command instead of a crash.
 | `chat.py` | terminal app |
 | `app_paths.py` | code folder and data folder |
 | `settings.py` | `settings.json` (API key, defaults, local model) |
+| `gemini_models.py` | which Gemini models are used; finds and tests new ones |
 | `gemini_client.py` | Gemini connection that follows the current API key; key test |
 | `local_ai.py` | Ollama: status, start, memory-based recommendation, downloads |
 | `binaries.py` | finding FFmpeg, Graphviz, LibreOffice and Ollama; opening files |
+| `graph_check.py`, `homework.py`, `reply_check.py` | the app's checks: graphs, hint mode, language and claims |
+| `followups.py` | how the messages of a chat are linked; the chat map |
 | `slide_images.py` | pictures of lecture slides for Gemini |
 | `tts.py` | read-aloud with edge-tts |
 | `voice.py` | speech-to-text with Gemini (and microphone recording for the terminal app) |

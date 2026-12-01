@@ -1,3 +1,6 @@
+import contextvars
+import functools
+import inspect
 import json
 import os
 import re
@@ -12,14 +15,19 @@ os.chdir(app_paths.DATA_DIR)   # always work from the data folder (the repo fold
 from google.genai import types
 
 import gemini_client
+import gemini_models
 import knowledge
 import quiz
 import recipes
+import reply_check
 import settings
 import slide_images
 
 import animation_tools
 import diagram_tools
+import followups
+import graph_check
+import homework
 import formula_tools
 import video_tools
 from animation_tools import ANIMATION_TOOLS
@@ -34,7 +42,8 @@ from quiz import QUIZ_TOOLS
 from tools import ALL_TOOLS
 from video_tools import VIDEO_TOOLS
 
-client = gemini_client.LazyClient(timeout_ms=45000)   # uses the key from Settings or .env
+# (one request, not one answer: a model that hangs is replaced after this time)
+client = gemini_client.LazyClient(timeout_ms=25000)   # uses the key from Settings or .env
 
 # Online models, in order (see gemini_client.py). If one fails, we switch and stay
 # on the new one.
@@ -53,14 +62,82 @@ refresh_sources = knowledge.refresh_sources
 warm_up = knowledge.warm_up
 
 
-def find_material(question, chat_chapter=None):
-    """The slides the question names by number ("chapter 5 slide 14"), then a fair
-    search: some pieces from each group. Answer keys are never searched. The search
-    always runs too, so a homework question that names a slide is still recognised."""
-    asked = [("REQUESTED SLIDE", doc, m)
-             for doc, m in knowledge.find_slides(question, SOURCES["slides"], chat_chapter)]
+def watch_models():
+    """Keep the list of Gemini models up to date in the background."""
+    gemini_models.keep_up_to_date(client)
+
+
+def prepare_slides():
+    """Get the slide pictures ready in the background (only Gemini uses them)."""
+    if settings.api_key():
+        slide_images.prepare(SOURCES["slides"])
+
+
+def _decks(chapter):
+    return [f for f in SOURCES["slides"] if knowledge.chapter_reference(f) == chapter]
+
+
+def last_slide(chapter):
+    """The number of a chapter's last slide, or None (no such file, or more than one)."""
+    decks = _decks(chapter) if chapter is not None else []
+    return slide_images.slide_count(decks[0]) if len(decks) == 1 else None
+
+
+_SLIDE_PROBLEMS = {
+    "english": {"which": "Which chapter is slide {n} from? 📚 Chapters with slides: {have}. "
+                         "For example, write: chapter {example}",
+                "chapter": "There are no slides for chapter {chapter} in the materials. Chapters with slides: {have}.",
+                "number": "Slide {n} does not exist: the chapter {chapter} slides go from 1 to {total}. "
+                          "Which slide do you mean?"},
+    "arabic": {"which": "سلايد {n} من أي شابتر؟ 📚 الشباتر اللي إلها سلايدات: {have}. مثلاً اكتب: شابتر {example}",
+               "chapter": "ما في سلايدات لشابتر {chapter} بالمواد. الشباتر اللي إلها سلايدات: {have}.",
+               "number": "سلايد {n} مش موجود: سلايدات شابتر {chapter} من 1 لـ {total}. أي سلايد قصدك؟"},
+}
+
+
+def slide_problem(turn, language):
+    """The app's own answer when the named slide cannot be opened (the AI guessed a
+    chapter, called a missing slide blank, or made up how many there are), or None."""
+    if turn.kind != "slide" or len(SOURCES["slides"]) < 2:
+        return None
+    chapter, numbers = turn.slides
+    have = sorted({c for f in SOURCES["slides"] if (c := knowledge.chapter_reference(f)) is not None})
+    if not have:
+        return None
+    text, shown = _SLIDE_PROBLEMS[language], ", ".join(map(str, have))
+    if chapter is None:
+        return text["which"].format(n=numbers[0], have=shown, example=have[0])
+    if chapter not in have:
+        return text["chapter"].format(chapter=chapter, have=shown)
+    totals = [slide_images.slide_count(f) for f in _decks(chapter)]
+    if all(totals) and min(numbers) > max(totals):
+        return text["number"].format(n=min(numbers), chapter=chapter, total=max(totals))
+    return None
+
+
+def plan_search(question, earlier=(), turns=None):
+    """What to look up for a question, given the student's earlier messages:
+    (the Turn, the slides being discussed, the words to search with)."""
+    turn = turns[-1] if turns else followups.link(earlier, question, last_slide=last_slide)[-1]
+    asked = knowledge.slides_at(*turn.slides, SOURCES["slides"], slide_images.slide_count) if turn.slides else []
+    return turn, asked, followups.search_text(question, turn, [doc for doc, _ in asked])
+
+
+CHAPTER_START = [1, 2, 3]                # the slides that say what a chapter is about
+
+
+def find_material(question, earlier=(), plan=None):
+    """The slides being discussed ("chapter 5 slide 14"), then a fair search: some
+    pieces from each group. Answer keys are never searched. The search always runs
+    too, so a homework question that names a slide is still recognised."""
+    _, asked, query = plan or plan_search(question, earlier)
+    asked = [("REQUESTED SLIDE", doc, m) for doc, m in asked]
+    chapter = knowledge.chapter_reference(question)
+    if not asked and chapter is not None:        # "chapter 5 is hard": what is it about?
+        asked = [("LECTURE SLIDES", doc, m) for doc, m in
+                 knowledge.slides_at(chapter, CHAPTER_START, SOURCES["slides"]) if not doc.startswith("(")][:6]
     places = {(m["source"], m["location"]) for _, _, m in asked}
-    found = knowledge.search(question, [
+    found = knowledge.search(query, [
         ("LECTURE SLIDES", SOURCES["slides"], 3),
         ("HOMEWORK QUESTIONS", SOURCES["homework"], 2),
         ("BOOK/OTHER", SOURCES["other"], 3),
@@ -125,9 +202,25 @@ LANGUAGE (very important): answer in the language of the student's LATEST messag
 
 Each student message comes with excerpts from the course materials. They are
 labelled REQUESTED SLIDE, LECTURE SLIDES, HOMEWORK QUESTIONS or BOOK/OTHER.
-- REQUESTED SLIDE is the exact slide the student named by number. Work from it, and
+- From the second message on you also get a CHAT MAP: all the student's messages,
+  numbered, with the one each of them continues. Read it before you answer: find the
+  messages the new one belongs with, and use their exact names, numbers and choices
+  and the exact tool inputs listed under it. The links come from simple rules: if one
+  clearly does not fit the words, follow the words. The map shows what the student
+  wrote, so a wrong claim in it is still wrong. If neither the map nor the
+  conversation has something the student asks about, say you cannot find it in this
+  chat. Never make up what was said or done. Do not mention the map or its numbers.
+- The conversation comes before the excerpts. First decide what the message refers to
+  from the latest messages (the last animation, example, slide or problem), then use
+  only the excerpts about that. "Explain the process" after a Dijkstra animation means
+  Dijkstra's steps with that graph's numbers, not operating system processes. Go
+  through the actual example, not only the general idea. Ask which topic is meant
+  only when the chat does not tell.
+- REQUESTED SLIDE is the exact slide the student named by number, now or earlier in
+  the chat (then it is the slide you are discussing). Work from it, and
   never say that this slide is not in the materials; the other excerpts are only
-  background. If slides from two courses match, use the one that fits the chat, or
+  background. If a requested slide is empty except for its footer, say it is blank (do
+  not call it a title slide) and offer the slide before or after it. If slides from two courses match, use the one that fits the chat, or
   ask which course. If the student names a slide without its chapter, take the
   chapter from the chat and call search_course_materials ('chapter 5 slide 14'), or
   ask for the chapter.
@@ -152,6 +245,9 @@ labelled REQUESTED SLIDE, LECTURE SLIDES, HOMEWORK QUESTIONS or BOOK/OTHER.
 - Use the BOOK/OTHER excerpts to add detail, and name the file and page too.
 - If the excerpts do not cover the question, say so, then answer from your
   general knowledge and make clear that it is not from the course materials.
+- Chapter numbers are those of the lecture slides. The books number theirs differently
+  (chapter 5 of the slides is not chapter 5 of every edition), so say what a chapter is
+  about only from its slides. Only name a slide or page that you were given.
 - If an excerpt contains a link to a recorded lecture that matches the topic,
   mention that link.
 - The excerpts were found by searching with the student's words, so some may not fit.
@@ -239,12 +335,10 @@ After drawing, briefly explain the diagram step by step. The picture is shown to
 student automatically.
 
 Quizzes: when a student asks for a quiz or practice questions, call create_quiz.
-- Show ONE question at a time, in full. Show multiple-choice options as A, B, C, D.
-  Show a packet capture inside a code block.
-- Never reveal an answer before the student has answered.
-- After each answer, call check_quiz_answer, explain briefly, then show the next
-  question.
-- After the last question, give the final score and one study tip.
+- The app itself shows the questions one at a time, checks each answer and keeps the
+  score. You only create the quiz, and help when the student asks about a question.
+- Never reveal an answer before the student has answered, and never write a score or
+  say that an answer is right or wrong unless the app did.
 
 Videos: when a student asks for a video or an animated explanation, call
 create_video with the topic. It takes two to four minutes. When it finishes, tell the
@@ -265,11 +359,34 @@ ALWAYS call the matching tool again, even if you made a similar one earlier in t
 chat. Never say that it was already made, and never describe a video, animation or
 diagram that you did not just create with a tool."""
 
+_ran = contextvars.ContextVar("tools_that_ran", default=None)
+
+
+def recorded(func):
+    """Note every call that worked the moment it ran: when a model fails after its tool
+    call and another one finishes the answer, the reply does not show that call."""
+    signature = inspect.signature(func)
+
+    @functools.wraps(func)
+    def tool(*args, **kwargs):
+        result = func(*args, **kwargs)
+        if _ran.get() is not None and not (isinstance(result, dict) and "error" in result):
+            _ran.get().append((func.__name__, dict(signature.bind(*args, **kwargs).arguments)))
+        return result
+    return tool
+
+
 # ---- Tools (built-in ones plus formula tools added in the app) ----
 # the drawing tools keep a recipe next to each picture, so Settings > Look can redraw it
 _DRAWING = [recipes.remember(f) for f in DIAGRAM_TOOLS + ANIMATION_TOOLS + EXPLAINER_TOOLS]
-BASE_TOOLS = ([search_course_materials] + ALL_TOOLS + MORE_TOOLS + QUIZ_TOOLS + EXTRA_TOOLS + VIDEO_TOOLS + _DRAWING
-              + NUMBER_THEORY_TOOLS + FINITE_FIELD_TOOLS + CIPHER_TOOLS)
+BASE_TOOLS = [graph_check.checked(recorded(f)) if f.__name__ in ("animate_dijkstra", "dijkstra_shortest_paths",
+                                                       "draw_explainer", "animate_explainer") else recorded(f)
+              for f in [search_course_materials] + ALL_TOOLS + MORE_TOOLS + QUIZ_TOOLS + EXTRA_TOOLS + VIDEO_TOOLS
+              + _DRAWING + NUMBER_THEORY_TOOLS + FINITE_FIELD_TOOLS + CIPHER_TOOLS]
+# Hint mode: nothing that solves a problem. Without these tools there is no result to leak.
+HINT_TOOLS = [search_course_materials] + [
+    f for f in _DRAWING if f.__name__ in ("draw_sequence_diagram", "draw_topology", "draw_packet_header")]
+HINT_CONFIG = types.GenerateContentConfig(system_instruction=TUTOR_PERSONALITY, tools=HINT_TOOLS)
 TOOLS_VERSION = 0
 CONFIG = None
 TOOL_MAP = {}
@@ -357,6 +474,23 @@ def tools_used(reply):
             if part.function_call:
                 names.append(part.function_call.name)
     return list(dict.fromkeys(names))
+
+
+def calls_made(reply):
+    """The tool calls of this answer that worked: [(name, inputs)]."""
+    waiting, made = [], []
+    for content in _current_turn(reply):
+        for part in content.parts or []:
+            if part.function_call:
+                waiting.append((part.function_call.name, dict(part.function_call.args or {})))
+            elif part.function_response:
+                name = part.function_response.name
+                call = next((c for c in waiting if c[0] == name), None)
+                if call:
+                    waiting.remove(call)
+                    if not _find_values(part.function_response.response, "error"):
+                        made.append(call)
+    return made
 
 
 def _find_values(obj, key):
@@ -467,6 +601,13 @@ LANGUAGE_NOTES = {
 }
 
 
+# Right next to the message: small models follow this better than the long instructions
+FOLLOW_UP_NOTE = ("This message continues the chat: answer it about the linked messages. A word like "
+                  "'the process' or 'it' means their topic, not another topic with the same word.")
+ONGOING_NOTE = ("This chat is ongoing: if the message can be about what was just discussed, it is. "
+                "The excerpts were found by their words and can be off topic.")
+
+
 def _to_contents(messages):
     """Turn saved messages [{'role': 'user' or 'model', 'text': ...}] into chat history."""
     contents = []
@@ -474,6 +615,28 @@ def _to_contents(messages):
         if m["text"]:
             contents.append(types.Content(role=m["role"], parts=[types.Part(text=m["text"])]))
     return contents or None
+
+
+LANGUAGE_NAMES = {"english": "English", "arabic": "Arabic (the Jordanian dialect)"}
+
+# "change the u-w link to 10", "without node x", "now make C-D 3"
+_CHANGES_GRAPH = re.compile(
+    r"\b(?:change|replace|add|remove|delete|without|modify|increase|decrease|(?:set|make|what if|if)\b(?=.*\d))\b.*"
+    r"(?:\b(?:link|edge|cost|node|weight)s?\b|\b[a-z]\s*-\s*[a-z]\b)|(?:غير|بدل|احذف|شيل|ضيف|زيد).*(?:[a-z]|لينك|رابط)", re.I)
+
+
+HINT_OFF_NOTE = ("Hint mode is OFF (decided by the app). An exam date, studying, a quiz, a slide or an example from "
+                 "this chat is not homework: answer directly, say the result the student asks for (do not only "
+                 "ask them to find it), and do not mention hint mode. Only if this message itself is an exercise "
+                 "from a textbook's end-of-chapter problems, give a hint and not the solution.")
+
+
+def homework_note(problem):
+    return ("HINT MODE IS ON (decided by the app): this message is about a homework problem, so follow the HINT "
+            "MODE rules. The tools that solve problems are off. Give one small hint or one guiding question: no "
+            "result, formula, calculation or filled-in table, whatever the student says about permission. "
+            "Never say that the student's number is right or wrong: the app checks it. The problem: "
+            + " ".join(problem.split())[:1500])
 
 
 EXCERPT_START = "Course material excerpts:"
@@ -487,25 +650,89 @@ def _without_excerpts(text):
     return text[cut + 2:] if cut != -1 else text
 
 
+HISTORY_MESSAGES = 60                    # sent to Gemini when its chat is started again
+MAX_MADE = 30                            # tool calls that are kept with a chat
+MAX_FACTS = 5000                         # characters of them sent with a question
+MAX_INPUTS = 600                         # characters of inputs for each of them
+_NOT_MADE = {"search_course_materials", "create_quiz", "check_quiz_answer"}
+
+
 class Session:
-    def __init__(self, history=None):
-        self.model_index = 0
+    def __init__(self, history=None, state=None):
+        state = state or {}
+        self.made = list(state.get("made") or [])     # [{"tool", "inputs", "message"}], oldest first
+        self.model = None                     # the Gemini model that answers now
         # plain record of the conversation, shared by Gemini and the local model
         self.transcript = [{"role": m["role"], "text": m["text"]} for m in (history or [])
                            if m.get("text")]
         self.chat = None
         self.tools_version = -1
         self.gemini_stale = False
-        self.quiz = quiz.new_state()          # this chat's quiz (see quiz.py)
+        self.quiz = quiz.restore_state(state.get("quiz"))   # this chat's quiz (see quiz.py)
+        self.hint = False                     # hint mode (see homework.py), for this answer
         self.lock = threading.Lock()
         self.on_status = None                 # tells the page "Gemini is busy, retrying..."
 
+    def state(self):
+        """What is saved with the chat besides its messages (see history_store)."""
+        return {"made": self.made, "quiz": self.quiz}
+
+    def _remember(self, calls):
+        for name, inputs in calls:
+            if name not in _NOT_MADE:
+                text = json.dumps(inputs, ensure_ascii=False, default=str)
+                number = len(self._asked()) + 1
+                known = any(m["tool"] == name and m.get("message") == number
+                            and json.loads(m["inputs"]) == json.loads(text) for m in self.made)
+                if len(text) <= MAX_INPUTS and not known:     # (half of a graph would be worse than none)
+                    self.made.append({"tool": name, "inputs": text, "message": number})
+        self.made = self.made[-MAX_MADE:]
+
+    def _asked(self):
+        """The student's messages so far."""
+        return [m["text"] for m in self.transcript if m["role"] == "user"]
+
+    def _hints(self):
+        """For each of the student's messages: the start of its answer and its tools."""
+        hints = []
+        for m in self.transcript:
+            if m["role"] == "user":
+                hints.append("")
+            elif hints:
+                hints[-1] += " " + m["text"][:3000]
+        for m in self.made:
+            if 1 <= m.get("message", 0) <= len(hints):
+                hints[m["message"] - 1] += " " + m["tool"].replace("_", " ")
+        return hints
+
+    def _chat_facts(self, linked=()):
+        """Exact values from earlier in this chat. The messages alone do not have them, and
+        Gemini's own memory of them is gone after a restart or a local answer."""
+        # the tools of the linked messages first, then the newest, as many as fit
+        order = sorted(range(len(self.made)), key=lambda i: (self.made[i].get("message") in linked, i), reverse=True)
+        keep, size = set(), 0
+        for i in order:
+            size += len(self.made[i]["inputs"])
+            if size > MAX_FACTS:
+                break
+            keep.add(i)
+        lines = [f"- {'message #' + str(m['message']) if m.get('message') else 'earlier'}: {m['tool']} {m['inputs']}"
+                 for i, m in enumerate(self.made) if i in keep]
+        if lines:
+            lines.insert(0, "Tools used earlier in this chat, with their exact inputs (oldest first; "
+                            "use these values when the student asks about that result or wants it changed):")
+        quiz_now = quiz.progress(self.quiz)
+        if quiz_now:
+            lines.append(quiz_now)
+        return "\n\n" + "\n".join(lines) if lines else ""
+
     # ---- Gemini (online) ----
     def _fresh_gemini_chat(self):
-        recent = self.transcript[-30:]
+        recent = self.transcript[-HISTORY_MESSAGES:]
         while recent and recent[0]["role"] != "user":
             recent = recent[1:]
-        self.chat = make_chat(MODELS[self.model_index], history=_to_contents(recent))
+        self.model = gemini_models.order()[0]
+        self.chat = make_chat(self.model, history=_to_contents(recent))
         self.tools_version = TOOLS_VERSION
         self.key_version = gemini_client.key_version()
         self.gemini_stale = False
@@ -515,21 +742,45 @@ class Session:
             self.on_status(message)
 
     def send(self, prompt):
-        """Send with the current model. If it is busy or fails, switch to the next one
-        and STAY on it. If every model is busy, wait 2, 4, 8 s and go around again."""
+        """Send with the best model that works now (see gemini_models.py): a model that
+        failed is skipped for a while, and used again after that. If every model is busy,
+        wait 2, 4, 8 s and go around again. If every model is gone, look for new ones."""
+        failures = []
+
         def call(model):
-            if model != MODELS[self.model_index]:          # switch, keeping the chat so far
-                self._status(f"Gemini is busy, trying another model ({model})...")
+            if model != self.model:                        # switch, keeping the chat so far
+                if failures:
+                    self._status(f"Gemini is busy, trying another model ({model})...")
                 self.chat = make_chat(model, self.chat.get_history())
-                self.model_index = MODELS.index(model)
-            return self.chat.send_message(prompt)
+                self.model = model
+                graph_check.new_model()
+            try:
+                reply = self.chat.send_message(prompt, config=HINT_CONFIG) if self.hint \
+                    else self.chat.send_message(prompt)
+            except Exception as e:
+                failures.append(e)
+                gemini_models.failed(model, e)
+                raise
+            gemini_models.worked(model)
+            return reply
+
+        def ask_all():
+            return gemini_client.across_models(gemini_models.order(), call, what="chat", on_retry=busy)[0]
 
         def busy(round_no, wait):
             self._status(f"Gemini is busy, retrying ({round_no} of "
                          f"{len(gemini_client.BUSY_WAITS)})...")
         try:
-            reply, _ = gemini_client.across_models(MODELS, call, start=self.model_index,
-                                                   what="chat", on_retry=busy)
+            try:
+                reply = ask_all()
+            except Exception as e:
+                if getattr(e, "code", None) not in (400, 404) or gemini_client.is_bad_key(e):
+                    raise
+                known = set(gemini_models.order())
+                self._status("Looking for new Gemini models...")
+                if not gemini_models.refresh(client, force=True) or set(gemini_models.order()) == known:
+                    raise
+                reply = ask_all()
         except Exception as e:
             if gemini_client.is_bad_key(e):
                 raise RuntimeError("Google says the API key is not valid. "
@@ -539,14 +790,6 @@ class Session:
         self._status("")
         return reply
 
-    def _chat_chapter(self):
-        """The chapter of the last slide the student named, for "now slide 15"."""
-        for m in reversed(self.transcript):
-            ref = knowledge.slide_reference(m["text"]) if m["role"] == "user" else None
-            if ref and ref[0] is not None:
-                return ref[0]
-        return None
-
     def _with_pictures(self, prompt, slides):
         """The message for Gemini: the prompt, then a picture of each requested slide
         (slides: their metadata). Just the prompt when there is no picture."""
@@ -555,8 +798,8 @@ class Session:
                 (m["source"], m["location"]) for m in slides))[:MAX_PICTURES]:
             png = slide_images.slide_png(
                 source, int(location.split()[-1]),
-                on_convert=lambda: self._status("Preparing the slide pictures (only the first "
-                                                "time for this file, up to a minute)..."))
+                on_convert=lambda: self._status("Preparing the slide's picture (only until this "
+                                                "file is ready)..."))
             if png:
                 parts += [types.Part(text=f"{PICTURE_START}{source} - {location}]"),
                           types.Part.from_bytes(data=png, mime_type="image/png")]
@@ -568,8 +811,13 @@ class Session:
                 or self.key_version != gemini_client.key_version()):
             self._fresh_gemini_chat()
         reply = self.send(self._with_pictures(prompt, slides) if slides else prompt)
+        if not reply.automatic_function_calling_history:
+            # newer google-genai versions record a chat's tool calls only in the chat itself
+            reply.automatic_function_calling_history = self.chat.get_history()
+        if _ran.get() is None:                   # (else ask() keeps what really ran, with corrected links)
+            self._remember(calls_made(reply))
         self._drop_old_excerpts()
-        return reply.text or "", tools_used(reply), saved_paths(reply), MODELS[self.model_index]
+        return reply.text or "", tools_used(reply), saved_paths(reply), self.model
 
     def _drop_old_excerpts(self):
         """Only the latest question keeps its course excerpts and slide pictures in Gemini's memory. The older
@@ -588,7 +836,7 @@ class Session:
                          if (p.text or "").startswith(EXCERPT_START) else p for p in c.parts
                          if not p.inline_data and not (p.text or "").startswith(PICTURE_START)]
                 history[i] = c.model_copy(update={"parts": parts})
-            self.chat = make_chat(MODELS[self.model_index], history)
+            self.chat = make_chat(self.model, history)
         except Exception as e:                       # never lose an answer over this
             print("  (could not shorten the chat memory:", str(e)[:100], ")")
 
@@ -604,20 +852,21 @@ class Session:
             messages.append({"role": "user" if m["role"] == "user" else "assistant",
                              "content": m["text"]})
         messages.append({"role": "user", "content": prompt})
+        tools = {f.__name__: f for f in HINT_TOOLS} if self.hint else TOOL_MAP
         names, paths = [], []
         label = f"local: {model}"
         self.gemini_stale = True                 # Gemini's memory misses this turn
         for _ in range(6):                       # at most 6 rounds of tool use
             try:
                 response = ollama.chat(model=model, messages=messages,
-                                       tools=list(TOOL_MAP.values()),
+                                       tools=list(tools.values()),
                                        keep_alive=LOCAL_KEEP_ALIVE, **think_args)
             except ollama.ResponseError as e:
                 if not think_args or "think" not in str(e).lower():
                     raise
                 think_args = {}                  # this model does not take a thinking setting
                 response = ollama.chat(model=model, messages=messages,
-                                       tools=list(TOOL_MAP.values()),
+                                       tools=list(tools.values()),
                                        keep_alive=LOCAL_KEEP_ALIVE)
             message = response.message
             if not message.tool_calls:
@@ -625,13 +874,15 @@ class Session:
             messages.append(message)
             for call in message.tool_calls:
                 name = call.function.name
-                func = TOOL_MAP.get(name)
+                func = tools.get(name)
                 try:
                     result = func(**dict(call.function.arguments or {})) if func \
                         else {"error": f"There is no tool called {name}."}
                 except Exception as e:
                     result = {"error": str(e)}
                 names.append(name)
+                if not _find_values(result, "error"):
+                    self._remember([(name, dict(call.function.arguments or {}))])
                 paths.extend(_find_values(result, "saved_to"))
                 messages.append({"role": "tool", "tool_name": name,
                                  "content": json.dumps(result, default=str)[:6000]})
@@ -665,19 +916,125 @@ class Session:
             print(f"  (Gemini failed: {str(e)[:60]}... using the local model instead)")
             return self._ask_local(prompt)
 
+    # ---- Checks by the app ----
+    def _rewrite(self, instruction):
+        """One short request without tools or history, on at most two models and without
+        waiting. None when it fails."""
+        for model in gemini_models.order(light=True)[:2]:
+            try:
+                return (client.models.generate_content(model=model, contents=instruction).text or "").strip() or None
+            except Exception as e:
+                gemini_models.failed(model, e)
+                print(f"  (check: {model} failed: {str(e)[:100]})", flush=True)
+        return None
+
+    def _check_hint(self, text, question, problem, attempts, language, online):
+        """Hint mode: a second look rewrites the answer, then the rules check it. When it
+        still gives too much away, the student gets a safe hint."""
+        if online:
+            self._status("Checking the hint...")
+            text = self._rewrite(homework.REVIEW.format(
+                language=LANGUAGE_NAMES[language], problem=problem, message=question, reply=text)) or text
+            self._status("")
+        why = homework.leaks(text, problem, attempts)
+        if why:
+            print(f"  (hint mode: {why})", flush=True)
+            return homework.SAFE_HINT[language]
+        return text
+
+    def _check_attempt(self, question, problem, attempts):
+        """The app's verdict on the number in this message: (number, True / False / None),
+        or None when the message is not an attempt (see homework.py)."""
+        value = homework.claimed(question) if attempts and attempts[-1] == question else None
+        if value is None:
+            return None
+        self._status("Checking your answer with two separate solutions...")
+        # which part it is about, but never the student's own numbers
+        about = [t for t in attempts if homework.claimed(t) is None]
+        text = homework.SOLVE.format(problem="\n".join([problem, *about[-2:]]) if about else problem)
+        solutions = []
+        for _ in range(2):
+            solutions.append(self._rewrite(text))
+            if not solutions[-1]:
+                break
+        self._status("")
+        return value, homework.judge(value, solutions)
+
+    def _check_language(self, text, language, online):
+        """Translate an answer in the wrong language; kept only if every number survives."""
+        if not online or not reply_check.wrong_language(text, language):
+            return text
+        print(f"  (the answer is not in {language}: translating it)", flush=True)
+        self._status("Translating the answer...")
+        new = self._rewrite(
+            f"Translate this tutor's answer into {LANGUAGE_NAMES[language]}. Keep every number, formula, table, "
+            "code block, name and emoji, and the Markdown. Keep networking and cryptography terms in English "
+            "letters. Add nothing and leave nothing out. Write only the translation.\n\n" + text)
+        self._status("")
+        if new and not reply_check.wrong_language(new, language) \
+                and reply_check.numbers(new) == reply_check.numbers(text):
+            return new
+        return text
+
+    def _direct(self, question, text, by="RouSanGPT app (checked)"):
+        """An answer in the app's own words."""
+        self.transcript += [{"role": "user", "text": question}, {"role": "model", "text": text}]
+        self.gemini_stale = True                 # Gemini's memory misses this turn
+        return {"reply": text, "tools": [], "sources": [], "media": [], "model": by}
+
+    def _slides_to_check(self, turn, turns, earlier, question, slides):
+        """The slides whose graph the tools must match: none after the student changed
+        it ("change the u-w link to 10"), until the slide is named again."""
+        if not turn.slides:
+            return []
+        texts = [*earlier, question]
+        for n in sorted({*turn.linked, len(texts)}, reverse=True):
+            # (without "chapter 5 slide 14", whose numbers are not a new cost)
+            if _CHANGES_GRAPH.search(knowledge._CHAPTER.sub(" ", knowledge._SLIDE.sub(" ", texts[n - 1]))):
+                return []
+            if turns[n - 1].kind == "slide":
+                break
+        return [(m["source"], int(m["location"].split()[-1])) for m in slides]
+
     def ask(self, question, language="auto", backend="auto", on_status=None):
         self.on_status = on_status
         started = time.time() - 1
-        quiz.use_state(self.quiz)
-        chapter = self._chat_chapter()
-        all_arabic = (knowledge.needs_english(question) and knowledge.count() > 0
-                      and not knowledge.find_slides(question, SOURCES["slides"], chapter))   # "سلايد ١٤"
-        found = [] if all_arabic else find_material(question, chapter)
+        earlier = self._asked()
+        if language not in LANGUAGE_NAMES:
+            language = reply_check.language_of(question, earlier)
+        quiz.use_state(self.quiz, question)
+        recent = [m["text"] for m in self.transcript if m["role"] == "model"][-2:]
+        direct = quiz.handle(self.quiz, question, recent, language)
+        if direct:
+            return self._direct(question, direct)
+        turns = followups.link(earlier, question, self._hints(), last_slide)
+        hint, problem, attempts = homework.status(earlier, question)
+        if not hint and (direct := slide_problem(turns[-1], language)):
+            return self._direct(question, direct)
+        if hint != self.hint:
+            self.hint, self.gemini_stale = hint, True    # Gemini's memory can hold results of the tools
+        if hint and backend != "local" and (checked := self._check_attempt(question, problem, attempts)):
+            return self._direct(question, homework.ATTEMPT_REPLY[language][checked[1]].format(value=checked[0]),
+                                "Gemini (two solutions compared by the app)")
+        quiz_before = self.quiz["questions"]
+        turn, asked, query = plan = plan_search(question, earlier, turns)
+        all_arabic = knowledge.needs_english(query) and knowledge.count() > 0 and not asked
+        found = [] if all_arabic else find_material(question, plan=plan)
         slides = [m for kind, _, m in found if kind == "REQUESTED SLIDE"]
         context = "\n\n".join(
             f"[{kind}: {m['source']} - {m['location']}]\n{d}" for kind, d, m in found
         )
-        note = LANGUAGE_NOTES.get(language, LANGUAGE_NOTES["auto"])
+        note = LANGUAGE_NOTES[language]
+        if hint:
+            note = homework_note(problem) + " " + note
+        elif not quiz.waiting(self.quiz):
+            note = HINT_OFF_NOTE + " " + note
+        else:
+            note = quiz.HELP_NOTE + " " + note
+        if turn.kind in ("vague", "linked", "return") and turn.parent:
+            note = f"{followups.link_note(earlier, turns)} {FOLLOW_UP_NOTE} {note}"
+        elif earlier:
+            note = ONGOING_NOTE + " " + note
         if all_arabic:
             # the materials are in English: Arabic words find nothing, so the tutor
             # searches with English keywords itself (it found 6 of 8 good pieces in tests)
@@ -691,13 +1048,20 @@ class Session:
                           "with English technical keywords")
                        + ". Otherwise answer from your general Computer Networks or Cryptography knowledge "
                        "and say briefly that this answer is not based on the course materials.)")
-        prompt = (f"Course material excerpts:\n{context}\n\n"
+        chat_map = followups.chat_map(earlier, question, turns)
+        chat_map = "\n\n" + chat_map if chat_map else ""
+        prompt = (f"Course material excerpts:\n{context}{chat_map}{self._chat_facts(turn.linked)}\n\n"
                   f"Student message: {question}\n\n({note})")
 
+        graph_check.expect(self._slides_to_check(turn, turns, earlier, question, slides))
         _media.paths = []                  # start collecting the files the tools make
+        _ran.set([])
         try:
             text, names, paths, model_used = self._answer(prompt, backend, slides)
+            self._remember(_ran.get())
+            names = list(dict.fromkeys([*names, *(name for name, _ in _ran.get())]))
         finally:
+            _ran.set(None)
             made_files, _media.paths = _media.paths, None
 
         all_files = list(made_files) + paths + new_media_files(started) + paths_in_text(text)
@@ -711,6 +1075,18 @@ class Session:
         unique_files = list(dict.fromkeys(str(Path(p)) for p in all_files))
         if unique_files:
             print("  (files for the chat:", unique_files, ")", flush=True)
+
+        online, answer = not model_used.startswith("local"), text
+        if self.quiz["questions"] is not quiz_before and self.quiz["questions"]:
+            text = quiz.question_text(self.quiz, 1, language, start=True)    # the AI can change the options
+        else:
+            if hint:
+                text = self._check_hint(text, question, problem, attempts, language, online)
+            text = reply_check.clean(self._check_language(text, language, online))
+            if not unique_files and reply_check.false_claim(text):
+                text += "\n\n" + reply_check.NOTHING_MADE[language]
+        if text != answer:
+            self.gemini_stale = True             # Gemini must remember what the student saw
 
         self.transcript.append({"role": "user", "text": question})
         self.transcript.append({"role": "model", "text": text})

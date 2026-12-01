@@ -1,15 +1,19 @@
 """Pictures of lecture slides, so that Gemini can see a figure and not only its text
 (in a drawn graph, only the picture shows which link a cost belongs to).
 
-A .pptx is turned into a PDF by LibreOffice. That takes 10 to 30 seconds for a whole
-file, so the PDF is kept in DATA_DIR/slide_cache until the file changes or is removed.
-A slide is then one page of it, drawn by pypdfium2 (slides saved as PDF need no
+A .pptx is turned into a PDF by LibreOffice. That takes 20 to 30 seconds for a whole
+file, so it happens in the background (prepare) when the app starts or a file is added,
+and the PDF is kept in DATA_DIR/slide_cache until the file changes or is removed. If a
+student asks before that, only the slide they want is converted (under 10 seconds). A slide is then one page of it, drawn by pypdfium2 (slides saved as PDF need no
 LibreOffice). When anything is missing the answer is None, and the tutor works with
 the slide's text as before.
 """
 import hashlib
 import io
 import json
+import os
+import shutil
+import signal
 import subprocess
 import tempfile
 import threading
@@ -23,8 +27,12 @@ CACHE = DATA_DIR / "slide_cache"
 WIDTH = 1400                 # pixels: small labels stay readable
 CONVERT_TIMEOUT = 120        # seconds
 
-_lock = threading.Lock()     # one conversion at a time (and PDFium is not thread-safe)
-_failed = set()              # files that could not be converted: not tried again in this run
+_full_lock = threading.Lock()    # one whole file at a time (a question does not wait for it)
+_draw_lock = threading.Lock()    # PDFium is not thread-safe
+_failed = set()                  # files that could not be converted: not tried again in this run
+_queue, _queue_lock = [], threading.Lock()
+_worker = {"running": False}
+_running, _stopping = set(), threading.Event()      # LibreOffice processes
 
 
 def _key(name):
@@ -40,29 +48,73 @@ def _clear(name):
 
 def forget(name):
     """Delete the saved PDF of a file that was removed from the materials."""
-    with _lock:
-        _clear(name)
+    _clear(name)
 
 
-def _convert(path, target):
-    """PowerPoint -> PDF. Hidden slides are included: without them every later page
-    would be a different slide."""
-    soffice = binaries.find_tool("soffice") or binaries.find_tool("libreoffice")
+# ---------------------------------------------------------------- LibreOffice
+
+def _kill(proc):
+    try:
+        if binaries.WINDOWS:
+            proc.kill()
+        else:
+            os.killpg(proc.pid, signal.SIGKILL)      # soffice starts other programs
+    except OSError:
+        pass
+
+
+def stop():
+    """The app is closing: do not leave LibreOffice running."""
+    _stopping.set()
+    for proc in list(_running):
+        _kill(proc)
+
+
+def _soffice():
+    return binaries.find_tool("soffice") or binaries.find_tool("libreoffice")
+
+
+def _export(path, folder, page=None, background=False):
+    """PowerPoint -> PDF in this folder: the whole file, or one page. Hidden slides are
+    included: without them every later page would be a different slide."""
+    soffice = _soffice()
     if soffice is None:
         raise binaries.ToolMissing("soffice")
-    options = json.dumps({"ExportHiddenSlides": {"type": "boolean", "value": "true"}})
+    options = {"ExportHiddenSlides": {"type": "boolean", "value": "true"}}
+    if page is not None:
+        options["PageRange"] = {"type": "string", "value": str(page)}
+    command = [soffice, f"-env:UserInstallation={(Path(folder) / 'profile').as_uri()}",
+               "--headless", "--convert-to", f"pdf:impress_pdf_Export:{json.dumps(options)}",
+               "--outdir", str(folder), str(path)]      # (own profile: LibreOffice may be open)
+    if background and not binaries.WINDOWS and shutil.which("nice"):
+        command = ["nice", "-n", "10"] + command
+    if _stopping.is_set():
+        raise RuntimeError("the app is closing")
+    proc = subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                            start_new_session=not binaries.WINDOWS, **binaries.NO_WINDOW)
+    _running.add(proc)
+    try:
+        if _stopping.is_set():                   # stop() ran just before it was added
+            _kill(proc)
+        proc.wait(timeout=CONVERT_TIMEOUT)
+    except subprocess.TimeoutExpired:
+        _kill(proc)
+        proc.wait()
+        raise RuntimeError("LibreOffice took too long") from None
+    finally:
+        _running.discard(proc)
+    made = Path(folder) / (path.stem + ".pdf")
+    if not made.is_file():
+        raise RuntimeError("LibreOffice did not make a PDF")
+    return made
+
+
+def _convert(path, target, background=False):
+    """The whole file, into the cache."""
+    from pptx import Presentation
+    from pypdf import PdfReader
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
-        # its own profile: otherwise it fails while the student has LibreOffice open
-        subprocess.run([soffice, f"-env:UserInstallation={(Path(tmp) / 'profile').as_uri()}",
-                        "--headless", "--convert-to", f"pdf:impress_pdf_Export:{options}",
-                        "--outdir", tmp, str(path)],
-                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                       timeout=CONVERT_TIMEOUT, **binaries.NO_WINDOW)
-        made = Path(tmp) / (path.stem + ".pdf")
-        if not made.is_file():
-            raise RuntimeError("LibreOffice did not make a PDF")
-        from pptx import Presentation
-        from pypdf import PdfReader
+        made = _export(path, tmp, background=background)
         pages, slides = len(PdfReader(made).pages), len(Presentation(path).slides)
         if pages != slides:                      # never show the wrong slide
             raise RuntimeError(f"the PDF has {pages} pages for {slides} slides")
@@ -72,48 +124,136 @@ def _convert(path, target):
         part.replace(target)
 
 
-def _pdf_of(path, on_convert):
-    if path.suffix.lower() == ".pdf":
-        return path
+def _target(path):
     info = path.stat()
-    target = CACHE / f"{_key(path.name)}-{info.st_mtime_ns}-{info.st_size}.pdf"
-    if not target.is_file():
+    return CACHE / f"{_key(path.name)}-{info.st_mtime_ns}-{info.st_size}.pdf"
+
+
+def _full(path, background=False):
+    """The PDF of the whole file, converted now if needed (None: it failed before)."""
+    with _full_lock:
+        target = _target(path)
+        if target.is_file():
+            return target
         if target in _failed:
             return None
-        if on_convert:
-            on_convert()
         _clear(path.name)                        # the PDF of an older copy of the file
         try:
-            _convert(path, target)
+            _convert(path, target, background)
         except Exception:
-            _failed.add(target)
+            if not _stopping.is_set():
+                _failed.add(target)
             raise
-    return target
+        if not path.is_file():                   # removed while it was converted
+            _clear(path.name)
+            return None
+        return target
 
 
-def slide_png(name, number, on_convert=None):
-    """The picture of one slide (PNG bytes), or None. on_convert() is called before the
-    slow first conversion of a file, to tell the student."""
+def _one_slide(path, number):
+    """The picture of one slide without converting the whole file, or None when that
+    is not safe (files with hidden slides need the page check of _convert)."""
+    from pptx import Presentation
+    slides = list(Presentation(path).slides)
+    if not 1 <= number <= len(slides) or any(s._element.get("show") in ("0", "false") for s in slides):
+        return None
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+        return _draw(_export(path, tmp, page=number), 1, pages=1)
+
+
+# ---------------------------------------------------------------- in the background
+
+def prepare(names):
+    """Convert these files in the background, one after the other, so that questions
+    about their slides do not wait. Files that are ready are skipped at once."""
+    if _soffice() is None:
+        return
+    with _queue_lock:
+        _queue.extend(n for n in names if n.lower().endswith(".pptx") and n not in _queue)
+        if _worker["running"] or not _queue:
+            return
+        _worker["running"] = True
+    threading.Thread(target=_work, daemon=True, name="slide-pictures").start()
+
+
+def _work():
+    while True:
+        with _queue_lock:
+            if not _queue or _stopping.is_set():
+                _worker["running"] = False
+                return
+            name = _queue.pop(0)
+        try:
+            path = MATERIALS / Path(name).name
+            if path.is_file():
+                _full(path, background=True)
+        except Exception as e:
+            print(f"  (could not prepare the pictures of {name}: {str(e)[:150]})", flush=True)
+
+
+# ---------------------------------------------------------------- drawing
+
+def _draw(pdf, number, pages=None):
+    import pypdfium2
+    with _draw_lock:
+        doc = pypdfium2.PdfDocument(str(pdf))
+        try:
+            if not 1 <= number <= len(doc) or (pages is not None and len(doc) != pages):
+                return None
+            page = doc[number - 1]
+            image = page.render(scale=WIDTH / page.get_width()).to_pil()
+            out = io.BytesIO()
+            image.convert("RGB").save(out, "PNG")
+            return out.getvalue()
+        finally:
+            doc.close()
+
+
+_counts = {}
+
+
+def slide_count(name):
+    """How many slides (or PDF pages) a file has, or None when the file is not here."""
     path = MATERIALS / Path(name).name
     if path.suffix.lower() not in (".pptx", ".pdf") or not path.is_file():
         return None
-    with _lock:
+    info = path.stat()
+    key = (path.name, info.st_mtime_ns, info.st_size)
+    if key not in _counts:
         try:
-            pdf = _pdf_of(path, on_convert)
-            if pdf is None:
+            if path.suffix.lower() == ".pptx":
+                from pptx import Presentation
+                _counts[key] = len(Presentation(path).slides)
+            else:
+                from pypdf import PdfReader
+                _counts[key] = len(PdfReader(path).pages)
+        except Exception as e:
+            print(f"  (could not count the slides of {name}: {str(e)[:120]})", flush=True)
+            _counts[key] = None
+    return _counts[key]
+
+
+def slide_png(name, number, on_convert=None):
+    """The picture of one slide (PNG bytes), or None. on_convert() is called before a
+    slow conversion, to tell the student."""
+    path = MATERIALS / Path(name).name
+    if path.suffix.lower() not in (".pptx", ".pdf") or not path.is_file():
+        return None
+    try:
+        if path.suffix.lower() == ".pdf":
+            return _draw(path, number)
+        target = _target(path)
+        if not target.is_file():
+            if target in _failed:
                 return None
-            import pypdfium2
-            doc = pypdfium2.PdfDocument(str(pdf))
-            try:
-                if not 1 <= number <= len(doc):
-                    return None
-                page = doc[number - 1]
-                image = page.render(scale=WIDTH / page.get_width()).to_pil()
-                out = io.BytesIO()
-                image.convert("RGB").save(out, "PNG", optimize=True)
-                return out.getvalue()
-            finally:
-                doc.close()
-        except Exception as e:                   # the slide's text still works
-            print(f"  (no picture of {name}, slide {number}: {str(e)[:150]})", flush=True)
-            return None
+            if on_convert:
+                on_convert()
+            png = _one_slide(path, number)
+            if png:
+                prepare([name])                  # the next slide of this file is then quick
+                return png
+            target = _full(path)
+        return _draw(target, number) if target else None
+    except Exception as e:                       # the slide's text still works
+        print(f"  (no picture of {name}, slide {number}: {str(e)[:150]})", flush=True)
+        return None

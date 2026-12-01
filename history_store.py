@@ -34,6 +34,11 @@ def init():
                 extra TEXT NOT NULL DEFAULT '{}',
                 created REAL NOT NULL
             );
+            -- what the tutor needs but the page must not get (it has quiz answers)
+            CREATE TABLE IF NOT EXISTS chat_state (
+                chat_id TEXT PRIMARY KEY,
+                data TEXT NOT NULL
+            );
             -- finds a chat's messages without reading every message
             CREATE INDEX IF NOT EXISTS messages_by_chat ON messages (chat_id, id);
             """
@@ -114,12 +119,30 @@ def rename_chat(chat_id, title):
 def delete_chat(chat_id):
     with _lock, closing(_connect()) as conn, conn:
         conn.execute("DELETE FROM messages WHERE chat_id = ?", (chat_id,))
+        conn.execute("DELETE FROM chat_state WHERE chat_id = ?", (chat_id,))
         conn.execute("DELETE FROM chats WHERE id = ?", (chat_id,))
 
 
-def history_for_model(chat_id, limit=30):
-    """The last messages of a chat, so the tutor remembers it after a restart."""
-    messages = get_messages(chat_id)[-limit:]
+def save_state(chat_id, state):
+    """Keep the chat's quiz and what the tools made (agent.Session.state)."""
+    with _lock, closing(_connect()) as conn, conn:
+        # (not for a chat that was deleted while the tutor was answering)
+        conn.execute("INSERT OR REPLACE INTO chat_state (chat_id, data) "
+                     "SELECT id, ? FROM chats WHERE id = ?", (json.dumps(state, default=str), chat_id))
+
+
+def load_state(chat_id):
+    with _lock, closing(_connect()) as conn:
+        row = conn.execute("SELECT data FROM chat_state WHERE chat_id = ?", (chat_id,)).fetchone()
+    try:
+        return json.loads(row["data"]) if row else {}
+    except ValueError:
+        return {}
+
+
+def history_for_model(chat_id):
+    """All the messages of a chat (the chat map needs them; agent.py limits what is sent), so the tutor remembers it after a restart."""
+    messages = get_messages(chat_id)
     while messages and messages[0]["role"] != "user":
         messages = messages[1:]
     return [{"role": "user" if m["role"] == "user" else "model", "text": m["text"]}

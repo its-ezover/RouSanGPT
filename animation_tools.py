@@ -297,6 +297,22 @@ def animate_sliding_window(total_packets: int = 10, window_size: int = 4,
 
 # ---------- 4. Dijkstra ----------
 
+def _what_changes(steps):
+    """Dijkstra's steps in words: what each one changes (the AI overlooked changes when
+    it had to compare the lists of distances itself)."""
+    lines, before = [], None
+    for s in steps:
+        now, node = s["distances"], s["node_finalised"]
+        if before is None:
+            known = [f"{n} = {d}" for n, d in now.items() if n != node and d != "infinity"]
+            lines.append(f"Start: add {node} (cost 0). Its links give: {', '.join(known) or 'nothing'}.")
+        else:
+            changed = [f"{n}: {before[n]} -> {d}" for n, d in now.items() if d != before[n]]
+            lines.append(f"Add {node} (cost {now[node]}). Changes: {', '.join(changed) or 'none'}.")
+        before = now
+    return lines
+
+
 def animate_dijkstra(edges: list[str], source: str, name: str = "dijkstra") -> dict:
     """Make an ANIMATED video of Dijkstra's shortest-path algorithm on a network
     graph. Each step finalises the closest node, updates the distances of its
@@ -376,7 +392,13 @@ def animate_dijkstra(edges: list[str], source: str, name: str = "dijkstra") -> d
                    fill=c["text"], anchor="mm")
         return img
 
-    return _finish(name, frame, 0.8 + len(steps) * step_len + 2.0)
+    made = _finish(name, frame, 0.8 + len(steps) * step_len + 2.0)
+    if "error" not in made:                      # so that the explanation uses these numbers
+        made["calculated"] = {k: result[k] for k in ("shortest_distances", "shortest_paths")}
+        made["step_by_step"] = _what_changes(steps)
+        made["note"] = ("Explain the animation by repeating every line of step_by_step, with all its changes. "
+                        "Do not add, skip or change any.")
+    return made
 
 
 # The list we give to the AI

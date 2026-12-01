@@ -18,13 +18,13 @@ import explainers
 import looks
 import rich_text as rich
 import gemini_client
+import gemini_models
 import settings
 import tts
 import visual_kit
 from quiz import _course_excerpts   # finds course material (slides and books only)
 
 client = gemini_client.LazyClient(timeout_ms=90000)   # uses the key from Settings or .env
-MODELS = ["gemini-3.1-flash-lite", "gemini-3.8-flash"]
 VOICES = ["en-US-AvaMultilingualNeural", "en-US-AriaNeural"]   # tried in this order
 VOICE_RATE = "-5%"     # a little slower, like a teacher; try "-10%" for slower
 W, H = 1280, 720
@@ -126,7 +126,7 @@ Fill ONLY the fields of the type you choose; leave all other fields empty
 - "anim_dijkstra": Dijkstra's shortest path algorithm. graph_edges lists the links,
   each written as 'A-B:cost' (at most 8 nodes), and graph_source is the start node.
 - "none": no picture (bullets are shown)."""
-    for model in MODELS:
+    for model in gemini_models.order():
         try:
             response = client.models.generate_content(
                 model=model,
@@ -140,6 +140,7 @@ Fill ONLY the fields of the type you choose; leave all other fields empty
             if board.scenes:
                 return board
         except Exception as e:
+            gemini_models.failed(model, e)
             print(f"  (video script: {model} failed: {str(e)[:70]})")
             time.sleep(2)
     return None

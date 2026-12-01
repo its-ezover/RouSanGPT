@@ -2126,18 +2126,20 @@ async function openSettings(note) {
   const d = section("Defaults", "Used when you open the app. You can still change them at any time.");
   const lang = selectBox(d, "Answer and voice language", [["auto", "Auto (same as the question)"], ["english", "English"], ["arabic", "العربية (Arabic)"]], s.default_language);
   const back = selectBox(d, "Which AI answers", [["auto", "Auto (Gemini, local if offline)"], ["gemini", "Gemini (online)"], ["local", "Local model"]], s.default_backend);
+  const newm = selectBox(d, "New Gemini models", [["all", "Test and use them automatically"], ["known", "Only Flash and Hydrogen models"]], s.new_models);
+  d.appendChild(el("p", "muted", "With a free key, new models cost nothing. If your key has billing on, every model costs money and a new kind can cost more: then choose the second option."));
   const dmsg = el("p", "muted", "");
   d.appendChild(dmsg);
   async function saveDefaults() {
     try {
-      await api("POST", "/api/settings", { default_language: lang.value, default_backend: back.value });
+      await api("POST", "/api/settings", { default_language: lang.value, default_backend: back.value, new_models: newm.value });
       langEl.value = lang.value; store("lang", lang.value);
       if (!backendEl.querySelector('option[value="' + back.value + '"]').disabled) backendEl.value = back.value;
       store("backend", back.value);
       dmsg.className = "ok"; dmsg.textContent = "Saved.";
     } catch (e) { dmsg.className = "err"; dmsg.textContent = e.message; }
   }
-  lang.onchange = saveDefaults; back.onchange = saveDefaults;
+  lang.onchange = saveDefaults; back.onchange = saveDefaults; newm.onchange = saveDefaults;
 
   // Look
   const lk = section("Look", "How the app, its icons, pictures, animations and videos look. Pictures and " +

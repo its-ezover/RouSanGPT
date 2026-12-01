@@ -11,6 +11,7 @@ import shutil
 import sys
 import tempfile
 import threading
+import time
 from pathlib import Path
 
 DATA = tempfile.mkdtemp(prefix="rousangpt-test-")
@@ -158,17 +159,86 @@ check("no chapter and several slide files: no guess",
       knowledge.find_slides("explain slide 2", knowledge.SOURCES["slides"]) == []
       and knowledge.find_slides("chapter 9 slide 2", knowledge.SOURCES["slides"]) == [])
 check("a follow-up without a chapter uses the chat's chapter",
-      agent.find_material("now slide 2", 6)[0][2] == {"source": "Chapter_6_V7.pptx", "location": "slide 2"})
-check("the chat's chapter is the last one named with a slide",
-      agent.Session([{"role": "user", "text": "chapter 5 slide 2"}, {"role": "model", "text": "chapter 6 slide 1"},
-                     {"role": "user", "text": "thanks"}])._chat_chapter() == 5
-      and agent.Session()._chat_chapter() is None)
+      agent.find_material("now slide 2", ["chapter 6"])[0][2] == {"source": "Chapter_6_V7.pptx", "location": "slide 2"})
+
+# ---- follow-ups are read together with the chat ----
+import followups  # noqa: E402
+
+
+def turn(*messages):
+    t = followups.read(messages[:-1], messages[-1])
+    return t.kind, t.slides, t.topic
+
+
+check("'explain the process' after a slide is about that slide",
+      turn("animate ch5 slide 14", "explain the process") == ("vague", (5, [14]), ""))
+check("'chapter 5', 'slide 14', 'animate' in three messages",
+      turn("chapter 5", "slide 14") == ("slide", (5, [14]), "")
+      and turn("chapter 5", "slide 14", "animate") == ("vague", (5, [14]), ""))
+check("next and previous slide", turn("ch5 slide 14", "next slide") == ("slide", (5, [15]), "")
+      and turn("ch5 slide 14", "next slide", "why?", "and the next one")[1] == (5, [16])
+      and turn("ch5 slide 14", "go to the previous slide")[1] == (5, [13])
+      and turn("quiz me on UDP", "next one")[1] is None and turn("next slide")[1] is None)
+check("a new topic leaves the slide", turn("ch5 slide 14", "what is UDP?") == ("new", None, "what is UDP?")
+      and turn("ch5 slide 14", "what is UDP?", "give me an example") == ("vague", None, "what is UDP?"))
+check("a message that points back keeps the topic",
+      turn("ch5 slide 14", "how does it find the shortest path?")[:2] == ("linked", (5, [14]))
+      and turn("ch5 slide 14", "why did we choose w first?")[1] == (5, [14]))
+check("quiz answers and Arabic follow-ups keep the topic",
+      turn("quiz me on DHCP", "B") == ("vague", None, "quiz me on DHCP")
+      and turn("quiz me on DHCP", "53")[0] == "vague"
+      and turn("ch5 slide 14", "اشرح العملية اكتر")[:2] == ("vague", (5, [14])))
+check("the first message is never a follow-up", turn("explain the process")[0] == "new"
+      and turn("what is a process?")[0] == "new")
+_, _, query = agent.plan_search("just give me the answer", ["Host A sends 3 segments over TCP, find the RTT"])
+check("a follow-up to a problem searches that problem again (hint mode still sees it)",
+      query == "Host A sends 3 segments over TCP, find the RTT")
+check("a slide's topic skips the labels of its figure",
+      followups.slide_topic(["w\n3\n4\nDijkstra's algorithm: example\nD(v)\n5-14"]) == "Dijkstra's algorithm: example")
+
+from google.genai import types as gtypes  # noqa: E402
+
+# ---- a chat keeps its quiz and its tools' inputs after a restart ----
+import history_store  # noqa: E402
+history_store.init()
+links = {"edges": ["u-w:3", "w-v:3"], "source": "u"}
+fake_reply = type("Reply", (), {"automatic_function_calling_history": [
+    gtypes.Content(role="user", parts=[gtypes.Part(text="animate")]),
+    gtypes.Content(role="model", parts=[
+        gtypes.Part(function_call=gtypes.FunctionCall(name="animate_dijkstra", args={"edges": ["bad"]})),
+        gtypes.Part(function_call=gtypes.FunctionCall(name="animate_dijkstra", args=links))]),
+    gtypes.Content(role="user", parts=[
+        gtypes.Part(function_response=gtypes.FunctionResponse(name="animate_dijkstra", response={"error": "bad link"})),
+        gtypes.Part(function_response=gtypes.FunctionResponse(name="animate_dijkstra", response={"saved_to": "a.mp4"}))]),
+]})()
+check("only the tool calls that worked are remembered", agent.calls_made(fake_reply) == [("animate_dijkstra", links)])
+first = agent.Session()
+first._remember(agent.calls_made(fake_reply) + [("search_course_materials", {"query": "x"}),
+                                                ("calculator", {"expression": "1" * 5000})])
+first.quiz.update(questions=[
+    {"type": "fill_in_the_blank", "question": f"Question {n}?", "packet_capture": "", "options": [],
+     "correct_answer": f"SECRET{n}", "explanation": f"WHY{n}"} for n in (1, 2)], answered={1: True})
+kept_chat = history_store.create_chat()
+history_store.add_exchange(kept_chat, "animate", {"reply": "done"})
+history_store.save_state(kept_chat, first.state())
+again = agent.Session(history_store.history_for_model(kept_chat), history_store.load_state(kept_chat))
+check("after a restart the chat still has the tool's inputs and its quiz",
+      again.state() == first.state() and again.quiz["answered"] == {1: True} and len(again.made) == 1)
+facts = again._chat_facts()
+check("the tutor sees the inputs and the next question, but no quiz answers",
+      "w-v:3" in facts and "Question 2?" in facts and "SECRET" not in facts and "WHY" not in facts)
+check("the page never gets the quiz answers", "SECRET" not in str(history_store.get_messages(kept_chat)))
+check("these facts are cut from older messages, like the excerpts",
+      agent._without_excerpts(f"Course material excerpts:\nx{facts}\n\nStudent message: hi") == "Student message: hi")
+history_store.delete_chat(kept_chat)
+history_store.save_state(kept_chat, first.state())
+check("a deleted chat keeps nothing", history_store.load_state(kept_chat) == {})
+check("a new chat knows nothing about other chats", agent.Session()._chat_facts() == "")
 
 # ---- pictures of the slides, for Gemini ----
 import io  # noqa: E402
 import slide_images  # noqa: E402
 from PIL import Image  # noqa: E402
-from google.genai import types as gtypes  # noqa: E402
 slide_images.MATERIALS.mkdir(exist_ok=True)
 pages = [Image.new("RGB", (400, 300), c) for c in ("red", "lime", "blue")]
 pdf_deck = slide_images.MATERIALS / "Ch07-Colours.pdf"
@@ -190,9 +260,12 @@ check("no picture: a page that does not exist, a missing file, a path outside th
 pptx_deck = slide_images.MATERIALS / "Chapter_5_V7.pptx"
 shutil.copy(Path(DATA) / "Chapter_5_V7.pptx", pptx_deck)
 real_convert, conversions, told = slide_images._convert, [], []
+real_one, real_soffice = slide_images._one_slide, slide_images._soffice
+slide_images._one_slide = lambda path, number: None     # first: the whole-file way
+slide_images._soffice = lambda: "soffice"
 
 
-def fake_convert(path, target):
+def fake_convert(path, target, background=False):
     conversions.append(path.name)
     slide_images.CACHE.mkdir(exist_ok=True)
     shutil.copy(pdf_deck, target)
@@ -236,7 +309,7 @@ slide_images.forget(pptx_deck.name)
 check("removing a file deletes its saved PDF", not list(slide_images.CACHE.glob("*.pdf")))
 
 
-def broken_convert(path, target):
+def broken_convert(path, target, background=False):
     conversions.append(path.name)
     raise RuntimeError("no LibreOffice (test)")
 
@@ -245,8 +318,36 @@ slide_images._convert, conversions = broken_convert, []
 check("without a picture the prompt is sent as before, and a failed file is not tried again",
       session._with_pictures("prompt", wanted) == "prompt"
       and session._with_pictures("prompt", wanted) == "prompt" and len(conversions) == 1)
-slide_images._convert = real_convert
 slide_images._failed.clear()
+
+
+def wait_for_worker():
+    for _ in range(100):
+        if not slide_images._worker["running"]:
+            return
+        time.sleep(0.05)
+
+
+slide_images._convert, conversions = fake_convert, []
+slide_images._one_slide = lambda path, number: b"one slide"
+with slide_images._full_lock:                    # a background conversion is busy
+    quick = slide_images.slide_png(pptx_deck.name, 2)
+wait_for_worker()
+check("a question does not wait for the background: it gets its one slide, then the file is prepared",
+      quick == b"one slide" and conversions == [pptx_deck.name]
+      and colour(slide_images.slide_png(pptx_deck.name, 2)) == "lime")
+slide_images.prepare([pptx_deck.name, pdf_deck.name, "nothing.pptx"])
+wait_for_worker()
+check("files that are ready are not prepared again", conversions == [pptx_deck.name])
+slide_images._convert, slide_images._one_slide, slide_images._soffice = real_convert, real_one, real_soffice
+hidden = Presentation()
+for n in range(2):
+    hidden.slides.add_slide(hidden.slide_layouts[6])
+hidden.slides[0]._element.set("show", "0")
+hidden.save(slide_images.MATERIALS / "hidden.pptx")
+check("a file with hidden slides never uses the one-slide way",
+      slide_images._one_slide(slide_images.MATERIALS / "hidden.pptx", 2) is None)
+(slide_images.MATERIALS / "hidden.pptx").unlink()
 sent = []
 session._ask_gemini = lambda prompt, slides=(): sent.append(slides) or ("ok", [], [], "test")
 session.ask("animate chapter 5 slide 2", backend="gemini")
@@ -254,6 +355,13 @@ session.ask("now slide 1", backend="gemini")
 session.ask("what is UDP?", backend="gemini")
 check("only the slides the student asks for are sent as pictures (also in a follow-up)",
       [{m["location"] for m in s} for s in sent] == [{"slide 2"}, {"slide 1"}, set()])
+prompts = []
+session = agent.Session([{"role": "user", "text": "animate chapter 5 slide 2"}, {"role": "model", "text": "done"}])
+session._ask_gemini = lambda prompt, slides=(): prompts.append((prompt, slides)) or ("ok", [], [], "test")
+session.ask("explain the process", backend="gemini")
+check("a follow-up gets the slide again, with its picture and the follow-up note",
+      "[REQUESTED SLIDE: Chapter_5_V7.pptx - slide 2]" in prompts[0][0]
+      and agent.FOLLOW_UP_NOTE in prompts[0][0] and prompts[0][1][0]["location"] == "slide 2")
 for f in (pdf_deck, pptx_deck):
     f.unlink()
 
@@ -342,9 +450,9 @@ waits.clear()
 check("every model gone (404): an error, without waiting",
       outcome == gemini_client.KEY_ERROR and waits == [])
 check("the key test starts with the light model",
-      TESTED[0] == "gemini-3.1-flash-lite" and len(set(TESTED)) == len(TESTED))
-check("the chat has 6 different models",
-      len(gemini_client.MODELS) == 6 and len(set(gemini_client.MODELS)) == 6)
+      TESTED[0] == "gemini-3.5-flash-lite" and len(set(TESTED)) == len(TESTED))
+check("the app knows 5 different models by itself",
+      len(gemini_client.MODELS) == 5 and len(set(gemini_client.MODELS)) == 5)
 
 # the /api/settings/key endpoint saves a key when Google was only busy
 import settings  # noqa: E402
@@ -383,6 +491,8 @@ agent = server.agent
 def chat_with(answers):
     """Ask a chat while Gemini answers with `answers`. Returns (reply or error, notes, waits)."""
     session, shown, slept = agent.Session(), [], []
+    agent.gemini_models.forget_failures()        # (each case starts with all models working)
+    session.model = agent.MODELS[0]
     session.chat = FakeChat(agent.MODELS[0], answers)
     session.on_status = shown.append
     real_make, real_sleep = agent.make_chat, gemini_client.time.sleep
@@ -398,7 +508,7 @@ def chat_with(answers):
 
 reply, shown, slept, session = chat_with([BUSY, BUSY, "the answer"])
 check("a busy chat switches to the next models and stays there",
-      reply == (agent.MODELS[2], "the answer") and session.model_index == 2 and slept == [])
+      reply == (agent.MODELS[2], "the answer") and session.model == agent.MODELS[2] and slept == [])
 check("the page is told 'Gemini is busy, trying another model', then the note is cleared",
       shown[0].startswith("Gemini is busy, trying another model") and shown[-1] == "")
 reply, shown, slept, _ = chat_with([BUSY] * len(agent.MODELS) + ["the answer"])
@@ -706,7 +816,6 @@ check("read-aloud says the math", server.clean_for_speech("2^k * q") == "2 to th
 
 # ---- titles show math as math; redrawing in another look ----
 import json  # noqa: E402
-import time  # noqa: E402
 
 import recipes  # noqa: E402
 from PIL import Image, ImageDraw  # noqa: E402

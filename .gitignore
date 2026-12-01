@@ -21,6 +21,8 @@ animations/
 diagrams/
 quizzes/
 slide_cache/
+gemini_models.json
+gemini_models.tmp
 voice_samples/
 
 # logs

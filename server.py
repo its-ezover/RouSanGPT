@@ -17,6 +17,7 @@ import agent
 import binaries
 import formula_tools
 import gemini_client
+import gemini_models
 import history_store
 import ingest_lib
 import recipes
@@ -69,7 +70,8 @@ ARABIC_LETTER = re.compile(r"[\u0600-\u06FF]")
 def get_session(chat_id):
     with sessions_lock:
         if chat_id not in sessions:
-            sessions[chat_id] = agent.Session(history=history_store.history_for_model(chat_id))
+            sessions[chat_id] = agent.Session(history=history_store.history_for_model(chat_id),
+                                              state=history_store.load_state(chat_id))
         return sessions[chat_id]
 
 
@@ -134,6 +136,7 @@ class SettingsRequest(BaseModel):
     default_backend: str | None = None
     local_model: str | None = None
     look: str | None = None
+    new_models: str | None = None
 
 
 class ModelRequest(BaseModel):
@@ -209,7 +212,8 @@ def run_job(job_id, chat_id, text, language, backend):
             jobs[job_id]["message"] = message
         with session.lock:                  # one question at a time per chat
             result = session.ask(text, language, backend, on_status=show)
-        title = history_store.add_exchange(chat_id, text, result)
+            title = history_store.add_exchange(chat_id, text, result)
+            history_store.save_state(chat_id, session.state())
         print("  (answer ready)", flush=True)
         finish_job(job_id, "done", result={**result, "title": title})
     except Exception as e:
@@ -305,6 +309,7 @@ def _run_ingest(job_id, path, progress):
             knowledge.warm_up()                 # load the meaning model safely, once
             pieces = ingest_lib.add_file(path, progress)
             agent.refresh_sources()
+            agent.prepare_slides()
         if pieces == 0:
             raise ValueError("no text could be read from this file")
         finish_job(job_id, "done", result={
@@ -382,7 +387,7 @@ def draft_tool(req: DraftRequest):
     if len(idea) < 5:
         raise HTTPException(400, "Please describe the calculation in a few words first.")
     try:
-        return formula_tools.draft_from_idea(idea, agent.client, agent.MODELS)
+        return formula_tools.draft_from_idea(idea, agent.client, gemini_models.order())
     except ValueError as e:
         raise HTTPException(502, str(e))
 
@@ -473,7 +478,7 @@ def get_settings():
     return {"has_key": bool(key), "key_source": settings.key_source(),
             "key_hint": ("..." + key[-4:]) if key else "",
             "default_language": s["default_language"], "default_backend": s["default_backend"],
-            "look": s["look"],
+            "look": s["look"], "new_models": s["new_models"],
             "local_model": agent.local_model(), "app_mode": lifecycle.app_mode,
             "data_dir": str(DATA_DIR)}
 
@@ -523,6 +528,10 @@ def change_settings(req: SettingsRequest):
         if req.look not in settings.LOOKS:
             raise HTTPException(400, "Unknown look")
         changes["look"] = req.look
+    if req.new_models is not None:
+        if req.new_models not in ("all", "known"):
+            raise HTTPException(400, "Unknown choice for new models")
+        changes["new_models"] = req.new_models
     settings.save(changes)
     settings._look_cache[0] = 0.0            # the pictures follow at once
     return get_settings()
@@ -694,6 +703,8 @@ if __name__ == "__main__":
     URL = "http://127.0.0.1:8000"
     print("Loading the search model (a few seconds)...")
     agent.warm_up()
+    agent.prepare_slides()
+    agent.watch_models()
     print(f"RouSanGPT is running at {URL}  (press Ctrl+C to stop)")
     threading.Timer(1.5, lambda: webbrowser.open(URL)).start()
     uvicorn.run(app, host="127.0.0.1", port=8000)

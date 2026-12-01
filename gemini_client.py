@@ -10,16 +10,16 @@ import httpx
 from google import genai
 from google.genai import types
 
+import gemini_models
 import settings
 
-# Online models for chatting, in order. When one is busy or fails, the next one is
-# tried. All of them were checked with a free key (text and tools) in November 2026.
-MODELS = ["gemini-3.1-flash-lite", "gemini-3.8-flash", "gemini-3.7-flash",
-          "gemini-3.6-flash", "gemini-3.5-flash", "gemini-3.5-flash-lite"]
+# The models are chosen by gemini_models.order(), which also finds new ones. This is only
+# the list the app knows by itself.
+MODELS = gemini_models.BUILT_IN
 
 # For testing a key: light models first. Any one answering proves the key works.
-TEST_MODELS = ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-3.6-flash",
-               "gemini-3.5-flash"]
+TEST_MODELS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.6-flash",
+               "gemini-3.8-flash"]
 
 
 class NoApiKey(RuntimeError):
@@ -151,6 +151,14 @@ def test_key(key):
         print(f"  (key test failed: {e!r})", flush=True)
         if is_bad_key(e):
             return KEY_BAD, "This API key isn't valid. Please check it and try again."
+        if _code(e) == 404:                      # all these models are gone: the key can still be good
+            try:
+                next(iter(client.models.list()))
+                return KEY_OK, "The key works."
+            except Exception as e2:
+                print(f"  (listing the models failed: {e2!r})", flush=True)
+                if is_bad_key(e2):
+                    return KEY_BAD, "This API key isn't valid. Please check it and try again."
         if is_busy(e):
             return KEY_BUSY, ("Google's servers are busy right now. Your key was saved but "
                               "couldn't be tested yet. It should work once things calm down.")

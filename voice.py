@@ -4,9 +4,9 @@ import wave
 from google.genai import types
 
 import gemini_client
+import gemini_models
 
 client = gemini_client.LazyClient(timeout_ms=60000)   # uses the key from Settings or .env
-MODELS = ["gemini-3.1-flash-lite", "gemini-3.8-flash"]
 SAMPLE_RATE = 16000
 
 
@@ -54,7 +54,7 @@ def transcribe(audio_bytes: bytes, mime_type: str = "audio/wav", language: str =
     prompt = ("Transcribe this audio exactly as spoken. " + rule +
               " Output only the transcript, nothing else. "
               "If you hear no speech, output exactly: [no speech]")
-    for model in MODELS:
+    for model in gemini_models.order(light=True):
         try:
             response = client.models.generate_content(
                 model=model,
@@ -62,6 +62,7 @@ def transcribe(audio_bytes: bytes, mime_type: str = "audio/wav", language: str =
             )
             return (response.text or "").strip()
         except Exception as e:
+            gemini_models.failed(model, e)
             print(f"  ({model} failed: {str(e)[:70]})")
     return ""
 
