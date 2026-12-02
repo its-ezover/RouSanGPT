@@ -47,6 +47,9 @@ jobs:
       - name: Choosing and finding Gemini models
         run: python tests/test_models.py
 
+      - name: Reading graphs, claims, and choosing tools
+        run: python tests/test_graphs_and_tools.py
+
       - name: The web page in a browser
         run: python tests/ui_test.py --shots screenshots
 

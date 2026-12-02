@@ -233,6 +233,41 @@ def slide_count(name):
     return _counts[key]
 
 
+_blank = {}
+
+
+def is_blank(name, number):
+    """True when a PowerPoint slide has nothing but its date, footer and number (and
+    empty text boxes). False when it has anything else, or when that is not known."""
+    path = MATERIALS / Path(name).name
+    if path.suffix.lower() != ".pptx" or not path.is_file():
+        return False
+    info = path.stat()
+    key = (path.name, info.st_mtime_ns, info.st_size, number)
+    if key not in _blank:
+        _blank[key] = False
+        try:
+            from pptx import Presentation
+            from pptx.enum.shapes import MSO_SHAPE_TYPE, PP_PLACEHOLDER
+            small = (PP_PLACEHOLDER.DATE, PP_PLACEHOLDER.FOOTER, PP_PLACEHOLDER.SLIDE_NUMBER)
+            slides = Presentation(path).slides
+            if 1 <= number <= len(slides):
+                slide = slides[number - 1]
+                tree = slide.shapes._spTree
+                # (every drawn thing must be known: python-pptx skips some, such as ink)
+                things = [e for e in tree if e.tag.split("}")[-1] not in ("nvGrpSpPr", "grpSpPr", "extLst")]
+                notes = slide.has_notes_slide and slide.notes_slide.notes_text_frame \
+                    and slide.notes_slide.notes_text_frame.text.strip()
+                _blank[key] = not notes and len(things) == len(slide.shapes) \
+                    and slide._element.find(".//{http://schemas.openxmlformats.org/presentationml/2006/main}bg") is None \
+                    and all((s.is_placeholder and s.placeholder_format.type in small)
+                            or (s.shape_type in (MSO_SHAPE_TYPE.TEXT_BOX, MSO_SHAPE_TYPE.PLACEHOLDER)
+                                and s.has_text_frame and not s.text_frame.text.strip()) for s in slide.shapes)
+        except Exception as e:
+            print(f"  (could not look at slide {number} of {name}: {str(e)[:120]})", flush=True)
+    return _blank[key]
+
+
 def slide_png(name, number, on_convert=None):
     """The picture of one slide (PNG bytes), or None. on_convert() is called before a
     slow conversion, to tell the student."""

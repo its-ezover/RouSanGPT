@@ -139,6 +139,16 @@ def same_result(a, b):
     return any(abs(a * 1000.0 ** k - b) <= 0.01 * abs(b) for k in range(-3, 4))
 
 
+# "(b)", "part 2", "the part with 40 users": which part an attempt is about. Other messages
+# are left out: "just calculate the transmission time" made both solutions solve only that
+_PART = re.compile(r"\bpart\b|\(\s*[a-f]\s*\)|^\W*[a-f]\s*[).:-]|\bquestion\s+\d|الجزء|فرع", re.I | re.M)
+
+
+def part_of(messages):
+    """The student's messages that say which part of the problem they work on."""
+    return [m for m in messages if _PART.search(m) and claimed(m) is None]
+
+
 def judge(value, solutions):
     """True: the number is in both solutions; False: in neither; None: not sure."""
     value, found = float(value.replace(",", "")), []

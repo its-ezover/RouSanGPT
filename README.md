@@ -463,6 +463,13 @@ other computers on the network cannot reach it.
   by the app. They lower the number of mistakes; explanations can still be wrong.
   - *Quizzes (`quiz.py`):* the app shows the questions, checks the answers and keeps the
     score. Written answers are compared word by word.
+  - *Exact graphs (`slide_graph.py`):* the app matches the lines, node names and costs of
+    a `.pptx` figure by their places (also curves). When that is clear, the AI gets these
+    exact links and a tool call with other links is corrected. When it is not clear
+    (for example two costs on one line), the checks below are used.
+  - *Tools (`tool_choice.py`):* a question gets the tools of its subject, which makes
+    requests smaller. If a tool is missing, or one was needed and not called, the
+    question is asked once more.
   - *Graphs (`graph_check.py`):* before a Dijkstra graph from a `.pptx` slide is drawn or
     solved, its nodes, costs and (if there is one) results table are compared with the
     slide. A missing cost is always noticed, two swapped costs only if the table changes.
@@ -659,6 +666,8 @@ with the install command instead of a crash.
 | `gemini_client.py` | Gemini connection that follows the current API key; key test |
 | `local_ai.py` | Ollama: status, start, memory-based recommendation, downloads |
 | `binaries.py` | finding FFmpeg, Graphviz, LibreOffice and Ollama; opening files |
+| `slide_graph.py` | reads a graph's exact links from the shapes of a PowerPoint slide |
+| `tool_choice.py` | which tools a question gets, and when one must be called |
 | `graph_check.py`, `homework.py`, `reply_check.py` | the app's checks: graphs, hint mode, language and claims |
 | `followups.py` | how the messages of a chat are linked; the chat map |
 | `slide_images.py` | pictures of lecture slides for Gemini |

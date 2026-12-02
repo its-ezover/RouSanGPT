@@ -350,7 +350,7 @@ check("a file with hidden slides never uses the one-slide way",
 (slide_images.MATERIALS / "hidden.pptx").unlink()
 sent = []
 session._ask_gemini = lambda prompt, slides=(): sent.append(slides) or ("ok", [], [], "test")
-session.ask("animate chapter 5 slide 2", backend="gemini")
+session.ask("explain chapter 5 slide 2", backend="gemini")
 session.ask("now slide 1", backend="gemini")
 session.ask("what is UDP?", backend="gemini")
 check("only the slides the student asks for are sent as pictures (also in a follow-up)",

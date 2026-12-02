@@ -22,6 +22,7 @@ import recipes
 import reply_check
 import settings
 import slide_images
+import tool_choice
 
 import animation_tools
 import diagram_tools
@@ -33,6 +34,7 @@ import video_tools
 from animation_tools import ANIMATION_TOOLS
 from cipher_tools import CIPHER_TOOLS
 from diagram_tools import DIAGRAM_TOOLS
+import explainers
 from explainers import EXPLAINER_TOOLS
 from extra_tools import EXTRA_TOOLS
 from finite_field_tools import FINITE_FIELD_TOOLS
@@ -88,10 +90,14 @@ _SLIDE_PROBLEMS = {
                          "For example, write: chapter {example}",
                 "chapter": "There are no slides for chapter {chapter} in the materials. Chapters with slides: {have}.",
                 "number": "Slide {n} does not exist: the chapter {chapter} slides go from 1 to {total}. "
-                          "Which slide do you mean?"},
+                          "Which slide do you mean?",
+                "blank": "Slide {n} of chapter {chapter} is blank: it only has its footer. So there is nothing to "
+                         "explain, draw or animate. 📄 Do you want slide {before} or slide {after}?"},
     "arabic": {"which": "سلايد {n} من أي شابتر؟ 📚 الشباتر اللي إلها سلايدات: {have}. مثلاً اكتب: شابتر {example}",
                "chapter": "ما في سلايدات لشابتر {chapter} بالمواد. الشباتر اللي إلها سلايدات: {have}.",
-               "number": "سلايد {n} مش موجود: سلايدات شابتر {chapter} من 1 لـ {total}. أي سلايد قصدك؟"},
+               "number": "سلايد {n} مش موجود: سلايدات شابتر {chapter} من 1 لـ {total}. أي سلايد قصدك؟",
+               "blank": "سلايد {n} من شابتر {chapter} فاضي: ما فيه إلا التذييل. يعني ما في إشي ينشرح أو ينرسم أو "
+                        "يتحرك. 📄 بدك سلايد {before} ولا سلايد {after}؟"},
 }
 
 
@@ -112,6 +118,11 @@ def slide_problem(turn, language):
     totals = [slide_images.slide_count(f) for f in _decks(chapter)]
     if all(totals) and min(numbers) > max(totals):
         return text["number"].format(n=min(numbers), chapter=chapter, total=max(totals))
+    decks = _decks(chapter)
+    if len(decks) == 1 and len(numbers) == 1 and totals[0] and slide_images.is_blank(decks[0], numbers[0]):
+        n = numbers[0]
+        return text["blank"].format(n=n, chapter=chapter, before=n - 1 if n > 1 else n + 2,
+                                    after=n + 1 if n < totals[0] else n - 2 if n > 2 else 1)
     return None
 
 
@@ -216,6 +227,8 @@ labelled REQUESTED SLIDE, LECTURE SLIDES, HOMEWORK QUESTIONS or BOOK/OTHER.
   Dijkstra's steps with that graph's numbers, not operating system processes. Go
   through the actual example, not only the general idea. Ask which topic is meant
   only when the chat does not tell.
+- The student does NOT see the slide pictures that you get. Never write "as you can
+  see in the picture above": say what is on the slide instead.
 - REQUESTED SLIDE is the exact slide the student named by number, now or earlier in
   the chat (then it is the slide you are discussing). Work from it, and
   never say that this slide is not in the materials; the other excerpts are only
@@ -408,12 +421,40 @@ def all_tools():
     return tools
 
 
+_CRYPTO_NAMES = {f.__name__ for f in NUMBER_THEORY_TOOLS + FINITE_FIELD_TOOLS + CIPHER_TOOLS}
+_NETWORK_NAMES = {f.__name__ for f in ALL_TOOLS + MORE_TOOLS + EXTRA_TOOLS} - {"calculator"}
+_NETWORK_NAMES |= {"animate_packet_flow", "animate_sliding_window", "animate_dijkstra", "draw_packet_header"}
+SUBJECT_CONFIGS = {"networks": None, "crypto": None}       # the settings with fewer tools
+_SUBJECT_NOTE = ("\n\nTOOLS NOW: only the tools of this question's subject were sent. If it needs another tool named "
+                 "above that you do not have, call more_tools_needed. Never call a tool that was not sent.")
+
+
+def _described(func, text):
+    """The same tool with another description."""
+    @functools.wraps(func)
+    def tool(*args, **kwargs):
+        return func(*args, **kwargs)
+    tool.__doc__ = text
+    return tool
+
+
+def subject_tools(subject, tools):
+    """The tools of one subject. Formula tools and the general ones are always there."""
+    leave_out = _CRYPTO_NAMES if subject == "networks" else _NETWORK_NAMES
+    texts = explainers.descriptions(subject)
+    return [_described(f, texts[f.__name__]) if f.__name__ in texts else f
+            for f in tools if f.__name__ not in leave_out] + [tool_choice.more_tools_needed]
+
+
 def reload_tools():
     """Rebuild the tool list, for example after a formula tool was added or deleted."""
     global CONFIG, TOOL_MAP, TOOLS_VERSION
     tools = all_tools()
     TOOL_MAP = {f.__name__: f for f in tools}
     CONFIG = types.GenerateContentConfig(system_instruction=TUTOR_PERSONALITY, tools=tools)
+    for subject in SUBJECT_CONFIGS:
+        SUBJECT_CONFIGS[subject] = types.GenerateContentConfig(
+            system_instruction=TUTOR_PERSONALITY + _SUBJECT_NOTE, tools=subject_tools(subject, tools))
     TOOLS_VERSION += 1
 
 
@@ -631,6 +672,17 @@ HINT_OFF_NOTE = ("Hint mode is OFF (decided by the app). An exam date, studying,
                  "from a textbook's end-of-chapter problems, give a hint and not the solution.")
 
 
+_MORE = re.compile(r"\b(?:explain|tell me|say) (?:it |that |this )?(?:more|further|better)\b|\bmore details?\b"
+                   r"|\bin (?:more )?detail\b|\bgo deeper\b|اشرح\w* (?:اكتر|أكثر|اكثر|كمان)|وضح\w* (?:اكتر|أكثر|اكثر)"
+                   r"|تفاصيل", re.I)
+MORE_NOTE = ("The student wants MORE than your last answer: explain in text, longer and deeper than before. Say why "
+             "each step is needed, go through one example with values, and add what happens when something goes "
+             "wrong or a common mistake. Do not repeat the last answer in other words. A drawing or animation "
+             "can be added, but never replaces this text.")
+SLIDE_NOTE = ("Explain the whole slide: every part of it, and every row of its table up to the last one, with the "
+              "values and the final result. Do not stop with 'and so on'.")
+
+
 def homework_note(problem):
     return ("HINT MODE IS ON (decided by the app): this message is about a homework problem, so follow the HINT "
             "MODE rules. The tools that solve problems are off. Give one small hint or one guiding question: no "
@@ -638,6 +690,9 @@ def homework_note(problem):
             "Never say that the student's number is right or wrong: the app checks it. The problem: "
             + " ".join(problem.split())[:1500])
 
+
+EMPTY_ANSWER = ("Sorry, Gemini sent back an empty answer twice. Please send your message again, or write it in "
+                "other words. 🙏")
 
 EXCERPT_START = "Course material excerpts:"
 PICTURE_START = "[Picture of: "
@@ -669,6 +724,7 @@ class Session:
         self.tools_version = -1
         self.gemini_stale = False
         self.quiz = quiz.restore_state(state.get("quiz"))   # this chat's quiz (see quiz.py)
+        self.subject = "both"                 # whose tools are sent (see tool_choice.py)
         self.hint = False                     # hint mode (see homework.py), for this answer
         self.lock = threading.Lock()
         self.on_status = None                 # tells the page "Gemini is busy, retrying..."
@@ -691,6 +747,10 @@ class Session:
     def _asked(self):
         """The student's messages so far."""
         return [m["text"] for m in self.transcript if m["role"] == "user"]
+
+    def _linked_tools(self, linked):
+        """The tools (and inputs) used for these messages."""
+        return [(m["tool"].replace("_", " "), m["inputs"]) for m in self.made if m.get("message") in linked]
 
     def _hints(self):
         """For each of the student's messages: the start of its answer and its tools."""
@@ -755,7 +815,8 @@ class Session:
                 self.model = model
                 graph_check.new_model()
             try:
-                reply = self.chat.send_message(prompt, config=HINT_CONFIG) if self.hint \
+                config = HINT_CONFIG if self.hint else SUBJECT_CONFIGS.get(self.subject)
+                reply = self.chat.send_message(prompt, config=config) if config \
                     else self.chat.send_message(prompt)
             except Exception as e:
                 failures.append(e)
@@ -816,8 +877,20 @@ class Session:
             reply.automatic_function_calling_history = self.chat.get_history()
         if _ran.get() is None:                   # (else ask() keeps what really ran, with corrected links)
             self._remember(calls_made(reply))
+        text = reply.text or ""
+        if not text.strip() and not tools_used(reply):
+            # Gemini sometimes answers with nothing at all: ask once more, then say so
+            print("  (Gemini gave an empty answer: asking once more)", flush=True)
+            self.gemini_stale = True
+            self._fresh_gemini_chat()
+            reply = self.send(self._with_pictures(prompt, slides) if slides else prompt)
+            text = reply.text or ""
+            if not reply.automatic_function_calling_history:
+                reply.automatic_function_calling_history = self.chat.get_history()
         self._drop_old_excerpts()
-        return reply.text or "", tools_used(reply), saved_paths(reply), self.model
+        if not text.strip() and not tools_used(reply):
+            text = EMPTY_ANSWER
+        return text, tools_used(reply), saved_paths(reply), self.model
 
     def _drop_old_excerpts(self):
         """Only the latest question keeps its course excerpts and slide pictures in Gemini's memory. The older
@@ -950,7 +1023,7 @@ class Session:
             return None
         self._status("Checking your answer with two separate solutions...")
         # which part it is about, but never the student's own numbers
-        about = [t for t in attempts if homework.claimed(t) is None]
+        about = homework.part_of(attempts)
         text = homework.SOLVE.format(problem="\n".join([problem, *about[-2:]]) if about else problem)
         solutions = []
         for _ in range(2):
@@ -960,18 +1033,21 @@ class Session:
         self._status("")
         return value, homework.judge(value, solutions)
 
-    def _check_language(self, text, language, online):
-        """Translate an answer in the wrong language; kept only if every number survives."""
-        if not online or not reply_check.wrong_language(text, language):
+    def _check_language(self, text, language, online, question=""):
+        """Translate an answer in the wrong language or with a word in another alphabet;
+        kept only if every number survives."""
+        if not online or not (reply_check.wrong_language(text, language)
+                              or reply_check.stray_letters(text, question)):
             return text
         print(f"  (the answer is not in {language}: translating it)", flush=True)
         self._status("Translating the answer...")
         new = self._rewrite(
             f"Translate this tutor's answer into {LANGUAGE_NAMES[language]}. Keep every number, formula, table, "
             "code block, name and emoji, and the Markdown. Keep networking and cryptography terms in English "
-            "letters. Add nothing and leave nothing out. Write only the translation.\n\n" + text)
+            "letters, and use no letters of any other alphabet. Add nothing and leave nothing out. Write only the translation.\n\n" + text)
         self._status("")
         if new and not reply_check.wrong_language(new, language) \
+                and not reply_check.stray_letters(new, question) \
                 and reply_check.numbers(new) == reply_check.numbers(text):
             return new
         return text
@@ -1031,6 +1107,10 @@ class Session:
             note = HINT_OFF_NOTE + " " + note
         else:
             note = quiz.HELP_NOTE + " " + note
+        if not hint and earlier and _MORE.search(question):
+            note = MORE_NOTE + " " + note
+        elif not hint and turn.kind == "slide" and re.search(r"explain|summar|اشرح|وضح", question, re.I):
+            note = SLIDE_NOTE + " " + note
         if turn.kind in ("vague", "linked", "return") and turn.parent:
             note = f"{followups.link_note(earlier, turns)} {FOLLOW_UP_NOTE} {note}"
         elif earlier:
@@ -1048,6 +1128,10 @@ class Session:
                           "with English technical keywords")
                        + ". Otherwise answer from your general Computer Networks or Cryptography knowledge "
                        "and say briefly that this answer is not based on the course materials.)")
+        graphs = graph_check.describe([(m["source"], int(m["location"].split()[-1])) for m in
+                                       {(m["source"], m["location"]): m for m in slides}.values()])
+        if graphs:
+            context = graphs + "\n\n" + context
         chat_map = followups.chat_map(earlier, question, turns)
         chat_map = "\n\n" + chat_map if chat_map else ""
         prompt = (f"Course material excerpts:\n{context}{chat_map}{self._chat_facts(turn.linked)}\n\n"
@@ -1056,8 +1140,32 @@ class Session:
         graph_check.expect(self._slides_to_check(turn, turns, earlier, question, slides))
         _media.paths = []                  # start collecting the files the tools make
         _ran.set([])
+        tool_choice.start()
+        linked = [earlier[n - 1] for n in turn.linked if n <= len(earlier)] if turn.kind != "new" else []
+        self.subject = tool_choice.subject([question, *linked, *(t for t, _ in self._linked_tools(turn.linked))])
+        must = set() if hint else tool_choice.needed(question, " ".join(linked))
+
+        def again(request):
+            # Gemini's chat still has the question; the local model only sees what is sent now
+            return self._answer(f"{prompt}\n\n{request}" if model_used.startswith("local") else request, backend)
         try:
             text, names, paths, model_used = self._answer(prompt, backend, slides)
+            if tool_choice.asked() and self.subject != "both":
+                print("  (the question needs other tools: asking again with all of them)", flush=True)
+                self.subject = "both"
+                text, more, more_paths, model_used = again(
+                    "(The app: all tools are available now. Answer the student's last message completely, "
+                    "and do not mention this note.)")
+                names, paths = names + more, paths + more_paths
+            if not must and not hint and not _ran.get() and reply_check.fake_call(text):
+                must = {"draw_sequence_diagram", "draw_topology", "draw_explainer", "animate_explainer"}
+            if must and not must & {name for name, _ in _ran.get()} and not must & set(names) \
+                    and (reply_check.false_claim(text) or not tool_choice.declined(text)):
+                print("  (no tool was called: asking once more)", flush=True)
+                self.subject = "both"
+                text, more, more_paths, model_used = again(tool_choice.retry_text(must))
+                names, paths = names + more, paths + more_paths
+            names = [n for n in names if n != "more_tools_needed"]
             self._remember(_ran.get())
             names = list(dict.fromkeys([*names, *(name for name, _ in _ran.get())]))
         finally:
@@ -1082,9 +1190,10 @@ class Session:
         else:
             if hint:
                 text = self._check_hint(text, question, problem, attempts, language, online)
-            text = reply_check.clean(self._check_language(text, language, online))
-            if not unique_files and reply_check.false_claim(text):
-                text += "\n\n" + reply_check.NOTHING_MADE[language]
+            text = self._check_language(text, language, online, question)
+            if not unique_files and reply_check.false_claim(text):      # (before clean: it removes fake calls)
+                text = reply_check.without_claims(text, language)
+            text = reply_check.clean(text)
         if text != answer:
             self.gemini_stale = True             # Gemini must remember what the student saw
 

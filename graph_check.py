@@ -1,4 +1,8 @@
-"""Checks a graph the AI read from a slide's picture, before it is drawn or solved.
+"""Checks the graph of a slide before it is drawn or solved.
+
+Most graphs are read from the PowerPoint file itself (slide_graph.py): then the AI gets
+these exact links, and a tool call with other links is corrected. The rest of this text
+is about the other graphs, which the AI reads from the picture.
 
 A PowerPoint figure keeps its node names and link costs as text boxes in one group. That
 does not say which link a cost belongs to, but the costs must be the same ones: a missing
@@ -13,6 +17,7 @@ import re
 from collections import Counter
 from pathlib import Path
 
+import slide_graph
 import slide_images
 from more_tools import _read_edge
 
@@ -55,17 +60,60 @@ def read_slide(name, number):
     return _cache[key]
 
 
+_links = {}
+
+
+def read_links(name, number):
+    """The exact links of a slide's only graph, read from its shapes, or None when that
+    is not clear, or does not fit the slide's own table."""
+    path = slide_images.MATERIALS / Path(name).name
+    if path.suffix.lower() != ".pptx" or not path.is_file():
+        return None
+    info = path.stat()
+    key = (path.name, info.st_mtime_ns, info.st_size, number)
+    if key not in _links:
+        _links[key] = None
+        figures, table = read_slide(name, number)
+        if len(figures) == 1:
+            from pptx import Presentation
+            slide = Presentation(path).slides[number - 1]
+            found = [slide_graph.read_group(g)[0] for g in slide.shapes if hasattr(g, "shapes")]
+            found = [links for links in found if links]
+            if len(found) == 1 and problem(found[0], table[0][1] if table else "",
+                                           [(number, *figures[0], table)]) is None:
+                _links[key] = found[0]
+    return _links[key]
+
+
+def describe(slides):
+    """The exact graphs of these slides, as text for the AI ("" when there are none)."""
+    lines = []
+    for source, number in slides:
+        try:
+            links = read_links(source, number)
+        except Exception as e:
+            print("  (could not read the slide's shapes:", str(e)[:120], ")")
+            continue
+        if links:
+            lines.append(f"[GRAPH of slide {number}, read by the app from the PowerPoint file. These links are "
+                         f"exact: use them, not the picture: {', '.join(links)}]")
+    return "\n".join(lines)
+
+
 def expect(slides):
     """Check the graphs of this answer against these slides ([] or None: no check)."""
-    found = []
+    found, exact = [], []
     for source, number in slides or []:
         try:
             figures, table = read_slide(source, number)
+            exact.append(read_links(source, number))
         except Exception as e:                   # a check is a bonus: never break the answer
             print("  (could not read the slide's graph:", str(e)[:120], ")")
             continue
         found += [(number, nodes, costs, table if len(figures) == 1 else []) for nodes, costs in figures]
-    _expected.set({"figures": found, "failed": 0, "right": None} if found else None)
+    _expected.set({"figures": found, "failed": 0, "right": None,
+                   "exact": exact[0] if exact and all(e == exact[0] for e in exact) else None,
+                   "source": next((t[0][1] for _, _, _, t in found if t), "")} if found else None)
 
 
 def new_model():
@@ -169,6 +217,36 @@ def _graph_of(tool, args):
     return None
 
 
+def _pairs(links):
+    return {(frozenset((a.lower(), b.lower())), float(c)) for a, b, c in map(_read_edge, links)}
+
+
+def _other_links(links, exact):
+    """Are these links of the slide's graph, but not the exact ones? (A graph with other
+    node names is the student's own.)"""
+    if links is None:
+        return True
+    try:
+        mine, right = _pairs(links), _pairs(exact)
+    except Exception:
+        return True                              # links that cannot be read
+    names, want = ({n for pair, _ in p for n in pair} for p in (mine, right))
+    return 2 * len(names & want) >= len(want) and (mine != right or len(links) != len(exact))
+
+
+def _with_links(arguments, links, source, usual):
+    """The tool's arguments with these links, and a source that is in the graph."""
+    names = sorted({n for link in links for n in link.split(":")[0].split("-")})
+    by_name = {n.lower(): n for n in names}
+    source = by_name.get((source or "").strip().lower()) or by_name.get(usual) or names[0]
+    new = dict(arguments)
+    if "edges" in new:
+        new.update(edges=list(links), source=source)
+    else:
+        new["inputs"] = [source, *links]
+    return new
+
+
 def checked(func):
     """Wrap a tool: links that do not match the slide being discussed are refused, and
     the AI is told what does not fit, so that it looks at the picture again."""
@@ -184,6 +262,9 @@ def checked(func):
         if graph is None:
             return func(*args, **kwargs)
         links, source = graph
+        if expected["exact"] and _other_links(links, expected["exact"]):
+            print("  (graph check: using the exact links of the slide)", flush=True)
+            return func(**_with_links(bound.arguments, expected["exact"], source, expected["source"]))
         wrong = "Write out the slide's own links; [] is another example." if links is None \
             else problem(links, source, expected["figures"])
         if not wrong:
@@ -195,11 +276,7 @@ def checked(func):
             # After a graph was accepted, an error made the AI say that it was unsure about
             # it. So a wrong extra call gets the links that were accepted in this answer.
             print(f"  (graph check: {wrong} Using the links accepted before.)", flush=True)
-            if "edges" in bound.arguments:
-                bound.arguments["edges"] = list(expected["right"])
-            else:
-                bound.arguments["inputs"] = [source or expected["right"][0].split("-")[0], *expected["right"]]
-            return func(*bound.args, **bound.kwargs)
+            return func(**_with_links(bound.arguments, expected["right"], source, expected["source"]))
         expected["failed"] += 1
         print(f"  (graph check: {wrong})", flush=True)
         if expected["failed"] >= MAX_TRIES:

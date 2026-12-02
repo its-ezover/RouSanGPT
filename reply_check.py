@@ -30,6 +30,17 @@ def language_of(question, earlier=()):
     return "english"
 
 
+# Japanese, Chinese, Korean, Cyrillic, Hebrew, Hindi and Thai letters, and the Persian and Urdu
+# ones that Arabic does not have: the AI sometimes writes one such word in an answer
+_STRAY = re.compile(r"[\u3040-\u30FF\u4E00-\u9FFF\uAC00-\uD7AF\u0400-\u04FF\u0590-\u05FF\u0900-\u097F\u0E00-\u0E7F"
+                    r"\u067E\u0686\u0698\u06AF\u06A9\u06CC]")
+
+
+def stray_letters(text, question=""):
+    """Letters of another alphabet that the student did not use."""
+    return sorted(set(_STRAY.findall(text)) - set(question))
+
+
 def wrong_language(text, language):
     share = arabic_share(text)
     if share is None or len(text) < 20:
@@ -53,13 +64,64 @@ _BEFORE = re.compile(r"\b(?:earlier|before|previous(?:ly)?|last time)\b|قبل|�
 
 def false_claim(text):
     """Does the text say that something was made (or exists) in this answer?"""
-    return any(not _BEFORE.search(m.group(0)) for m in _CLAIMS.finditer(text))
+    return fake_call(text) or any((_CLAIMS.search(x) or _READY.search(x)) and not _BEFORE.search(x) and not _OFFER.search(x)
+               for x in re.split(_SENTENCE.pattern + r"|\n", text))
 
+
+_READY = re.compile(
+    rf"\b(?:the|this|your)\s+(?:\w+\s+){{0,4}}?{_THING}\b[^.\n]{{0,60}}\b(?:is|was|has been)\s+(?:now\s+)?"
+    r"(?:ready|playing|created|made|opened)\b"
+    r"|ال(?:فيديو|أنيميشن|انيميشن|رسمة)\s+(?:صار\s+)?جاهز", re.I)
+_SENTENCE = re.compile(r"(?<=[.!?؟:])\s+(?!https?:)")     # (a link belongs to its sentence)
+# sentences that only make sense next to a file: "in this animation you will see"
+_SHOWS = re.compile(
+    rf"\b(?:in|watch|play|see|check out|look at)\s+(?:this|the|your)\s+(?:\w+\s+){{0,3}}?{_THING}\b"
+    rf"|\b(?:the|this|your)\s+(?:\w+\s+){{0,4}}?{_THING}\b[^.\n]{{0,60}}\b(?:is|was|has been|are)\s+(?:now\s+)?"
+    r"(?:ready|shown|playing|created|made|opened|displayed|below|above)\b"
+    rf"|\b{_THING}\s+(?:below|above|shows|starts|is (?:now )?(?:ready|playing))\b"
+    r"|(?:بهاد|بهذا|في هذا|شوف|شاهد|تفرج على)\s+(?:ال)?(?:فيديو|أنيميشن|انيميشن|رسمة|عرض)"
+    r"|(?:ال)(?:فيديو|أنيميشن|انيميشن|رسمة)\s+(?:صار|جاهز|فوق|تحت)", re.I)
+_OFFER = re.compile(r"\b(?:would you like|do you want|if you(?:'d)? (?:like|want)|i can|i could|shall i|let me know|"
+                    r"could not|couldn['’]t|cannot|can['’]t|unable|not able|was not|no (?:animation|video))\b"
+                    r"|https?://|بدك|بدّك|حابب|بقدر|ما قدرت|إذا", re.I)
 
 NOTHING_MADE = {
-    "english": "⚠️ Checked by the app: no animation, picture or video was made with this answer.",
-    "arabic": "⚠️ فحص التطبيق: ما انعمل أي فيديو أو أنيميشن أو رسمة مع هاد الجواب.",
+    "english": "⚠️ No animation, picture or video was made for this answer. (Checked by the app. "
+               "You can ask for it again.)",
+    "arabic": "⚠️ ما انعمل أي فيديو أو أنيميشن أو رسمة لهاد الجواب. (فحص التطبيق. بتقدر تطلبها مرة تانية.)",
 }
+
+
+# a tool call written as text: nothing ran, and the student sees code
+_FAKE_CALL = re.compile(r"```(?:json|tool_code|python)?[ \t]*\n(?=(?:(?!```).)*(?:\"(?:participants|edges|dot_code|"
+                        r"fields|inputs|flow_nodes)\"\s*:|\b(?:draw|animate)_[a-z_]+\s*\())(?:(?!```).)*```\n?", re.S)
+
+
+def fake_call(text):
+    return bool(_FAKE_CALL.search(text))
+
+
+def without_claims(text, language):
+    """For an answer without a file: the sentences that say there is one are removed, and
+    the note comes first. The rest of the explanation stays."""
+    lines, code = [], False
+    for line in _FAKE_CALL.sub("", text).split("\n"):
+        if line.lstrip().startswith("```"):
+            code = not code
+        if code or line.lstrip().startswith(("|", "```")):
+            lines.append(line)
+            continue
+        sentences = _SENTENCE.split(line)
+        kept = [x for x in sentences if _OFFER.search(x) or _BEFORE.search(x)
+                or not (_CLAIMS.search(x) or _SHOWS.search(x))]
+        if len(kept) == len(sentences):
+            lines.append(line)
+        elif re.search(r"\w", re.sub(r"^[\s#>*\d.)-]+", "", " ".join(kept))):
+            lines.append(" ".join(kept))
+    rest = re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
+    return NOTHING_MADE[language] + ("\n\n" + rest if rest else "")
+
+
 _LATEX = {r"\min": "min", r"\max": "max", r"\infty": "infinity", r"\cdot": "*", r"\times": "*",
           r"\leq": "<=", r"\le": "<=", r"\geq": ">=", r"\ge": ">=", r"\rightarrow": "->", r"\to": "->"}
 
@@ -73,12 +135,24 @@ def _plain_math(match):
     return inside
 
 
+_BARE_LATEX = [(re.compile(r"\\pmod\s*\{([^{}]*)\}"), r"(mod \1)"), (re.compile(r"\\(?:bmod|mod)\b"), "mod"),
+               (re.compile(r"\\equiv\b"), "="), (re.compile(r"\\(?:cdot|times)\b"), "*"),
+               (re.compile(r"\\(?:leq|le)\b"), "<="), (re.compile(r"\\(?:geq|ge)\b"), ">="),
+               (re.compile(r"\\(?:to|rightarrow)\b"), "->"), (re.compile(r"\\infty\b"), "infinity"),
+               (re.compile(r"\\(?:min|max)\b"), lambda m: m.group(0)[1:])]
+
+
 def clean(text):
-    """Remove the labels and the LaTeX that the tutor must not show."""
+    """Remove the labels, the LaTeX and the tool calls written as text that the tutor
+    must not show."""
+    text = _FAKE_CALL.sub("", text)
     parts = re.split(r"(```.*?```)", text, flags=re.S)
     for i in range(0, len(parts), 2):            # not inside code blocks
         part = re.sub(r"[ \t]*\[Picture of: [^\]\n]*\][ \t]*\n?", "", parts[i])
         part = re.sub(r"\*{0,2}BOOK/OTHER\*{0,2}", "textbook", part)
         part = re.sub(r"\*{0,2}REQUESTED SLIDE\*{0,2}", "slide", part)
-        parts[i] = re.sub(r"\$([^$\n]+)\$", _plain_math, part)
+        part = re.sub(r"\$([^$\n]+)\$", _plain_math, part)
+        for pattern, plain in _BARE_LATEX:      # (LaTeX without $ around it)
+            part = pattern.sub(plain, part)
+        parts[i] = part
     return "".join(parts).strip()

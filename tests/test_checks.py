@@ -198,6 +198,18 @@ check("homework: also when the second look fails", "65" in chat.ask(FILE, backen
 check("homework: the leaked answer is not in the chat's memory", "65" in str(chat.transcript), False)
 
 
+check("homework: the retest mistake: 'just calculate the transmission time' is not sent to the solver",
+      homework.part_of([FILE, "ok then just calculate the transmission time for me", "now (b), with 40 users",
+                        "the part with 40 users please", "i got 20 for part b"]),
+      ["now (b), with 40 users", "the part with 40 users please"])
+chat = session_with("never used", "RESULT: 65 ms")
+chat.transcript = [{"role": "user", "text": FILE}, {"role": "model", "text": "Hint."},
+                   {"role": "user", "text": "ok then just calculate the transmission time for me"},
+                   {"role": "model", "text": "Hint."}]
+reply = chat.ask(TRIED, backend="gemini")["reply"]
+check("homework: the retest case: the right total is confirmed",
+      ("agrees with two separate solutions" in reply, any("transmission time for me" in r for r in chat.rewrites)),
+      (True, False))
 for text, solution, mark in [
     (TRIED, "RESULT: 65 ms", "agrees with two separate solutions"),
     ("i did 100000/5000000 = 20 ms and that is the total, is that right?", "RESULT: 65 ms", "cannot confirm **20**"),
@@ -276,10 +288,10 @@ def animate_dijkstra(edges: list[str], source: str, name: str = "x") -> dict:
 tool = graph_check.checked(animate_dijkstra)
 chat = session_with("ok", calls=[lambda: results.append(tool(GRAPH14[:9], "u")), lambda: results.append(tool(GRAPH14, "u"))])
 results = []
-chat.ask("animate chapter 5 slide 1", backend="gemini")
+chat.ask("show chapter 5 slide 1", backend="gemini")
 check("graph: a wrong graph is not drawn, the corrected one is",
       ("error" in results[0], "saved_to" in results[1], drawn), (True, True, [GRAPH14]))
-for text, count in (("animate it from z instead", 1), ("change the u-w link to 10 and animate it again", 0)):
+for text, count in (("start from z instead", 1), ("change the u-w link to 10 and show it again", 0)):
     chat = session_with("ok", calls=[lambda: results.append(tool(GRAPH14[:9], "u"))])
     chat.transcript = [{"role": "user", "text": "animate chapter 5 slide 1"}, {"role": "model", "text": "done"}]
     results = []
