@@ -23,6 +23,8 @@ jobs:
 
       - name: Install the packages
         run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q ffmpeg graphviz   # the app's animations and diagrams use them
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt playwright "ruff<1"
           python -m playwright install --with-deps chromium
