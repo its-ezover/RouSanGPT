@@ -1,0 +1,99 @@
+"""Course facts that the AI has got wrong, checked in every English answer.
+
+The AI said that a Go-Back-N receiver can accept out-of-order packets. This cannot find
+every wrong sentence, only these known mistakes. A sentence counts when it says the
+wrong thing, and not when it says that it is NOT so ("UDP is not reliable"), or when it
+compares ("unlike Go-Back-N, ..."). A wrong sentence is corrected by one more request;
+if that fails, a correction is added under the answer.
+"""
+import re
+
+_NOT = re.compile(r"\b(?:not|n't|never|no|cannot|without|unlike|whereas|while|instead|rather than|"
+                  r"except|myth|misconception|wrong|false|incorrect|common mistake)\b|❌", re.I)
+
+# (the mistake, the right fact)
+MISTAKES = [
+    (r"\b(?:go[\s-]*back[\s-]*n|gbn)\b[^.\n]{0,80}\b(?:accepts?|buffers?|stores?|keeps?|saves?)(?:\s+\w+){0,2}?\s+"
+     r"out[\s-]*of[\s-]*order",
+     "A Go-Back-N receiver discards out-of-order packets (it buffers none) and re-ACKs the last in-order packet."),
+    (r"\b(?:selective[\s-]*repeat)\b[^.\n]{0,80}\b(?:discards?|drops?|throws? away)(?:\s+\w+){0,2}?\s+out[\s-]*of[\s-]*order",
+     "A Selective Repeat receiver buffers out-of-order packets and ACKs each one."),
+    (r"\budp\b[^.\n]{0,40}\b(?:is|provides|offers|guarantees|ensures|has|uses)\b[^.\n]{0,25}"
+     r"\b(?:reliable|reliability|in[\s-]*order|congestion control|flow control|retransmi\w*|handshake|connection[\s-]*oriented)\b",
+     "UDP is connectionless and unreliable: no handshake, no retransmission, no in-order delivery, no flow or "
+     "congestion control."),
+    (r"\btcp\b[^.\n]{0,40}\b(?:is|provides|offers|guarantees|ensures)\b[^.\n]{0,20}\b(?:secure|security|encrypt\w*)\b",
+     "TCP itself provides no security or encryption; TLS on top of TCP does."),
+    (r"\bdns\b[^.\n]{0,40}\b(?:only|mainly|mostly|primarily|always)\s+(?:uses|runs over|runs on)\s+tcp\b",
+     "DNS queries mainly use UDP (port 53); TCP is used for large answers and zone transfers."),
+    (r"\bospf\b[^.\n]{0,30}\bis\b[^.\n]{0,20}\bdistance[\s-]*vector\b",
+     "OSPF is a link-state protocol (it uses Dijkstra)."),
+    (r"\brip\b[^.\n]{0,30}\bis\b[^.\n]{0,20}\blink[\s-]*state\b", "RIP is a distance-vector protocol."),
+    (r"\bbgp\b[^.\n]{0,30}\bis\b[^.\n]{0,20}\b(?:link[\s-]*state|distance[\s-]*vector)\b",
+     "BGP is a path-vector protocol."),
+    (r"\barp\s+(?:reply|response)\b[^.\n]{0,40}\b(?:is|are)\s+(?:a\s+)?broadcast", "An ARP reply is unicast; the "
+     "ARP query is broadcast."),
+    (r"\barp\s+(?:request|query)\b[^.\n]{0,40}\b(?:is|are)\s+(?:a\s+)?unicast", "An ARP query is broadcast "
+     "(FF-FF-FF-FF-FF-FF); the reply is unicast."),
+    (r"\b(?:dhcp|icmp)\b[^.\n]{0,30}\b(?:uses|runs over|runs on|is carried (?:by|in|over))\s+tcp\b",
+     "DHCP runs over UDP, and ICMP is carried directly in IP datagrams (not in TCP)."),
+    (r"\bswitch(?:es)?\b[^.\n]{0,30}\bforwards?\b[^.\n]{0,30}\b(?:based on|using)\b[^.\n]{0,20}\bip address",
+     "A switch forwards frames by MAC address; a router forwards datagrams by IP address."),
+    (r"\bcsma/cd\b[^.\n]{0,40}\b(?:is used|used)\b[^.\n]{0,20}\b(?:wi-?fi|wireless|802\.11)\b",
+     "CSMA/CD is used in wired Ethernet; Wi-Fi (802.11) uses CSMA/CA."),
+    (r"\bslotted aloha\b[^.\n]{0,60}\b(?:0\.18|18\s*%|1/\(?2e\)?)", "Slotted ALOHA's best efficiency is 1/e = 0.37; "
+     "pure ALOHA's is 1/(2e) = 0.18."),
+    (r"\bpure aloha\b[^.\n]{0,60}\b(?:0\.37|37\s*%|1/e\b)", "Pure ALOHA's best efficiency is 1/(2e) = 0.18; "
+     "slotted ALOHA's is 1/e = 0.37."),
+]
+_MISTAKES = [(re.compile(p, re.I), fact) for p, fact in MISTAKES]
+
+
+def _sentences(text):
+    """The sentences of an answer. A table cell becomes "its column's heading: the cell",
+    because a table says "Go-Back-N" only in its heading."""
+    lines, heading = [], None
+    for line in text.split("\n"):
+        if not line.strip().startswith("|"):
+            heading = None
+            lines.append(line)
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if all(re.fullmatch(r":?-{2,}:?", c) for c in cells if c):
+            continue                             # the line under the heading
+        if heading is None:
+            heading = cells
+            continue
+        lines += [f"{heading[i]}: {cells[0]}: {cell}." for i, cell in enumerate(cells) if i and i < len(heading)]
+    return [s for line in lines for s in re.split(r"(?<=[.!?])\s+", line)]
+
+
+def mistakes(text):
+    """[(the wrong sentence, the right fact)] of an answer (code is not checked)."""
+    text = re.sub(r"```.*?```", " ", text, flags=re.S)
+    found = []
+    for sentence in _sentences(text):
+        clean = re.sub(r"[*_`#>|]", "", sentence)
+        if _NOT.search(clean):
+            continue
+        for pattern, fact in _MISTAKES:
+            if pattern.search(clean) and fact not in (f for _, f in found):
+                found.append((sentence.strip(), fact))
+    return found
+
+
+FIX = """A tutor's answer has these mistakes. Rewrite the answer with ONLY these sentences
+corrected. Keep everything else exactly as it is: the language, every number, the
+tables, the Markdown and the emojis. Write only the corrected answer.
+
+MISTAKES:
+{mistakes}
+
+ANSWER:
+{answer}"""
+
+NOTE = {"english": "⚠️ **Correction (checked by the app):** ", "arabic": "⚠️ **تصحيح (فحص التطبيق):** "}
+
+
+def correction(found, language):
+    return NOTE[language] + " ".join(fact for _, fact in found)

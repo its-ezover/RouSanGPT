@@ -462,7 +462,15 @@ other computers on the network cannot reach it.
 - **Checks by the app:** things the AI got wrong in live tests are now done or checked
   by the app. They lower the number of mistakes; explanations can still be wrong.
   - *Quizzes (`quiz.py`):* the app shows the questions, checks the answers and keeps the
-    score. Written answers are compared word by word.
+    score. Written answers count when the words match (abbreviations such as UDP and
+    "User Datagram Protocol" are the same) or, with the same numbers, when Gemini judges
+    that they mean the same.
+  - *Known mistakes (`fact_check.py`):* English answers are searched for course facts
+    that the AI has got wrong ("a Go-Back-N receiver buffers out-of-order packets",
+    "UDP is reliable", "OSPF is distance vector"...). Such a sentence is corrected, or
+    a correction is added. Other wrong sentences are not found.
+  - *Drawings (`drawing_check.py`):* a drawing of another topic than the message's
+    (for "that one": the topic the last answer starts with) is refused once.
   - *Exact graphs (`slide_graph.py`):* the app matches the lines, node names and costs of
     a `.pptx` figure by their places (also curves). When that is clear, the AI gets these
     exact links and a tool call with other links is corrected. When it is not clear
@@ -666,6 +674,9 @@ with the install command instead of a crash.
 | `gemini_client.py` | Gemini connection that follows the current API key; key test |
 | `local_ai.py` | Ollama: status, start, memory-based recommendation, downloads |
 | `binaries.py` | finding FFmpeg, Graphviz, LibreOffice and Ollama; opening files |
+| `quiz_rules.py` | checking quiz answers and keeping the score (shared with the phone app) |
+| `fact_check.py` | course facts that the AI has got wrong before |
+| `drawing_check.py` | does a drawing show the topic of the message? |
 | `slide_graph.py` | reads a graph's exact links from the shapes of a PowerPoint slide |
 | `tool_choice.py` | which tools a question gets, and when one must be called |
 | `graph_check.py`, `homework.py`, `reply_check.py` | the app's checks: graphs, hint mode, language and claims |

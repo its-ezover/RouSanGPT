@@ -8,9 +8,12 @@ import json
 import re
 
 import gemini_rest
+import quiz_rules
 
-# Filled in by mobile_agent.Session before each answer
-state = {"questions": [], "answered": {}, "key": ""}
+# The quiz of the chat that is answering (mobile_agent.Session sets it before each
+# answer). The app checks the answers itself (quiz_rules.handle, the same as on the PC):
+# the AI sometimes called a wrong answer right and made up a score.
+state = {**quiz_rules.new_state(), "key": "", "message": None}
 
 QUIZ_SCHEMA = {
     "type": "OBJECT",
@@ -108,14 +111,17 @@ def check_quiz_answer(question_number: int, student_answer: str) -> dict:
         return {"error": f"Question number must be between 1 and {len(questions)}."}
     q = questions[question_number - 1]
 
+    if question_number not in state["answered"] and state.get("message") is not None \
+            and f" {_normalize(student_answer)} " not in f" {_normalize(state['message'])} ":
+        return {"error": "The student did not write this answer. Never check an answer to see the right one."}
     given = str(student_answer).strip()
     if q["type"] == "multiple_choice" and len(given) == 1 and given.upper() in "ABCD":
         index = "ABCD".index(given.upper())
         if index < len(q["options"]):
             given = q["options"][index]
 
-    correct = _normalize(given) == _normalize(q["correct_answer"])
-    state["answered"][question_number] = correct
+    # the first answer counts: checking again cannot change the score
+    correct = state["answered"].setdefault(question_number, _normalize(given) == _normalize(q["correct_answer"]))
     score = sum(state["answered"].values())
     return {
         "correct": correct,

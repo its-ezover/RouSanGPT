@@ -16,14 +16,18 @@ families known to be paid are never used; Settings can also turn off unknown fam
 What this cannot survive: Google changing the API itself or how the models are named.
 """
 import hashlib
-import io
 import json
 import re
 import threading
 import time
 
-import settings
-from app_paths import DATA_DIR
+import base64
+
+try:                                             # the PC app; the phone app calls configure()
+    import settings
+    from app_paths import DATA_DIR
+except ImportError:
+    settings, DATA_DIR = None, None
 
 # Known to work with text, pictures and tools on a free key (December 2026). Not here:
 # 3.7 Flash and 3.5 Flash, which Google now answers with 3.8 and 3.6 Flash.
@@ -34,7 +38,7 @@ FREE_FAMILIES = {"hydrogen", "flash", "flash-lite"}
 PAID_FAMILIES = {"pro", "ultra", "neon", "carbon", "argon"}
 OLDEST = 3.1                                     # older models are not looked at
 
-FILE = DATA_DIR / "gemini_models.json"
+FILE = DATA_DIR / "gemini_models.json" if DATA_DIR else None
 REFRESH_EVERY = 24 * 3600
 TEST_AGAIN = {"failed": 7 * 24 * 3600, "busy": 3600}     # seconds until a model is tested again
 MAX_TESTS = 4                                    # new models tested per refresh
@@ -44,6 +48,26 @@ HOUR, DAY = 3600, 24 * 3600
 _NAME = re.compile(r"gemini-(\d+(?:\.\d+)?)(?:-([a-z]+(?:-lite)?))?")
 _NOT_CHAT = {"image", "tts", "audio", "live", "embedding", "omni", "robotics", "vision", "video", "nano",
              "banana", "preview", "exp", "experimental", "latest", "computer", "customtools"}
+
+_config = {"key": None, "new_models": None}
+
+
+def configure(api_key, new_models=lambda: "all", file=None):
+    """For an app without settings.py (the phone): where the key and the setting come
+    from (functions), and the file that keeps what was found."""
+    global FILE
+    _config.update(key=api_key, new_models=new_models)
+    FILE = file
+    _state.update(key=None, data=None)
+
+
+def _api_key():
+    return (_config["key"]() if _config["key"] else settings.api_key() if settings else "") or ""
+
+
+def _setting():
+    return _config["new_models"]() if _config["new_models"] else settings.get("new_models") if settings else "all"
+
 
 _lock = threading.RLock()
 _refresh_lock = threading.Lock()
@@ -74,13 +98,13 @@ def allowed(name):
     parsed = parse(name)
     if not parsed or name in SAME_AS_OTHERS or parsed[0] < OLDEST or parsed[1].split("-")[0] in PAID_FAMILIES:
         return False
-    return parsed[1] in FREE_FAMILIES or settings.get("new_models") != "known"
+    return parsed[1] in FREE_FAMILIES or _setting() != "known"
 
 
 # ---------------------------------------------------------------- what is known
 
 def _key_id():
-    return hashlib.sha256(settings.api_key().encode()).hexdigest()[:16]
+    return hashlib.sha256(_api_key().encode()).hexdigest()[:16]
 
 
 def _data():
@@ -91,7 +115,7 @@ def _data():
         if _state["key"] != key:
             data = {}
             try:
-                data = json.loads(FILE.read_text(encoding="utf-8"))
+                data = json.loads(FILE.read_text(encoding="utf-8")) if FILE else {}
             except (OSError, ValueError):
                 pass
             if not isinstance(data, dict) or data.get("key") != key:
@@ -106,6 +130,8 @@ def _save(data):
         if data["key"] != _key_id():
             return                               # the key was changed during a refresh
         _state["data"] = data
+        if not FILE:
+            return
         try:
             part = FILE.with_suffix(".tmp")
             part.write_text(json.dumps(data, indent=1), encoding="utf-8")
@@ -172,15 +198,19 @@ def forget_failures():
 
 # ---------------------------------------------------------------- finding new models
 
-def _red_square():
-    from PIL import Image
-    out = io.BytesIO()
-    Image.new("RGB", (64, 64), (230, 20, 20)).save(out, "PNG")
-    return out.getvalue()
+# a red square, 64 x 64 pixels (a PNG file), for the test of a new model
+RED_SQUARE = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAAUElEQVR42u3PQREAAAQAMGTQP54cUni42xospzs+q3hOQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBA4N4CJicBjrXE4KEAAAAASUVORK5CYII=")
 
 
 def test_model(client, name):
-    """Can it look at a picture and call a tool? 'ok', 'failed' or 'busy' (not known)."""
+    """Can it look at a picture and call a tool? 'ok', 'failed' or 'busy' (not known).
+    A client without google-genai (the phone) brings its own test_model(name, png)."""
+    if hasattr(client, "test_model"):
+        try:
+            return client.test_model(name, RED_SQUARE)
+        except Exception as e:
+            seconds, why = _pause(e)
+            return "failed" if why in ("not free", "not available", "refused") else "busy"
     from google.genai import types
     tool = types.Tool(function_declarations=[types.FunctionDeclaration(
         name="report_color", description="Report the color of the picture.",
@@ -188,7 +218,7 @@ def test_model(client, name):
                                 properties={"color": types.Schema(type="STRING")}))])
     try:
         reply = client.models.generate_content(
-            model=name, contents=[types.Part.from_bytes(data=_red_square(), mime_type="image/png"),
+            model=name, contents=[types.Part.from_bytes(data=RED_SQUARE, mime_type="image/png"),
                                   "Call report_color with the color of this picture, as one English word."],
             config=types.GenerateContentConfig(
                 tools=[tool], automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True)))
@@ -204,7 +234,7 @@ def test_model(client, name):
 def refresh(client, force=False):
     """Ask Google for the models of this key and test the new ones. Once a day, or at
     once with force. Returns True when it got Google's list. Never raises."""
-    if not settings.api_key() or not _refresh_lock.acquire(blocking=force):
+    if not _api_key() or not _refresh_lock.acquire(blocking=force):
         return False
     try:
         data = json.loads(json.dumps(_data()))   # a copy: order() can be used meanwhile

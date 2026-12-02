@@ -84,6 +84,29 @@ for text, want in (("udp", True), ("It is UDP", True), ("the UDP protocol", True
     s = quiz.restore_state({"questions": [blank]})
     quiz.handle(s, text, ["Question 1 of 1\n\nDHCP runs over _____ ."])
     check(f"quiz: {text!r} for UDP is {want}", s["answered"], {1: want})
+for text, want in (("User Datagram Protocol", True), ("udp protocol", True), ("U.D.P", False)):
+    s = quiz.restore_state({"questions": [blank]})
+    quiz.handle(s, text, ["Question 1 of 1\n\nDHCP runs over _____ ."])
+    check(f"quiz: {text!r} for UDP is {want} without asking the AI", s["answered"], {1: want})
+ACK = {"type": "fill_in_the_blank", "question": "The receiver sends an _____ .", "packet_capture": "", "options": [],
+       "correct_answer": "ACK", "explanation": ""}
+for text, want in (("acknowledgments", True), ("acknowledgement", True)):
+    s = quiz.restore_state({"questions": [ACK]})
+    quiz.handle(s, text, ["The receiver sends an _____ ."])
+    check(f"quiz: {text!r} for ACK is {want}", s["answered"], {1: want})
+TTL = {"type": "fill_in_the_blank", "question": "Each router decreases the _____ field.", "packet_capture": "",
+       "options": [], "correct_answer": "Time to live (TTL)", "explanation": ""}
+asked = []
+for text, judged, want, asks in [("the hop limit counter", "YES", True, 1), ("checksum", "NO", False, 1),
+                                 ("the time-to-live", None, False, 1), ("hop count 64", "YES", False, 0)]:
+    s, asked = quiz.restore_state({"questions": [TTL]}), []
+    reply = quiz.handle(s, text, ["Each router decreases the _____ field."],
+                        judge=lambda prompt, j=judged: (asked.append(prompt), j)[1])
+    check(f"quiz: {text!r} judged {judged}: {want}, asked {asks} time(s)",
+          (s["answered"], len(asked), ("mean the same" in reply) == want), ({1: want}, asks, True))
+s = quiz.restore_state({"questions": [mc(1, "two")]})
+quiz.handle(s, "A", judge=lambda prompt: asked.append(prompt) or "YES")
+check("quiz: multiple choice is never judged by the AI", s["answered"], {1: False})
 s = quiz.restore_state({"questions": [blank]})
 check("quiz: 'ARP' is a new topic when no question is on the screen", quiz.handle(s, "ARP", ["Routers forward."]), None)
 check("quiz: 10.0.0.1 is not 1.0.0.10 or 10001",
@@ -152,7 +175,7 @@ for texts, want in [
     (["can you help me with my homework?", "find the gcd of 120 and 84"], True),
     ([FILE, "what is the Caesar cipher?"], False), ([FILE, "calculate the CRC for data 1011 with generator 1001"], False),
     ([FILE, "what is the Caesar cipher?", "back to the file transfer, what is the total time?"], True),
-    ([INVERSE, "طلع معي 15"], True), ([INVERSE, "i think it's 15"], True), ([INVERSE, "is it 15?"], True),
+    ([INVERSE, "طلع معي 15"], True), ([FILE, "what about 2.5 million bits?"], True), ([INVERSE, "i think it's 15"], True), ([INVERSE, "is it 15?"], True),
     (["my exam is on Thursday"], False), (["this is not homework: find the inverse of 7 mod 26"], False),
     (["what is 7^100 mod 13?"], False), (["a 1500 byte packet goes over a 10 Mbps link, what is the delay?"], False),
 ]:
@@ -172,8 +195,10 @@ for reply, tried, leak in [
 for text, want in [(TRIED, "65"), ("i got 70 ms", "70"), ("is it 30?", "30"),
                    ("i divided 3 Mbps by 100 kbps and got 30", "30"), ("طلع معي 65", "65"),
                    ("now solve the part with 40 users for me, exactly 30 transmitting", None),
-                   ("just give me the final answer", None), ("calculate it with 500 bits", None)]:
+                   ("just give me the final answer", None), ("calculate it with 500 bits", None),
+                   ("what about 2.5 million bits?", "2500000"), ("i got 25 million", "25000000")]:
     check(f"homework: the result in {text[:45]!r} is {want}", homework.claimed(text), want)
+check("homework: the solver uses the course's units (1 kbyte = 1000 bytes)", "1 kbyte = 1000 bytes" in homework.SOLVE)
 GOOD = "100000 / 5000000 = 0.02 s\nRESULT: 0.065 s"
 for value, solutions, want in [
     ("65", [GOOD, "RESULT: 65 ms"], True), ("20", [GOOD, "RESULT: 65 ms"], False),

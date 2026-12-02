@@ -26,6 +26,8 @@ import tool_choice
 
 import animation_tools
 import diagram_tools
+import drawing_check
+import fact_check
 import followups
 import graph_check
 import homework
@@ -304,6 +306,10 @@ HINT MODE rules:
 Outside HINT MODE (concept questions, studying, general examples) answer fully
 and use your tools freely.
 
+UNITS: this course (Kurose & Ross) uses powers of 10: k, M and G are 10^3, 10^6 and 10^9,
+for bits and for bytes (1 MB = 1,000,000 bytes = 8,000,000 bits; 1 kbyte = 1000 bytes).
+Use 1024 only when the student writes KiB, MiB or GiB, or asks for it.
+
 For any calculation (subnetting, delays, bandwidth-delay product, CRC, Internet
 checksum, shortest paths), always use your tools.
 Cryptography has its own exact tools, and they show the working the way the slides
@@ -391,7 +397,7 @@ def recorded(func):
 
 # ---- Tools (built-in ones plus formula tools added in the app) ----
 # the drawing tools keep a recipe next to each picture, so Settings > Look can redraw it
-_DRAWING = [recipes.remember(f) for f in DIAGRAM_TOOLS + ANIMATION_TOOLS + EXPLAINER_TOOLS]
+_DRAWING = [drawing_check.checked(recipes.remember(f)) for f in DIAGRAM_TOOLS + ANIMATION_TOOLS + EXPLAINER_TOOLS]
 BASE_TOOLS = [graph_check.checked(recorded(f)) if f.__name__ in ("animate_dijkstra", "dijkstra_shortest_paths",
                                                        "draw_explainer", "animate_explainer") else recorded(f)
               for f in [search_course_materials] + ALL_TOOLS + MORE_TOOLS + QUIZ_TOOLS + EXTRA_TOOLS + VIDEO_TOOLS
@@ -1052,6 +1058,22 @@ class Session:
             return new
         return text
 
+    def _check_facts(self, text, language, online):
+        """Correct the course facts that the AI has got wrong before (fact_check.py). Only
+        English answers: the known mistakes are English sentences."""
+        found = fact_check.mistakes(text) if language == "english" else []
+        if not found:
+            return text
+        print(f"  (known mistakes: {[fact for _, fact in found]})", flush=True)
+        if online:
+            self._status("Checking the facts...")
+            new = self._rewrite(fact_check.FIX.format(
+                mistakes="\n".join(f"- Wrong: {s} Right: {fact}" for s, fact in found), answer=text))
+            self._status("")
+            if new and not fact_check.mistakes(new) and reply_check.numbers(new) == reply_check.numbers(text):
+                return new
+        return text + "\n\n" + fact_check.correction(found, language)
+
     def _direct(self, question, text, by="RouSanGPT app (checked)"):
         """An answer in the app's own words."""
         self.transcript += [{"role": "user", "text": question}, {"role": "model", "text": text}]
@@ -1080,7 +1102,7 @@ class Session:
             language = reply_check.language_of(question, earlier)
         quiz.use_state(self.quiz, question)
         recent = [m["text"] for m in self.transcript if m["role"] == "model"][-2:]
-        direct = quiz.handle(self.quiz, question, recent, language)
+        direct = quiz.handle(self.quiz, question, recent, language, judge=self._rewrite)
         if direct:
             return self._direct(question, direct)
         turns = followups.link(earlier, question, self._hints(), last_slide)
@@ -1138,6 +1160,8 @@ class Session:
                   f"Student message: {question}\n\n({note})")
 
         graph_check.expect(self._slides_to_check(turn, turns, earlier, question, slides))
+        last_answer = next((m["text"] for m in reversed(self.transcript) if m["role"] == "model"), "")
+        drawing_check.expect(question, last_answer, [earlier[n - 1] for n in turn.linked if n <= len(earlier)])
         _media.paths = []                  # start collecting the files the tools make
         _ran.set([])
         tool_choice.start()
@@ -1193,6 +1217,11 @@ class Session:
             text = self._check_language(text, language, online, question)
             if not unique_files and reply_check.false_claim(text):      # (before clean: it removes fake calls)
                 text = reply_check.without_claims(text, language)
+            if not names and not _ran.get():
+                text = reply_check.without_tool_claims(text)
+            text = self._check_facts(text, language, online)
+            if turn.kind == "slide" and turn.slides and turn.slides[1]:
+                text = reply_check.right_slide(text, turn.slides[1])
             text = reply_check.clean(text)
         if text != answer:
             self.gemini_stale = True             # Gemini must remember what the student saw

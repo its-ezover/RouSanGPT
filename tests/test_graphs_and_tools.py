@@ -389,6 +389,17 @@ check("blank: 'next slide' after it still works",
 
 check("latex: the retest mistake, without $", rc.clean("the inverse of 7 \\pmod{26}, x with (7 * x) \\equiv 1 \\pmod{26}"),
       "the inverse of 7 (mod 26), x with (7 * x) = 1 (mod 26)")
+check("latex: the new-questions mistake, a comparison", rc.clean("window size N ($N > 1$)"), "window size N (N > 1)")
+check("latex: the second new-questions mistakes",
+      rc.clean("1. **Bandwidth (R)**: 20 \\text{ Mbps} = 20 * 10^6 \\text{ bps}\n$\\text{BDP} = R * d_{\\text{prop}}$ and "
+               "$\\frac{L}{R} \\approx 1$"),
+      "1. **Bandwidth (R)**: 20  Mbps = 20 * 10^6  bps\nBDP = R * d_prop and (L)/(R) ~ 1")
+check("latex: the tutor is told the course's units", "1 MB = 1,000,000 bytes" in agent.TUTOR_PERSONALITY)
+check("slide: the heading names the asked slide",
+      rc.right_slide("🔍 **Chapter 4 Slide 22: Longest Prefix Matching**\nSee also slide 22 and slide 30.", [21]),
+      "🔍 **Chapter 4 Slide 21: Longest Prefix Matching**\nSee also slide 22 and slide 30.")
+check("slide: a right heading, or several slides, stay", (rc.right_slide("Slide 21: LPM", [21]),
+      rc.right_slide("Slides 21 and 22", [21, 22]), rc.right_slide("one line", [3])), ("Slide 21: LPM", "Slides 21 and 22", "one line"))
 check("latex: code is left alone", rc.clean("```\nprint('\\equiv')\n```"), "```\nprint('\\equiv')\n```")
 
 
@@ -412,6 +423,98 @@ for texts, want in ((["", "The answer."], "The answer."), (["", ""], agent.EMPTY
     chat._fresh_gemini_chat()
     check(f"empty: the retest mistake: {texts} gives {want[:20]!r}", chat._ask_gemini("hi")[0], want)
     agent.make_chat = real_make
+
+# ---- drawings of the right topic ----
+import drawing_check as dc  # noqa: E402
+import visual_kit  # noqa: E402
+known = {f"explainer:{k}" for k in visual_kit.KINDS} | {f.__name__ for f in agent._DRAWING}
+check("drawings: every drawing named in the topics exists", set(dc.OWNERS) - known, set())
+GBN_ANSWER = ("📉 **Go-Back-N (GBN)** wastes significantly more bandwidth than Selective Repeat when packet "
+              "errors occur.")
+for question, last, linked, topics in [
+    ("animate that one", GBN_ANSWER, ["compare go back n and selective repeat"], {"go-back-n"}),
+    ("animate selective repeat", GBN_ANSWER, [], {"selective repeat"}),
+    ("animate it", "The TCP 3-way handshake has three steps.", [], {"handshake"}),
+    ("animate it", "Sure.", ["explain dijkstra"], {"dijkstra"}),
+    ("animate the sliding window of go back n", "", [], {"go-back-n", "sliding window"}),
+    ("animate the second one", "Stop-and-wait sends one packet. Go-Back-N sends many.",
+     ["compare stop and wait with go back n"], {"go-back-n"}),
+    ("animate the first one", "", ["compare stop and wait with go back n"], {"stop-and-wait"}),
+    ("animate the last one", "", ["compare stop and wait, go back n and selective repeat"], {"selective repeat"}),
+    ("animate the second one", "", ["compare the sliding window of stop and wait with go back n"], {"go-back-n"}),
+    ("animate the second one", "TCP, UDP: two protocols.", ["compare tcp and udp"], set()),
+    ("draw a network with 3 PCs", "Go-Back-N resends.", [], set()),
+    ("what is UDP?", GBN_ANSWER, [], set()),
+]:
+    dc.expect(question, last, linked)
+    check(f"drawings: the topic of {question!r}", (dc._expected.get() or {}).get("topics", set()), topics)
+dc.expect("animate that one", GBN_ANSWER, ["compare go back n and selective repeat"])
+made.clear()
+
+
+def animate_sliding_window(total_packets: int = 10, window_size: int = 4, name: str = "x") -> dict:
+    made.append("sliding")
+    return {"saved_to": "animations/x.mp4"}
+
+
+def animate_explainer(kind: str, inputs: list[str], name: str = "") -> dict:
+    made.append(kind)
+    return {"saved_to": "animations/x.mp4"}
+
+
+sliding, explainer = dc.checked(animate_sliding_window), dc.checked(animate_explainer)
+first = sliding(10, 4)
+check("drawings: the live mistake: a general sliding window for Go-Back-N is refused, and the right kind named",
+      ("error" in first, "kind=go_back_n" in first.get("error", ""), made), (True, True, []))
+check("drawings: the right one is made", ("error" in explainer("go_back_n", []), made), (False, ["go_back_n"]))
+dc.expect("animate that one", GBN_ANSWER)
+explainer("caesar", [])
+check("drawings: only refused once (it may know better)", ("error" in explainer("caesar", []), made[-1]),
+      (False, "caesar"))
+dc.expect("draw a network with 3 PCs and a switch")
+check("drawings: a message without a known topic is never checked", "error" in sliding(10, 4), False)
+dc.expect("animate selective repeat")
+check("drawings: a drawing without a topic is never refused",
+      "error" in dc.checked(lambda dot_code="", name="": {"saved_to": "x"})(), False)
+dc.expect("")
+
+# ---- known mistakes ----
+import fact_check  # noqa: E402
+TOPICS1 = ("| Feature | Stop-And-Wait | Go-Back-N (GBN) |\n|---|---|---|\n| **Receiver Behavior** | Accepts only "
+           "in-order packets. | Can accept out-of-order packets or discard them depending on the implementation. |")
+check("facts: the new-questions mistake is found in its table", len(fact_check.mistakes(TOPICS1)), 1)
+for text, wrong in [("A Go-Back-N receiver buffers out-of-order packets.", 1), ("Go-Back-N discards out-of-order packets.", 0),
+                    ("Only accepts packets in order; discards out-of-order packets.", 0), ("UDP provides reliable delivery.", 1),
+                    ("UDP does not provide reliable delivery.", 0), ("UDP is fast, while TCP provides reliability.", 0),
+                    ("TCP is secure because of the handshake.", 1), ("OSPF is a distance-vector protocol.", 1),
+                    ("The ARP reply is broadcast to all hosts.", 1), ("The ARP query is broadcast.", 0),
+                    ("```\nUDP provides reliable delivery\n```", 0)]:
+    check(f"facts: {wrong} mistake(s) in {text[:45]!r}", len(fact_check.mistakes(text)), wrong)
+chat = session_with(["UDP provides reliable delivery. It uses port 53."])
+chat._rewrite = lambda instruction: "UDP does not provide reliable delivery. It uses port 53."
+check("facts: a wrong sentence is corrected", chat.ask("tell me about UDP", backend="gemini")["reply"],
+      "UDP does not provide reliable delivery. It uses port 53.")
+chat = session_with(["UDP provides reliable delivery. It uses port 53."])
+chat._rewrite = lambda instruction: "UDP is great. It uses port 99."
+reply = chat.ask("tell me about UDP", backend="gemini")["reply"]
+check("facts: a correction that changes a number is not used; a note is added instead",
+      (reply.startswith("UDP provides reliable"), "Correction (checked by the app)" in reply, "port 53" in reply),
+      (True, True, True))
+chat = session_with(["الـ UDP بيوفر reliable delivery"])
+check("facts: Arabic answers are not checked", "Correction" in chat.ask("شو هو UDP", backend="gemini")["reply"], False)
+
+# ---- tool claims without a tool ----
+for text, want in [
+    ("Using `draw_explainer` with `ip_fragmentation`, here are the details.", "Here are the details."),
+    ("Using our `ip_fragmentation` tool, here is the new breakdown:", "Here is the new breakdown:"),
+    ("The offset is 185 (as calculated by the fragmentation tool).", "The offset is 185."),
+    ("Using the formula L/R, the delay is 1 ms.", "Using the formula L/R, the delay is 1 ms."),
+    ("With TCP, the sender waits.", "With TCP, the sender waits."),
+]:
+    check(f"tool claims: {text[:40]!r}", rc.without_tool_claims(text), want)
+chat = session_with(["Using our `ip_fragmentation` tool, here is the breakdown: 3 fragments."])
+check("tool claims: removed when no tool ran", chat.ask("fragment 4000 bytes, MTU 1500", backend="gemini")["reply"],
+      "Here is the breakdown: 3 fragments.")
 
 # ---- 6. more explanation ----
 for question, more in [("explain more", True), ("اشرح اكتر", True), ("can you explain that in detail?", True),

@@ -5,6 +5,9 @@ src/extra_tools.py
 src/number_theory_tools.py
 src/finite_field_tools.py
 src/cipher_tools.py
+src/gemini_models.py
+src/quiz_rules.py
+src/reply_check.py
 # made from the PC database by build_materials.py
 src/course_materials.db
 src/course_materials.tmp

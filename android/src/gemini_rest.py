@@ -9,6 +9,7 @@ Three jobs:
   2. send a request, and switch to another model when one is busy
   3. tell "Google is busy" apart from "this key is wrong"
 """
+import base64
 import inspect
 import json
 import ssl
@@ -17,11 +18,15 @@ import typing
 import urllib.error
 import urllib.request
 
-# Same models as the PC app (gemini_client.py), in the same order.
-MODELS = ["gemini-3.1-flash-lite", "gemini-3.8-flash", "gemini-3.7-flash",
-          "gemini-3.6-flash", "gemini-3.5-flash", "gemini-3.5-flash-lite"]
+import gemini_models
+
+# The models are chosen like in the PC app (gemini_models.py, copied by copy_tools.py):
+# the newest first, new ones found and tested once a day, and one that is busy or used
+# up is skipped for a while. This is only the list the app knows by itself.
+MODELS = gemini_models.BUILT_IN
 
 API_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+LIST_URL = "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000"
 BUSY_WAITS = (2, 4, 8)        # seconds to wait when every model is busy
 
 
@@ -60,18 +65,23 @@ def is_busy(e):
 
 def post(model, body, key, timeout=60):
     """One request to one model. Returns Gemini's answer as a Python dict."""
-    request = urllib.request.Request(
+    return _send(urllib.request.Request(
         API_URL.format(model=model),
         data=json.dumps(body).encode("utf-8"),
         headers={"Content-Type": "application/json", "x-goog-api-key": key},
         method="POST",
-    )
+    ), timeout)
+
+
+def _send(request, timeout):
     try:
         with urllib.request.urlopen(request, timeout=timeout, context=_SSL) as response:
             return json.loads(response.read().decode("utf-8"))
     except urllib.error.HTTPError as e:
         try:
-            details = json.loads(e.read().decode("utf-8")).get("error", {}).get("message", "")
+            error = json.loads(e.read().decode("utf-8")).get("error", {})
+            # (all of it: the details say how long a used-up limit lasts)
+            details = error.get("message", "") + " " + json.dumps(error.get("details", []))[:1500]
         except Exception:
             details = ""
         raise GeminiError(f"HTTP {e.code}: {details}", code=e.code) from None
@@ -79,21 +89,23 @@ def post(model, body, key, timeout=60):
         raise GeminiError(f"No connection: {e.reason}") from None
 
 
-def across_models(body, key, start=0, on_status=None):
-    """Try each model in turn (starting at models[start]) until one answers.
-    Returns (answer, index of the model that worked)."""
+def across_models(body, key, on_status=None, light=False, start=None):
+    """Try the models in turn (see gemini_models.order; light: for small jobs) until one
+    answers. Returns (answer, the model's name)."""
     for round_no, wait in enumerate(BUSY_WAITS + (None,), start=1):
         any_busy, last = False, None
-        for i in range(len(MODELS)):
-            index = (start + i) % len(MODELS)
+        for i, model in enumerate(gemini_models.order(light)):
             if i and on_status:
-                on_status(f"Gemini is busy, trying {MODELS[index]}...")
+                on_status(f"Gemini is busy, trying {model}...")
             try:
-                return post(MODELS[index], body, key), index
+                answer = post(model, body, key)
+                gemini_models.worked(model)
+                return answer, model
             except Exception as e:
-                print(f"  ({MODELS[index]} failed: {e})", flush=True)
+                print(f"  ({model} failed: {str(e)[:200]})", flush=True)
                 if is_bad_key(e):
                     raise
+                gemini_models.failed(model, e)
                 any_busy = any_busy or is_busy(e)
                 last = e
         if wait is None or not any_busy:
@@ -101,6 +113,52 @@ def across_models(body, key, start=0, on_status=None):
         if on_status:
             on_status(f"Gemini is busy, retrying ({round_no} of {len(BUSY_WAITS)})...")
         time.sleep(wait)
+
+
+def text_of(answer):
+    """The text of an answer (without its thoughts)."""
+    candidates = answer.get("candidates") or [{}]
+    return "".join(p.get("text", "") for p in candidates[0].get("content", {}).get("parts", [])
+                   if not p.get("thought"))
+
+
+def ask_once(prompt, key):
+    """One short request without tools, on a light model (checks and translations).
+    The text, or None when it fails."""
+    try:
+        answer, _ = across_models({"contents": [{"role": "user", "parts": [{"text": prompt}]}]}, key, light=True)
+        return text_of(answer).strip() or None
+    except Exception as e:
+        print(f"  (check failed: {str(e)[:120]})", flush=True)
+        return None
+
+
+class RestClient:
+    """What gemini_models.refresh needs, with web requests: the list of models, and the
+    test of a new one (look at a picture and call a tool)."""
+
+    def __init__(self, key):
+        self.key, self.models = key, self               # key: a function that returns it
+
+    def list(self):
+        answer = _send(urllib.request.Request(LIST_URL, headers={"x-goog-api-key": self.key()}), 30)
+        return [type("Model", (), {"name": m.get("name", ""),
+                                   "supported_actions": m.get("supportedGenerationMethods", [])})()
+                for m in answer.get("models", [])]
+
+    def test_model(self, name, png):
+        body = {"contents": [{"role": "user", "parts": [
+                    {"inlineData": {"mimeType": "image/png", "data": base64.b64encode(png).decode()}},
+                    {"text": "Call report_color with the color of this picture, as one English word."}]}],
+                "tools": [{"function_declarations": [{
+                    "name": "report_color", "description": "Report the color of the picture.",
+                    "parameters": {"type": "OBJECT", "required": ["color"],
+                                   "properties": {"color": {"type": "STRING"}}}}]}]}
+        parts = (post(name, body, self.key(), timeout=30).get("candidates") or [{}])[0] \
+            .get("content", {}).get("parts", [])
+        return "ok" if any(p.get("functionCall", {}).get("name") == "report_color"
+                           and "red" in str(p["functionCall"].get("args", {}).get("color", "")).lower()
+                           for p in parts) else "failed"
 
 
 def test_key(key):
@@ -111,7 +169,7 @@ def test_key(key):
     body = {"contents": [{"role": "user", "parts": [{"text": "Reply with the word OK."}]}],
             "generationConfig": {"maxOutputTokens": 5}}
     try:
-        across_models(body, key)
+        across_models(body, key, light=True)
         return True, "The key works."
     except Exception as e:
         if is_bad_key(e):

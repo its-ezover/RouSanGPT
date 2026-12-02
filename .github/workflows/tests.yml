@@ -50,6 +50,12 @@ jobs:
       - name: Reading graphs, claims, and choosing tools
         run: python tests/test_graphs_and_tools.py
 
+      - name: The phone app (with the files it shares with the PC app)
+        run: |
+          python android/copy_tools.py
+          python android/tests/test_mobile.py
+          python android/tests/test_mobile_checks.py
+
       - name: The web page in a browser
         run: python tests/ui_test.py --shots screenshots
 

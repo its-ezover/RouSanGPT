@@ -9,6 +9,8 @@ Same tutor rules and the same calculator / cryptography tools as the PC app, but
 import gemini_rest
 import materials
 import mobile_quiz
+import quiz_rules
+import reply_check
 from cipher_tools import CIPHER_TOOLS
 from extra_tools import EXTRA_TOOLS
 from finite_field_tools import FINITE_FIELD_TOOLS
@@ -104,17 +106,22 @@ You cannot make pictures, videos or animations in the phone app. If the student 
 for one, explain in words (a table or a code-block sketch is fine) and say that the
 PC app can draw it.
 
-Quizzes: when a student asks for a quiz or practice questions, call create_quiz.
-Show ONE question at a time, with multiple-choice options as A, B, C, D and packet
-captures inside a code block. Never reveal an answer before the student has
-answered. After each answer, call check_quiz_answer, explain briefly, then show the
-next question. After the last question, give the final score and one study tip."""
+UNITS: this course (Kurose & Ross) uses powers of 10: k, M and G are 10^3, 10^6 and 10^9,
+for bits and for bytes (1 MB = 1,000,000 bytes = 8,000,000 bits; 1 kbyte = 1000 bytes).
+Use 1024 only when the student writes KiB, MiB or GiB, or asks for it.
+
+Quizzes: when a student asks for a quiz or practice questions, call create_quiz. The
+app itself shows the questions one at a time, checks each answer and keeps the score.
+Never reveal an answer before the student has answered, and never write a score or say
+that an answer is right or wrong unless the app did."""
 
 LANGUAGE_NOTES = {
-    "auto": "Reply language: the same language as the student's message above.",
-    "english": "Reply language: English only.",
+    "english": "Reply language: English only. Do not use Arabic.",
     "arabic": "Reply language: Arabic, in the Jordanian dialect, keeping technical terms in English letters.",
 }
+
+LANGUAGE_NAMES = {"english": "English", "arabic": "Arabic (the Jordanian dialect)"}
+EMPTY_ANSWER = "Sorry, Gemini sent back an empty answer twice. Please send your message again. 🙏"
 
 MAX_TOOL_ROUNDS = 8          # at most 8 rounds of tool use per question
 KEEP_CONTENTS = 40           # how much of the conversation Gemini sees
@@ -137,8 +144,10 @@ class Session:
     def __init__(self, key):
         self.key = key
         self.contents = []       # the conversation in Gemini's own format
-        self.model_index = 0     # after a switch, stay on the model that worked
-        mobile_quiz.state.update({"questions": [], "answered": {}})
+        self.model = gemini_rest.MODELS[0]       # the model that answered last
+        self.model_index = 0     # (kept for saved chats of older versions)
+        self.quiz = quiz_rules.new_state()       # this chat's own quiz
+        self.shown = []          # what the student saw: (question, answer)
 
     def _trimmed(self):
         """The last part of the conversation, starting at a student's text message."""
@@ -168,32 +177,78 @@ class Session:
             "other words, try search_course_materials with English keywords.)")
         return f"Course material excerpts:\n{context}\n\nStudent message: {question}\n\n({note})"
 
+    def _asked(self):
+        return [t for c in self.contents if c["role"] == "user" for p in c["parts"]
+                if (t := p.get("text", "").split("\n\nStudent message: ", 1)[-1].split("\n\n(", 1)[0])
+                and "functionResponse" not in p]
+
     def ask(self, question, language="auto", on_status=None):
         """Returns (answer text, names of the tools used, model name)."""
-        mobile_quiz.state["key"] = self.key
-        note = LANGUAGE_NOTES.get(language, LANGUAGE_NOTES["auto"])
+        if language not in ("english", "arabic"):
+            language = reply_check.language_of(question, self._asked())
+        mobile_quiz.state = self.quiz
+        self.quiz.update(key=self.key, message=question)
+        recent = [answer for _, answer in self.shown[-2:]]
+        direct = quiz_rules.handle(self.quiz, question, recent, language,
+                                   judge=lambda prompt: gemini_rest.ask_once(prompt, self.key))
+        if direct:
+            return self._keep(question, direct), [], "RouSanGPT app (checked)"
+        quiz_before = self.quiz["questions"]
+        text, used, model = self._ask_gemini(question, language, on_status)
+        if self.quiz["questions"] is not quiz_before and self.quiz["questions"]:
+            text = quiz_rules.question_text(self.quiz, 1, language, start=True)   # the AI can change the options
+        elif reply_check.wrong_language(text, language) or reply_check.stray_letters(text, question):
+            if on_status:
+                on_status("Translating the answer...")
+            new = gemini_rest.ask_once(
+                f"Translate this tutor's answer into {LANGUAGE_NAMES[language]}. Keep every number, formula, table, "
+                "code block, name and emoji, and the Markdown. Keep networking and cryptography terms in English "
+                "letters, and use no letters of any other alphabet. Add nothing and leave nothing out. Write only "
+                "the translation.\n\n" + text, self.key)
+            if new and not reply_check.wrong_language(new, language) and not reply_check.stray_letters(new, question) \
+                    and reply_check.numbers(new) == reply_check.numbers(text):
+                text = new
+        return self._keep(question, reply_check.clean(text)), used, model
+
+    def _keep(self, question, text):
+        """What the student was shown. (An answer by the app is added to the conversation
+        too, so that Gemini knows what the student saw.)"""
+        if not self.contents or self.contents[-1]["role"] != "model":
+            self.contents += [{"role": "user", "parts": [{"text": question}]},
+                              {"role": "model", "parts": [{"text": text}]}]
+        self.shown.append((question, text))
+        return text
+
+    def _ask_gemini(self, question, language, on_status=None):
+        note = LANGUAGE_NOTES[language]
+        if quiz_rules.waiting(self.quiz):
+            note = quiz_rules.HELP_NOTE + " " + note
         start = len(self.contents)
         self.contents.append({"role": "user", "parts": [{"text": self._prompt(question, note)}]})
-        used = []
+        used, empty = [], 0
         try:
             for _ in range(MAX_TOOL_ROUNDS):
                 body = {"system_instruction": {"parts": [{"text": TUTOR_PERSONALITY}]},
                         "contents": self._trimmed(),
                         "tools": [{"function_declarations": DECLARATIONS}]}
-                answer, self.model_index = gemini_rest.across_models(
-                    body, self.key, start=self.model_index, on_status=on_status)
+                answer, self.model = gemini_rest.across_models(body, self.key, on_status=on_status)
                 candidates = answer.get("candidates") or []
-                if not candidates or not candidates[0].get("content", {}).get("parts"):
-                    reason = candidates[0].get("finishReason", "") if candidates else ""
-                    raise gemini_rest.GeminiError(f"Gemini gave an empty answer {reason}".strip())
-                parts = candidates[0]["content"]["parts"]
+                parts = (candidates[0].get("content") or {}).get("parts") if candidates else None
+                if not parts or not "".join(p.get("text", "") for p in parts if not p.get("thought")).strip() \
+                        and not any("functionCall" in p for p in parts):
+                    empty += 1                   # Gemini sometimes answers with nothing at all
+                    if empty < 2:
+                        print("  (Gemini gave an empty answer: asking once more)", flush=True)
+                        continue
+                    self.contents.append({"role": "model", "parts": [{"text": EMPTY_ANSWER}]})
+                    return EMPTY_ANSWER, list(dict.fromkeys(used)), self.model
                 # keep the model's parts exactly as they came (Gemini 3 needs its
                 # "thought signatures" back in the next request)
                 self.contents.append({"role": "model", "parts": parts})
                 calls = [p["functionCall"] for p in parts if "functionCall" in p]
                 if not calls:
                     text = "".join(p.get("text", "") for p in parts if not p.get("thought"))
-                    return text, list(dict.fromkeys(used)), gemini_rest.MODELS[self.model_index]
+                    return text, list(dict.fromkeys(used)), self.model
                 results = []
                 for call in calls:
                     name = call.get("name", "")

@@ -13,7 +13,9 @@ import threading
 import flet as ft
 
 import chat_store
+import gemini_models
 import gemini_rest
+import quiz_rules
 import materials
 import mobile_agent
 
@@ -64,6 +66,9 @@ def main(page: ft.Page):
 
     store = page.client_storage
     chats = chat_store.ChatStore()
+    # the models: the key on this phone, kept next to the chats, checked in the background
+    gemini_models.configure(lambda: store.get(KEY) or "", file=chat_store._data_dir() / "gemini_models.json")
+    gemini_models.keep_up_to_date(gemini_rest.RestClient(lambda: store.get(KEY) or ""))
     # open the course materials in the background, so the first question is fast
     threading.Thread(target=materials.warm_up, daemon=True).start()
 
@@ -257,7 +262,7 @@ def main(page: ft.Page):
             try:
                 s = state["session"]
                 state["chat_id"] = chats.save(state["chat_id"], state["title"], state["shown"],
-                                              s.contents, s.model_index)
+                                              s.contents, s.model_index, s.quiz)
                 refresh_list()
             except Exception as e:
                 print("  (could not save the chat:", e, ")")
@@ -394,7 +399,9 @@ def main(page: ft.Page):
             if data is None or not data["shown"]:
                 return new_chat()
             session = mobile_agent.Session(store.get(KEY))
-            session.contents, session.model_index = data["contents"], data["model_index"]
+            session.contents = data["contents"]
+            session.quiz.update(quiz_rules.restore_state(data.get("quiz")))
+            session.shown = [("", m["text"]) for m in data["shown"] if not m["mine"]]   # (its last answers)
             state.update(chat_id=chat_id, title=data["title"], shown=[], session=session)
             title.value = data["title"]
             messages.controls.clear()

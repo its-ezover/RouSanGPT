@@ -11,7 +11,10 @@ PROJECT = HERE.parent
 SRC = HERE / "src"
 
 TOOL_FILES = ["tools.py", "more_tools.py", "extra_tools.py", "number_theory_tools.py",
-              "finite_field_tools.py", "cipher_tools.py"]
+              "finite_field_tools.py", "cipher_tools.py",
+              # the rules shared with the PC app: choosing and finding models, checking
+              # quiz answers, and the language and labels of an answer
+              "gemini_models.py", "quiz_rules.py", "reply_check.py"]
 
 for name in TOOL_FILES:
     shutil.copy2(PROJECT / name, SRC / name)

@@ -8,7 +8,12 @@ the PC app.
 - Chat with the tutor (English, or Arabic in the Jordanian dialect)
 - All 36 calculator and cryptography tools (subnetting, delays, CRC, checksum,
   Dijkstra, calculator, number theory, GF(2^n), classical ciphers)
-- Quizzes (create_quiz / check_quiz_answer)
+- Quizzes: the app itself shows the questions, checks the answers (also other words
+  with the same meaning) and keeps the score, the same as the PC app
+- Gemini models that stay up to date: new ones are found and tested once a day, the
+  newest are used first, and a busy or used-up model is skipped for a while
+- Answers in the asked language (a wrong one is translated), and an empty answer is
+  asked again
 - Hint mode for homework
 - The course materials (slides, homework questions, textbooks), packed into the app
 - Your last chat is saved on the phone
@@ -30,8 +35,9 @@ the PC app.
 | `copy_tools.py` | Copies the tool files from the main project into `src/` |
 | `build_apk.sh` | Copies the tools and builds the APK in one go |
 
-The tool files (`tools.py`, `cipher_tools.py`, ...) are **copied** from the main
-project, so if you change a tool on the PC, run `python copy_tools.py` again.
+The tool files (`tools.py`, `cipher_tools.py`, ...) and the rules shared with the PC
+app (`gemini_models.py`, `quiz_rules.py`, `reply_check.py`) are **copied** from the main
+project, so if you change one of them on the PC, run `python copy_tools.py` again.
 
 ## The course materials
 

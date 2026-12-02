@@ -94,13 +94,15 @@ def status(earlier, question):
 
 _ATTEMPT = re.compile(
     r"\b(?:i|we) (?:\w+ )?(?:got|get|did|found|divided|multiplied|added|subtracted|calculated|computed|think)\b"
-    r"|\bis it\b|\bmy (?:answer|result|solution)\b|\bis (?:that|this) (?:right|correct)\b|\d\s*=\s*\d"
+    r"|\bis it\b|\b(?:what|how) about\b(?=[^?]*\d)|\bmy (?:answer|result|solution)\b|\bis (?:that|this) (?:right|correct)\b|\d\s*=\s*\d"
     r"|طلع معي|طلعت معي|جوابي|حليتها", re.I)
 
 SOLVE = """Solve this problem carefully, step by step. Then end with one line for each quantity
 that the problem asks for (not for steps on the way), exactly in this form:
 RESULT: <number> <unit>
 Use a plain number (no formula). If an asked result is not a number, write no line for it.
+Use the units of this course (Kurose & Ross): k, M and G are 1000, 10^6 and 10^9, also for
+bytes (1 kbyte = 1000 bytes = 8000 bits), and 1 byte = 8 bits.
 
 PROBLEM:
 {problem}"""
@@ -128,8 +130,14 @@ ATTEMPT_REPLY = {
 def claimed(message):
     """The result that the student says they got (the last number of an attempt), as
     written, or None when the message is not an attempt."""
-    found = re.findall(r"\d[\d,]*(?:\.\d+)?", message)
-    return found[-1].rstrip(",") if found and _ATTEMPT.search(message) else None
+    found = list(re.finditer(r"(\d[\d,]*(?:\.\d+)?)\s*(thousand|million|billion)?\b", message, re.I))
+    if not found or not _ATTEMPT.search(message):
+        return None
+    value, word = found[-1].group(1).rstrip(","), (found[-1].group(2) or "").lower()
+    if word:                                     # "2.5 million" is 2500000
+        number = float(value.replace(",", "")) * {"thousand": 1e3, "million": 1e6, "billion": 1e9}[word]
+        return f"{number:.0f}" if number == int(number) else f"{number:g}"
+    return value
 
 
 def same_result(a, b):

@@ -31,6 +31,9 @@ class ChatStore:
         self._con.execute("""CREATE TABLE IF NOT EXISTS chats (
             id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT, updated REAL,
             model_index INTEGER DEFAULT 0, shown TEXT, contents TEXT)""")
+        # (version 1.6.7 had no quiz column: add it to its file)
+        if "quiz" not in [c[1] for c in self._con.execute("PRAGMA table_info(chats)")]:
+            self._con.execute("ALTER TABLE chats ADD COLUMN quiz TEXT")
         self._con.commit()
 
     def list(self):
@@ -42,25 +45,28 @@ class ChatStore:
 
     def load(self, chat_id):
         with self._lock:
-            row = self._con.execute("SELECT title, model_index, shown, contents FROM chats "
+            row = self._con.execute("SELECT title, model_index, shown, contents, quiz FROM chats "
                                     "WHERE id = ?", (chat_id,)).fetchone()
         if row is None:
             return None
         return {"id": chat_id, "title": row[0], "model_index": row[1] or 0,
-                "shown": json.loads(row[2] or "[]"), "contents": json.loads(row[3] or "[]")}
+                "shown": json.loads(row[2] or "[]"), "contents": json.loads(row[3] or "[]"),
+                "quiz": json.loads(row[4] or "{}")}
 
-    def save(self, chat_id, title, shown, contents, model_index=0):
-        """Saves a chat and returns its id (a new id when chat_id is None)."""
+    def save(self, chat_id, title, shown, contents, model_index=0, quiz=None):
+        """Saves a chat and returns its id (a new id when chat_id is None). quiz: its quiz
+        (questions, answers and score), kept so that it can go on after a restart."""
         values = (title, time.time(), model_index, json.dumps(shown[-KEEP_SHOWN:]),
-                  json.dumps(contents[-KEEP_CONTENTS:]))
+                  json.dumps(contents[-KEEP_CONTENTS:]),
+                  json.dumps({k: (quiz or {}).get(k) for k in ("questions", "answered")} if quiz else {}))
         with self._lock:
             if chat_id is None:
                 cur = self._con.execute("INSERT INTO chats (title, updated, model_index, "
-                                        "shown, contents) VALUES (?, ?, ?, ?, ?)", values)
+                                        "shown, contents, quiz) VALUES (?, ?, ?, ?, ?, ?)", values)
                 chat_id = cur.lastrowid
             else:
                 self._con.execute("UPDATE chats SET title = ?, updated = ?, model_index = ?, "
-                                  "shown = ?, contents = ? WHERE id = ?", values + (chat_id,))
+                                  "shown = ?, contents = ?, quiz = ? WHERE id = ?", values + (chat_id,))
             self._con.commit()
         return chat_id
 
