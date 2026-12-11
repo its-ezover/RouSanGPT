@@ -23,6 +23,7 @@ DEFAULTS = {
     "video_quality": "normal",        # normal, or light for slower laptops (see video_tools.py)
     "captions": True,                 # captions burnt into new videos
     "mascot": True,                   # the talking mascot in new videos (mascot.py)
+    "ask_before_video": True,         # show the video's plan first (video_tools.plan_video)
 }
 LOOKS = ("minimal", "classic", "aero", "cybercore", "y2k")
 VIDEO_QUALITIES = ("normal", "light")
@@ -97,6 +98,11 @@ def video_quality():
 
 def light_videos():
     return video_quality() == "light"
+
+
+def ask_before_video():
+    """Settings > Videos > Ask before making a video (on by default)."""
+    return get("ask_before_video") is not False
 
 
 def mascot():

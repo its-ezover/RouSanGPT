@@ -16,7 +16,7 @@ import binaries  # noqa: E402
 import settings  # noqa: E402
 import video_tools  # noqa: E402
 
-settings.save({"mascot": False})    # the mascot has its own tests (plan D), at the end
+settings.save({"mascot": False, "ask_before_video": False})   # the mascot (D) and plans (F1): own tests
 
 problems = []
 
@@ -840,6 +840,141 @@ old_script.write_text(json.dumps({"video_title": "Old", "scenes": [scene("Old on
     exclude={"slide_file", "slide_number", "slide_zoom", "beats"})]}), encoding="utf-8")
 check("cards: a script from before still redraws", "saved_to" in video_tools.redraw_video(old_script))
 video_tools.text_to_speech = silent_voice
+
+# ---- F1: approve the plan first ----
+settings.save({"mascot": False, "captions": False, "ask_before_video": None})
+check("plan: 'Ask before making a video' is on by default", settings.ask_before_video())
+planned = board(scene("Plan one"), scene("Plan two", diagram_type="course_slide", slide_file="lecture.pdf",
+                                         slide_number=2), scene("Plan three")).model_copy(
+    update={"video_title": "Planned video", "think_question": "Why plan?", "think_answer": "To approve it first."})
+video_tools.write_storyboard = lambda topic, n: planned
+before_videos = set(Path("videos").glob("*.mp4"))
+shown_plans = []
+video_tools._show_plan = shown_plans.append
+answer = video_tools.create_video("planning", 3)
+plan = answer.get("video_plan") or {}
+check(f"plan: with the setting on, a plan comes back and no video is made ({list(answer)})",
+      plan.get("draft_id") and set(Path("videos").glob("*.mp4")) == before_videos
+      and (Path("videos") / "drafts" / f"{plan['draft_id']}.json").exists() and shown_plans == [plan])
+check(f"plan: each scene says what it shows {[sc['picture'] for sc in plan.get('scenes', [])]}",
+      [sc["picture"] for sc in plan["scenes"]] == ["bullets", "lecture slide 2 (lecture)", "bullets"]
+      and plan["question"] == "Why plan?")
+changed_board = planned.model_copy(update={"video_title": "Changed plan",
+                                           "scenes": planned.scenes + [scene("Plan four")]})
+video_tools._ask_json = lambda prompt, schema, what: (video_tools.StoryboardDraft.model_validate(
+    changed_board.model_dump()) if "add a fourth scene" in prompt and "Plan three" in prompt else None)
+again = video_tools.change_video_plan(plan["draft_id"], "add a fourth scene")
+check("plan: a change rewrites the plan, keeps its id and shows it again",
+      again["video_plan"]["draft_id"] == plan["draft_id"] and again["video_plan"]["video_title"] == "Changed plan"
+      and len(again["video_plan"]["scenes"]) == 4 and len(shown_plans) == 2)
+failed = video_tools.change_video_plan(plan["draft_id"], "something Gemini cannot do")
+check("plan: if the change fails, the plan stays as it was",
+      "error" in failed and video_tools.load_draft(plan["draft_id"])[1].video_title == "Changed plan")
+video_tools._ask_json = lambda prompt, schema, what: None
+forgot = video_tools.make_video_from_plan("abcdef123456")       # an id Gemini made up: the newest plan
+check("plan: 'make it' makes the newest plan's video and the plan is gone",
+      forgot.get("saved_to") and Path(forgot["saved_to"]).exists() and forgot["video_title"] == "Changed plan"
+      and video_tools.load_draft(plan["draft_id"]) is None)
+check("plan: with no plan left, making one is an error, not a crash",
+      "error" in video_tools.make_video_from_plan("abcdef123456"))
+settings.save({"ask_before_video": False})
+direct = video_tools.create_video("planning", 3)
+settings.save({"ask_before_video": None})
+check("plan: with the setting off, the video is made at once", direct.get("saved_to") and "video_plan" not in direct)
+
+import agent  # noqa: E402
+import history_store  # noqa: E402
+import server  # noqa: E402
+
+agent._media.plans = []
+video_tools._show_plan = agent._record_plan
+video_tools.plan_answer("aaaaaa111111", planned, "x")
+check("plan: the tutor's answer carries the plan for the chat's storyboard card",
+      agent._media.plans and agent._media.plans[0]["draft_id"] == "aaaaaa111111")
+agent._media.plans = None
+chat_id = history_store.create_chat()
+video_tools._show_plan = lambda plan: None
+draft = video_tools.plan_video("planning", 3)["draft_id"]
+try:
+    server.render_video(server.RenderRequest(chat_id=chat_id, draft_id="ffffff000000"))
+    missing = False
+except server.HTTPException as e:
+    missing = e.status_code == 404
+check("plan: Make video with a plan that is gone is a clear 404", missing)
+job = server.render_video(server.RenderRequest(chat_id=chat_id, draft_id=draft))["job_id"]
+done = server.result(job, wait=15)
+while done["status"] == "working":
+    done = server.result(job, wait=15)
+saved = history_store.get_messages(chat_id)
+check(f"plan: the Make video button makes the video and it is saved in the chat ({done.get('status')})",
+      done["status"] == "done" and done["media"] and done["media"][0]["type"] == "video"
+      and [m["text"] for m in saved][:1] == ["Make the video"] and saved[1]["media"] == done["media"])
+
+# ---- F2: redo one scene ----
+settings.save({"ask_before_video": False})
+redo_board = board(scene("Redo one", "The first scene stays. It has two sentences."),
+                   scene("Redo two", "The second scene is too hard. It will be redone."),
+                   scene("Redo three", "The third scene stays too. That is all.")).model_copy(
+    update={"video_title": "Redo test video"})
+video_tools.write_storyboard = lambda topic, n: redo_board
+voiced = []
+video_tools.text_to_speech = lambda text, out: (voiced.append(text), silent_voice(text, out))
+first_video = Path(video_tools.create_video("redo", 3)["saved_to"])
+simpler = scene("Redo two, simpler", "Here is the second scene again. Now it is simple.")
+video_tools._ask_json = lambda prompt, schema, what: (
+    video_tools.OneScene(scene=video_tools.SceneDraft.model_validate(simpler.model_dump(exclude={"beats"})))
+    if schema is video_tools.OneScene and "scene 2" in prompt and "make it simpler" in prompt else None)
+voiced.clear()
+redone = video_tools.redo_scene("", 2, "make it simpler")
+video_tools._ask_json = lambda prompt, schema, what: None
+new_board = video_tools._load_script(Path(redone["saved_to"]).with_suffix(".json"))
+check(f"redo: only the scene asked for is made again (voiced: {voiced})",
+      voiced == [simpler.narration] and [s.title for s in new_board.scenes] == ["Redo one", "Redo two, simpler",
+                                                                               "Redo three"])
+check("redo: the new video is saved next to the old one, which is kept",
+      Path(redone["saved_to"]).exists() and first_video.exists() and Path(redone["saved_to"]) != first_video
+      and Path(redone["saved_to"]).name.startswith("Redo_test_video_"))
+check("redo: a video can be found by its title words",
+      video_tools.find_video_script("redo test video") is not None
+      and video_tools.find_video_script("no such words at all") is not None)
+check("redo: a scene number that does not exist is an error, not a crash",
+      "error" in video_tools.redo_scene("", 9, "anything") and "error" in video_tools.redo_scene("", 1, "x"))
+video_tools.text_to_speech = silent_voice
+
+# ---- F3: scene buttons and thumbnails ----
+settings.save({"ask_before_video": False, "video_quality": "light", "captions": False})
+three_titles = board(scene("Starts one"), scene("Starts two"), scene("Starts three")).model_copy(
+    update={"video_title": "Scene starts"})
+video_tools.write_storyboard = lambda topic, n: three_titles
+since = time.time() - 1
+made = Path(video_tools.create_video("starts", 3)["saved_to"])
+data = json.loads(made.with_suffix(".json").read_text(encoding="utf-8"))
+starts = data.get("scene_starts", [])
+check(f"scenes: the script keeps where each scene starts {starts}",
+      len(starts) == 3 and starts == sorted(starts) and video_cards.INTRO - 1 < starts[0] < video_cards.INTRO)
+title_box = (60, 50, 900, 140)
+for k in range(3):
+    drawn_title = video_tools.draw_slide(f"Starts {['one', 'two', 'three'][k]}", ["one point", "another point"],
+                                         k + 1, 3, None)[0].crop(title_box)
+    shown = frame_at(made, starts[k] + 0.7).crop(title_box)
+    if sum(ImageChops.difference(drawn_title, shown).convert("L").getdata()) > 1280 * 90 * 6:
+        check(f"scenes: scene {k + 1} is shown at its start time", False)
+        break
+else:
+    check("scenes: each scene is shown at its start time", True)
+poster = made.with_suffix(".poster.jpg")
+media = agent.media_from_paths([f"videos/{made.name}"])[0]
+check(f"scenes: the chat gets the thumbnail and the scene buttons {list(media)}",
+      poster.exists() and media.get("poster") == f"/files/videos/{poster.name}"
+      and [sc["title"] for sc in media.get("scenes", [])] == ["Starts one", "Starts two", "Starts three"])
+check("scenes: a thumbnail is not shown in the chat as a separate picture",
+      not [f for f in agent.new_media_files(since) if f.endswith(".poster.jpg")])
+redrawn = video_tools.redraw_video(made.with_suffix(".json"))
+again_data = json.loads(made.with_suffix(".json").read_text(encoding="utf-8"))
+check("scenes: a redrawn video keeps its scene times and thumbnail, and leaves nothing behind",
+      redrawn["saved_to"] and again_data.get("scene_starts") and poster.exists()
+      and not list(Path("videos").glob("*.redraw*")))
+settings.save({"video_quality": "normal", "captions": True})
 
 print("\nproblems:", ", ".join(problems) if problems else "none")
 sys.exit(1 if problems else 0)

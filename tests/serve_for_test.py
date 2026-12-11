@@ -30,6 +30,16 @@ if not history_store.list_chats():
         "reply": "Here is the video.", "model": "test",
         "media": [{"type": "video", "url": "/files/videos/deleted_video.mp4"}]})
     history_store.rename_chat(video_chat, "Chat with a deleted video")
+    plan_chat = history_store.create_chat()
+    history_store.add_exchange(plan_chat, "Make a video about OSPF", {
+        "reply": "Here is the plan of the video. Shall I make it?", "model": "test",
+        "plans": [{"draft_id": "0123456789ab", "video_title": "OSPF in five scenes",
+                   "scenes": [{"title": "What OSPF does", "picture": "bullets", "bullets": []},
+                              {"title": "Link-state flooding", "picture": "lecture slide 45 (Chapter 5)",
+                               "bullets": []},
+                              {"title": "Recap", "picture": "bullets", "bullets": []}],
+                   "question": "Why does OSPF flood link states?"}]})
+    history_store.rename_chat(plan_chat, "Chat with a video plan")
 
 import uvicorn  # noqa: E402
 

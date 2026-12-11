@@ -360,9 +360,17 @@ Quizzes: when a student asks for a quiz or practice questions, call create_quiz.
   say that an answer is right or wrong unless the app did.
 
 Videos: when a student asks for a video or an animated explanation, call
-create_video with the topic. It takes two to four minutes. When it finishes, tell the
-student the video is shown below, and summarise what it covers in two or three
-sentences.
+create_video with the topic. If it returns a video_plan, the video is NOT made yet:
+the app shows the plan as a card with Make video and Change buttons. Say in one or
+two sentences what the video will show and ask whether to make it or change
+something. When the student agrees ("yes", "make it", "go"), call
+make_video_from_plan with the draft_id; when they ask for a change, call
+change_video_plan with the draft_id and their words. Making a video takes two to four
+minutes. When a video is made, tell the student it is shown below, and summarise
+what it covers in two or three sentences.
+To change ONE scene of a video that was already made ("make scene 3 simpler", "redo
+the second scene with an animation"), call redo_scene with the scene number and the
+student's words (video "" means the newest video); the other scenes stay as they are.
 
 Animations: when a student wants to SEE something move, use the matching tool:
 animate_explainer (any draw_explainer kind, built step by step: Go-Back-N and
@@ -494,6 +502,16 @@ def _record_media(path):
         paths.append(str(path))
 
 
+def _record_plan(plan):
+    """A video plan was made or changed: the chat shows it as a storyboard card."""
+    plans = getattr(_media, "plans", None)
+    if plans is not None:
+        plans.append(plan)
+
+
+video_tools._show_plan = _record_plan
+
+
 def disable_popups():
     """The web app shows pictures and videos inside the chat, so no external windows."""
     diagram_tools._open_image = _record_media
@@ -568,8 +586,28 @@ def media_from_paths(paths):
         suffix = p.suffix.lower()
         if folder in MEDIA_FOLDERS and suffix in IMAGE_TYPES + VIDEO_TYPES:
             kind = "video" if suffix in VIDEO_TYPES else "image"
-            media.append({"type": kind, "url": f"/files/{folder}/{p.name}"})
+            item = {"type": kind, "url": f"/files/{folder}/{p.name}"}
+            if kind == "video":
+                item.update(_video_extras(p, folder))
+            media.append(item)
     return media
+
+
+def _video_extras(path, folder):
+    """A made video's scene titles with their start times, and its thumbnail (plan F3)."""
+    extras = {}
+    poster = path.with_suffix(".poster.jpg")
+    if poster.exists():
+        extras["poster"] = f"/files/{folder}/{poster.name}"
+    try:
+        data = json.loads(path.with_suffix(".json").read_text(encoding="utf-8"))
+        starts = data.get("scene_starts") or []
+        titles = [s.get("title", "") for s in data.get("scenes", [])]
+        if starts and len(starts) == len(titles):
+            extras["scenes"] = [{"title": t, "start": float(st)} for t, st in zip(titles, starts)]
+    except (OSError, ValueError, AttributeError, TypeError):
+        pass
+    return extras
 
 
 def saved_paths(reply):
@@ -591,6 +629,8 @@ def new_media_files(since):
                 continue
             if folder == "diagrams" and f.name.startswith("video_"):
                 continue                      # pictures used inside videos
+            if f.name.endswith(".poster.jpg"):
+                continue                      # a video's thumbnail (shown with the video)
             if f.stat().st_mtime >= since:
                 found.append(f"{folder}/{f.name}")
     return sorted(found, key=lambda p: Path(p).stat().st_mtime)
@@ -1164,6 +1204,7 @@ class Session:
         last_answer = next((m["text"] for m in reversed(self.transcript) if m["role"] == "model"), "")
         drawing_check.expect(question, last_answer, [earlier[n - 1] for n in turn.linked if n <= len(earlier)])
         _media.paths = []                  # start collecting the files the tools make
+        _media.plans = []                  # and the video plans (plan step F1)
         _ran.set([])
         tool_choice.start()
         linked = [earlier[n - 1] for n in turn.linked if n <= len(earlier)] if turn.kind != "new" else []
@@ -1196,11 +1237,12 @@ class Session:
         finally:
             _ran.set(None)
             made_files, _media.paths = _media.paths, None
+            plans, _media.plans = _media.plans or [], None
 
         all_files = list(made_files) + paths + new_media_files(started) + paths_in_text(text)
         # asked for a video but no video was made: show the best matching saved video
-        if wants_video(question) and not any(Path(p).suffix.lower() in VIDEO_TYPES
-                                             for p in all_files):
+        if wants_video(question) and not plans and not any(Path(p).suffix.lower() in VIDEO_TYPES
+                                                           for p in all_files):
             earlier = find_existing_video(question)
             if earlier:
                 print("  (showing an earlier video:", earlier, ")", flush=True)
@@ -1216,7 +1258,7 @@ class Session:
             if hint:
                 text = self._check_hint(text, question, problem, attempts, language, online)
             text = self._check_language(text, language, online, question)
-            if not unique_files and reply_check.false_claim(text):      # (before clean: it removes fake calls)
+            if not unique_files and not plans and reply_check.false_claim(text):   # (before clean: it removes fake calls)
                 text = reply_check.without_claims(text, language)
             if not names and not _ran.get():
                 text = reply_check.without_tool_claims(text)
@@ -1240,5 +1282,6 @@ class Session:
             "tools": names,
             "sources": sources,
             "media": media_from_paths(unique_files),
+            "plans": plans[-1:],                 # the newest plan of this answer (a storyboard card)
             "model": model_used,
         }

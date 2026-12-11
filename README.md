@@ -98,7 +98,7 @@ is built only with free tools.
   and Dijkstra's algorithm, plus every explainer above, as short MP4 clips.
 - **Narrated videos:** educational MP4 videos made of slides, diagrams and
   animations with a spoken explanation. **Settings > Videos > Video quality:**
-  Normal, or Light for slower laptops (faster to make, smaller files); captions and the mascot on or off.
+  Normal, or Light for slower laptops (faster to make, smaller files); captions and the mascot on or off; whether to show the plan first.
 - **Quizzes:** multiple-choice, fill-in-the-blank and Wireshark-style packet
   analysis questions, built from the course materials.
 - **Voice:** ask by speaking (English or Arabic) and listen to any answer read
@@ -611,6 +611,20 @@ tutor cannot leak them.
   they are said, and progress dots (● ● ○ ○) show how far the video is. A question
   with a known mistake, or one that is too long, is left out; a card that cannot be
   made is left out too.
+  **The plan first** (Settings > Videos > Ask before making a video, on by default):
+  asking for a video first shows its plan as a storyboard card in the chat (each
+  scene's title and picture, and the question at the end) with **Make video** and
+  **Change** buttons. A change ("add a scene about OSPF areas") rewrites the plan with
+  the same rules and checks; you can also just answer in the chat ("yes, make it").
+  Plans are kept in `videos/drafts/` until their video is made. The terminal app
+  asks "Make it? (y / type a change)".
+  **Redo one scene:** "make scene 3 simpler" rewrites only that scene (same rules and
+  checks); the other scenes come from the scene cache, so the new video is ready in
+  well under a minute or two, next to the old one.
+  **Scene buttons:** under each video in the chat, its scene titles jump to that
+  scene, and the intro card is the video's thumbnail; nothing of the video is loaded
+  until it is played (the script keeps each scene's start time, the thumbnail is
+  `name.poster.jpg`).
   Each finished scene is kept in `videos/.cache/` and used again when the same scene
   is made in the same way (same text and picture, look, voice, quality and mascot),
   so making a video again, or changing one scene, takes seconds. Clips not used for
@@ -800,7 +814,9 @@ breaks the app shows up early):
   the video quality (every encoding is `veryfast`, a Light video is smaller) and the
   transitions (the voice of every scene is kept whole and starts with its transition),
   the slow zoom (Normal only), the timing to the words, beats, effects and pointers,
-  captions, the mascot, lecture slides and the intro, question and end cards.
+  captions, the mascot, lecture slides, the intro, question and end cards, plans to
+  approve (and the Make video endpoint), redoing one scene, and the scene start times
+  and thumbnails.
 - **`tests/bench_video.py`** (not run automatically, takes minutes): makes a
   6-scene video with every feature on and reports how long it took, how much
   memory it needed and how long it takes again from the scene cache, checks it

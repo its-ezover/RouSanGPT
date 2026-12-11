@@ -147,18 +147,10 @@ def _slides_text(slides):
   of the slide from 0 to 1 to show one part, for example [0.5, 0.2, 1, 0.9]."""
 
 
-def write_storyboard(topic, num_scenes):
-    context = _course_excerpts(topic)
+def _script_rules(topic):
+    """The rules of a video script (also used when the student changes a plan)."""
     slides = _slides_text(course_slides(topic))
-    prompt = f"""You write short educational video scripts for university students of
-Computer Networks and of Cryptography and Network Security.
-Topic: {topic}
-Number of scenes: {num_scenes}
-
-Use ONLY facts supported by these course excerpts:
-{context}
-
-Rules:
+    return f"""Rules:
 - The first scene is a friendly introduction, the last scene is a short summary.
 - Each scene has: a title (at most 6 words), 2 to 4 bullet points (at most 8 words
   each), and a narration of 35 to 60 words.
@@ -220,6 +212,19 @@ Fill ONLY the fields of the type you choose; leave all other fields empty
   each written as 'A-B:cost' (at most 8 nodes), and graph_source is the start node.
 {slides}
 - "none": no picture (bullets are shown)."""
+
+
+def write_storyboard(topic, num_scenes):
+    context = _course_excerpts(topic)
+    prompt = f"""You write short educational video scripts for university students of
+Computer Networks and of Cryptography and Network Security.
+Topic: {topic}
+Number of scenes: {num_scenes}
+
+Use ONLY facts supported by these course excerpts:
+{context}
+
+{_script_rules(topic)}"""
     draft = _ask_json(prompt, StoryboardDraft, "video script")
     return Storyboard.model_validate(draft.model_dump()) if draft and draft.scenes else None
 
@@ -1046,12 +1051,35 @@ def _render(scenes, out_file, on_status=None, extras=None):
             clips = list(pool.map(clip_of, plans))
 
         captions = [scene_captions(scene, Path(c)) for scene, c in zip(scenes, clips)]
+        front = []
         if extras:
             front, back = _extra_clips(extras, len(scenes), tmp, on_status)
             clips = [c for c, _ in front] + clips + [c for c, _ in back]
             captions = [cap for _, cap in front] + captions + [cap for _, cap in back]
         _say(on_status, "Joining the scenes...")
-        join_clips(clips, out_file, tmp, captions if settings.captions() else None)
+        starts = join_clips(clips, out_file, tmp, captions if settings.captions() else None) or []
+        scene_starts = [round(t, 2) for t in starts[len(front):len(front) + len(scenes)]]
+        return {"scene_starts": scene_starts, "poster": _poster(out_file, 1.6 if front else 0.8)}
+
+
+def _poster(video, at):
+    """A small picture of the video (the intro card) for the chat to show before it is
+    played (plan F3), saved as name.poster.jpg. None if it cannot be made."""
+    poster = Path(video).with_suffix(".poster.jpg")
+    try:
+        _ffmpeg(["-ss", f"{at:.2f}", "-i", str(Path(video).resolve()), "-frames:v", "1", "-vf", "scale=640:-2",
+                 "-q:v", "4", str(poster.resolve())])
+        return str(poster) if poster.exists() else None
+    except Exception as e:
+        print(f"  (no thumbnail: {str(e)[:80]})", flush=True)
+        return None
+
+
+def _save_script(out_file, board, rendered):
+    """The script next to the video, with where each scene starts (for the scene buttons)."""
+    data = board.model_dump()
+    data["scene_starts"] = (rendered or {}).get("scene_starts") or []
+    Path(out_file).with_suffix(".json").write_text(json.dumps(data, indent=2), encoding="utf-8")
 
 
 # ---------- Intro, question and end cards (plan step E2) ----------
@@ -1157,7 +1185,8 @@ def join_clips(clips, out_file, tmp, captions=None):
     the voice is never cut and stays in step with the pictures. If that fails, the
     clips are simply put one after the other, as before.
     captions: for each clip [(text, start_s, end_s)], burnt into the video (plan C5)
-    and saved next to it as an .srt file; without them if that fails."""
+    and saved next to it as an .srt file; without them if that fails.
+    Returns when each clip starts in the joined video, in seconds."""
     out_file = Path(out_file).resolve()
     lengths = [binaries.media_seconds(c, default=0.0) for c in clips]
     for burn in ([True, False] if captions else [False]):
@@ -1186,7 +1215,7 @@ def join_clips(clips, out_file, tmp, captions=None):
                 shutil.copyfile(Path(tmp) / srt, out_file.with_suffix(".srt"))
             except OSError:
                 pass
-        return
+        return starts                       # where each clip starts in the video (plan F3)
 
 
 # ---------- Captions (plan step C5) ----------
@@ -1282,18 +1311,19 @@ def redraw_video(script_path):
     """Make a saved video again from its script (videos/name.json), in the look chosen
     now. The new video replaces the old one only when it is complete."""
     script_path = Path(script_path)
-    data = json.loads(script_path.read_text(encoding="utf-8"))
-    for scene in data.get("scenes", []):          # scripts from before a field existed
-        for name, blank in _BLANK_SCENE.items():
-            scene.setdefault(name, blank)
-    board = Storyboard.model_validate(data)
+    board = _load_script(script_path)
     out_file = script_path.with_suffix(".mp4")
     temp = out_file.with_name(out_file.stem + ".redraw.mp4")
     try:
-        _render(board.scenes, temp, extras=_extras(board))
+        rendered = _render(board.scenes, temp, extras=_extras(board))
         temp.replace(out_file)
+        for extra in (".poster.jpg", ".srt"):            # made next to the new video: keep them
+            if temp.with_suffix(extra).exists():
+                temp.with_suffix(extra).replace(out_file.with_suffix(extra))
+        _save_script(out_file, board, rendered)
     finally:
-        temp.unlink(missing_ok=True)
+        for leftover in (temp, temp.with_suffix(".poster.jpg"), temp.with_suffix(".srt")):
+            leftover.unlink(missing_ok=True)
     return {"saved_to": str(out_file)}
 
 
@@ -1302,49 +1332,288 @@ def create_video(topic: str, num_scenes: int = 5) -> dict:
     Networks or Cryptography topic, based on the course materials. Scenes can be
     bullet slides, the slides' figures with calculated numbers (step tables, timing
     diagrams, charts, cipher pictures, still or built step by step), flowcharts,
-    message exchanges, packet headers, network layouts or animations, with a spoken
-    explanation in English. topic: for example 'TCP three-way handshake', 'Go-Back-N',
-    'the Miller-Rabin test' or 'the Playfair cipher'. num_scenes: from
-    3 to 8 (default 5). It takes two to four minutes. The video is saved in the
+    message exchanges, packet headers, network layouts, the lecture's own slides or
+    animations, with a spoken explanation in English. topic: for example 'TCP
+    three-way handshake', 'Go-Back-N', 'the Miller-Rabin test' or 'the Playfair
+    cipher'. num_scenes: from 3 to 8 (default 5).
+    When the student's settings ask for it (the default), this returns a PLAN
+    (video_plan, with a draft_id) instead of a video: tell the student in one or two
+    sentences what the video will show and ask "Shall I make it, or would you like
+    to change something?". Then call make_video_from_plan(draft_id) when they agree,
+    or change_video_plan(draft_id, request) when they want a change.
+    Otherwise it makes the video at once (two to four minutes); it is saved in the
     'videos' folder and opened for the student."""
+    if settings.ask_before_video():
+        return plan_video(topic, num_scenes)
     return make_video(topic, num_scenes, on_status=STATUS.get())
 
 
 def make_video(topic, num_scenes=5, on_status=None):
-    """create_video, with on_status(message) told how far it is."""
+    """create_video without a plan to approve, with on_status(message) told how far it is."""
+    board = _new_board(topic, num_scenes, on_status)
+    if board is None:
+        return {"error": "Could not write the video script right now. Please try again."}
+    return _make_from_board(topic, board, on_status)
+
+
+def _new_board(topic, num_scenes, on_status=None):
+    """A checked script (without beats yet), or None."""
     num_scenes = max(3, min(int(num_scenes), 8))
     _say(on_status, "Writing the script...")
     board = write_storyboard(topic, num_scenes)
     if board is None:
-        return {"error": "Could not write the video script right now. Please try again."}
+        return None
     board = board.model_copy(update={"scenes": board.scenes[:num_scenes]})
     board = check_and_fix(topic, board, on_status)
-    board = video_check.safe_question(board)
-    board = add_beats(topic, board, on_status)
-    scenes = board.scenes
+    return video_check.safe_question(board)
 
+
+def _make_from_board(topic, board, on_status=None):
+    """Time the pictures to the words, make the MP4 and keep its script next to it."""
+    board = add_beats(topic, board, on_status)
     Path("videos").mkdir(exist_ok=True)
     safe = re.sub(r"[^A-Za-z0-9]+", "_", board.video_title).strip("_")[:40] or "video"
     out_file = Path("videos") / f"{safe}_{int(time.time())}.mp4"
-
     try:
-        _render(scenes, out_file, on_status, extras=_extras(board))
+        rendered = _render(board.scenes, out_file, on_status, extras=_extras(board))
     except Exception as e:
         return {"error": f"The video could not be made: {e}"}
-
-    # keep the script next to the video (useful for the report)
-    out_file.with_suffix(".json").write_text(board.model_dump_json(indent=2), encoding="utf-8")
+    _save_script(out_file, board, rendered)
     _open_file(out_file)
     return {
         "saved_to": str(out_file),
         "video_title": board.video_title,
-        "scenes": [s.title for s in scenes],
+        "scenes": [s.title for s in board.scenes],
         "message": "Video created and opened for the student.",
     }
 
 
+# ---------- Plans to approve first (plan step F1) ----------
+def _drafts():
+    folder = Path("videos") / "drafts"
+    folder.mkdir(parents=True, exist_ok=True)
+    return folder
+
+
+def _draft_file(draft_id):
+    if not re.fullmatch(r"[a-f0-9]{6,32}", str(draft_id or "")):
+        return None
+    return _drafts() / f"{draft_id}.json"
+
+
+def save_draft(topic, board, draft_id=None):
+    draft_id = draft_id or hashlib.sha256(f"{topic}{time.time()}".encode()).hexdigest()[:12]
+    _draft_file(draft_id).write_text(json.dumps({"topic": topic, "board": board.model_dump()}, indent=1),
+                                     encoding="utf-8")
+    return draft_id
+
+
+def latest_draft():
+    """The id of the newest plan, or None."""
+    drafts = sorted(_drafts().glob("*.json"), key=lambda f: f.stat().st_mtime)
+    return drafts[-1].stem if drafts else None
+
+
+def load_draft(draft_id):
+    """(topic, Storyboard) of a saved plan, or None."""
+    path = _draft_file(draft_id)
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return data["topic"], Storyboard.model_validate(data["board"])
+    except (AttributeError, OSError, ValueError, KeyError):
+        return None
+
+
+PICTURES = {"none": "bullets", "explainer": "a figure", "anim_explainer": "a figure built step by step",
+            "sequence": "a message diagram", "packet_header": "a header diagram", "topology": "a network layout",
+            "flowchart": "a flowchart", "anim_message_exchange": "an animation of the messages",
+            "anim_packet_flow": "an animation of packets", "anim_sliding_window": "a sliding window animation",
+            "anim_dijkstra": "a Dijkstra animation"}
+
+
+def picture_label(scene):
+    """What a scene shows, in a few words."""
+    if scene.diagram_type == "course_slide":
+        return f"lecture slide {scene.slide_number} ({Path(scene.slide_file).stem})"
+    if scene.diagram_type in ("explainer", "anim_explainer") and scene.explainer_kind:
+        return f"{PICTURES[scene.diagram_type]}: {scene.explainer_kind.replace('_', ' ')}"
+    return PICTURES.get(scene.diagram_type, scene.diagram_type)
+
+
+def _show_plan(plan):
+    """Called with every plan made or changed (the chat shows it as a storyboard card)."""
+
+
+def plan_answer(draft_id, board, message, show=True):
+    plan = {"draft_id": draft_id, "video_title": board.video_title,
+            "scenes": [{"title": s.title, "picture": picture_label(s), "bullets": s.bullets} for s in board.scenes],
+            "question": board.think_question}
+    if show:
+        _show_plan(plan)
+    return {"video_plan": {"draft_id": draft_id, "video_title": board.video_title,
+                           "scenes": [{"title": s.title, "picture": picture_label(s), "bullets": s.bullets}
+                                      for s in board.scenes],
+                           "question": board.think_question},
+            "draft_id": draft_id, "message": message}
+
+
+def plan_video(topic, num_scenes=5):
+    """Write and check the script of a video and keep it as a plan (videos/drafts)."""
+    board = _new_board(topic, num_scenes, STATUS.get())
+    if board is None:
+        return {"error": "Could not write the video script right now. Please try again."}
+    draft_id = save_draft(topic, board)
+    return plan_answer(draft_id, board, "This is the PLAN of the video, not the video yet. Tell the student in "
+                                        "one or two sentences what it will show and ask: shall I make it, or "
+                                        "would you like to change something?")
+
+
+CHANGE_PROMPT = """This is the plan of a short educational video about "{topic}" (JSON).
+The student asks for this change: {request}
+
+Rewrite the plan with the change. Keep everything the student did not ask to change.
+The video has 3 to 8 scenes. Follow these rules:
+
+Use ONLY facts supported by these course excerpts:
+{context}
+
+{rules}
+
+THE PLAN (JSON):
+{plan}"""
+
+
+def change_video_plan(draft_id: str, request: str) -> dict:
+    """Change the plan of a video before it is made. draft_id: from the video plan.
+    request: the student's change in their words, for example 'add a scene about
+    OSPF areas' or 'use an animation in scene 2'. Returns the new plan: tell the
+    student what changed and ask again whether to make it."""
+    draft_id = draft_id if load_draft(draft_id) else latest_draft()   # an id Gemini forgot: the newest plan
+    loaded = load_draft(draft_id)
+    if loaded is None:
+        return {"error": "That video plan was not found. Make a new plan with create_video."}
+    topic, board = loaded
+    status = STATUS.get()
+    _say(status, "Changing the plan...")
+    draft = _ask_json(CHANGE_PROMPT.format(topic=topic, request=request, context=_course_excerpts(topic),
+                                           rules=_script_rules(topic), plan=board.model_dump_json(indent=1)),
+                      StoryboardDraft, "changing the video plan")
+    if not draft or not draft.scenes:
+        return {**plan_answer(draft_id, board, "The plan could not be changed right now; it is unchanged.", False),
+                "error": "Gemini could not change the plan right now. Please try again."}
+    new = Storyboard.model_validate(draft.model_dump())
+    new = new.model_copy(update={"scenes": new.scenes[:8]})
+    new = video_check.safe_question(check_and_fix(topic, new, status))
+    save_draft(topic, new, draft_id)
+    return plan_answer(draft_id, new, "The plan was changed. Tell the student what changed and ask again: "
+                                      "shall I make it?")
+
+
+def make_video_from_plan(draft_id: str) -> dict:
+    """Make the video of an approved plan (two to four minutes). draft_id: from the
+    video plan. The video is saved in the 'videos' folder and shown to the student."""
+    draft_id = draft_id if load_draft(draft_id) else latest_draft()   # an id Gemini forgot: the newest plan
+    return render_draft(draft_id, STATUS.get())
+
+
+def render_draft(draft_id, on_status=None):
+    loaded = load_draft(draft_id)
+    if loaded is None:
+        return {"error": "That video plan was not found. Please ask for the video again."}
+    topic, board = loaded
+    result = _make_from_board(topic, board, on_status)
+    if "saved_to" in result:
+        _draft_file(draft_id).unlink(missing_ok=True)
+    return result
+
+
+# ---------- Redo one scene (plan step F2) ----------
+class OneScene(BaseModel):
+    scene: SceneDraft
+
+
+REDO_PROMPT = """This is the script of a short educational video (JSON). The student wants
+scene {number} ("{title}") made again: {request}
+
+Rewrite ONLY scene {number}. It must still fit between the scenes around it. Follow
+these rules:
+
+Use ONLY facts supported by these course excerpts:
+{context}
+
+{rules}
+
+THE SCRIPT (JSON):
+{script}"""
+
+
+def find_video_script(video=""):
+    """The script (videos/name.json) of a video: by file name or title, or the newest one."""
+    scripts = sorted((f for f in Path("videos").glob("*.json") if not f.name.endswith(".timing.json")),
+                     key=lambda f: f.stat().st_mtime, reverse=True)
+    wanted = Path(str(video or "")).stem.lower()
+    if wanted:
+        for f in scripts:
+            if f.stem.lower() == wanted:
+                return f
+        words = set(re.findall(r"[a-z0-9]+", wanted))
+        for f in scripts:
+            if words and words <= set(re.findall(r"[a-z0-9]+", f.stem.lower().replace("_", " "))):
+                return f
+    return scripts[0] if scripts else None
+
+
+def _load_script(path):
+    data = json.loads(Path(path).read_text(encoding="utf-8"))
+    for scene in data.get("scenes", []):          # scripts from before a field existed
+        for name, blank in _BLANK_SCENE.items():
+            scene.setdefault(name, blank)
+    return Storyboard.model_validate(data)
+
+
+def redo_scene(video: str, scene_number: int, request: str) -> dict:
+    """Make ONE scene of a video again, the way the student asks; the other scenes stay
+    as they are (they are not made again, so this takes well under a minute or two).
+    video: the video's file name or title, or "" for the newest video. scene_number:
+    from 1. request: the student's words, for example 'make it simpler' or 'use an
+    animation of the messages'. The new video is shown to the student."""
+    status = STATUS.get()
+    script = find_video_script(video)
+    if script is None:
+        return {"error": "There is no video to change yet. Make one first."}
+    board = _load_script(script)
+    number = int(scene_number)
+    if not 1 <= number <= len(board.scenes):
+        return {"error": f"That video has scenes 1 to {len(board.scenes)}."}
+    topic = board.video_title
+    _say(status, f"Writing scene {number} again...")
+    answer = _ask_json(REDO_PROMPT.format(number=number, title=board.scenes[number - 1].title, request=request,
+                                          context=_course_excerpts(f"{topic} {board.scenes[number - 1].title}"),
+                                          rules=_script_rules(topic), script=board.model_dump_json(indent=1)),
+                       OneScene, "redoing a scene")
+    if answer is None:
+        return {"error": "Gemini could not rewrite the scene right now. Please try again."}
+    scenes = list(board.scenes)
+    scenes[number - 1] = Scene.model_validate(answer.scene.model_dump())
+    one = Storyboard(video_title=topic, scenes=[scenes[number - 1]])
+    one = add_beats(topic, check_and_fix(topic, one, status), status)     # only this scene is checked and timed
+    scenes[number - 1] = one.scenes[0]
+    board = board.model_copy(update={"scenes": scenes})
+    base = re.sub(r"_\d{9,}$", "", script.stem)
+    out_file = Path("videos") / f"{base}_{int(time.time())}.mp4"
+    try:
+        rendered = _render(board.scenes, out_file, status, extras=_extras(board))   # the others: from the cache
+    except Exception as e:
+        return {"error": f"The video could not be made: {e}"}
+    _save_script(out_file, board, rendered)
+    _open_file(out_file)
+    return {"saved_to": str(out_file), "video_title": topic, "scenes": [s.title for s in board.scenes],
+            "message": f"Scene {number} was made again; the other scenes are unchanged. The new video is shown "
+                       "to the student (the old one is kept)."}
+
+
 # The list we give to the AI
-VIDEO_TOOLS = [create_video]
+VIDEO_TOOLS = [create_video, change_video_plan, make_video_from_plan, redo_scene]
 
 
 # Quick self-test: run `python video_tools.py`

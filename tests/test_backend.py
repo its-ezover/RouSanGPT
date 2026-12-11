@@ -821,6 +821,11 @@ check("the mascot in videos starts on", server.get_settings()["mascot"] is True 
 server.change_settings(server.SettingsRequest(mascot=False))
 check("the mascot can be turned off", server.get_settings()["mascot"] is False and not settings.mascot())
 server.change_settings(server.SettingsRequest(mascot=True))
+check("videos ask before they are made, by default", server.get_settings()["ask_before_video"] is True)
+server.change_settings(server.SettingsRequest(ask_before_video=False))
+check("asking before a video can be turned off", server.get_settings()["ask_before_video"] is False
+      and not settings.ask_before_video())
+server.change_settings(server.SettingsRequest(ask_before_video=True))
 check("every video is encoded with -preset veryfast; Light keeps fewer details",
       all(a[a.index("-preset") + 1] == "veryfast" for a in (binaries.x264_args(), binaries.x264_args(True)))
       and int(binaries.x264_args(True)[binaries.x264_args(True).index("-crf") + 1])

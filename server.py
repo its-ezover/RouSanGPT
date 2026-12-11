@@ -26,6 +26,7 @@ import local_ai
 import settings
 import slide_images
 import tts
+import video_tools
 from app_paths import CODE_DIR, DATA_DIR, INSTALLED
 
 agent.disable_popups()          # the web page shows pictures and videos itself
@@ -94,6 +95,11 @@ def finish_job(job_id, status, **fields):
     job["event"].set()                               # wakes up a waiting /api/result
 
 
+class RenderRequest(BaseModel):
+    chat_id: str
+    draft_id: str
+
+
 class ChatRequest(BaseModel):
     chat_id: str
     message: str
@@ -140,6 +146,7 @@ class SettingsRequest(BaseModel):
     video_quality: str | None = None
     captions: bool | None = None
     mascot: bool | None = None
+    ask_before_video: bool | None = None
 
 
 class ModelRequest(BaseModel):
@@ -238,6 +245,39 @@ def chat(req: ChatRequest):
     job_id = new_job()
     threading.Thread(target=run_job, args=(job_id, req.chat_id, text, req.language, req.backend),
                      daemon=True).start()
+    return {"job_id": job_id}
+
+
+def run_render(job_id, chat_id, draft_id):
+    """Make the video of an approved plan (the storyboard card's Make video button)."""
+    def show(message):
+        jobs[job_id]["message"] = message
+    try:
+        session = get_session(chat_id)
+        with session.lock:                  # not while the tutor answers in this chat
+            made = video_tools.render_draft(draft_id, on_status=show)
+            if "error" in made:
+                finish_job(job_id, "error", error=made["error"])
+                return
+            reply = {"reply": f"Here is your video: **{made['video_title']}**.", "tools": ["make_video_from_plan"],
+                     "sources": [], "media": agent.media_from_paths([made["saved_to"]]), "model": ""}
+            title = history_store.add_exchange(chat_id, "Make the video", reply)
+        finish_job(job_id, "done", result={**reply, "title": title})
+    except Exception as e:
+        traceback.print_exc()
+        finish_job(job_id, "error", error=f"The video could not be made: {str(e)[:200]}")
+
+
+@app.post("/api/video/render")
+def render_video(req: RenderRequest):
+    """Make the video of a plan the student approved. Answers at once with a job id
+    (the video takes minutes): ask /api/result/{job_id} like a chat answer."""
+    if not history_store.exists(req.chat_id):
+        raise HTTPException(404, "Chat not found")
+    if video_tools.load_draft(req.draft_id) is None:
+        raise HTTPException(404, "That video plan was not found (it may have been made already).")
+    job_id = new_job()
+    threading.Thread(target=run_render, args=(job_id, req.chat_id, req.draft_id), daemon=True).start()
     return {"job_id": job_id}
 
 
@@ -483,6 +523,7 @@ def get_settings():
             "default_language": s["default_language"], "default_backend": s["default_backend"],
             "look": s["look"], "new_models": s["new_models"], "video_quality": settings.video_quality(),
             "captions": settings.captions(), "mascot": settings.mascot(),
+            "ask_before_video": settings.ask_before_video(),
             "local_model": agent.local_model(), "app_mode": lifecycle.app_mode,
             "data_dir": str(DATA_DIR)}
 
@@ -544,6 +585,8 @@ def change_settings(req: SettingsRequest):
         changes["captions"] = bool(req.captions)
     if req.mascot is not None:
         changes["mascot"] = bool(req.mascot)
+    if req.ask_before_video is not None:
+        changes["ask_before_video"] = bool(req.ask_before_video)
     settings.save(changes)
     settings._look_cache[0] = 0.0            # the pictures follow at once
     return get_settings()

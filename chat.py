@@ -1,4 +1,5 @@
 import agent
+import video_tools
 
 
 def read_question():
@@ -21,6 +22,32 @@ def read_question():
             return ""
         return text
     return first
+
+
+def show_plan(plan):
+    print(f"\n  Video plan: {plan['video_title']}")
+    for n, scene in enumerate(plan["scenes"], start=1):
+        print(f"    {n}. {scene['title']}  ({scene['picture']})")
+    if plan.get("question"):
+        print(f"    Question at the end: {plan['question']}")
+
+
+def approve_plans(session, result):
+    """A video plan (plan step F1): make it, or change it, until the student decides."""
+    while result.get("plans"):
+        plan = result["plans"][-1]
+        show_plan(plan)
+        answer = input("\n  Make it? (y / type a change / Enter to skip): ").strip()
+        if not answer:
+            return
+        if answer.lower() in ("y", "yes", "make it", "ok"):
+            print("  (making the video: two to four minutes...)", flush=True)
+            made = video_tools.render_draft(plan["draft_id"], on_status=lambda m: print(f"  ({m})", flush=True))
+            print("\nRouSanGPT:", made.get("error") or f"Your video is ready: {made['saved_to']}\n")
+            return
+        print("\n  (changing the plan...)", flush=True)
+        result = session.ask(f"Change the video plan: {answer}\n\n(video plan draft_id {plan['draft_id']})")
+        print("\nRouSanGPT:", result["reply"])
 
 
 print(f"Slides: {len(agent.SOURCES['slides'])} | Homework files: "
@@ -52,6 +79,7 @@ try:
             for s in result["sources"]:
                 print(f"  - [{s['kind']}] {s['source']} - {s['location']}")
             print()
+            approve_plans(session, result)
         except Exception as e:
             print("\nSomething went wrong:", str(e)[:200], "\n")
 except (KeyboardInterrupt, EOFError):

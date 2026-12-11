@@ -115,6 +115,20 @@ def run_checks(base, shots, work):
             check(f"[{theme}] a deleted video shows a note, not a broken player",
                   page.locator("#chat video").count() == 0)
             shot("3-missing-video")
+            page.locator("#list .item", has_text="video plan").click()
+            page.wait_for_selector(".plan-card", timeout=5000)
+            card = page.locator(".plan-card")
+            check(f"[{theme}] a video plan shows as a storyboard card with its scenes and buttons",
+                  card.locator("li").count() == 3 and "lecture slide 45" in card.inner_text()
+                  and card.get_by_role("button", name="Make video").is_visible())
+            card.get_by_role("button", name="Change").click()
+            check(f"[{theme}] Change asks what should change",
+                  card.get_by_role("textbox", name="Change to the video plan").evaluate("e => e === document.activeElement"))
+            shot("3b-plan")
+            card.get_by_role("button", name="Make video").click()
+            page.wait_for_selector("text=plan was not found", timeout=8000)
+            check(f"[{theme}] Make video on a plan that is gone says so, and can be tried again",
+                  page.locator(".error-card").count() == 1 and card.get_by_role("button", name="Make video").is_enabled())
 
             # ---- dragging files over the window ----
             dt = drag(page, "#chat", [text_file("x.txt", "x")])

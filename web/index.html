@@ -199,6 +199,30 @@
                        border:1px solid var(--border); font-size:.86rem; padding:6px 12px; }
   .error-card button:hover { border-color:var(--accent); background:var(--surface); }
 
+  /* Scene buttons under a video (plan step F3) */
+  .scene-row { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 4px; }
+  .scene-row button { background:var(--surface); border:1px solid var(--border); color:inherit;
+                      font-size:.8rem; padding:4px 10px; border-radius:999px; max-width:100%;
+                      overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .scene-row button:hover { border-color:var(--accent); }
+
+  /* A video's plan to approve first (plan step F1): a storyboard card */
+  .plan-card { border:1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+               background:color-mix(in srgb, var(--accent) 7%, var(--surface)); border-radius:var(--radius);
+               padding:12px 14px; margin-top:10px; }
+  .plan-card > b { display:flex; align-items:center; gap:8px; }
+  .plan-card ol { margin:8px 0 6px; padding-left:22px; }
+  .plan-card li { margin:3px 0; }
+  .plan-card .pic-kind { color:var(--muted); font-size:.86rem; }
+  .plan-card .q { color:var(--muted); font-size:.9rem; margin:4px 0 10px; }
+  .plan-card .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .plan-card button { display:inline-flex; align-items:center; gap:6px; font-size:.86rem; padding:6px 12px; }
+  .plan-card button.secondary { background:var(--surface); border:1px solid var(--border); color:inherit; }
+  .plan-card input { flex:1 1 220px; min-width:0; padding:6px 10px; border-radius:8px;
+                     border:1px solid var(--border); background:var(--surface); color:inherit; font:inherit; }
+  :root[data-look="cybercore"] .plan-card { border-radius:2px; }
+  :root[data-look="y2k"] .plan-card { border-radius:22px; }
+
   /* Pictures in answers open large, over the chat */
   .msg a.pic { display:block; cursor:zoom-in; }
   #lightbox { position:fixed; inset:0; z-index:80; background:rgba(8,12,18,.82); display:flex; flex-direction:column;
@@ -971,6 +995,7 @@ function removeHero() {
 }
 
 function addUser(text) {
+  text = text.replace(/\n\n\(video plan draft_id [a-f0-9]+\)$/, "");     // a note for the tutor only
   removeHero();
   const turn = el("div", "turn user");
   turn.setAttribute("role", "article"); turn.setAttribute("aria-label", "Your message");
@@ -1065,6 +1090,90 @@ function addError(question, userTurn, message) {
   scrollDown();
 }
 
+// A video's plan (plan step F1): its scenes, with Make video and Change
+function planCard(plan) {
+  const card = el("div", "plan-card");
+  card.setAttribute("aria-label", "Video plan");
+  const head = el("b"); head.innerHTML = svgIcon(SG_ICONS.video);
+  head.appendChild(el("span", null, "Video plan: " + (plan.video_title || "")));
+  card.appendChild(head);
+  const list = el("ol");
+  (plan.scenes || []).forEach(function (sc) {
+    const li = el("li"); li.dir = "auto";
+    li.appendChild(el("span", null, sc.title + " "));
+    li.appendChild(el("span", "pic-kind", "(" + sc.picture + ")"));
+    list.appendChild(li);
+  });
+  card.appendChild(list);
+  if (plan.question) card.appendChild(el("p", "q", "Question at the end: " + plan.question));
+  const row = el("div", "row");
+  const make = el("button", null);
+  make.innerHTML = svgIcon(SG_ICONS.play) + "<span>Make video</span>";
+  const change = el("button", "secondary", "Change");
+  row.appendChild(make); row.appendChild(change);
+  card.appendChild(row);
+  make.onclick = function () { makePlannedVideo(plan, card, make); };
+  change.onclick = function () {
+    if (card.querySelector("input")) { card.querySelector("input").focus(); return; }
+    const box = el("div", "row"); box.style.marginTop = "8px";
+    const field = el("input"); field.placeholder = "What should change? For example: add a scene about OSPF areas";
+    field.setAttribute("aria-label", "Change to the video plan");
+    const go = el("button", null, "Send");
+    const submit = function () {
+      const text = field.value.trim();
+      if (!text) { field.focus(); return; }
+      if (busy) { setStatus("Wait for the current answer to finish first.", 4000); return; }
+      box.remove();
+      send("Change the video plan: " + text, "(video plan draft_id " + plan.draft_id + ")");
+    };
+    go.onclick = submit;
+    field.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); submit(); } });
+    box.appendChild(field); box.appendChild(go); card.appendChild(box);
+    field.focus(); scrollDown();
+  };
+  return card;
+}
+
+function svgIcon(path) {
+  return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" ' +
+         'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + path + "</svg>";
+}
+
+async function makePlannedVideo(plan, card, button) {
+  if (busy) { setStatus("Wait for the current answer to finish first.", 4000); return; }
+  if (!currentChat) return;
+  button.disabled = true;
+  const userTurn = addUser("Make the video"); setBusy(true);
+  const waiting = addWaiting();
+  waiting.note("Making the video (two to four minutes)...");
+  try {
+    const j = await api("POST", "/api/video/render", { chat_id: currentChat, draft_id: plan.draft_id });
+    let result = null, failures = 0;
+    while (!result) {
+      try {
+        const data = await api("GET", "/api/result/" + j.job_id + "?wait=15");
+        if (data.status === "error") throw new Error(data.error);
+        if (data.status === "done") result = data;
+        else waiting.note(data.message);
+        failures = 0;
+      } catch (e) {
+        if (e.message.indexOf("video") !== -1 || ++failures > 5) throw e;
+        await sleep(1500);
+      }
+    }
+    waiting.stop();
+    messageCount += 2;
+    card.querySelectorAll("button").forEach(function (b) { b.disabled = true; });
+    addBot({ text: result.reply, tools: result.tools, sources: result.sources, media: result.media,
+             model: result.model }, true);
+    refreshList();
+  } catch (e) {
+    waiting.stop(); userTurn.remove(); button.disabled = false;
+    addError("Make the video", null, e.message);
+  }
+  setBusy(false);
+}
+
 function addBot(reply, canSpeak) {
   const d = botTurn();
   d.dir = "auto";
@@ -1073,10 +1182,28 @@ function addBot(reply, canSpeak) {
   (reply.media || []).forEach(function (m) {
     if (m.type === "video") {
       const v = document.createElement("video");
-      v.controls = true; v.src = m.url; v.preload = "metadata";
+      // plan F3: with a thumbnail, nothing of the video loads until it is played
+      v.controls = true; v.src = m.url; v.preload = m.poster ? "none" : "metadata";
+      if (m.poster) v.poster = m.poster;
       v.addEventListener("loadedmetadata", keepAtBottom);
-      v.addEventListener("error", function () { mediaGone(v, "video"); });
+      v.addEventListener("error", function () { mediaGone(v, "video"); if (row) row.remove(); });
       d.appendChild(v);
+      let row = null;
+      if (m.scenes && m.scenes.length) {               // jump to a scene
+        row = el("div", "scene-row");
+        row.setAttribute("aria-label", "Scenes of the video");
+        m.scenes.forEach(function (sc, k) {
+          const b = el("button", null, (k + 1) + ". " + sc.title);
+          b.title = "Play from " + Math.floor(sc.start / 60) + ":" + String(Math.floor(sc.start % 60)).padStart(2, "0");
+          b.onclick = function () {
+            const go = function () { v.currentTime = sc.start + 0.05; v.play().catch(function () {}); };
+            if (v.readyState >= 1) go();
+            else { v.preload = "metadata"; v.addEventListener("loadedmetadata", go, { once: true }); v.load(); }
+          };
+          row.appendChild(b);
+        });
+        d.appendChild(row);
+      }
     } else {
       const a = document.createElement("a");
       a.href = m.url; a.target = "_blank"; a.className = "pic";
@@ -1089,6 +1216,7 @@ function addBot(reply, canSpeak) {
       a.appendChild(img); d.appendChild(a);
     }
   });
+  (reply.plans || []).forEach(function (plan) { d.appendChild(planCard(plan)); });
   if ((reply.tools && reply.tools.length) || reply.model) {
     const row = el("div", "tools-row");
     if (reply.tools && reply.tools.length) {
@@ -1331,7 +1459,7 @@ async function deleteChat(c) {
 }
 
 // ---- Sending a question ----
-async function send(text) {
+async function send(text, note) {
   const fromBox = text === undefined;
   text = (fromBox ? input.value : text).trim();
   if (!text) return;
@@ -1351,7 +1479,8 @@ async function send(text) {
       renderList();
     }
     const j = await api("POST", "/api/chat", {
-      chat_id: currentChat, message: text, language: langEl.value, backend: backendEl.value
+      chat_id: currentChat, message: note ? text + "\n\n" + note : text, language: langEl.value,
+      backend: backendEl.value
     });
     // the answer is prepared in the background: the server holds each request until
     // the answer is ready (at most 15 s), so it shows the moment it is done
@@ -1371,7 +1500,7 @@ async function send(text) {
     waiting.stop();
     messageCount += 2;
     addBot({ text: result.reply, tools: result.tools, sources: result.sources,
-             media: result.media, model: result.model }, true);
+             media: result.media, model: result.model, plans: result.plans }, true);
     refreshList();
   } catch (e) {
     waiting.stop();
@@ -2202,16 +2331,18 @@ async function openSettings(note) {
                          s.captions === false ? "off" : "on");
   const masc = selectBox(vd, "Mascot", [["on", "On (a little teacher robot talks and points)"], ["off", "Off"]],
                          s.mascot === false ? "off" : "on");
+  const ask = selectBox(vd, "Ask before making a video", [["on", "On (show the plan first)"], ["off", "Off"]],
+                        s.ask_before_video === false ? "off" : "on");
   const vmsg = el("p", "muted", "");
   vd.appendChild(vmsg);
   async function saveVideos() {
     try {
       await api("POST", "/api/settings", { video_quality: quality.value, captions: caps.value === "on",
-                                           mascot: masc.value === "on" });
+                                           mascot: masc.value === "on", ask_before_video: ask.value === "on" });
       vmsg.className = "ok"; vmsg.textContent = "Saved.";
     } catch (e) { vmsg.className = "err"; vmsg.textContent = e.message; }
   }
-  quality.onchange = saveVideos; caps.onchange = saveVideos; masc.onchange = saveVideos;
+  quality.onchange = saveVideos; caps.onchange = saveVideos; masc.onchange = saveVideos; ask.onchange = saveVideos;
 
   // Local model
   const box = section("Local model (Ollama)", "Answers without the internet, on your own computer. Slower than Gemini and needs a few GB of disk space.");
