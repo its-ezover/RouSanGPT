@@ -701,10 +701,8 @@ check("explainer: ciphers and number theory give the slides' answers",
 check("explainer: the student's own numbers are used", "17^-1 mod 43 = 38" in shown("modular_inverse", ["17", "43"]))
 check("explainer: a wrong kind is an error message, not a crash",
       "error" in explainers.draw_explainer("no_such_kind", []))
-scene = video_tools.Scene(title="t", bullets=[], narration="n", diagram_type="anim_explainer",
-                          explainer_kind="go_back_n", explainer_inputs=[], sequence_participants=[],
-                          sequence_messages=[], header_fields=[], topology_dot="", flow_nodes=[], flow_packets=0,
-                          window_total=0, window_size=0, graph_edges=[], graph_source="")
+scene = video_tools.Scene.model_validate({**video_tools._BLANK_SCENE, "title": "t", "narration": "n",
+                                          "diagram_type": "anim_explainer", "explainer_kind": "go_back_n"})
 check("videos can use the explainers, built step by step", video_tools.make_scene_animation(scene) is not None)
 
 # ---- the storyboard is checked before a video is made (plan step A2) ----

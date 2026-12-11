@@ -1,6 +1,7 @@
 import bisect
 import contextvars
 import hashlib
+import io
 import json
 import os
 import re
@@ -26,7 +27,9 @@ import mascot
 import rich_text as rich
 import gemini_client
 import gemini_models
+import knowledge
 import settings
+import slide_images
 import tts
 import video_beats
 import video_fx
@@ -74,7 +77,7 @@ class SceneDraft(BaseModel):
     narration: str
     diagram_type: Literal[
         "none", "explainer", "anim_explainer", "sequence", "packet_header", "topology", "flowchart",
-        "anim_message_exchange", "anim_packet_flow", "anim_sliding_window", "anim_dijkstra",
+        "anim_message_exchange", "anim_packet_flow", "anim_sliding_window", "anim_dijkstra", "course_slide",
     ]
     explainer_kind: str                # "explainer" and "anim_explainer"
     explainer_inputs: list[str]        # "explainer" and "anim_explainer"
@@ -88,6 +91,9 @@ class SceneDraft(BaseModel):
     window_size: int                   # "anim_sliding_window"
     graph_edges: list[str]             # "anim_dijkstra"
     graph_source: str                  # "anim_dijkstra"
+    slide_file: str                    # "course_slide": a lecture file of the course
+    slide_number: int                  # "course_slide"
+    slide_zoom: list[float]            # "course_slide": [] or [left, top, right, bottom], 0 to 1
 
 
 class Scene(SceneDraft):
@@ -104,8 +110,40 @@ class Storyboard(BaseModel):
     scenes: list[Scene]
 
 
+def course_slides(topic, limit=6):
+    """[(file, slide number, its first words)]: lecture slides about the topic that can
+    be shown in a video (plan step E1)."""
+    try:
+        found = knowledge.search(topic, [("slides", knowledge.SOURCES.get("slides", []), limit)])
+    except Exception as e:
+        print(f"  (no lecture slides for the video: {str(e)[:80]})")
+        return []
+    slides = []
+    for _, text, meta in found:
+        match = re.fullmatch(r"(?:slide|page) (\d+)", str(meta.get("location", "")))
+        name = str(meta.get("source", ""))
+        if match and Path(name).suffix.lower() in (".pptx", ".pdf"):
+            slides.append((name, int(match.group(1)), " ".join(text.split())[:90]))
+    return slides
+
+
+def _slides_text(slides):
+    if not slides:
+        return '- "course_slide": not available for this topic (never use it).'
+    listed = "\n".join(f'    slide_file "{name}", slide_number {n}: {words}' for name, n, words in slides)
+    return f"""- "course_slide": a real slide of the student's own lecture, shown in the video.
+  Students recognise their slides, so when one of the slides below is a figure or
+  a table about a scene, show it in that scene (at most one per video, never the
+  first or the last scene) and let the narration walk through it. slide_file and
+  slide_number must be one of these:
+{listed}
+  slide_zoom is [] for the whole slide, or [left, top, right, bottom] as fractions
+  of the slide from 0 to 1 to show one part, for example [0.5, 0.2, 1, 0.9]."""
+
+
 def write_storyboard(topic, num_scenes):
     context = _course_excerpts(topic)
+    slides = _slides_text(course_slides(topic))
     prompt = f"""You write short educational video scripts for university students of
 Computer Networks and of Cryptography and Network Security.
 Topic: {topic}
@@ -170,6 +208,7 @@ Fill ONLY the fields of the type you choose; leave all other fields empty
   window_size is 1 to 6.
 - "anim_dijkstra": Dijkstra's shortest path algorithm. graph_edges lists the links,
   each written as 'A-B:cost' (at most 8 nodes), and graph_source is the start node.
+{slides}
 - "none": no picture (bullets are shown)."""
     draft = _ask_json(prompt, StoryboardDraft, "video script")
     return Storyboard.model_validate(draft.model_dump()) if draft and draft.scenes else None
@@ -331,6 +370,8 @@ def make_scene_diagram(scene, number, anchors=None):
             result = diagram_tools.draw_topology(scene.topology_dot, name)
         elif scene.diagram_type == "explainer" and scene.explainer_kind.strip():
             result = explainers.draw_explainer(scene.explainer_kind, scene.explainer_inputs, name)
+        elif scene.diagram_type == "course_slide":
+            result = course_slide_png(scene, name)
         else:
             return None
         if "error" in result:
@@ -344,6 +385,24 @@ def make_scene_diagram(scene, number, anchors=None):
         return None
     finally:
         diagram_tools._open_image = original
+
+
+def course_slide_png(scene, name):
+    """The lecture slide of a "course_slide" scene, or only a part of it, saved as a
+    PNG (plan step E1). If it cannot be drawn the scene shows its bullets."""
+    png = slide_images.slide_png(scene.slide_file, scene.slide_number,
+                                 on_convert=lambda: _say(STATUS.get(), "Getting a lecture slide ready..."))
+    if not png:
+        return {"error": f"no picture of {scene.slide_file}, slide {scene.slide_number}"}
+    img = Image.open(io.BytesIO(png)).convert("RGB")
+    zoom = video_check.zoom_box(scene.slide_zoom)
+    if zoom:
+        w, h = img.size
+        img = img.crop((int(zoom[0] * w), int(zoom[1] * h), int(zoom[2] * w), int(zoom[3] * h)))
+    out = Path("diagrams") / f"{name}.png"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    img.save(out)
+    return {"saved_to": str(out)}
 
 
 def make_scene_animation(scene):

@@ -719,5 +719,58 @@ check("mascot: if it cannot be drawn, the scene is made without it", broken.exis
 video_tools.text_to_speech = silent_voice
 settings.save({"captions": True})
 
+# ---- E1: real lecture slides ----
+import knowledge  # noqa: E402
+import slide_images  # noqa: E402
+import video_check  # noqa: E402
+from PIL import ImageDraw  # noqa: E402
+
+settings.save({"mascot": False})
+slide_images.MATERIALS.mkdir(parents=True, exist_ok=True)
+pages = []
+for k in range(3):
+    page = Image.new("RGB", (1280, 720), "white")
+    ImageDraw.Draw(page).rectangle([700, 100, 1240, 680], fill=(220, 20, 20) if k == 1 else "white")
+    ImageDraw.Draw(page).text((60, 60), f"Lecture page {k + 1}", fill="black")
+    pages.append(page)
+pages[0].save(slide_images.MATERIALS / "lecture.pdf", save_all=True, append_images=pages[1:])
+cs = scene("A slide", diagram_type="course_slide", slide_file="lecture.pdf", slide_number=2)
+check("slides: a slide of a lecture file can be shown", video_check.picture_problems(cs) == [])
+wrong_slides = [cs.model_copy(update=u) for u in ({"slide_file": "missing.pdf"}, {"slide_number": 9},
+                                                  {"slide_zoom": [0.5, 0.5, 0.4, 1]})]
+check("slides: a missing file, a slide that does not exist or a wrong zoom is a picture problem",
+      all(video_check.picture_problems(w) for w in wrong_slides))
+other = cs.model_copy(update={"slide_number": 3})
+check("slides: two different slides are two different pictures",
+      not [p for p in video_check.check_storyboard(board(cs, other)) if p[1] == video_check.PICTURE])
+safe = video_check.make_safe(board(wrong_slides[0]), video_check.check_storyboard(board(wrong_slides[0])))
+check("slides: a slide that cannot be shown becomes bullets", safe.scenes[0].diagram_type == "none")
+red = lambda img: sum(1 for r, g, b in img.convert("RGB").getdata() if r > 180 and g < 80 and b < 80)
+whole = Image.open(video_tools.make_scene_diagram(cs, 1))
+part = Image.open(video_tools.make_scene_diagram(cs.model_copy(update={"slide_zoom": [0.5, 0, 1, 1]}), 2))
+check(f"slides: the slide is drawn, and a zoom shows only its part ({whole.size} -> {part.size})",
+      red(whole) > 0 and part.width < whole.width * 0.6 and red(part) / (part.width * part.height)
+      > 1.5 * red(whole) / (whole.width * whole.height))
+out = Path("videos") / "course_slide.mp4"
+video_tools._render([cs], out)
+shown = frame_at(out, 0.5)
+check("slides: the slide is in the video", red(shown) > 5000)
+broken_slide = cs.model_copy(update={"slide_file": "gone.pdf", "title": "A slide that is gone"})
+out = Path("videos") / "course_slide_gone.mp4"
+video_tools._render([broken_slide], out)
+check("slides: if the slide cannot be drawn when the video is made, the bullets are shown",
+      out.exists() and red(frame_at(out, 0.5)) < 100)
+real_search = knowledge.search
+knowledge.search = lambda text, groups: [
+    ("slides", "Three-way   handshake figure", {"source": "Chapter 3.pptx", "location": "slide 14"}),
+    ("slides", "Old notes", {"source": "notes.docx", "location": "page 2"}),
+    ("slides", "Header", {"source": "ch3.pdf", "location": "page 7"})]
+listed = video_tools.course_slides("TCP")
+knowledge.search = real_search
+check(f"slides: Gemini is offered the matching slides of PowerPoint and PDF files {listed}",
+      listed == [("Chapter 3.pptx", 14, "Three-way handshake figure"), ("ch3.pdf", 7, "Header")]
+      and 'slide_file "Chapter 3.pptx", slide_number 14' in video_tools._slides_text(listed)
+      and "never use it" in video_tools._slides_text([]))
+
 print("\nproblems:", ", ".join(problems) if problems else "none")
 sys.exit(1 if problems else 0)

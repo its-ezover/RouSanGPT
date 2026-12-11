@@ -119,6 +119,8 @@ def picture_problems(scene):
         return _explainer(scene)
     if kind in ("topology", "flowchart"):
         return [] if scene.topology_dot.strip() else ["topology_dot is empty"]
+    if kind == "course_slide":
+        return _course_slide(scene)
     if kind == "anim_packet_flow":
         nodes = [n for n in scene.flow_nodes if n.strip()]
         found = [] if 2 <= len(nodes) <= 6 else [f"use 2 to 6 flow_nodes, not {len(nodes)}"]
@@ -133,6 +135,32 @@ def picture_problems(scene):
     return []
 
 
+def zoom_box(zoom):
+    """A course slide's zoom box (left, top, right, bottom from 0 to 1), or None for
+    the whole slide (also when the box makes no sense or is tiny)."""
+    if not zoom or len(zoom) != 4:
+        return None
+    left, top, right, bottom = (float(v) for v in zoom)
+    if 0 <= left < right <= 1 and 0 <= top < bottom <= 1 and (right - left) * (bottom - top) >= 0.04:
+        return left, top, right, bottom
+    return None
+
+
+def _course_slide(scene):
+    import slide_images
+    name = scene.slide_file.strip()
+    count = slide_images.slide_count(name) if name else None
+    if not count:
+        return [f"there is no lecture file '{name}' with slides: choose one from the list or another picture"]
+    if not 1 <= scene.slide_number <= count:
+        return [f"{name} has slides 1 to {count}, not {scene.slide_number}"]
+    if slide_images.is_blank(name, scene.slide_number):
+        return [f"slide {scene.slide_number} of {name} is empty"]
+    if scene.slide_zoom and not zoom_box(scene.slide_zoom):
+        return ["slide_zoom must be [] or [left, top, right, bottom] from 0 to 1, not too small"]
+    return []
+
+
 def _picture_key(scene):
     """Two scenes show 'the same picture' when type and kind match (explainers differ by kind)."""
     kind = scene.diagram_type
@@ -140,6 +168,8 @@ def _picture_key(scene):
         return None
     if kind in _EXPLAINER:
         return kind, scene.explainer_kind.strip().lower().replace(" ", "_").replace("-", "_")
+    if kind == "course_slide":                 # two different slides are two pictures
+        return kind, scene.slide_file.strip().lower(), scene.slide_number
     return (kind,)
 
 

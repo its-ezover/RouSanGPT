@@ -584,6 +584,11 @@ tutor cannot leak them.
   ("look *here*"), stays for the sentence, then fades. The pointer's style follows the
   look unless the beat chooses one; an unknown part gets no pointer. Each effect moves
   for about half a second and then holds still.
+  **Lecture slides:** Gemini is told which of the course's own PowerPoint or PDF
+  slides match the topic, and can show one of them in a scene (a `course_slide`
+  scene: the whole slide, or a zoom on one part of it). A file or slide number that
+  does not exist is caught by the check above; if the slide cannot be drawn when the
+  video is made, the scene shows its bullets.
   **Captions** (Settings > Videos > Captions in videos, on by default): one caption
   per sentence, timed by the voice, burnt into the video when the scenes are joined
   and also kept next to it as an `.srt` file. If they cannot be burnt in, the video is

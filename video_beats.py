@@ -126,6 +126,8 @@ def scene_steps(scene):
             anchors += [f.rsplit(":", 1)[0].strip() for f in scene.header_fields]
         elif kind in ("topology", "flowchart"):
             anchors += _graph_nodes(scene.topology_dot) + ["picture"]
+        elif kind == "course_slide":
+            anchors += ["picture"]
         elif kind in ("explainer", "anim_explainer"):
             import explainers  # noqa: F401  (registers the kinds)
             import visual_kit
