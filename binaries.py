@@ -81,10 +81,11 @@ def require_tool(name):
     return path
 
 
-def run_ffmpeg(args, timeout=None):
-    """Run ffmpeg quietly. Raises RuntimeError with ffmpeg's message on failure."""
+def run_ffmpeg(args, timeout=None, cwd=None):
+    """Run ffmpeg quietly (in the folder cwd, so file names need no Windows paths).
+    Raises RuntimeError with ffmpeg's message on failure."""
     result = subprocess.run([require_tool("ffmpeg"), "-y", "-loglevel", "error"] + list(args),
-                            capture_output=True, text=True, timeout=timeout, **NO_WINDOW)
+                            capture_output=True, text=True, timeout=timeout, cwd=cwd, **NO_WINDOW)
     if result.returncode != 0:
         raise RuntimeError("ffmpeg failed: " + result.stderr[-300:])
     return result

@@ -566,6 +566,11 @@ tutor cannot leak them.
   so making a video again, or changing one scene, takes seconds. Clips not used for
   30 days are deleted. Every video is encoded with x264's `veryfast` preset; the
   Light video quality keeps fewer details (CRF 28 instead of 23), so files are smaller.
+  The scenes are joined with a half-second transition chosen by the look (Minimal:
+  fade, Classic: slide, Frutiger Aero: smooth slide, Cybercore: pixelize, Y2K: circle
+  open). Only the pictures cross-fade: each scene gives up half a second of the
+  silence after its narration, so the voice is never faded or cut. If the
+  transitions fail, the scenes are joined one after the other as before.
   While it is made, the chat shows how far it is ("Writing the script...",
   "Scene 2 of 5 ready", "Joining the scenes...").
 
@@ -735,8 +740,9 @@ breaks the app shows up early):
   before a built-in tool took its name is turned off instead of breaking every chat.
 - **`tests/test_video.py`:** makes real short videos with FFmpeg, without Gemini or
   the internet (silent voice, fixed storyboard), and checks the progress messages,
-  the storyboard check (fixed by a faked Gemini, or made safe), the scene cache and
-  the video quality (every encoding is `veryfast`, a Light video is smaller).
+  the storyboard check (fixed by a faked Gemini, or made safe), the scene cache,
+  the video quality (every encoding is `veryfast`, a Light video is smaller) and the
+  transitions (the voice of every scene is kept whole and starts with its transition).
 - **`tests/ui_test.py`:** the web page in a real browser (Chromium), in the light
   and the dark theme: drag and drop, the drop overlay, skipped files, choose files,
   Remove, closing the panel while a file is added, a narrow window, a chat with a

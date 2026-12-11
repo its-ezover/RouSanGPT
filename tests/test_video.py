@@ -192,7 +192,7 @@ check("cache: a scene whose picture failed is not kept (it is tried again next t
 # ---- A4: video quality ----
 encodes = []
 real_ffmpeg = video_tools._ffmpeg
-video_tools._ffmpeg = lambda args: (encodes.append(list(args)), real_ffmpeg(args))
+video_tools._ffmpeg = lambda args, **kw: (encodes.append(list(args)), real_ffmpeg(args, **kw))
 real_popen = video_tools.animation_tools.subprocess.Popen
 video_tools.animation_tools.subprocess.Popen = lambda cmd, **kw: (encodes.append(list(cmd)), real_popen(cmd, **kw))[1]
 sizes = {}
@@ -214,6 +214,68 @@ check("quality: Light and Normal clips are kept apart in the cache",
       len({(settings.save({"video_quality": q}), video_tools.scene_key(detailed.scenes[0], 1, 1))[1]
            for q in ("normal", "light")}) == 2)
 settings.save({"video_quality": "normal"})
+
+# ---- B1: transitions between scenes ----
+import re  # noqa: E402
+import subprocess  # noqa: E402
+
+from PIL import Image  # noqa: E402
+
+
+def tone_voice(text, out_path):
+    """1.2 s of a tone: easy to find again in the finished video."""
+    binaries.run_ffmpeg(["-f", "lavfi", "-i", "sine=frequency=440:sample_rate=24000", "-t", "1.2",
+                         "-c:a", "libmp3lame", "-q:a", "4", str(out_path)])
+
+
+def voice_parts(video):
+    """(start, end) of each stretch of sound in a video."""
+    err = subprocess.run([binaries.find_tool("ffmpeg"), "-hide_banner", "-i", str(video), "-af",
+                          "silencedetect=noise=-40dB:d=0.05", "-f", "null", "-"],
+                         capture_output=True, text=True).stderr
+    ends = [float(x) for x in re.findall(r"silence_start: ([\d.]+)", err)]
+    starts = [0.0] + [float(x) for x in re.findall(r"silence_end: ([\d.]+)", err)]
+    return list(zip(starts, ends))
+
+
+def frame_at(video, seconds):
+    png = Path("frame.png")
+    binaries.run_ffmpeg(["-ss", f"{seconds:.2f}", "-i", str(video), "-frames:v", "1", str(png)])
+    return Image.open(png).convert("RGB").copy()
+
+
+video_tools.text_to_speech = tone_voice
+settings.save({"look": "minimal"})
+settings._look_cache[0] = 0.0
+colors = board(scene("Transition one"), scene("Transition two"), scene("Transition three"))
+shutil.rmtree(video_tools._cache_dir(), ignore_errors=True)
+faded = Path("videos") / "faded.mp4"
+video_tools._render(colors.scenes, faded)
+lengths = [binaries.media_seconds(c) for c in sorted(video_tools._cache_dir().glob("*.mp4"))]
+total = binaries.media_seconds(faded)
+check(f"transitions: the video is as long as its scenes less the overlaps ({total:.2f} s)",
+      abs(total - (sum(lengths) - 2 * video_tools.FADE)) < 0.15)
+parts = voice_parts(faded)
+check(f"transitions: the voice of every scene is there, never cut ({parts})",
+      len(parts) == 3 and all(1.1 <= end - start <= 1.3 for start, end in parts))
+offsets = video_tools.transition_offsets(lengths)
+check(f"transitions: each scene's voice starts with its transition ({offsets})",
+      all(abs(parts[k][0] - offsets[k - 1]) < 0.1 for k in (1, 2)))
+before, middle, after = (frame_at(faded, offsets[0] + d) for d in (-0.3, 0.25, 0.8))
+title_box = (60, 50, 700, 140)
+changed = lambda a, b: sum(abs(x - y) for x, y in zip(a.crop(title_box).tobytes(), b.crop(title_box).tobytes()))
+check("transitions: the middle of a fade mixes the two scenes",
+      changed(middle, before) > 0 and changed(middle, after) > 0)
+check("transitions: the look chooses the transition",
+      video_tools.TRANSITIONS["minimal"] == "fade" and video_tools.TRANSITIONS["cybercore"] == "pixelize")
+real_xfade = video_tools._xfade_args
+video_tools._xfade_args = lambda *a: ["-filter_complex", "no_such_filter", "x.mp4"]
+plain = Path("videos") / "plain.mp4"
+video_tools._render(colors.scenes, plain)
+video_tools._xfade_args = real_xfade
+check("transitions: if they fail, the scenes are joined as before",
+      abs(binaries.media_seconds(plain) - sum(lengths)) < 0.15)
+video_tools.text_to_speech = silent_voice
 
 print("\nproblems:", ", ".join(problems) if problems else "none")
 sys.exit(1 if problems else 0)

@@ -399,8 +399,8 @@ def _x264():
     return binaries.x264_args(settings.light_videos())
 
 
-def _ffmpeg(args):
-    binaries.run_ffmpeg(args)
+def _ffmpeg(args, cwd=None):
+    binaries.run_ffmpeg(args, cwd=cwd)
 
 
 def _open_file(path):
@@ -538,12 +538,66 @@ def _render(scenes, out_file, on_status=None):
             clips = list(pool.map(clip_of, plans))
 
         _say(on_status, "Joining the scenes...")
-        list_file = tmp / "list.txt"
-        # names only: the clips are next to the list (Windows paths would need escaping)
-        list_file.write_text("".join(f"file '{Path(c).name}'\n" for c in clips), encoding="utf-8")
-        _ffmpeg(["-f", "concat", "-safe", "0", "-i", str(list_file),
-                 *_x264(),
-                 "-c:a", "aac", "-ar", "44100", "-ac", "2", str(out_file)])
+        join_clips(clips, out_file, tmp)
+
+
+# ---------- Transitions between scenes (plan step B1) ----------
+FADE = 0.5                 # seconds of each transition
+TRANSITIONS = {"minimal": "fade", "classic": "slideleft", "aero": "smoothleft",
+               "cybercore": "pixelize", "y2k": "circleopen"}
+
+
+def transition_offsets(lengths, fade=FADE):
+    """When transition k starts (from 1): the clips before it, less the earlier overlaps."""
+    return [sum(lengths[:k]) - k * fade for k in range(1, len(lengths))]
+
+
+def join_clips(clips, out_file, tmp):
+    """Join the scene clips with the look's transition (FFmpeg xfade). The audio is not
+    faded: each clip but the last gives up FADE seconds of the silence at its end, so
+    the voice is never cut and stays in step with the pictures. If that fails, the
+    clips are simply put one after the other, as before."""
+    out_file = Path(out_file).resolve()
+    try:
+        if len(clips) < 2:
+            raise ValueError("one clip: nothing to fade")
+        lengths = [binaries.media_seconds(c, default=0.0) for c in clips]
+        if min(lengths) <= 2 * FADE:
+            raise ValueError(f"a clip is too short for a transition: {lengths}")
+        _ffmpeg(_xfade_args([Path(c).name for c in clips], lengths, out_file), cwd=tmp)
+    except Exception as e:
+        print(f"  (no transitions: {str(e)[:120]})", flush=True)
+        _concat(clips, out_file, tmp)
+
+
+def _xfade_args(names, lengths, out_file):
+    effect = TRANSITIONS.get(settings.look(), "fade")
+    parts, n = [], len(names)
+    for i, length in enumerate(lengths):
+        # same size, rate and time base for every clip; exactly `length` seconds long
+        parts.append(f"[{i}:v]fps=30,scale=1280:720,setsar=1,format=yuv420p,"
+                     f"tpad=stop_mode=clone:stop_duration=1,trim=duration={length:.3f},"
+                     f"setpts=PTS-STARTPTS,settb=AVTB[v{i}]")
+        keep = length if i == n - 1 else length - FADE
+        parts.append(f"[{i}:a]aresample=44100,aformat=sample_fmts=fltp:channel_layouts=stereo,"
+                     f"apad,atrim=duration={keep:.3f},asetpts=PTS-STARTPTS[a{i}]")
+    last = "v0"
+    for k, offset in enumerate(transition_offsets(lengths), start=1):
+        parts.append(f"[{last}][v{k}]xfade=transition={effect}:duration={FADE}:offset={offset:.3f}[x{k}]")
+        last = f"x{k}"
+    parts.append("".join(f"[a{i}]" for i in range(n)) + f"concat=n={n}:v=0:a=1[aout]")
+    inputs = [arg for name in names for arg in ("-i", name)]
+    return [*inputs, "-filter_complex", ";".join(parts), "-map", f"[{last}]", "-map", "[aout]",
+            *_x264(), "-c:a", "aac", "-ar", "44100", "-ac", "2", str(out_file)]
+
+
+def _concat(clips, out_file, tmp):
+    """The clips one after the other, without transitions."""
+    list_file = Path(tmp) / "list.txt"
+    # names only: the clips are next to the list (Windows paths would need escaping)
+    list_file.write_text("".join(f"file '{Path(c).name}'\n" for c in clips), encoding="utf-8")
+    _ffmpeg(["-f", "concat", "-safe", "0", "-i", list_file.name,
+             *_x264(), "-c:a", "aac", "-ar", "44100", "-ac", "2", str(out_file)], cwd=tmp)
 
 
 _BLANK_SCENE = {name: ([] if "list" in str(f.annotation) else 0 if f.annotation is int else "")
