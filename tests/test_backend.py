@@ -707,6 +707,68 @@ scene = video_tools.Scene(title="t", bullets=[], narration="n", diagram_type="an
                           window_total=0, window_size=0, graph_edges=[], graph_source="")
 check("videos can use the explainers, built step by step", video_tools.make_scene_animation(scene) is not None)
 
+# ---- the storyboard is checked before a video is made (plan step A2) ----
+import video_check  # noqa: E402
+
+TALK = " ".join(["word"] * 40) + "."
+
+
+def vscene(**fields):
+    return scene.model_copy(update={"title": "t", "bullets": ["b"], "narration": TALK,
+                                    "diagram_type": "none", "explainer_kind": "", **fields})
+
+
+def vproblems(*scenes):
+    return video_check.check_storyboard(video_tools.Storyboard(video_title="v", scenes=list(scenes)))
+
+
+good = [vscene(),
+        vscene(diagram_type="sequence", sequence_participants=["Client", "Server"],
+               sequence_messages=["Client -> Server: SYN", "Server -> Client: SYN-ACK"]),
+        vscene(diagram_type="packet_header", header_fields=[
+            "Source port:16", "Destination port:16", "Sequence number:32", "Hdr len:4", "Unused:6",
+            "Flags:6", "Receive window:16", "Data:64"]),
+        vscene(diagram_type="anim_dijkstra", graph_edges=["u-v:2", "v-w:3"], graph_source="u"),
+        vscene(diagram_type="explainer", explainer_kind="go_back_n"),
+        vscene(diagram_type="anim_explainer", explainer_kind="crc"),
+        vscene(diagram_type="anim_sliding_window", window_total=8, window_size=3)]
+check(f"storyboard check: a good script has no problems {vproblems(*good)}", vproblems(*good) == [])
+broken = {
+    "a message name that is not a participant": vscene(
+        diagram_type="anim_message_exchange", sequence_participants=["Client", "Server"],
+        sequence_messages=["Client -> DNS server: query"]),
+    "a message without '->'": vscene(diagram_type="sequence", sequence_participants=["A", "B"],
+                                     sequence_messages=["A to B: hello"]),
+    "a Dijkstra start node that is not in the graph": vscene(
+        diagram_type="anim_dijkstra", graph_edges=["u-v:2", "v-w:3"], graph_source="x"),
+    "a header field that crosses a 32-bit row": vscene(
+        diagram_type="packet_header", header_fields=["Source port:16", "Sequence number:32"]),
+    "a header that does not end on a full row": vscene(
+        diagram_type="packet_header", header_fields=["Source port:16", "Checksum:8"]),
+    "an unknown explainer": vscene(diagram_type="explainer", explainer_kind="no_such_kind"),
+    "a sliding window that is too big": vscene(diagram_type="anim_sliding_window", window_total=40, window_size=3),
+    "a too short narration": vscene(narration="Too short."),
+    "a too long narration": vscene(narration=" ".join(["word"] * 80)),
+    "a known course mistake": vscene(narration=TALK + " A Go-Back-N receiver buffers out-of-order packets."),
+}
+missed = [name for name, s in broken.items() if not vproblems(s)]
+check(f"storyboard check: every broken scene is caught {missed}", not missed)
+twice = vproblems(vscene(diagram_type="explainer", explainer_kind="crc"),
+                  vscene(diagram_type="explainer", explainer_kind="crc"),
+                  vscene(diagram_type="explainer", explainer_kind="go_back_n"))
+check(f"storyboard check: the same picture twice is caught, in the second scene only {twice}",
+      [(i, kind) for i, kind, _ in twice] == [(2, video_check.PICTURE)])
+board = video_tools.Storyboard(video_title="v", scenes=[broken["a Dijkstra start node that is not in the graph"],
+                                                        broken["a known course mistake"]])
+safe = video_check.make_safe(board, video_check.check_storyboard(board))
+check("storyboard check: a picture that cannot be drawn becomes bullets",
+      safe.scenes[0].diagram_type == "none" and safe.scenes[0].graph_edges == []
+      and board.scenes[0].diagram_type == "anim_dijkstra")
+check("storyboard check: a sentence with a known mistake is left out",
+      "Go-Back-N" not in safe.scenes[1].narration and safe.scenes[1].narration.startswith("word"))
+check("storyboard check: a safe script has no picture or mistake problems",
+      all(kind == video_check.WORDS for _, kind, _ in video_check.check_storyboard(safe)))
+
 # ---- device icons ----
 import device_icons  # noqa: E402
 import diagram_tools  # noqa: E402

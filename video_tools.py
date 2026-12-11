@@ -23,6 +23,7 @@ import gemini_client
 import gemini_models
 import settings
 import tts
+import video_check
 import visual_kit
 from quiz import _course_excerpts   # finds course material (slides and books only)
 
@@ -143,6 +144,12 @@ Fill ONLY the fields of the type you choose; leave all other fields empty
 - "anim_dijkstra": Dijkstra's shortest path algorithm. graph_edges lists the links,
   each written as 'A-B:cost' (at most 8 nodes), and graph_source is the start node.
 - "none": no picture (bullets are shown)."""
+    board = _ask_json(prompt, Storyboard, "video script")
+    return board if board and board.scenes else None
+
+
+def _ask_json(prompt, schema, what):
+    """Gemini's answer as a schema object, trying the models in order. None if all fail."""
     for model in gemini_models.order():
         try:
             response = client.models.generate_content(
@@ -150,17 +157,67 @@ Fill ONLY the fields of the type you choose; leave all other fields empty
                 contents=prompt,
                 config=types.GenerateContentConfig(
                     response_mime_type="application/json",
-                    response_schema=Storyboard,
+                    response_schema=schema,
                 ),
             )
-            board = Storyboard.model_validate_json(response.text)
-            if board.scenes:
-                return board
+            return schema.model_validate_json(response.text)
         except Exception as e:
             gemini_models.failed(model, e)
-            print(f"  (video script: {model} failed: {str(e)[:70]})")
+            print(f"  ({what}: {model} failed: {str(e)[:70]})")
             time.sleep(2)
     return None
+
+
+class FixedScenes(BaseModel):
+    scenes: list[Scene]
+
+
+FIX_PROMPT = """You wrote this video script about "{topic}", but some scenes have problems.
+Rewrite ONLY the scenes listed below, following the same rules as before (35 to 60
+words of warm, spoken narration; the narration refers to the picture; fill only the
+fields of the chosen diagram_type). Fix every problem listed; if a picture cannot be
+fixed, choose another diagram_type that is not used by any other scene, or "none".
+
+Use ONLY facts supported by these course excerpts:
+{context}
+
+THE WHOLE SCRIPT (JSON):
+{script}
+
+PROBLEMS:
+{problems}
+
+Answer with the fixed scenes only, in the order of the scene numbers: {numbers}."""
+
+
+def check_and_fix(topic, board, on_status=None):
+    """Plan step A2: check the storyboard; ask Gemini once to fix the scenes with
+    problems; whatever is still wrong is made safe (the picture becomes bullets, a
+    known mistake is left out). Never fails: returns a storyboard that can be made."""
+    problems = video_check.check_storyboard(board)
+    if not problems:
+        return board
+    numbers = sorted({i for i, _, _ in problems})
+    print("  (script problems:\n" + video_check.as_text(problems) + ")", flush=True)
+    _say(on_status, "Checking the script...")
+    try:
+        fixed = _ask_json(FIX_PROMPT.format(
+            topic=topic, context=_course_excerpts(topic), script=board.model_dump_json(indent=1),
+            problems=video_check.as_text(problems), numbers=", ".join(map(str, numbers))),
+            FixedScenes, "fixing the video script")
+    except Exception as e:
+        print(f"  (fixing the video script failed: {str(e)[:70]})")
+        fixed = None
+    if fixed and len(fixed.scenes) == len(numbers):
+        scenes = list(board.scenes)
+        for i, scene in zip(numbers, fixed.scenes):
+            scenes[i - 1] = scene
+        board = board.model_copy(update={"scenes": scenes})
+        problems = video_check.check_storyboard(board)
+    if problems:
+        print("  (still wrong, made safe:\n" + video_check.as_text(problems) + ")", flush=True)
+        board = video_check.make_safe(board, problems)
+    return board
 
 
 # ---------- 2. The voice ----------
@@ -454,7 +511,9 @@ def make_video(topic, num_scenes=5, on_status=None):
     board = write_storyboard(topic, num_scenes)
     if board is None:
         return {"error": "Could not write the video script right now. Please try again."}
-    scenes = board.scenes[:num_scenes]
+    board = board.model_copy(update={"scenes": board.scenes[:num_scenes]})
+    board = check_and_fix(topic, board, on_status)
+    scenes = board.scenes
 
     Path("videos").mkdir(exist_ok=True)
     safe = re.sub(r"[^A-Za-z0-9]+", "_", board.video_title).strip("_")[:40] or "video"
