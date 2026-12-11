@@ -347,5 +347,120 @@ else:
           live is not None and len(live) == 2 and 0 <= live[0][1] < live[1][1] < binaries.media_seconds("live.mp3"))
 video_tools.text_to_speech = silent_voice
 
+# ---- C2: beats ----
+Beat = video_tools.Beat
+
+
+def beat(sentence, step=-1, **kw):
+    return Beat(**{"sentence": sentence, "step": step, "mood": "calm", "point_at": "", "on_word": "",
+                   "effect": "", **kw})
+
+
+def timed_voice(text, out_path):
+    """Silence as long as the text, with each word 0.25 s and 0.5 s between sentences."""
+    words, t = [], 0.1
+    for sentence in video_beats.split_sentences(text):
+        for w in sentence.split():
+            words.append((w.strip(".,!?"), round(t, 3), round(t + 0.22, 3)))
+            t += 0.25
+        t += 0.5
+    binaries.run_ffmpeg(["-f", "lavfi", "-i", "anullsrc=r=24000:cl=mono", "-t", f"{t:.2f}",
+                         "-c:a", "libmp3lame", "-q:a", "9", str(out_path)])
+    return words
+
+
+handshake = scene("Handshake", diagram_type="anim_message_exchange", sequence_participants=["Client", "Server"],
+                  sequence_messages=["Client -> Server: SYN", "Server -> Client: SYNACK", "Client -> Server: ACK"])
+steps = video_beats.scene_steps(handshake)
+check(f"beats: a message exchange has one step per message {steps['steps']}",
+      steps["steps"] == ["Client -> Server: SYN", "Server -> Client: SYNACK", "Client -> Server: ACK"]
+      and "Server" in steps["anchors"] and "message 2" in steps["anchors"])
+dij = video_beats.scene_steps(scene("D", diagram_type="anim_dijkstra", graph_edges=["u-v:2", "v-w:3", "u-w:6"],
+                                    graph_source="u"))
+check(f"beats: Dijkstra's steps are its iterations, with the numbers {dij['steps']}",
+      len(dij["steps"]) == 3 and "v = 2" in dij["steps"][0] and "w" in dij["anchors"])
+win = video_beats.scene_steps(scene("W", diagram_type="anim_sliding_window", window_total=5, window_size=2))
+check("beats: a sliding window has one step per ACK", len(win["steps"]) == 5 and "packet 3" in win["anchors"])
+check("beats: bullets are steps", video_beats.scene_steps(scene("B"))["steps"] == ["one point", "another point"])
+table = video_beats.scene_steps(scene("E", diagram_type="anim_explainer", explainer_kind="extended_euclid"))
+check(f"beats: a table explainer's rows are its steps ({len(table['steps'])})", len(table["steps"]) >= 3)
+check("beats: packets that overlap have no steps",
+      video_beats.scene_steps(scene("F", diagram_type="anim_packet_flow", flow_nodes=["A", "R", "B"],
+                                    flow_packets=3))["steps"] == [])
+good_beats = [beat("Let's open a connection.", mood="happy"),
+              beat("First the client sends a SYN", 0, point_at="client", on_word="client"),
+              beat("Then the server answers with a SYNACK.", 1, effect="pulse"),
+              beat("Finally the client sends an ACK!", 2, mood="proud", point_at="nowhere", effect="explode")]
+cleaned = video_beats.clean_beats(handshake, good_beats)
+check("beats: good beats are kept, an end mark is added",
+      cleaned and cleaned[1].sentence == "First the client sends a SYN." and cleaned[1].point_at == "Client")
+check("beats: an unknown anchor or effect is cleared, not fatal",
+      cleaned[3].point_at == "" and cleaned[3].effect == "" and cleaned[2].effect == "pulse")
+bad = {"a step without its sentence": good_beats[:3],
+       "steps going back": [good_beats[0], good_beats[2], good_beats[1], good_beats[3]],
+       "two sentences in one beat": good_beats[:3] + [beat("Finally an ACK. Done!", 2)],
+       "a known course mistake": good_beats + [beat("UDP is reliable.")],
+       "no beats": []}
+wrong = [name for name, b in bad.items() if video_beats.clean_beats(handshake, b) is not None]
+check(f"beats: beats that cannot be trusted are refused {wrong}", not wrong)
+at = video_beats.warp([(1.0, 0.6), (4.0, 2.2), (5.0, 3.8)], natural=6.4, end=8.0)
+check("beats: the warp starts each step when its sentence starts",
+      abs(at(1.0) - 0.6) < 1e-6 and abs(at(4.0) - 2.2) < 1e-6 and abs(at(5.0) - 3.8) < 1e-6)
+check("beats: a step moves at its own speed, then holds until the next sentence",
+      abs(at(1.5) - 1.1) < 1e-6 and abs(at(3.9) - 2.199) < 1e-3)
+check("beats: a step longer than its sentence plays faster", abs(at(4.5) - 3.0) < 1e-6)
+check("beats: after the last step the animation plays to its end", at(9.0) == 6.4)
+
+answer = video_tools.BeatsAnswer(scenes=[video_tools.SceneBeats(number=2, beats=good_beats),
+                                         video_tools.SceneBeats(number=1, beats=good_beats[:2])])
+video_tools._ask_json = lambda prompt, schema, what: answer
+two = board(scene("Intro"), handshake)
+with_beats = video_tools.add_beats("TCP", two)
+check("beats: add_beats uses the beats that fit and writes the narration from them",
+      with_beats.scenes[1].narration.startswith("Let's open a connection. First the client")
+      and len(with_beats.scenes[1].beats) == 4)
+check("beats: a scene whose beats do not fit keeps its narration",
+      with_beats.scenes[0].beats == [] and with_beats.scenes[0].narration == TALK)
+video_tools._ask_json = lambda prompt, schema, what: None
+check("beats: Gemini not answering -> the video is made as before", video_tools.add_beats("TCP", two) == two)
+
+video_tools.text_to_speech = timed_voice
+shutil.rmtree(video_tools._cache_dir(), ignore_errors=True)
+timed_scene = with_beats.scenes[1]
+times = video_beats.sentence_times(timed_scene.narration, timed_voice(timed_scene.narration, Path("x.mp3")))
+out = Path("videos") / "timed_handshake.mp4"
+video_tools._render([timed_scene], out)
+
+
+def arrow_row(img, k):
+    y = int(250 + 30 + k * min(90, (720 - 50 - 250 - 20) / 3))
+    return img.crop((200, y - 6, 1080, y + 6))
+
+
+def drawn(img, k):
+    return sum(1 for px in arrow_row(img, k).getdata() if max(px) - min(px) > 60)
+
+
+late = []
+for k in range(3):
+    start = times[k + 1][1]
+    before, after = frame_at(out, start - 0.15), frame_at(out, start + 0.9)
+    if drawn(before, k) > 20 or drawn(after, k) < 200:
+        late.append((k, drawn(before, k), drawn(after, k)))
+check(f"beats: each arrow is drawn as its sentence starts {late}", not late)
+bullets_scene = scene("Bullets", "x", bullets=["first point here", "second point here"]).model_copy(update={
+    "narration": "Two things today. Here is the first point. And here is the second point.",
+    "beats": [beat("Two things today."), beat("Here is the first point.", 0), beat("And here is the second point.", 1)]})
+btimes = video_beats.sentence_times(bullets_scene.narration, timed_voice(bullets_scene.narration, Path("x.mp3")))
+out = Path("videos") / "timed_bullets.mp4"
+video_tools._render([bullets_scene], out)
+_, layout = video_tools.draw_slide("Bullets", bullets_scene.bullets, 1, 1, None)
+blank = lambda img, name: len(set(img.crop(tuple(int(v) for v in layout[name])).getdata())) < 20
+check("beats: each bullet appears when its sentence starts",
+      blank(frame_at(out, btimes[2][1] - 0.15), "bullet 2") and not blank(frame_at(out, btimes[2][1] + 0.15), "bullet 2")
+      and blank(frame_at(out, btimes[1][1] - 0.15), "bullet 1")
+      and not blank(frame_at(out, btimes[1][1] + 0.15), "bullet 1"))
+video_tools.text_to_speech = silent_voice
+
 print("\nproblems:", ", ".join(problems) if problems else "none")
 sys.exit(1 if problems else 0)

@@ -562,6 +562,16 @@ tutor cannot leak them.
   the same picture twice, a narration outside 35 to 60 words, and the known course
   mistakes of `fact_check.py`. Gemini is asked once to fix only those scenes; what is
   still wrong becomes a bullet slide (and a sentence with a known mistake is left out).
+  **The pictures follow the voice** (`video_beats.py`). The drawing code first works
+  out each scene's steps (the arrows of a message exchange, Dijkstra's iterations,
+  the ACKs of a sliding window, the rows of a step table, the bullets). One more
+  Gemini request for the whole video then writes the narration again as beats: one
+  sentence per step, with the calculated numbers, plus the mascot's mood, what to
+  point at, and an effect. When a scene is spoken, each step starts when its sentence
+  starts: the animation moves at its own speed and then holds still until the next
+  sentence (a time-warp; the animations are not rewritten), and bullets appear one
+  by one. When the beats do not fit (a step without its sentence, steps out of order,
+  a known mistake) or the voice timing is missing, the scene is made as before.
   Each finished scene is kept in `videos/.cache/` and used again when the same scene
   is made in the same way (same text and picture, look, voice, quality and mascot),
   so making a video again, or changing one scene, takes seconds. Clips not used for

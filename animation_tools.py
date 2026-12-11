@@ -118,9 +118,11 @@ def _open_file(path):
     binaries.open_file(path)
 
 
-def _finish(name, frame_fn, duration):
+def _finish(name, frame_fn, duration, step_times=None):
+    """step_times: when each step of the animation starts (the videos time them to the
+    voice, see video_beats.py), or None when its steps overlap."""
     if _CAPTURE is not None:      # video_tools only wants the drawing function
-        _CAPTURE.append((frame_fn, duration))
+        _CAPTURE.append((frame_fn, duration, step_times))
         return {"captured": True}
     Path("animations").mkdir(exist_ok=True)
     out = Path("animations") / f"{_clean_name(name)}.mp4"
@@ -187,7 +189,8 @@ def animate_message_exchange(title: str, participants: list[str],
                        font=font(24), fill=c["text"], anchor="ms")
         return img
 
-    return _finish(name, frame, 0.6 + len(steps) * per_msg + 1.5)
+    return _finish(name, frame, 0.6 + len(steps) * per_msg + 1.5,
+                   [0.6 + k * per_msg for k in range(len(steps))])
 
 
 # ---------- 2. Packet flow (store-and-forward) ----------
@@ -293,7 +296,7 @@ def animate_sliding_window(total_packets: int = 10, window_size: int = 4,
             d.text((lx + 42, 604), label, font=font(24), fill=c["text"], anchor="lm")
         return img
 
-    return _finish(name, frame, 0.8 + total * round_len + 1.5)
+    return _finish(name, frame, 0.8 + total * round_len + 1.5, [0.8 + r * round_len for r in range(total)])
 
 
 # ---------- 4. Dijkstra ----------
@@ -393,7 +396,8 @@ def animate_dijkstra(edges: list[str], source: str, name: str = "dijkstra") -> d
                    fill=c["text"], anchor="mm")
         return img
 
-    made = _finish(name, frame, 0.8 + len(steps) * step_len + 2.0)
+    made = _finish(name, frame, 0.8 + len(steps) * step_len + 2.0,
+                   [0.8 + k * step_len for k in range(len(steps))])
     if "error" not in made:                      # so that the explanation uses these numbers
         made["calculated"] = {k: result[k] for k in ("shortest_distances", "shortest_paths")}
         made["step_by_step"] = _what_changes(steps)

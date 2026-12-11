@@ -54,7 +54,18 @@ def _say(on_status, message, quiet=False):
 
 # ---------- 1. The script ----------
 
-class Scene(BaseModel):
+class Beat(BaseModel):
+    """One narration sentence and the one thing on screen that goes with it (plan C2)."""
+    sentence: str
+    step: int                          # the step of the picture it shows, or -1
+    mood: str                          # the mascot's mood (video_beats.MOODS)
+    point_at: str                      # an anchor to point at, or ""
+    on_word: str                       # the word at which the pointer appears, or ""
+    effect: str                        # how it is shown (video_beats.EFFECTS), or ""
+
+
+class SceneDraft(BaseModel):
+    """A scene as Gemini first writes it (without beats)."""
     title: str
     bullets: list[str]
     narration: str
@@ -74,6 +85,15 @@ class Scene(BaseModel):
     window_size: int                   # "anim_sliding_window"
     graph_edges: list[str]             # "anim_dijkstra"
     graph_source: str                  # "anim_dijkstra"
+
+
+class Scene(SceneDraft):
+    beats: list[Beat] = []             # the narration as beats (empty: as before)
+
+
+class StoryboardDraft(BaseModel):
+    video_title: str
+    scenes: list[SceneDraft]
 
 
 class Storyboard(BaseModel):
@@ -148,8 +168,8 @@ Fill ONLY the fields of the type you choose; leave all other fields empty
 - "anim_dijkstra": Dijkstra's shortest path algorithm. graph_edges lists the links,
   each written as 'A-B:cost' (at most 8 nodes), and graph_source is the start node.
 - "none": no picture (bullets are shown)."""
-    board = _ask_json(prompt, Storyboard, "video script")
-    return board if board and board.scenes else None
+    draft = _ask_json(prompt, StoryboardDraft, "video script")
+    return Storyboard.model_validate(draft.model_dump()) if draft and draft.scenes else None
 
 
 def _ask_json(prompt, schema, what):
@@ -173,7 +193,7 @@ def _ask_json(prompt, schema, what):
 
 
 class FixedScenes(BaseModel):
-    scenes: list[Scene]
+    scenes: list[SceneDraft]
 
 
 FIX_PROMPT = """You wrote this video script about "{topic}", but some scenes have problems.
@@ -192,6 +212,40 @@ PROBLEMS:
 {problems}
 
 Answer with the fixed scenes only, in the order of the scene numbers: {numbers}."""
+
+
+class SceneBeats(BaseModel):
+    number: int
+    beats: list[Beat]
+
+
+class BeatsAnswer(BaseModel):
+    scenes: list[SceneBeats]
+
+
+def add_beats(topic, board, on_status=None):
+    """Plan step C2: one Gemini call writes every scene's narration again as beats, one
+    sentence per step of its picture. A scene whose beats do not fit keeps its narration
+    (and is made as before)."""
+    _say(on_status, "Timing the pictures to the words...")
+    try:
+        answer = _ask_json(video_beats.beats_prompt(topic, board.scenes), BeatsAnswer, "video beats")
+    except Exception as e:
+        print(f"  (video beats failed: {str(e)[:70]})")
+        answer = None
+    if not answer:
+        return board
+    by_number = {sb.number: sb.beats for sb in answer.scenes}
+    scenes, kept = [], 0
+    for i, scene in enumerate(board.scenes, start=1):
+        beats = video_beats.clean_beats(scene, by_number.get(i))
+        if beats:
+            kept += 1
+            scene = scene.model_copy(update={"beats": beats,
+                                             "narration": " ".join(b.sentence for b in beats)})
+        scenes.append(scene)
+    print(f"  (beats used in {kept} of {len(scenes)} scenes)", flush=True)
+    return board.model_copy(update={"scenes": scenes})
 
 
 def check_and_fix(topic, board, on_status=None):
@@ -215,7 +269,7 @@ def check_and_fix(topic, board, on_status=None):
     if fixed and len(fixed.scenes) == len(numbers):
         scenes = list(board.scenes)
         for i, scene in zip(numbers, fixed.scenes):
-            scenes[i - 1] = scene
+            scenes[i - 1] = Scene.model_validate(scene.model_dump())
         board = board.model_copy(update={"scenes": scenes})
         problems = video_check.check_storyboard(board)
     if problems:
@@ -287,7 +341,8 @@ def make_scene_diagram(scene, number):
 
 
 def make_scene_animation(scene):
-    """For an animated scene, returns (drawing_function, natural_length_in_seconds).
+    """For an animated scene, returns (drawing_function, natural_length_in_seconds,
+    step_times or None).
     Returns None if the scene is not animated or the animation could not be built."""
     kind = scene.diagram_type
     if not kind.startswith("anim_"):
@@ -329,7 +384,8 @@ def render_animation_clip(frame_fn, natural, narration_seconds, out_path):
     animation_tools.render_video(lambda t: frame_fn(t * speed), duration, out_path)
 
 
-def _draw_slide_classic(title, bullets, number, total, out_path, diagram_png=None):
+def _draw_slide_classic(title, bullets, number, total, out_path, diagram_png=None, shown=None):
+    layout = {}
     img = Image.new("RGB", (W, H), "#0f172a")
     d = ImageDraw.Draw(img)
     regular = animation_tools.font_path()
@@ -337,9 +393,11 @@ def _draw_slide_classic(title, bullets, number, total, out_path, diagram_png=Non
 
     d.rectangle([0, 0, W, 12], fill="#38bdf8")
     y = 60 if diagram_png else 70
+    top = y
     for line in textwrap.wrap(title, width=34 if diagram_png else 30)[:2]:
         rich.draw(d, (80, y), line, 46 if diagram_png else 54, "white", True, "la")   # math as math
         y += 58 if diagram_png else 66
+    layout["title"] = (70, top - 6, 1210, y)
 
     if diagram_png:
         # a big white card with the diagram inside
@@ -348,31 +406,43 @@ def _draw_slide_classic(title, bullets, number, total, out_path, diagram_png=Non
         scale = min(1090 / pic.width, 435 / pic.height, 1.5)
         pic = pic.resize((max(1, int(pic.width * scale)), max(1, int(pic.height * scale))),
                          Image.Resampling.LANCZOS)
-        img.paste(pic, (80 + (1120 - pic.width) // 2, 190 + (465 - pic.height) // 2))
+        at = (80 + (1120 - pic.width) // 2, 190 + (465 - pic.height) // 2)
+        img.paste(pic, at)
+        layout["picture"] = (at[0], at[1], at[0] + pic.width, at[1] + pic.height)
+        layout["picture_scale"] = scale
     else:
         y += 30
-        for bullet in bullets[:5]:
-            d.ellipse([80, y + 14, 94, y + 28], fill="#38bdf8")
+        for k, bullet in enumerate(bullets[:5]):
+            top = y
+            visible = shown is None or k < shown
+            if visible:
+                d.ellipse([80, y + 14, 94, y + 28], fill="#38bdf8")
             for line in textwrap.wrap(bullet, width=46)[:2]:
-                rich.draw(d, (115, y + 21), line, 36, "#e2e8f0", False, "lm")
+                if visible:
+                    rich.draw(d, (115, y + 21), line, 36, "#e2e8f0", False, "lm")
                 y += 48
+            layout[f"bullet {k + 1}"] = (70, top + 2, 1210, y + 2)
             y += 18
 
     d.text((80, H - 50), "RouSanGPT", font=f_small, fill="#94a3b8")
     d.text((W - 150, H - 50), f"{number} / {total}", font=f_small, fill="#94a3b8")
-    img.save(out_path)
+    if out_path:
+        img.save(out_path)
+    return img, layout
 
 
-def draw_slide(title, bullets, number, total, out_path, diagram_png=None):
-    """A slide in the look chosen in Settings (Minimal, Classic, Frutiger Aero, Cybercore or Y2K)."""
+def draw_slide(title, bullets, number, total, out_path, diagram_png=None, shown=None):
+    """A slide in the look chosen in Settings (Minimal, Classic, Frutiger Aero, Cybercore or Y2K).
+    shown: how many bullets are shown (None: all). Saved to out_path when it is given.
+    Returns (picture, layout): layout has the box of the title, of each bullet
+    ("bullet 1"...) and of the picture, in pixels."""
     look = settings.look()
     if look == "classic":
-        _draw_slide_classic(title, bullets, number, total, out_path, diagram_png)
-    else:
-        _draw_slide_styled(title, bullets, number, total, out_path, diagram_png, look)
+        return _draw_slide_classic(title, bullets, number, total, out_path, diagram_png, shown)
+    return _draw_slide_styled(title, bullets, number, total, out_path, diagram_png, look, shown)
 
 
-def _draw_slide_styled(title, bullets, number, total, out_path, diagram_png=None, look="aero"):
+def _draw_slide_styled(title, bullets, number, total, out_path, diagram_png=None, look="aero", shown=None):
     """A slide in the Minimal, Aero, Cybercore or Y2K look: the look's background, a panel
     behind the bullets (or a card around the picture), its bullets and title effect."""
     img = looks.background(look, False).copy()
@@ -385,32 +455,44 @@ def _draw_slide_styled(title, bullets, number, total, out_path, diagram_png=None
     f_small = ImageFont.truetype(regular, 22)
 
     looks.title(d, "", look, False)                     # the look's top bar
+    layout = {}
     y = 60 if diagram_png else 70
-    shown = title                         # never upper case: n and N are different in math
+    top = y
     size = (42 if diagram_png else 50) if look == "cybercore" else (46 if diagram_png else 54)
-    for line in textwrap.wrap(shown, width=34 if diagram_png else 30)[:2]:
+    for line in textwrap.wrap(title, width=34 if diagram_png else 30)[:2]:   # never upper case (math)
         looks.title_text(d, (80, y), line, size, look, False,
                          animation_tools.mono_font if look == "cybercore" else animation_tools.font)
         y += 58 if diagram_png else 66
+    layout["title"] = (70, top - 6, 1210, y)
 
     if diagram_png:
         pic = Image.open(diagram_png).convert("RGB")
         scale = min(1090 / pic.width, 435 / pic.height, 1.5)
         pic = pic.resize((max(1, int(pic.width * scale)), max(1, int(pic.height * scale))),
                          Image.Resampling.LANCZOS)
-        img.paste(pic, (80 + (1120 - pic.width) // 2, 190 + (465 - pic.height) // 2))
+        at = (80 + (1120 - pic.width) // 2, 190 + (465 - pic.height) // 2)
+        img.paste(pic, at)
+        layout["picture"] = (at[0], at[1], at[0] + pic.width, at[1] + pic.height)
+        layout["picture_scale"] = scale
     else:
         y = max(y + 30, 245)
-        for bullet in bullets[:5]:
-            looks.bullet(d, 106, y + 21, look)
+        for k, bullet in enumerate(bullets[:5]):
+            top = y
+            visible = shown is None or k < shown
+            if visible:
+                looks.bullet(d, 106, y + 21, look)
             for line in textwrap.wrap(bullet, width=46)[:2]:
-                rich.draw(d, (135, y + 21), line, 36, looks.slide_text_color(look), anchor="lm")
+                if visible:
+                    rich.draw(d, (135, y + 21), line, 36, looks.slide_text_color(look), anchor="lm")
                 y += 48
+            layout[f"bullet {k + 1}"] = (80, top + 2, 1210, y + 2)
             y += 18
 
     d.text((80, H - 50), "RouSanGPT", font=f_small, fill="#94a3b8")
     d.text((W - 150, H - 50), f"{number} / {total}", font=f_small, fill="#94a3b8")
-    img.save(out_path)
+    if out_path:
+        img.save(out_path)
+    return img, layout
 
 
 # ---------- 4. Putting it together ----------
@@ -434,22 +516,82 @@ SCENE_WORKERS = 3          # scenes made at the same time
 def _make_clip(i, scene, animation, diagram_png, total, tmp):
     """The narrated clip of one scene. Returns its path."""
     clip, mp3 = tmp / f"s{i}.mp4", tmp / f"s{i}.mp3"
-    voice_timing(scene, mp3, tmp / f"s{i}.timing.json")
-    if animation:
-        frame_fn, natural = animation
+    times = voice_timing(scene, mp3, tmp / f"s{i}.timing.json")
+    seconds = _audio_seconds(mp3)
+    timed = None
+    if scene.beats and times and len(times) == len(scene.beats):
+        try:
+            timed = scene_frames(scene, i, total, animation, diagram_png, times, seconds)
+        except Exception as e:
+            print(f"    (scene {i} not timed to the voice: {str(e)[:100]})", flush=True)
+    if timed:                              # plan C2: the pictures follow the voice
+        frame_fn, duration = timed
         silent = tmp / f"a{i}.mp4"
-        render_animation_clip(frame_fn, natural, _audio_seconds(mp3), silent)
-        _ffmpeg([
-            "-i", str(silent), "-i", str(mp3),
-            "-af", "apad",                  # silence after the narration
-            "-c:v", "copy", "-c:a", "aac", "-ar", "44100", "-ac", "2",
-            "-shortest", str(clip),
-        ])
+        animation_tools.render_video(frame_fn, duration, silent)
+        _with_voice(silent, mp3, clip)
+    elif animation:
+        frame_fn, natural = animation[:2]
+        silent = tmp / f"a{i}.mp4"
+        render_animation_clip(frame_fn, natural, seconds, silent)
+        _with_voice(silent, mp3, clip)
     else:
         png = tmp / f"s{i}.png"
         draw_slide(scene.title, scene.bullets, i, total, png, diagram_png)
         still_clip(png, mp3, clip)
     return clip
+
+
+def _with_voice(silent, mp3, clip):
+    _ffmpeg([
+        "-i", str(silent), "-i", str(mp3),
+        "-af", "apad",                  # silence after the narration
+        "-c:v", "copy", "-c:a", "aac", "-ar", "44100", "-ac", "2",
+        "-shortest", str(clip),
+    ])
+
+
+PAUSE = 0.6                # seconds after the narration of a slide
+
+
+def _zoomed(img, t, duration):
+    """The slow zoom of plan B2, drawn here (so pointers drawn later stay in place)."""
+    z = 1 + ZOOM * min(1.0, t / max(duration, 0.1))
+    w, h = W / z, H / z
+    return img.resize((W, H), Image.Resampling.BILINEAR,
+                      box=((W - w) / 2, (H - h) / 2, (W + w) / 2, (H + h) / 2))
+
+
+def scene_frames(scene, i, total, animation, diagram_png, times, seconds):
+    """Plan C2: (frame_function, duration) of a scene whose pictures follow its beats, or
+    None when there is nothing to time (then it is made as before).
+    times: [(sentence, start_s, end_s)] of the beats' sentences."""
+    beats = scene.beats
+    if animation:
+        frame_fn, natural, step_times = (tuple(animation) + (None,))[:3]
+        pairs = video_beats.step_anchors(beats, times, step_times)
+        if not pairs:
+            return None
+        end = seconds + 0.5
+        at = video_beats.warp(pairs, natural, end)
+        last_real, last_anim = pairs[-1]
+        duration = max(end, last_real + (natural - last_anim))
+        return (lambda t: frame_fn(at(t))), duration
+    if scene.diagram_type != "none" or diagram_png:
+        return None                       # still pictures: nothing appears step by step (yet)
+    bullets = scene.bullets[:5]
+    appear = [0.0] * len(bullets)         # when each bullet appears
+    for k, beat in enumerate(beats):
+        if 0 <= beat.step < len(bullets):
+            appear[beat.step] = times[k][1]
+    pictures = [draw_slide(scene.title, scene.bullets, i, total, None, None, shown=n)[0]
+                for n in range(len(bullets) + 1)]
+    duration = seconds + PAUSE
+    zoom = not settings.light_videos()
+
+    def frame(t):
+        img = pictures[sum(1 for a in appear if a <= t)]
+        return _zoomed(img, t, duration) if zoom else img
+    return frame, duration
 
 
 ZOOM = 0.06                # a still slide grows by 6 % while it is shown (Normal quality)
@@ -477,7 +619,7 @@ def still_clip(png, mp3, clip, pause=0.6):
 # scene is made again in the same way (same text and picture, look, voice, quality and
 # mascot): making a video again, or changing one scene, then takes seconds.
 CACHE_DAYS = 30            # clips not used for this long are deleted
-CACHE_VERSION = 2          # raise it when scenes are drawn differently: old clips are not used
+CACHE_VERSION = 3          # raise it when scenes are drawn differently: old clips are not used
 
 
 def _cache_dir():
@@ -691,6 +833,7 @@ def make_video(topic, num_scenes=5, on_status=None):
         return {"error": "Could not write the video script right now. Please try again."}
     board = board.model_copy(update={"scenes": board.scenes[:num_scenes]})
     board = check_and_fix(topic, board, on_status)
+    board = add_beats(topic, board, on_status)
     scenes = board.scenes
 
     Path("videos").mkdir(exist_ok=True)
