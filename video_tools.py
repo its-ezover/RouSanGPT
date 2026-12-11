@@ -884,7 +884,8 @@ def _render(scenes, out_file, on_status=None):
             clips = list(pool.map(clip_of, plans))
 
         _say(on_status, "Joining the scenes...")
-        join_clips(clips, out_file, tmp)
+        captions = [scene_captions(scene, Path(c)) for scene, c in zip(scenes, clips)]
+        join_clips(clips, out_file, tmp, captions if settings.captions() else None)
 
 
 # ---------- Transitions between scenes (plan step B1) ----------
@@ -898,25 +899,92 @@ def transition_offsets(lengths, fade=FADE):
     return [sum(lengths[:k]) - k * fade for k in range(1, len(lengths))]
 
 
-def join_clips(clips, out_file, tmp):
+def join_clips(clips, out_file, tmp, captions=None):
     """Join the scene clips with the look's transition (FFmpeg xfade). The audio is not
     faded: each clip but the last gives up FADE seconds of the silence at its end, so
     the voice is never cut and stays in step with the pictures. If that fails, the
-    clips are simply put one after the other, as before."""
+    clips are simply put one after the other, as before.
+    captions: for each clip [(text, start_s, end_s)], burnt into the video (plan C5)
+    and saved next to it as an .srt file; without them if that fails."""
     out_file = Path(out_file).resolve()
+    lengths = [binaries.media_seconds(c, default=0.0) for c in clips]
+    for burn in ([True, False] if captions else [False]):
+        srt = None
+        try:
+            if len(clips) < 2:
+                raise ValueError("one clip: nothing to fade")
+            if min(lengths) <= 2 * FADE:
+                raise ValueError(f"a clip is too short for a transition: {lengths}")
+            starts = [0.0] + transition_offsets(lengths)
+            srt = _write_srt(captions, starts, tmp) if burn else None
+            _ffmpeg(_xfade_args([Path(c).name for c in clips], lengths, out_file, srt), cwd=tmp)
+        except Exception as e:
+            print(f"  (no transitions{' with captions' if burn else ''}: {str(e)[:120]})", flush=True)
+            try:
+                starts = [sum(lengths[:k]) for k in range(len(clips))]
+                srt = _write_srt(captions, starts, tmp) if burn else None
+                _concat(clips, out_file, tmp, srt)
+            except Exception as e2:
+                if not burn:
+                    raise
+                print(f"  (captions skipped: {str(e2)[:120]})", flush=True)
+                continue
+        if srt:
+            try:
+                shutil.copyfile(Path(tmp) / srt, out_file.with_suffix(".srt"))
+            except OSError:
+                pass
+        return
+
+
+# ---------- Captions (plan step C5) ----------
+# libass measures an .srt on a 384 x 288 canvas: x 3.33 for our 1280 x 720 pixels. The right
+# margin (about 230 px) keeps the captions clear of the mascot in the corner.
+CAPTION_STYLE = ("FontName=DejaVu Sans,FontSize=11,PrimaryColour=&H00FFFFFF,OutlineColour=&H90101010,"
+                 "BorderStyle=3,Outline=2,Shadow=0,Alignment=2,MarginV=8,MarginL=27,MarginR=69")
+
+
+def scene_captions(scene, clip):
+    """[(sentence, start_s, end_s)] of a scene clip: from its voice timing (C1), or, when
+    that is missing, spread over the voice by the number of words."""
     try:
-        if len(clips) < 2:
-            raise ValueError("one clip: nothing to fade")
-        lengths = [binaries.media_seconds(c, default=0.0) for c in clips]
-        if min(lengths) <= 2 * FADE:
-            raise ValueError(f"a clip is too short for a transition: {lengths}")
-        _ffmpeg(_xfade_args([Path(c).name for c in clips], lengths, out_file), cwd=tmp)
-    except Exception as e:
-        print(f"  (no transitions: {str(e)[:120]})", flush=True)
-        _concat(clips, out_file, tmp)
+        times = json.loads(Path(clip).with_suffix(".timing.json").read_text(encoding="utf-8")).get("sentences")
+    except (OSError, ValueError):
+        times = None
+    sentences = video_beats.split_sentences(scene.narration)
+    if times and len(times) == len(sentences):
+        out = []
+        for k, (text, start, end) in enumerate(times):
+            nxt = times[k + 1][1] if k + 1 < len(times) else end + 0.6
+            out.append((text, start, max(end + 0.2, min(nxt, end + 1.0))))
+        return out
+    seconds = max(1.0, binaries.media_seconds(clip, default=1.0) - PAUSE)
+    counts = [max(1, video_check.words(s)) for s in sentences]
+    out, t = [], 0.0
+    for text, n in zip(sentences, counts):
+        span = seconds * n / sum(counts)
+        out.append((text, t, t + span))
+        t += span
+    return out
 
 
-def _xfade_args(names, lengths, out_file):
+def _srt_time(seconds):
+    ms = int(round(max(0.0, seconds) * 1000))
+    return f"{ms // 3600000:02d}:{ms // 60000 % 60:02d}:{ms // 1000 % 60:02d},{ms % 1000:03d}"
+
+
+def _write_srt(captions, starts, tmp, name="captions.srt"):
+    """The captions of every clip, shifted to where each clip starts in the video."""
+    lines, n = [], 0
+    for clip_captions, offset in zip(captions, starts):
+        for text, start, end in clip_captions or []:
+            n += 1
+            lines += [str(n), f"{_srt_time(offset + start)} --> {_srt_time(offset + end)}", text, ""]
+    (Path(tmp) / name).write_text("\n".join(lines), encoding="utf-8")
+    return name
+
+
+def _xfade_args(names, lengths, out_file, srt=None):
     effect = TRANSITIONS.get(settings.look(), "fade")
     parts, n = [], len(names)
     for i, length in enumerate(lengths):
@@ -932,17 +1000,21 @@ def _xfade_args(names, lengths, out_file):
         parts.append(f"[{last}][v{k}]xfade=transition={effect}:duration={FADE}:offset={offset:.3f}[x{k}]")
         last = f"x{k}"
     parts.append("".join(f"[a{i}]" for i in range(n)) + f"concat=n={n}:v=0:a=1[aout]")
+    if srt:                                         # captions burnt in (a file name: no Windows path)
+        parts.append(f"[{last}]subtitles={srt}:force_style='{CAPTION_STYLE}'[vcap]")
+        last = "vcap"
     inputs = [arg for name in names for arg in ("-i", name)]
     return [*inputs, "-filter_complex", ";".join(parts), "-map", f"[{last}]", "-map", "[aout]",
             *_x264(), "-c:a", "aac", "-ar", "44100", "-ac", "2", str(out_file)]
 
 
-def _concat(clips, out_file, tmp):
+def _concat(clips, out_file, tmp, srt=None):
     """The clips one after the other, without transitions."""
     list_file = Path(tmp) / "list.txt"
     # names only: the clips are next to the list (Windows paths would need escaping)
     list_file.write_text("".join(f"file '{Path(c).name}'\n" for c in clips), encoding="utf-8")
-    _ffmpeg(["-f", "concat", "-safe", "0", "-i", list_file.name,
+    captions = ["-vf", f"subtitles={srt}:force_style='{CAPTION_STYLE}'"] if srt else []
+    _ffmpeg(["-f", "concat", "-safe", "0", "-i", list_file.name, *captions,
              *_x264(), "-c:a", "aac", "-ar", "44100", "-ac", "2", str(out_file)], cwd=tmp)
 
 

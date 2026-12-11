@@ -574,5 +574,49 @@ check("effects: count_up shows a number on its way up, then the real one",
       not plain(mid_count, b2) and ImageChops.difference(mid_count.crop(b2), final.crop(b2)).getbbox() is not None)
 video_tools.text_to_speech = silent_voice
 
+# ---- C5: captions ----
+video_tools.text_to_speech = timed_voice
+settings.save({"captions": True})
+cap_scenes = [scene("Captions one", "The first scene talks. It has two sentences."),
+              scene("Captions two", "Now the second scene. Here is its last line.")]
+out = Path("videos") / "captioned.mp4"
+video_tools._render(cap_scenes, out)
+srt = out.with_suffix(".srt").read_text(encoding="utf-8")
+entries = re.findall(r"(\d\d):(\d\d):(\d\d),(\d{3}) --> .*\n(.+)", srt)
+starts = {text: int(h) * 3600 + int(m) * 60 + int(sec) + int(ms) / 1000 for h, m, sec, ms, text in entries}
+check(f"captions: one caption per sentence, saved as .srt next to the video ({len(entries)})",
+      len(entries) == 4 and "Here is its last line." in starts)
+lengths = [binaries.media_seconds(c) for c in sorted(video_tools._cache_dir().glob("*.mp4"),
+                                                     key=lambda p: p.stat().st_mtime)[-2:]]
+w2 = timed_voice(cap_scenes[1].narration, Path("x.mp3"))
+expected = video_tools.transition_offsets(lengths)[0] + video_beats.sentence_times(cap_scenes[1].narration, w2)[1][1]
+check(f"captions: a caption starts with its sentence, after the scenes before it "
+      f"({starts['Here is its last line.']:.2f} ~ {expected:.2f} s)", abs(starts["Here is its last line."] - expected) < 0.1)
+bottom = (300, 640, 980, 715)
+light_text = lambda img: sum(1 for px in img.crop(bottom).getdata() if min(px) > 225)
+with_caps = frame_at(out, starts["Here is its last line."] + 0.3)
+settings.save({"captions": False})
+out2 = Path("videos") / "uncaptioned.mp4"
+video_tools._render(cap_scenes, out2)
+settings.save({"captions": True})
+check(f"captions: burnt into the picture, and off when the setting is off "
+      f"({light_text(with_caps)} vs {light_text(frame_at(out2, starts['Here is its last line.'] + 0.3))})",
+      light_text(with_caps) > 150 and light_text(frame_at(out2, starts["Here is its last line."] + 0.3)) < 30
+      and not out2.with_suffix(".srt").exists())
+video_tools.text_to_speech = silent_voice
+untimed = video_tools.scene_captions(scene("U", "One two three four. Five six."), Path("nowhere.mp4"))
+check(f"captions: without timing, sentences are spread over the voice by their words {untimed}",
+      len(untimed) == 2 and untimed[0][1] == 0 and untimed[0][2] == untimed[1][1])
+real_concat, real_xfade = video_tools._concat, video_tools._xfade_args
+video_tools._xfade_args = lambda names, lengths, out_file, srt=None: real_xfade(
+    names, lengths, out_file, "missing.srt" if srt else None)
+video_tools._concat = lambda clips, out_file, tmp, srt=None: real_concat(clips, out_file, tmp,
+                                                                        "missing.srt" if srt else None)
+out3 = Path("videos") / "caption_fail.mp4"
+video_tools._render(cap_scenes, out3)
+video_tools._concat, video_tools._xfade_args = real_concat, real_xfade
+check("captions: if they cannot be burnt in, the video is made without them",
+      out3.exists() and abs(binaries.media_seconds(out3) - binaries.media_seconds(out2)) < 0.15)
+
 print("\nproblems:", ", ".join(problems) if problems else "none")
 sys.exit(1 if problems else 0)

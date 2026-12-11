@@ -21,6 +21,7 @@ DEFAULTS = {
     "new_models": "all",              # all, or known: no Gemini families with an unknown name
     "look": "minimal",                # minimal (the default), classic, aero, cybercore or y2k (see looks.py)
     "video_quality": "normal",        # normal, or light for slower laptops (see video_tools.py)
+    "captions": True,                 # captions burnt into new videos
 }
 LOOKS = ("minimal", "classic", "aero", "cybercore", "y2k")
 VIDEO_QUALITIES = ("normal", "light")
@@ -95,6 +96,11 @@ def video_quality():
 
 def light_videos():
     return video_quality() == "light"
+
+
+def captions():
+    """Settings > Videos > Captions in videos (on by default)."""
+    return get("captions") is not False
 
 
 def aero():

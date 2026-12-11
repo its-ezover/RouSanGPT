@@ -98,7 +98,7 @@ is built only with free tools.
   and Dijkstra's algorithm, plus every explainer above, as short MP4 clips.
 - **Narrated videos:** educational MP4 videos made of slides, diagrams and
   animations with a spoken explanation. **Settings > Videos > Video quality:**
-  Normal, or Light for slower laptops (faster to make, smaller files).
+  Normal, or Light for slower laptops (faster to make, smaller files); captions on or off.
 - **Quizzes:** multiple-choice, fill-in-the-blank and Wireshark-style packet
   analysis questions, built from the course materials.
 - **Voice:** ask by speaking (English or Arabic) and listen to any answer read
@@ -584,6 +584,10 @@ tutor cannot leak them.
   ("look *here*"), stays for the sentence, then fades. The pointer's style follows the
   look unless the beat chooses one; an unknown part gets no pointer. Each effect moves
   for about half a second and then holds still.
+  **Captions** (Settings > Videos > Captions in videos, on by default): one caption
+  per sentence, timed by the voice, burnt into the video when the scenes are joined
+  and also kept next to it as an `.srt` file. If they cannot be burnt in, the video is
+  made without them.
   Each finished scene is kept in `videos/.cache/` and used again when the same scene
   is made in the same way (same text and picture, look, voice, quality and mascot),
   so making a video again, or changing one scene, takes seconds. Clips not used for
