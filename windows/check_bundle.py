@@ -49,6 +49,10 @@ with tempfile.TemporaryDirectory() as tmp:
                        capture_output=True, text=True)
     assert r.returncode == 0 and os.path.getsize(png) > 100, r.stderr
 print("app, FFmpeg and Graphviz: ok")
+import mascot  # noqa: E402
+
+assert mascot.available(), "the mascot's pictures (assets/mascot) are missing"
+print("mascot pictures: ok")
 knowledge.count()
 
 # 4. precompile, so the first start is faster

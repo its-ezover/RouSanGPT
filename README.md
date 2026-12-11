@@ -98,7 +98,7 @@ is built only with free tools.
   and Dijkstra's algorithm, plus every explainer above, as short MP4 clips.
 - **Narrated videos:** educational MP4 videos made of slides, diagrams and
   animations with a spoken explanation. **Settings > Videos > Video quality:**
-  Normal, or Light for slower laptops (faster to make, smaller files); captions on or off.
+  Normal, or Light for slower laptops (faster to make, smaller files); captions and the mascot on or off.
 - **Quizzes:** multiple-choice, fill-in-the-blank and Wireshark-style packet
   analysis questions, built from the course materials.
 - **Voice:** ask by speaking (English or Arabic) and listen to any answer read
@@ -588,6 +588,18 @@ tutor cannot leak them.
   per sentence, timed by the voice, burnt into the video when the scenes are joined
   and also kept next to it as an `.srt` file. If they cannot be burnt in, the video is
   made without them.
+  **The mascot** (Settings > Videos > Mascot, on by default; `mascot.py`): a little
+  teacher robot stands in the bottom-right corner of every scene. Its mouth follows
+  the loudness of the narration, its antenna glows and it bobs while it talks, it
+  blinks every 3 to 5 seconds, and its mood (calm, happy, thinking, surprised,
+  nervous, proud) follows the beats. When a beat points at something, it raises its
+  arm (up-left or left), looks there, and the arrow starts at its hand; a check stamp
+  makes it proud, a cross nervous. It is drawn on a small 12 pictures-a-second strip
+  that FFmpeg lays over the scene, so it costs little time; in the Light quality it
+  only blinks. If its pictures are missing or it cannot be drawn, the scene is made
+  without it. Its pictures are placeholders made by `art/mascot_art.py` (see
+  `assets/mascot/mascot.json`): replace the PNGs with your own drawing, same names
+  and size (`art/mascot_preview.py` shows them).
   Each finished scene is kept in `videos/.cache/` and used again when the same scene
   is made in the same way (same text and picture, look, voice, quality and mascot),
   so making a video again, or changing one scene, takes seconds. Clips not used for
@@ -748,6 +760,7 @@ with the install command instead of a crash.
 | `ui_icons.py`, `web/looks/` | the page's icons for the Aero, Cybercore and Y2K looks (`python ui_icons.py` makes them again) |
 | `video_tools.py` | narrated video generator |
 | `video_beats.py` | pictures that follow the voice: sentence and word times |
+| `mascot.py` | the talking mascot in the videos (pictures in `assets/mascot/`) |
 | `video_fx.py` | effects and pointers drawn on video frames |
 | `video_check.py` | checks a video storyboard before it is made (and makes what is still wrong safe) |
 | `quiz.py` | quiz generator and answer checker |

@@ -13,7 +13,10 @@ sys.path.insert(0, str(ROOT))
 os.environ.setdefault("ROUSANGPT_DATA_DIR", tempfile.mkdtemp(prefix="rousangpt-video-test-"))
 
 import binaries  # noqa: E402
+import settings  # noqa: E402
 import video_tools  # noqa: E402
+
+settings.save({"mascot": False})    # the mascot has its own tests (plan D), at the end
 
 problems = []
 
@@ -131,7 +134,6 @@ check("check: make_video uses the checked script, and saves it",
       "saved_to" in result and saved.scenes[1].diagram_type == "none")
 
 # ---- A3: scene cache ----
-import settings  # noqa: E402
 
 voiced = []
 video_tools.text_to_speech = lambda text, out: (voiced.append(text), silent_voice(text, out))
@@ -172,7 +174,8 @@ settings._look_cache[0] = 0.0
 check("cache: the key changes with the quality and the mascot settings",
       len({video_tools.scene_key(four.scenes[0], 1, 4)} | {
           (settings.save({k: v}), video_tools.scene_key(four.scenes[0], 1, 4), settings.save({k: None}))[1]
-          for k, v in (("video_quality", "light"), ("mascot", False))}) == 3)
+          for k, v in (("video_quality", "light"), ("mascot", True))}) == 3)
+settings.save({"mascot": False})
 old_clip = video_tools._cache_dir() / "old.mp4"
 old_clip.write_bytes(b"x")
 os.utime(old_clip, (time.time() - 31 * 86400,) * 2)
@@ -617,6 +620,104 @@ video_tools._render(cap_scenes, out3)
 video_tools._concat, video_tools._xfade_args = real_concat, real_xfade
 check("captions: if they cannot be burnt in, the video is made without them",
       out3.exists() and abs(binaries.media_seconds(out3) - binaries.media_seconds(out2)) < 0.15)
+
+# ---- D1 and D2: the talking mascot ----
+import mascot  # noqa: E402
+
+look_now = settings.get("look")
+
+
+def changed(a, b):
+    return ImageChops.difference(a.convert("RGB"), b.convert("RGB")).getbbox() is not None
+
+
+settings.save({"mascot": True, "captions": False})
+check("mascot: its pictures are there and it is on by default", mascot.available() and mascot.enabled())
+real_folder = mascot.FOLDER
+mascot.FOLDER = Path("no_such_folder")
+mascot.info.cache_clear()
+check("mascot: without its pictures the videos are made without it", not mascot.enabled())
+mascot.FOLDER = real_folder
+mascot.info.cache_clear()
+
+tone = Path(tempfile.mkdtemp()) / "tone.mp3"
+binaries.run_ffmpeg(["-f", "lavfi", "-i", "sine=frequency=300:sample_rate=24000", "-t", "1.5", "-af",
+                     "volume='if(lt(mod(t,0.5),0.25),1,0)':eval=frame", "-c:a", "libmp3lame", str(tone)])
+line = mascot.Timeline(6.0, tone, lambda t: "calm", seed=1)
+talking = line.mouths[: int(1.5 * mascot.FPS)]
+check(f"mascot: the mouth opens and closes with the voice ({''.join(m[0] for m in talking)})",
+      "open" in talking and "closed" in talking and set(line.mouths[int(1.6 * mascot.FPS):]) == {"closed"})
+check("mascot: it bobs while talking only",
+      any(line.bob(n / mascot.FPS) for n in range(len(talking))) and not any(line.bob(t / 10) for t in range(17, 60)))
+gaps = sorted(line.blinks)
+starts = [n for n in gaps if n - 1 not in line.blinks]
+check(f"mascot: it blinks every 3 to 5 seconds, briefly ({[round(n / mascot.FPS, 2) for n in starts]})",
+      starts and all(3 * mascot.FPS - 1 <= b - a <= 5 * mascot.FPS + 1 for a, b in zip([0] + starts, starts))
+      and len(gaps) <= len(starts) * 2)
+light = mascot.Timeline(6.0, tone, lambda t: "calm", seed=1, light=True)
+check("mascot: in Light quality it only blinks", set(light.mouths) == {"closed"} and light.blinks == line.blinks)
+moods = {m: mascot.picture(mood=m) for m in mascot.info()["moods"]}
+check("mascot: every mood looks different",
+      len({im.tobytes() for im in moods.values()}) == len(moods) and moods["calm"].size == (mascot.STRIP,) * 2)
+x0, y0 = mascot.place()
+up, left = mascot.arm_for((300, 150)), mascot.arm_for((300, y0 + 150))
+tip = mascot.hand_tip(up)
+check(f"mascot: it points up-left or left, and its hand is in its corner ({up}, {left}, {tip})",
+      up == "point_up_left" and left == "point_left" and mascot.hand_tip("arm_rest") is None
+      and x0 <= tip[0] <= 1280 and y0 <= tip[1] <= 720)
+eyes = mascot.look_toward((0, 0))
+check(f"mascot: its eyes look toward what it points at {eyes}", eyes[0] < 0 and eyes[1] < 0)
+
+wide_png = Path(tempfile.mkdtemp()) / "wide.png"
+Image.new("RGB", (2400, 500), "navy").save(wide_png)
+_, plain = video_tools.draw_slide("Room", [], 1, 1, None, wide_png)
+settings.save({"mascot": False})
+_, wide = video_tools.draw_slide("Room", [], 1, 1, None, wide_png)
+settings.save({"mascot": True})
+check(f"mascot: pictures leave room for it in the corner ({plain['picture'][2]} < {wide['picture'][2]})",
+      plain["picture"][2] <= mascot.place()[0] + 20 < wide["picture"][2])
+
+video_tools.text_to_speech = timed_voice
+mt = scene("Mascot", bullets=["Client sends SYN", "Server answers SYN-ACK"]).model_copy(update={
+    "narration": "The client sends a SYN. Look here at the answer. Done.",
+    "beats": [beat("The client sends a SYN.", 0, mood="happy"),
+              beat("Look here at the answer.", 1, point_at="bullet 2", on_word="here", effect="arrow",
+                   mood="surprised"),
+              beat("Done.", effect="check")]})
+mw = timed_voice(mt.narration, Path("x.mp3"))
+here = video_beats.word_time(mt.narration, mw, 1, "here")
+for quality in ("light", "normal"):
+    settings.save({"video_quality": quality})
+    out = Path("videos") / f"mascot_{quality}.mp4"
+    video_tools._render([mt], out)
+settings.save({"video_quality": "light"})
+off = Path("videos") / "mascot_off.mp4"
+settings.save({"mascot": False})
+video_tools._render([mt], off)
+settings.save({"mascot": True, "video_quality": "normal"})
+corner = (x0 + 40, y0 + 40, 1270, 715)
+light_v = Path("videos") / "mascot_light.mp4"
+check("mascot: it stands in the corner of the video, and not when it is off",
+      changed(frame_at(light_v, 1.0).crop(corner), frame_at(off, 1.0).crop(corner)))
+hand = video_tools.mascot.hand_tip(mascot.arm_for((400, 400)))
+orange = lambda img, pt: sum(1 for r, g, b in img.crop((int(pt[0]) - 70, int(pt[1]) - 50, int(pt[0]),
+                                                          int(pt[1]) + 10)).getdata() if r > 200 and 90 < g < 190 and b < 90)
+check(f"mascot: the arrow comes from its hand at the word 'here' ({here:.2f} s)",
+      orange(frame_at(light_v, here + 0.8), hand) > 40 and orange(frame_at(light_v, here - 0.3), hand) < 10)
+calm_before = frame_at(light_v, here - 0.3).crop(corner)
+check("mascot: its arm and mood change while it points", changed(calm_before, frame_at(light_v, here + 0.8).crop(corner)))
+real_write = mascot.Timeline.write
+mascot.Timeline.write = lambda self, folder: (_ for _ in ()).throw(OSError("no pictures today"))
+broken = Path("videos") / "mascot_broken.mp4"
+settings.save({"look": "aero" if look_now != "aero" else "classic"})   # not from the cache
+video_tools._render([mt], broken)
+settings.save({"look": look_now})
+settings._look_cache[0] = 0.0
+mascot.Timeline.write = real_write
+check("mascot: if it cannot be drawn, the scene is made without it", broken.exists()
+      and abs(binaries.media_seconds(broken) - binaries.media_seconds(light_v)) < 0.3)
+video_tools.text_to_speech = silent_voice
+settings.save({"captions": True})
 
 print("\nproblems:", ", ".join(problems) if problems else "none")
 sys.exit(1 if problems else 0)

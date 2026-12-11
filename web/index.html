@@ -2200,15 +2200,18 @@ async function openSettings(note) {
                             s.video_quality || "normal");
   const caps = selectBox(vd, "Captions in videos", [["on", "On (the narration as captions)"], ["off", "Off"]],
                          s.captions === false ? "off" : "on");
+  const masc = selectBox(vd, "Mascot", [["on", "On (a little teacher robot talks and points)"], ["off", "Off"]],
+                         s.mascot === false ? "off" : "on");
   const vmsg = el("p", "muted", "");
   vd.appendChild(vmsg);
   async function saveVideos() {
     try {
-      await api("POST", "/api/settings", { video_quality: quality.value, captions: caps.value === "on" });
+      await api("POST", "/api/settings", { video_quality: quality.value, captions: caps.value === "on",
+                                           mascot: masc.value === "on" });
       vmsg.className = "ok"; vmsg.textContent = "Saved.";
     } catch (e) { vmsg.className = "err"; vmsg.textContent = e.message; }
   }
-  quality.onchange = saveVideos; caps.onchange = saveVideos;
+  quality.onchange = saveVideos; caps.onchange = saveVideos; masc.onchange = saveVideos;
 
   // Local model
   const box = section("Local model (Ollama)", "Answers without the internet, on your own computer. Slower than Gemini and needs a few GB of disk space.");

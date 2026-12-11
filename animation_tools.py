@@ -78,13 +78,19 @@ def new_frame(title):
     return img, d
 
 
-def render_video(frame_fn, duration, out_path):
+def render_video(frame_fn, duration, out_path, overlay=None):
     """Draw every frame with frame_fn(time_in_seconds) and hand it straight to FFmpeg,
-    which makes the MP4 while the next frames are drawn (no picture files in between)."""
+    which makes the MP4 while the next frames are drawn (no picture files in between).
+    overlay: (picture pattern, x, y, fps) of a strip laid over the frames (the mascot)."""
     total = int(duration * FPS)
+    extra = []
+    if overlay:
+        pattern, x, y, fps = overlay
+        extra = ["-framerate", str(fps), "-i", str(pattern), "-filter_complex",
+                 f"[0:v][1:v]overlay={x}:{y}:eof_action=repeat,format=yuv420p[v]", "-map", "[v]"]
     cmd = [binaries.require_tool("ffmpeg"), "-y", "-loglevel", "error",
            "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-framerate", str(FPS),
-           "-i", "-", *binaries.x264_args(settings.light_videos()), str(out_path)]
+           "-i", "-", *extra, *binaries.x264_args(settings.light_videos()), str(out_path)]
     with tempfile.TemporaryFile() as errors:          # a file, so FFmpeg can never block on it
         proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL,
                                 stderr=errors, **binaries.NO_WINDOW)

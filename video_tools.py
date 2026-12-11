@@ -1,3 +1,4 @@
+import bisect
 import contextvars
 import hashlib
 import json
@@ -21,6 +22,7 @@ import binaries
 import diagram_tools
 import explainers
 import looks
+import mascot
 import rich_text as rich
 import gemini_client
 import gemini_models
@@ -405,12 +407,12 @@ def _draw_slide_classic(title, bullets, number, total, out_path, diagram_png=Non
 
     if diagram_png:
         # a big white card with the diagram inside
-        d.rounded_rectangle([80, 190, 1200, 655], radius=18, fill="white")
+        d.rounded_rectangle([80, 190, _right(), 655], radius=18, fill="white")
         pic = Image.open(diagram_png).convert("RGB")
-        scale = min(1090 / pic.width, 435 / pic.height, 1.5)
+        scale = min((_right() - 110) / pic.width, 435 / pic.height, 1.5)
         pic = pic.resize((max(1, int(pic.width * scale)), max(1, int(pic.height * scale))),
                          Image.Resampling.LANCZOS)
-        at = (80 + (1120 - pic.width) // 2, 190 + (465 - pic.height) // 2)
+        at = (80 + (_right() - 80 - pic.width) // 2, 190 + (465 - pic.height) // 2)
         img.paste(pic, at)
         layout["picture"] = (at[0], at[1], at[0] + pic.width, at[1] + pic.height)
         layout["picture_scale"] = scale
@@ -429,10 +431,16 @@ def _draw_slide_classic(title, bullets, number, total, out_path, diagram_png=Non
             y += 18
 
     d.text((80, H - 50), "RouSanGPT", font=f_small, fill="#94a3b8")
-    d.text((W - 150, H - 50), f"{number} / {total}", font=f_small, fill="#94a3b8")
+    d.text((W - 150, 40) if mascot.enabled() else (W - 150, H - 50), f"{number} / {total}", font=f_small,
+           fill="#94a3b8")                       # the mascot stands in the bottom-right corner
     if out_path:
         img.save(out_path)
     return img, layout
+
+
+def _right():
+    """The right edge of a slide's card: room for the mascot in the corner when it is on."""
+    return 1060 if mascot.enabled() else 1200
 
 
 def draw_slide(title, bullets, number, total, out_path, diagram_png=None, shown=None):
@@ -451,9 +459,9 @@ def _draw_slide_styled(title, bullets, number, total, out_path, diagram_png=None
     behind the bullets (or a card around the picture), its bullets and title effect."""
     img = looks.background(look, False).copy()
     if diagram_png:
-        img = looks.panel(img, [80, 190, 1200, 655], look, card=True)
+        img = looks.panel(img, [80, 190, _right(), 655], look, card=True)
     elif bullets:
-        img = looks.panel(img, [60, 215, 1220, 640], look)
+        img = looks.panel(img, [60, 215, _right() + 20, 640], look)
     d = ImageDraw.Draw(img)
     regular = animation_tools.font_path()
     f_small = ImageFont.truetype(regular, 22)
@@ -471,10 +479,10 @@ def _draw_slide_styled(title, bullets, number, total, out_path, diagram_png=None
 
     if diagram_png:
         pic = Image.open(diagram_png).convert("RGB")
-        scale = min(1090 / pic.width, 435 / pic.height, 1.5)
+        scale = min((_right() - 110) / pic.width, 435 / pic.height, 1.5)
         pic = pic.resize((max(1, int(pic.width * scale)), max(1, int(pic.height * scale))),
                          Image.Resampling.LANCZOS)
-        at = (80 + (1120 - pic.width) // 2, 190 + (465 - pic.height) // 2)
+        at = (80 + (_right() - 80 - pic.width) // 2, 190 + (465 - pic.height) // 2)
         img.paste(pic, at)
         layout["picture"] = (at[0], at[1], at[0] + pic.width, at[1] + pic.height)
         layout["picture_scale"] = scale
@@ -493,7 +501,8 @@ def _draw_slide_styled(title, bullets, number, total, out_path, diagram_png=None
             y += 18
 
     d.text((80, H - 50), "RouSanGPT", font=f_small, fill="#94a3b8")
-    d.text((W - 150, H - 50), f"{number} / {total}", font=f_small, fill="#94a3b8")
+    d.text((W - 150, 40) if mascot.enabled() else (W - 150, H - 50), f"{number} / {total}", font=f_small,
+           fill="#94a3b8")                       # the mascot stands in the bottom-right corner
     if out_path:
         img.save(out_path)
     return img, layout
@@ -518,34 +527,85 @@ SCENE_WORKERS = 3          # scenes made at the same time
 
 
 def _make_clip(i, scene, animation, diagram_png, total, tmp, diagram_anchors=None):
-    """The narrated clip of one scene. Returns its path."""
+    """The narrated clip of one scene. Returns its path. With the mascot on, it is made
+    with the mascot; if that fails, again without it."""
     clip, mp3 = tmp / f"s{i}.mp4", tmp / f"s{i}.mp3"
     timing_file = tmp / f"s{i}.timing.json"
     times = voice_timing(scene, mp3, timing_file)
     seconds = _audio_seconds(mp3)
+    for with_mascot in ([True, False] if mascot.enabled() else [False]):
+        try:
+            _clip_pictures(i, scene, animation, diagram_png, total, tmp, diagram_anchors, mp3, clip, timing_file,
+                           times, seconds, with_mascot)
+            return clip
+        except Exception as e:
+            if not with_mascot:
+                raise
+            print(f"    (scene {i} made without the mascot: {str(e)[:100]})", flush=True)
+    return clip
+
+
+def _clip_pictures(i, scene, animation, diagram_png, total, tmp, diagram_anchors, mp3, clip, timing_file,
+                   times, seconds, with_mascot):
+    holder = {}
+    source = (lambda t, box: holder["mascot"].hand(t, box) if "mascot" in holder else None) if with_mascot else None
     timed = None
     if scene.beats and times and len(times) == len(scene.beats):
         try:
             words = json.loads(timing_file.read_text(encoding="utf-8")).get("words") or []
             timed = scene_frames(scene, i, total, animation, diagram_png, times, seconds,
-                                 words=words, diagram_anchors=diagram_anchors)
+                                 words=words, diagram_anchors=diagram_anchors, pointer_source=source)
         except Exception as e:
             print(f"    (scene {i} not timed to the voice: {str(e)[:100]})", flush=True)
-    if timed:                              # plan C2: the pictures follow the voice
-        frame_fn, duration = timed
-        silent = tmp / f"a{i}.mp4"
-        animation_tools.render_video(frame_fn, duration, silent)
+    pointing = None
+    if timed:
+        frame_fn, duration, pointing = timed
+    elif animation:
+        speed, duration = _fit(animation[1], seconds)
+    else:
+        duration = seconds + PAUSE
+    overlay = None
+    if with_mascot:                        # plan D: the talking mascot, laid over the scene
+        holder["mascot"] = mascot.Timeline(duration, mp3, _mood_at(scene, i, total, times), pointing,
+                                           seed=i * 7919 + len(scene.narration), light=settings.light_videos())
+        pattern = holder["mascot"].write(tmp / f"m{i}")
+        overlay = (tmp / f"m{i}" / pattern, *mascot.place(), mascot.FPS)
+    silent = tmp / f"a{i}.mp4"
+    if timed:                              # plan C: the pictures follow the voice
+        animation_tools.render_video(frame_fn, duration, silent, overlay)
         _with_voice(silent, mp3, clip)
     elif animation:
-        frame_fn, natural = animation[:2]
-        silent = tmp / f"a{i}.mp4"
-        render_animation_clip(frame_fn, natural, seconds, silent)
+        frame_fn = animation[0]
+        animation_tools.render_video(lambda t: frame_fn(t * speed), duration, silent, overlay)
         _with_voice(silent, mp3, clip)
     else:
         png = tmp / f"s{i}.png"
         draw_slide(scene.title, scene.bullets, i, total, png, diagram_png)
-        still_clip(png, mp3, clip)
-    return clip
+        still_clip(png, mp3, clip, overlay=overlay)
+
+
+def _fit(natural, narration_seconds):
+    """(speed, duration) of an animation sped up or slowed down (0.5x to 2x) to fit the voice."""
+    target = narration_seconds + 0.5
+    speed = max(0.5, min(2.0, natural / target))
+    return speed, max(target, natural / speed)
+
+
+def _mood_at(scene, i, total, times):
+    """The mascot's mood at each moment: the mood of the beat being spoken (a check stamp
+    makes it proud, a cross nervous: plan D2), else happy in the first scene, proud in
+    the last and calm in between."""
+    default = "happy" if i == 1 else "proud" if i == total else "calm"
+    beats = scene.beats
+    if not (beats and times and len(times) == len(beats)):
+        return lambda t: default
+    starts = [start for _, start, _ in times]
+    moods = ["proud" if b.effect == "check" else "nervous" if b.effect == "cross" else b.mood for b in beats]
+
+    def at(t):
+        k = bisect.bisect_right(starts, t) - 1
+        return moods[max(k, 0)]
+    return at
 
 
 def _with_voice(silent, mp3, clip):
@@ -608,6 +668,20 @@ def scene_frames(scene, i, total, animation, diagram_png, times, seconds, words=
             return slide_boxes.get(name)
     lookup = {n.lower(): n for n in names}
     items = _overlay_items(scene, times, words, duration)
+    slide_zoom = not animation and not light
+
+    def zoom_at(t):
+        return 1 + ZOOM * min(1.0, t / max(duration, 0.1)) if slide_zoom else 1.0
+
+    def pointing(t):
+        """The middle of what is being pointed at now (the mascot points there), or None."""
+        for item in items:
+            if item["kind"] == "pointer" and item["start"] <= t < item["end"]:
+                name = lookup.get(item["target"].lower())
+                box = _zoom_box(box_of(name, t), zoom_at(t)) if name else None
+                if box:
+                    return (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
+        return None
     default_style = video_fx.LOOK_POINTER.get(settings.look(), "arrow")
 
     def frame(t):
@@ -634,7 +708,7 @@ def scene_frames(scene, i, total, animation, diagram_png, times, seconds, words=
                 source = pointer_source(t, box) if pointer_source else None
                 img = video_fx.pointer(img, style, box, since, alpha, source, label=name, light=light)
         return img
-    return frame, duration
+    return frame, duration, pointing
 
 
 def _zoom_box(box, z):
@@ -754,20 +828,25 @@ def _counted(text, q):
 ZOOM = 0.06                # a still slide grows by 6 % while it is shown (Normal quality)
 
 
-def still_clip(png, mp3, clip, pause=0.6):
+def still_clip(png, mp3, clip, pause=0.6, overlay=None):
     """A still slide with its narration and a short pause after it. In the Normal video
-    quality the slide slowly zooms in (plan step B2); in Light it stays still."""
+    quality the slide slowly zooms in (plan step B2); in Light it stays still.
+    overlay: (picture pattern, x, y, fps) of the mascot's strip, laid over the slide."""
     audio = ["-c:a", "aac", "-ar", "44100", "-ac", "2", "-shortest", str(clip)]
+    strip = ["-framerate", str(overlay[3]), "-i", str(overlay[0])] if overlay else []
+    over = f";[v0][2:v]overlay={overlay[1]}:{overlay[2]}:eof_action=repeat,format=yuv420p[v]" if overlay else ""
     if settings.light_videos():
-        _ffmpeg(["-loop", "1", "-framerate", "30", "-i", str(png), "-i", str(mp3),
-                 "-af", f"apad=pad_dur={pause}", *_x264(), "-tune", "stillimage", *audio])
+        _ffmpeg(["-loop", "1", "-framerate", "30", "-i", str(png), "-i", str(mp3), *strip,
+                 "-filter_complex", f"[0:v]format=yuv420p[{'v0' if overlay else 'v'}]{over};"
+                                    f"[1:a]apad=pad_dur={pause}[a]",
+                 "-map", "[v]", "-map", "[a]", *_x264(), "-tune", "stillimage", *audio])
         return
     frames = max(1, round((_audio_seconds(mp3) + pause) * 30))
     # drawn twice as big first, so the slow zoom moves smoothly instead of in 1-pixel steps
     zoom = (f"[0:v]scale=2560:1440,zoompan=z='min(1+{ZOOM}*on/{frames},{1 + ZOOM})'"
-            f":x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={frames}:s=1280x720:fps=30,format=yuv420p[v];"
-            f"[1:a]apad=pad_dur={pause}[a]")
-    _ffmpeg(["-i", str(png), "-i", str(mp3), "-filter_complex", zoom, "-map", "[v]", "-map", "[a]",
+            f":x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={frames}:s=1280x720:fps=30,format=yuv420p"
+            f"[{'v0' if overlay else 'v'}]{over};[1:a]apad=pad_dur={pause}[a]")
+    _ffmpeg(["-i", str(png), "-i", str(mp3), *strip, "-filter_complex", zoom, "-map", "[v]", "-map", "[a]",
              *_x264(), *audio])
 
 
@@ -787,7 +866,7 @@ def scene_key(scene, number, total):
     """Everything that changes how a scene clip looks or sounds, as one short hash."""
     data = {"version": CACHE_VERSION, "scene": scene.model_dump(), "number": number, "total": total,
             "look": settings.look(), "voices": VOICES, "rate": VOICE_RATE,
-            "quality": settings.video_quality(), "mascot": settings.get("mascot")}
+            "quality": settings.video_quality(), "mascot": mascot.enabled()}
     return hashlib.sha256(json.dumps(data, sort_keys=True).encode("utf-8")).hexdigest()[:32]
 
 

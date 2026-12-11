@@ -819,6 +819,10 @@ check("captions in videos start on", server.get_settings()["captions"] is True a
 server.change_settings(server.SettingsRequest(captions=False))
 check("captions can be turned off", server.get_settings()["captions"] is False and not settings.captions())
 server.change_settings(server.SettingsRequest(captions=True))
+check("the mascot in videos starts on", server.get_settings()["mascot"] is True and settings.mascot())
+server.change_settings(server.SettingsRequest(mascot=False))
+check("the mascot can be turned off", server.get_settings()["mascot"] is False and not settings.mascot())
+server.change_settings(server.SettingsRequest(mascot=True))
 check("every video is encoded with -preset veryfast; Light keeps fewer details",
       all(a[a.index("-preset") + 1] == "veryfast" for a in (binaries.x264_args(), binaries.x264_args(True)))
       and int(binaries.x264_args(True)[binaries.x264_args(True).index("-crf") + 1])

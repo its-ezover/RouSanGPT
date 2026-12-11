@@ -1,0 +1,100 @@
+{
+  "canvas": 600,
+  "note": "Placeholder mascot. Replace the PNGs with your own drawings (same names, same size).",
+  "layer_order": [
+    "arm",
+    "body",
+    "face",
+    "brows",
+    "mouth",
+    "fx"
+  ],
+  "arms": [
+    "arm_rest",
+    "point_left",
+    "point_up_left"
+  ],
+  "moods": {
+    "calm": {
+      "face": "face_calm",
+      "brows": "brows_calm",
+      "fx": []
+    },
+    "happy": {
+      "face": "face_happy",
+      "brows": "brows_happy",
+      "fx": [
+        "fx_sparkles"
+      ]
+    },
+    "thinking": {
+      "face": "face_thinking",
+      "brows": "brows_thinking",
+      "fx": [
+        "fx_question"
+      ]
+    },
+    "surprised": {
+      "face": "face_surprised",
+      "brows": "brows_surprised",
+      "fx": [
+        "fx_exclaim",
+        "fx_shock"
+      ]
+    },
+    "nervous": {
+      "face": "face_nervous",
+      "brows": "brows_nervous",
+      "fx": [
+        "fx_sweat"
+      ]
+    },
+    "proud": {
+      "face": "face_proud",
+      "brows": "brows_proud",
+      "fx": [
+        "fx_sparkles",
+        "fx_blush"
+      ]
+    }
+  },
+  "blink": "eyes_closed",
+  "mouths": {
+    "closed": "mouth_closed",
+    "half": "mouth_half",
+    "open": "mouth_open"
+  },
+  "talking_extra": "fx_antenna_glow",
+  "anchors": {
+    "mouth": [
+      300,
+      396
+    ],
+    "eyes_center": [
+      300,
+      335
+    ],
+    "hand_tip": {
+      "point_left": [
+        30,
+        362
+      ],
+      "point_up_left": [
+        76,
+        234
+      ]
+    },
+    "shoulder": [
+      162,
+      398
+    ]
+  },
+  "look_shift_px": 8,
+  "video_height_px": 200,
+  "fps": 12,
+  "blink_every_seconds": [
+    3,
+    5
+  ],
+  "blink_length_seconds": 0.12
+}

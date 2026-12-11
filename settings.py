@@ -22,6 +22,7 @@ DEFAULTS = {
     "look": "minimal",                # minimal (the default), classic, aero, cybercore or y2k (see looks.py)
     "video_quality": "normal",        # normal, or light for slower laptops (see video_tools.py)
     "captions": True,                 # captions burnt into new videos
+    "mascot": True,                   # the talking mascot in new videos (mascot.py)
 }
 LOOKS = ("minimal", "classic", "aero", "cybercore", "y2k")
 VIDEO_QUALITIES = ("normal", "light")
@@ -96,6 +97,11 @@ def video_quality():
 
 def light_videos():
     return video_quality() == "light"
+
+
+def mascot():
+    """Settings > Videos > Mascot (on by default)."""
+    return get("mascot") is not False
 
 
 def captions():
