@@ -30,7 +30,14 @@ function Get-File($url, $name) {
     $path = Join-Path $Downloads $name
     if (-not (Test-Path $path)) {
         Write-Host "    downloading $url"
-        Invoke-WebRequest -Uri $url -OutFile "$path.part"
+        foreach ($try in 1..5) {              # download sites are sometimes busy (503)
+            try { Invoke-WebRequest -Uri $url -OutFile "$path.part"; break }
+            catch {
+                if ($try -eq 5) { throw }
+                Write-Host "    busy ($($_.Exception.Message.Split([Environment]::NewLine)[0])), trying again in $(30 * $try) s"
+                Start-Sleep -Seconds (30 * $try)
+            }
+        }
         Move-Item "$path.part" $path
     }
     return $path
@@ -90,7 +97,16 @@ Copy-Item (Join-Path $PSScriptRoot "rousangpt-console.cmd") $Stage
 
 # ---------- 4. FFmpeg and Graphviz (found by binaries.py in app\bin) ----------
 Step "FFmpeg"
-$ffmpegDir = Expand-To-Temp (Get-File "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip" "ffmpeg-release-essentials.zip")
+try { $ffmpegZip = Get-File "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip" "ffmpeg-release-essentials.zip" }
+catch {
+    # the same builds, on gyan.dev's GitHub mirror (where winget gets them too)
+    Write-Host "    gyan.dev is unavailable: using its GitHub mirror"
+    $release = Invoke-RestMethod "https://api.github.com/repos/GyanD/codexffmpeg/releases/latest"
+    $asset = $release.assets | Where-Object { $_.name -like "*essentials_build.zip" } | Select-Object -First 1
+    if (-not $asset) { throw "no FFmpeg essentials build found on github.com/GyanD/codexffmpeg" }
+    $ffmpegZip = Get-File $asset.browser_download_url $asset.name
+}
+$ffmpegDir = Expand-To-Temp $ffmpegZip
 Copy-Item (Get-ChildItem -Recurse -Path $ffmpegDir -Filter ffmpeg.exe | Select-Object -First 1).FullName $Bin
 Copy-Item (Get-ChildItem -Recurse -Path $ffmpegDir -Filter LICENSE | Select-Object -First 1).FullName (Join-Path $Bin "FFmpeg-LICENSE.txt")
 

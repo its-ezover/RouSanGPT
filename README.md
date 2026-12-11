@@ -1,362 +1,255 @@
-# RouSanGPT - Computer Networks and Cryptography AI Teaching Assistant
+# RouSanGPT
 
 <p align="center"><img src="web/logo.png" alt="RouSanGPT logo" width="160"></p>
+
+<p align="center"><b>An AI teaching assistant for Computer Networks and Cryptography,<br>
+built on your own course slides.</b></p>
 
 Course project for **NES 312 Computer Networks** (Instructor: Dr. Rousan).
 Author: AbdulAzez Sawalma
 
-RouSanGPT is an AI teaching assistant for Computer Networks and for Cryptography and
-Network Security. It answers from your course materials (slides, books, homework),
-calculates networking and cryptography problems exactly,
-draws diagrams, plays animations, makes narrated videos, runs quizzes, and
-understands voice questions in English and Arabic. It runs as a desktop app on
-**Linux** and **Windows**, as a web app in the browser, or in the terminal, and it
-is built only with free tools.
-
 ---
 
 ## Contents
-1. [Features](#features)
-2. [Which way should I run it?](#which-way-should-i-run-it)
-3. [Running on Linux](#running-on-linux)
-4. [Running on Windows](#running-on-windows)
-5. [Dev mode (from the source code)](#dev-mode-from-the-source-code)
-6. [Using the app](#using-the-app)
-7. [How it works](#how-it-works)
-8. [Project structure](#project-structure)
-9. [Tests](#tests)
-10. [Privacy and security](#privacy-and-security)
-11. [Known limitations](#known-limitations)
+1. [What is RouSanGPT?](#what-is-rousangpt)
+2. [What it can do](#what-it-can-do)
+3. [Installation](#installation)
+   - [Windows](#windows)
+   - [Linux](#linux)
+   - [From the source code (developers)](#from-the-source-code-developers)
+   - [Android](#android)
+4. [First steps](#first-steps)
+5. [How it works](#how-it-works)
+6. [The tools we use](#the-tools-we-use)
+7. [Project structure](#project-structure)
+8. [Tests and quality](#tests-and-quality)
+9. [Privacy and security](#privacy-and-security)
+10. [Known limitations](#known-limitations)
 
 ---
 
-## Features
-- **A tutor that knows the course:** answers from the lecture slides, textbooks
-  and homework files (retrieval-augmented generation with hybrid search: keywords
-  and meaning together) and shows which slide or page it used. When the first
-  excerpts do not fit, for follow-ups, and for questions written all in Arabic, it
-  searches again itself with English keywords.
-- **Exact calculators:** subnetting (CIDR), transmission and propagation delays,
-  bandwidth-delay product, CRC, Internet checksum, Dijkstra's shortest paths and a
-  safe general calculator, so the AI never guesses numbers.
-- **Cryptography solvers:** number theory (Euclid and extended Euclid tables,
-  modular inverse, fast modular powers with Fermat/Euler, Euler's totient, prime
-  factors, Miller-Rabin, Chinese Remainder Theorem, linear congruences, primitive
-  roots, discrete logarithms, Zn tables), finite fields (polynomial arithmetic
-  over GF(p), irreducibility, polynomial GCD, GF(2^n) multiply and inverse, AES's
-  GF(2^8) by default), classical ciphers (Caesar with brute force, affine,
-  monoalphabetic, frequency analysis, Vigenere and autokey, Playfair, Hill,
-  Vernam / one-time pad, rail fence, row transposition) and block cipher sizes and
-  brute-force times. Each one shows its working in the same table form the
-  slides use.
-- **Your own formula tools:** describe a formula in plain English or Arabic and the
-  AI fills in a tool for you; the tutor then uses it in its answers.
-- **The slides' figures, with calculated numbers ("explainers"):** 31 kinds of
-  pictures, each also as an animation that builds step by step, made after the
-  lecture slides. Networks: encapsulation, packet vs circuit switching, HTTP
-  response time, stop-and-wait vs pipelining, Go-Back-N and Selective Repeat in
-  action, TCP RTT estimation and congestion window (Reno and Tahoe), Internet
-  checksum, CRC division, longest prefix matching, IP fragmentation, address bits,
-  Dijkstra's table, distance vectors, switch self-learning and ALOHA. Crypto: GCD,
-  extended Euclid, inverses, square-and-multiply, Miller-Rabin, CRT, GF(2^n)
-  multiply and inverse, and the Caesar, Vigenere, Playfair, rail fence,
-  transposition and Vernam ciphers. With no numbers given, each one shows the
-  slides' own example; every number is calculated, never typed by the AI.
-- **Diagrams:** message-sequence diagrams (TCP handshake, DNS, HTTP...), network
-  topologies, flowcharts and packet headers (TCP, UDP, IP).
-- **Device icons everywhere:** 34 icons (PC, laptop, server, web, DNS and mail
-  servers, database, data center, router, switch, hub, firewall, modem, access
-  point, cell tower, satellite, cloud, phone, tablet, printer, camera, TV, Alice and
-  Bob, Trudy the attacker, key, lock, shield, document, envelope, certificate
-  authority, globe, home, building, gear), chosen from each device's name, in
-  topologies, sequence diagrams, every animation and the explainers.
-- **An Android app** (`android/`, see `android/README.md`): the same tutor, tools,
-  quizzes and course materials on the phone, with chat history. The APK is on the
-  Releases page.
-- **Five looks (Settings > Look),** each for the whole app (the page and its
-  icons, device icons, pictures, diagrams, animations and video slides), in the
-  light and the dark theme:
-  - *Minimal* (the default): calm and warm, an off-white (or warm charcoal) page,
-    the logo's indigo as the one accent colour, soft grey bubbles for your messages,
-    plain answers and a serif welcome title.
-  - *Frutiger Aero*: glass panels over a sky, glossy buttons, bubbles and icons.
-  - *Classic*: flat.
-  - *Cybercore*: neon on near-black, a grid and scanlines, HUD panels with cut
-    corners, glitch titles, a monospace font and glowing neon icons.
-  - *Y2K*: holographic pastels with sparkles, chrome pill buttons, candy bubbles,
-    rainbow headings and candy icons.
-  Pictures, animations and videos already made can be redrawn in the chosen look
-  (Settings > Look > Redraw): each keeps a small recipe (`.recipe.json`) next to
-  it, and videos are made again from their saved script.
-- **Math that looks like math:** 2^k * q is shown with a raised k and a
-  multiplication dot, a^(q*2^j) with a raised q·2^j, x_i with a lowered i, -> as an
-  arrow, in the answers and in the pictures; read-aloud says "2 to the power k
-  times q".
-- **Friendly answers:** the tutor uses a few fitting emojis (💡 tips, ⚠️ common
-  mistakes, ✅ correct, 🔐 encryption...); read-aloud skips them.
-- **Animations:** message exchanges, store-and-forward packet flow, sliding window
-  and Dijkstra's algorithm, plus every explainer above, as short MP4 clips.
-- **Narrated videos:** educational MP4 videos made of slides, diagrams and
-  animations with a spoken explanation. **Settings > Videos > Video quality:**
-  Normal, or Light for slower laptops (faster to make, smaller files); captions and the mascot on or off; whether to show the plan first.
-- **Quizzes:** multiple-choice, fill-in-the-blank and Wireshark-style packet
-  analysis questions, built from the course materials.
-- **Voice:** ask by speaking (English or Arabic) and listen to any answer read
-  aloud (a Jordanian voice for Arabic).
-- **Two AIs:** Google Gemini (online, free API key) or a local model with Ollama
-  (offline, on your own computer), with automatic fallback.
-- **Academic integrity:** homework problems switch the tutor to "hint mode" (hints
-  and similar practice problems instead of final answers), and answer keys are
-  hidden from the tutor.
-- **A modern app:** saved chats with search, light and dark theme, course-material
-  manager, settings panel, first-run setup, and it also works in a phone-sized
-  window.
+## What is RouSanGPT?
+
+RouSanGPT is a tutor that a student installs on their own computer. You give it your
+course files (lecture slides, textbooks, homework) and then ask it anything about the
+course, in **English or Arabic**, by typing or speaking. It answers **from your own
+slides**, and it says which slide or page it used.
+
+A general chatbot guesses numbers and invents diagrams. RouSanGPT does not:
+- **Calculations** go through exact calculators: subnetting, delays, CRC, checksums,
+  Dijkstra, number theory, finite fields, ciphers.
+- **Pictures** are drawn by real drawing code: diagrams, animations, narrated videos.
+- **The app checks the AI's work** before you see it: quiz answers, known course
+  mistakes, graphs against the slide, the language of the answer, and homework rules.
+
+It is built **only with free tools**: the free Gemini API, or a local model with no
+internet. It runs on **Windows**, **Linux** and **Android**.
 
 ---
 
-## Which way should I run it?
+## What it can do
 
-| You want to... | Use | Section |
-|---|---|---|
-| Use it like a normal app on Linux (menu icon, own window) | the Linux app | [Running on Linux](#running-on-linux) |
-| Use it like a normal app on Windows (Start menu, own window) | the Windows app | [Running on Windows](#running-on-windows) |
-| Work on the code, or run it from the project folder | dev mode | [Dev mode](#dev-mode-from-the-source-code) |
-
-All three run the same program. The apps keep your data in a separate folder; dev
-mode keeps it in the project folder.
-
-**What you need in every case**
-- A free **Gemini API key** from https://aistudio.google.com/apikey (sign in with a
-  Google account and press "Create API key"). The app asks for it on the first run.
-  Without a key you can still use the local model.
-- An **internet connection** for Gemini, voice input and read-aloud. The first
-  start also downloads the search model (about 80 MB) once (the Windows setup
-  already contains it).
-- Your **course files** (PDF, PPTX, PPT or TXT). They are not part of this
-  repository; you add them in the app.
+| | |
+|---|---|
+| **Answers from your course** | Searches your slides, books and homework (keywords and meaning together) and shows the sources. "Chapter 5 slide 14" opens that exact slide, and Gemini sees its picture. |
+| **Exact calculators** | Subnetting (CIDR), transmission and propagation delay, bandwidth-delay product, CRC, Internet checksum, Dijkstra, a safe calculator. |
+| **Cryptography solvers** | Euclid and extended Euclid, modular inverse and powers, Euler's totient, Miller-Rabin, CRT, primitive roots, discrete logs, GF(p) and GF(2^n) polynomials (AES), and the classical ciphers (Caesar, affine, Vigenère, Playfair, Hill, Vernam, rail fence, transposition). Each one shows its working the way the slides do. |
+| **Diagrams** | Message sequences (TCP handshake, DNS…), network layouts, flowcharts and packet headers, with 34 device icons. |
+| **The slides' figures** | 31 figures from the lectures (Go-Back-N, congestion window, CRC division, fragmentation, extended Euclid, Playfair…), with every number calculated. Each one is a picture or an animation that builds step by step. |
+| **Narrated videos** | 1–3 minute lessons with a voice, slides, animations, your own lecture slides, captions, a talking mascot, a "pause and think" question, and buttons to jump to each scene. You approve the plan first, and you can redo one scene. |
+| **Quizzes** | Multiple choice, fill in the blank and Wireshark-style packet questions from your materials, graded by the app, not the AI. |
+| **Hint mode** | Homework gets hints and similar practice problems, never the final answer. Answer keys are hidden from the tutor. |
+| **Voice** | Ask by speaking in English or Arabic. Listen to any answer, with a Jordanian voice for Arabic. |
+| **Your own tools** | Describe a formula in words, and the AI turns it into a calculator that the tutor can use. |
+| **Two AIs** | Google Gemini (online, free key), or a local model with Ollama (offline). It switches automatically when one is unavailable. |
+| **Five looks** | Minimal, Frutiger Aero, Classic, Cybercore and Y2K, in light and dark. Each look changes the whole app and every picture, animation and video. |
 
 ---
 
-## Running on Linux
+## Installation
 
-### 1. Install
+**You need, in every case:**
+- **A free Gemini API key.** Open https://aistudio.google.com/apikey, sign in with a
+  Google account and press **Create API key**. The app asks for it the first time.
+  Without a key you can still use a local model, see [Gemini or a local model](#gemini-or-a-local-model).
+- **An internet connection** for Gemini, voice input and read-aloud.
+- **Your course files** (PDF, PPTX, PPT or TXT). They are not in this repository
+  (they are copyrighted). You add them in the app.
+
+| You want to… | Use |
+|---|---|
+| Use it as a normal app on Windows | [Windows](#windows): one setup file, nothing else to install |
+| Use it as a normal app on Linux | [Linux](#linux): `./install.sh`, no sudo |
+| Work on the code | [From the source code](#from-the-source-code-developers) |
+| Use it on a phone | [Android](#android) |
+
+All of them run the same program. The installed apps keep your data in their own
+folder, so updating or reinstalling never touches your chats or files.
+
+### Windows
+
+1. Download **[RouSanGPT-Setup.exe](https://github.com/its-ezover/RouSanGPT/releases/latest/download/RouSanGPT-Setup.exe)**
+   from the [Releases page](https://github.com/its-ezover/RouSanGPT/releases).
+2. Open it and press **Next** until it finishes. If Windows says "Windows protected
+   your PC", press **More info → Run anyway** (the setup is not signed with a paid
+   certificate).
+3. Open **RouSanGPT** from the Start menu.
+
+The setup needs **no administrator rights** and **nothing else installed**. It
+contains:
+- its own Python, with every package;
+- FFmpeg and Graphviz;
+- the Visual C++ runtime;
+- the course-search model.
+
+It installs to `%LOCALAPPDATA%\Programs\RouSanGPT` and appears in **Settings → Apps**.
+The app opens in its own **Microsoft Edge app window**, with no console. If Edge is
+missing it uses Chrome, Brave or Firefox.
+
+| | |
+|---|---|
+| Update | Run the new `RouSanGPT-Setup.exe`. It closes a running app first, and your data is kept. |
+| Uninstall | **Settings → Apps → RouSanGPT → Uninstall**. It asks whether to delete your data too (the default is no). |
+| Silent install (labs) | `RouSanGPT-Setup.exe /VERYSILENT /TASKS=desktopicon` |
+| Your data | `%LOCALAPPDATA%\RouSanGPT\data` (chats, materials, videos, settings, API key) |
+| Log file | `%LOCALAPPDATA%\RouSanGPT\data\logs\rousangpt.log` |
+| See its messages | `%LOCALAPPDATA%\Programs\RouSanGPT\rousangpt-console.cmd` |
+
+**Optional:**
+- [LibreOffice](https://www.libreoffice.org/), so Gemini can *see* PowerPoint slides
+  as pictures, and for old `.ppt` files.
+- [Ollama](https://ollama.com/download), for the offline model.
+
+**Microphone:** allow it when Edge asks, and turn on **Settings → Privacy & security →
+Microphone → Let desktop apps access your microphone**.
+
+**Building the setup yourself:** install [Inno Setup 6](https://jrsoftware.org/isdl.php),
+PowerShell 7 and Python 3.13. Then run:
+```powershell
+pwsh windows\build.ps1                    # result: dist\RouSanGPT-Setup.exe
+```
+On GitHub, every push builds the setup (download it from the run's **Artifacts**).
+Pushing a version tag (`git tag v1.2.0 && git push origin v1.2.0`) also publishes it
+on the Releases page.
+
+### Linux
+
 ```bash
 git clone https://github.com/its-ezover/RouSanGPT.git
 cd RouSanGPT
 ./install.sh
 ```
+
 The installer needs **no sudo**. It:
-1. checks the programs RouSanGPT uses and prints the install command for Arch,
-   Debian/Ubuntu and Fedora for anything that is missing:
+1. checks the programs RouSanGPT uses, and prints the install command for anything
+   missing;
+2. copies the app to `~/.local/share/RouSanGPT/app`, and installs the Python packages
+   in their own environment there (a few minutes the first time);
+3. adds **RouSanGPT** to your app menu (Education), and the command
+   `~/.local/bin/rousangpt`.
 
-   | Program | Needed for | Arch | Debian/Ubuntu | Fedora |
-   |---|---|---|---|---|
-   | Python 3.10+ (with venv) | everything | `python` | `python3 python3-venv` | `python3` |
-   | FFmpeg | videos, animations, voice input | `ffmpeg` | `ffmpeg` | `ffmpeg` |
-   | Graphviz | topology diagrams | `graphviz` | `graphviz` | `graphviz` |
-   | LibreOffice (optional) | letting Gemini see PowerPoint slides as pictures, old `.ppt` files (catdoc is enough for their text) | `libreoffice-fresh` | `libreoffice-impress` | `libreoffice-impress` |
-   | Chromium-based browser (optional) | the most app-like window | `chromium` | `chromium-browser` | `chromium` |
-   | Ollama (optional) | the offline local model | `ollama` | see ollama.com | see ollama.com |
+| Program | Needed for | Arch | Debian / Ubuntu | Fedora |
+|---|---|---|---|---|
+| Python 3.10+ with venv | everything | `python` | `python3 python3-venv` | `python3` |
+| FFmpeg | videos, animations, voice input | `ffmpeg` | `ffmpeg` | `ffmpeg` |
+| Graphviz | network diagrams | `graphviz` | `graphviz` | `graphviz` |
+| LibreOffice *(optional)* | slides as pictures for Gemini, old `.ppt` | `libreoffice-fresh` | `libreoffice-impress` | `libreoffice-impress` |
+| Chromium-based browser *(optional)* | the most app-like window | `chromium` | `chromium-browser` | `chromium` |
+| Ollama *(optional)* | the offline model | `ollama` | see ollama.com | see ollama.com |
 
-2. copies the program to `~/.local/share/RouSanGPT/app` and installs the Python
-   packages in their own environment (`~/.local/share/RouSanGPT/venv`). The first
-   time this takes a few minutes;
-3. adds **RouSanGPT** to your app menu (Education) with its icon, and creates the
-   command `~/.local/bin/rousangpt`.
+Start it from the app menu, or with `rousangpt`. It opens as an app window:
+- with Chromium, Chrome, Brave, Edge or Vivaldi if one is installed;
+- otherwise with Firefox, using its own profile without tabs;
+- otherwise in your default browser.
 
-**Already used RouSanGPT from a folder?** Bring your chats, course database,
-formula tools and videos into the app:
-```bash
-./install.sh --import-data ~/path/to/old/RouSanGPT
-```
-It also offers to copy the Gemini API key from that folder's `.env` file.
+Closing the window stops it.
 
-### 2. Start it
-Click **RouSanGPT** in the app menu (or run `rousangpt`). The window opens after a
-few seconds:
-- with a Chromium-based browser installed (Chromium, Chrome, Brave, Edge, Vivaldi)
-  it opens as an app window;
-- otherwise it uses Firefox with its own profile that has no tabs or address bar;
-- if neither is installed, it opens in your default browser.
-
-The first time, the **setup screen** asks for your Gemini API key. It is tested
-with Google and stored only on your computer. Then add your course files: drag
-them (or a whole folder) onto the window, or open **Materials** and choose them.
-
-### 3. Close it
-Just close the window: RouSanGPT stops by itself. **Settings > Quit RouSanGPT**
-stops it at once. Clicking the icon again while it is open opens another window to
-the same app (it never runs twice).
-
-### Update and uninstall
-```bash
-cd RouSanGPT && git pull && ./install.sh     # update; your data is kept
-./uninstall.sh                               # remove the app; your data is kept
-./uninstall.sh --purge                       # also delete your data (asks first)
-```
-
-### Where things are
-| What | Where |
+| | |
 |---|---|
-| Your data: chats, course database, materials, videos, settings, API key | `~/.local/share/RouSanGPT/data` (or `$XDG_DATA_HOME/RouSanGPT/data`) |
+| Update | `cd RouSanGPT && git pull && ./install.sh` (your data is kept) |
+| Uninstall | `./uninstall.sh` (keeps your data), `./uninstall.sh --purge` (also deletes it, after asking) |
+| Bring data from an old folder | `./install.sh --import-data ~/path/to/old/RouSanGPT` |
+| Your data | `~/.local/share/RouSanGPT/data` (or `$XDG_DATA_HOME/RouSanGPT/data`) |
 | Log file | `~/.local/share/RouSanGPT/data/logs/rousangpt.log` |
-| Program and Python packages | `~/.local/share/RouSanGPT/app` and `~/.local/share/RouSanGPT/venv` |
-| Command and menu entry | `~/.local/bin/rousangpt`, `~/.local/share/applications/rousangpt.desktop` |
+| See its messages | `~/.local/bin/rousangpt --console` |
 
-### Troubleshooting (Linux)
-- **Nothing happens when clicking the icon:** run `~/.local/bin/rousangpt --console`
-  in a terminal to see the messages, or read the log file.
-- **It opens as a normal browser tab:** install Chromium (`sudo pacman -S chromium`)
-  or Firefox.
-- **Microphone:** allow it when the window asks, and check that it works in your
-  system sound settings.
-- **Videos, animations or voice input fail:** install FFmpeg.
-- **Topology diagrams fail:** install Graphviz.
-- **Local model:** see [Gemini or local model](#gemini-or-local-model). On Arch,
-  the `ollama` package runs a system service with its models in `/var/lib/ollama`,
-  while a manually started `ollama serve` uses `~/.ollama`. The Settings panel shows
-  which one is in use.
+**Troubleshooting:**
+- **Videos or voice input fail:** install FFmpeg.
+- **Network diagrams fail:** install Graphviz.
+- **It opens as a browser tab:** install Chromium or Firefox.
+- **The local model on Arch:** the `ollama` package runs a system service with its
+  models in `/var/lib/ollama`. A manually started `ollama serve` uses `~/.ollama`.
+  **Settings → Local model** shows which one is in use.
 
----
+### From the source code (developers)
 
-## Running on Windows
+Use this to work on the code. All the data (chats, course database, videos, settings)
+then lives in the project folder, and the API key can come from a `.env` file.
 
-### 1. Install
-1. Download **[RouSanGPT-Setup.exe](https://github.com/its-ezover/RouSanGPT/releases/latest/download/RouSanGPT-Setup.exe)**
-   (from the [Releases page](https://github.com/its-ezover/RouSanGPT/releases)).
-2. Open it and press **Next** until it finishes.
-
-If Windows shows "Windows protected your PC", press **More info > Run anyway** (the
-setup is not signed with a paid certificate).
-
-The setup needs **no administrator rights** and **nothing else installed**: it
-contains its own Python with every package, FFmpeg (videos, animations, voice
-input), Graphviz (diagrams), the Microsoft Visual C++ runtime the packages need, and
-the course-search model. It installs the program to
-`%LOCALAPPDATA%\Programs\RouSanGPT`, adds **RouSanGPT** to the Start menu (and to
-the desktop if you tick the box), and lists it in **Settings > Apps**.
-
-Optional extras you can install yourself: [LibreOffice](https://www.libreoffice.org/)
-so Gemini can see PowerPoint slides as pictures (and for old `.ppt` files), and [Ollama](https://ollama.com/download) for the offline
-local model.
-
-Silent install (for labs): `RouSanGPT-Setup.exe /VERYSILENT /TASKS=desktopicon`.
-
-### 2. Start it
-Open **RouSanGPT** from the Start menu (type "RouSanGPT"). It opens in its own
-**Microsoft Edge app window** (Chrome, Brave or Firefox if Edge is missing), with
-no black console window. The first time, the setup screen asks for your Gemini API
-key; then add your course files in **Materials**.
-
-### 3. Close it
-Close the window and RouSanGPT stops by itself, or use **Settings > Quit RouSanGPT**.
-
-### Update and uninstall
-- **Update:** download the new `RouSanGPT-Setup.exe` and open it. If RouSanGPT is
-  running, the setup closes it first. Your data is kept.
-- **Uninstall:** **Settings > Apps > RouSanGPT > Uninstall**. It then asks whether
-  to delete your data too (the answer is "No" unless you choose "Yes").
-- **Coming from the old `install.cmd` version:** just run the setup. It removes
-  the old program and keeps your chats, course files and API key.
-
-### Where things are
-| What | Where |
-|---|---|
-| Your data: chats, course database, materials, videos, settings, API key | `%LOCALAPPDATA%\RouSanGPT\data` |
-| Log file | `%LOCALAPPDATA%\RouSanGPT\data\logs\rousangpt.log` |
-| Program (with its Python, FFmpeg and Graphviz) | `%LOCALAPPDATA%\Programs\RouSanGPT` |
-
-### Troubleshooting (Windows)
-- **Nothing happens when opening the app:** run
-  `%LOCALAPPDATA%\Programs\RouSanGPT\rousangpt-console.cmd` to see the messages, or
-  read the log file.
-- **Microphone:** allow it when Edge asks, and turn on Settings > Privacy & security
-  > Microphone > "Let desktop apps access your microphone".
-- **Local model:** install Ollama from https://ollama.com/download. The Ollama app
-  keeps its models in `%USERPROFILE%\.ollama\models`.
-
-### Building the setup
-GitHub Actions builds `RouSanGPT-Setup.exe` for every change (download it from the
-run's **Artifacts**), and publishes it on the Releases page when a version tag is
-pushed (`git tag v1.2.0 && git push origin v1.2.0`). To build it on a Windows
-computer: install [Inno Setup 6](https://jrsoftware.org/isdl.php) and Python 3.13,
-then run `pwsh windows\build.ps1`; the result is `dist\RouSanGPT-Setup.exe`.
-
----
-
-## Dev mode (from the source code)
-Use this to work on the code, or to run RouSanGPT straight from the project folder.
-In dev mode all data (chats, `course_db`, media, settings) lives in the project
-folder, and the API key can come from a `.env` file.
-
-### Linux
 ```bash
 git clone https://github.com/its-ezover/RouSanGPT.git
 cd RouSanGPT
 python -m venv venv
-source venv/bin/activate          # fish: source venv/bin/activate.fish
+source venv/bin/activate            # Windows: venv\Scripts\activate
 pip install -r requirements.txt
-cp .env.example .env              # then paste your Gemini API key into .env
-sudo pacman -S ffmpeg graphviz portaudio catdoc   # Arch names
+cp .env.example .env                # Windows: copy .env.example .env
+#   then put your key in .env:  GEMINI_API_KEY=...
 ```
-(`portaudio` is only needed for the terminal app's microphone.)
+Install FFmpeg and Graphviz:
+- **Linux:** for example `sudo pacman -S ffmpeg graphviz` (also `portaudio` for the
+  terminal app's microphone).
+- **Windows:** `winget install -e --id Gyan.FFmpeg` and
+  `winget install -e --id Graphviz.Graphviz`.
 
-### Windows
-```bat
-git clone https://github.com/its-ezover/RouSanGPT.git
-cd RouSanGPT
-py -3.12 -m venv venv
-venv\Scripts\activate
-pip install -r requirements.txt
-copy .env.example .env
-winget install -e --id Gyan.FFmpeg --source winget
-winget install -e --id Graphviz.Graphviz --source winget
-```
-Then paste your Gemini API key into `.env`. On Windows, start Python with
-`-X utf8` (for example `python -X utf8 server.py`) so Arabic text is always read and
-written correctly.
-
-### Course files
-Either add them in the app (drag files or folders onto the window, or use
-**Materials**), or put them in a folder named
-`materials` and build the search database in one go (takes a few minutes):
+Start it in one of three ways:
 ```bash
-python ingest.py
+python launcher.py    # the desktop app window
+python server.py      # in your browser at http://127.0.0.1:8000
+python chat.py        # in the terminal
 ```
+On Windows, run Python with `-X utf8` (for example `python -X utf8 launcher.py`), so
+Arabic text is always read and written correctly. `launcher.py --data-dir <folder>`
+keeps the data in another folder.
 
-### Start it (three ways)
-```bash
-python server.py      # web app in your browser at http://127.0.0.1:8000 (Ctrl+C stops it)
-python launcher.py    # the desktop app window, using this folder for data
-python chat.py        # terminal app
-```
+To add many course files at once, put them in a folder named `materials` and run
+`python ingest.py`.
+
+### Android
+
+`android/` holds the phone app, with the same tutor, tools, quizzes and course
+materials. See `android/README.md`. The APK is on the Releases page.
 
 ---
 
-## Using the app
-- **Ask anything** about Computer Networks, in English or Arabic, by typing or with
-  the **microphone** button. Enter sends, Shift+Enter starts a new line.
-- **Ask for pictures and media:** "Draw the TCP three-way handshake", "Draw the IP
-  header", "Show me an animation of Dijkstra's algorithm on A-B 2, A-C 5, B-C 1",
-  "Make a video explaining how DNS works". They appear inside the chat.
-- **Practice:** "Quiz me on subnetting with 3 questions", then answer in the chat.
-- **Calculations:** "Split 192.168.1.0/24 into 4 subnets", "What is the
-  transmission delay of a 1500 byte packet on 10 Mbps?". The answer shows which
-  tools were used.
-- **Under each answer:** which AI answered, which tools were used, the course
-  sources that were searched, **Listen** (read aloud) and **Copy**.
-- **Top bar:** choose the AI (Auto, Gemini, Local model) and switch between light
-  and dark. Next to the message box: the language (Auto, English, Arabic).
-- **Sidebar:** your saved chats (search, rename, delete), **Materials** (add or
-  remove course files), **Tools** (your formula tools) and **Settings**.
-- **Adding course files:** drop PDF, PPTX, PPT or TXT files, or a folder of them,
-  anywhere on the window (or on the drop zone in **Materials**). Each file shows
-  its progress; other kinds of files are skipped with a note. You can close the
-  panel and keep chatting: the line above the message box says when they are added.
-- While an answer is being prepared, the other chats are grayed out; you can switch
-  chats again when it is done.
-- In the terminal app (`python chat.py`): type a question, `/voice` to speak,
-  `/paste` for several lines, `quit` to exit.
+## First steps
+
+1. **The first start** asks for your Gemini API key. The app tests it with Google
+   and stores it only on your computer.
+2. **Add your course files:** drag files or a whole folder onto the window, or open
+   **Materials**. Each file shows its progress, and you can keep chatting meanwhile.
+3. **Ask anything.** Some examples:
+   - "What is the difference between TCP and UDP?"
+   - "شو الفرق بين TCP و UDP؟"
+   - "Explain chapter 5 slide 14"
+   - "Split 192.168.1.0/24 into 4 subnets"
+   - "Find the inverse of 17 mod 3120"
+   - "Draw the TCP three-way handshake"
+   - "Show Dijkstra on A-B 2, A-C 5, B-C 1"
+   - "Make a video about how ARP works"
+   - "Quiz me on subnetting with 3 questions"
+4. **Under every answer:** which AI answered, the tools it used, the course sources,
+   **Listen** and **Copy**.
+5. **Settings:** the look, light and dark, the language, the AI, the local model,
+   and the video options (quality, captions, mascot, ask before making a video).
+
+**A video, step by step:**
+1. Ask "make a video about OSPF".
+2. A **plan card** shows each scene and its picture (for example "lecture slide 45"),
+   and the question at the end.
+3. Press **Change** and type "add a scene about areas", or just say it in the chat.
+4. Press **Make video**. After a minute or two the video appears, with a row of
+   scene buttons under it.
+5. Later, "make scene 3 simpler" redoes only that scene. The old video is kept.
 
 ---
 
@@ -371,500 +264,283 @@ flowchart LR
     A -->|hybrid search| DB[(Course materials<br/>SQLite keywords + ChromaDB meaning)]
     A -->|question + excerpts + tools| G[Gemini<br/>online]
     A -->|question + excerpts + tools| L[Ollama<br/>local model]
-    G -->|tool calls| T[Tools: calculators, diagrams,<br/>animations, videos, quizzes,<br/>your formula tools]
+    G -->|tool calls| T[Tools: calculators, diagrams,<br/>animations, videos, quizzes]
     L -->|tool calls| T
     T -->|files| M[(diagrams, animations, videos)]
+    A --> C[The app's checks]
     S --> H[(chats.db)]
     LA[launcher.py] -->|starts| S
-    LA -->|opens| W[App window<br/>Edge, Chromium or Firefox]
+    LA -->|opens| W[App window]
     W --- P
 ```
-Everything runs on your own computer. The only things that leave it are the
-requests to Gemini (questions, course excerpts, voice recordings) and the text sent
-to Microsoft's free read-aloud service. The server only listens on `127.0.0.1`, so
-other computers on the network cannot reach it.
 
-### What happens when you ask a question
-1. **The page** sends your message, the chosen language and the chosen AI to
-   `POST /api/chat`. The server starts the work in the background and returns a
-   job number at once, so long jobs (a video can take minutes) never time out.
-   The page asks `GET /api/result/<job>` every 2 seconds and shows "Thinking...".
-2. **The tutor** (`agent.Session.ask`) searches the course database for the most
-   relevant excerpts (see below) and builds the prompt: the excerpts, your message
-   and a language note ("reply in English only", "reply in Jordanian Arabic"...).
-   If nothing matches, or no course files were added yet, it tells the AI to answer
-   from general knowledge and to say so.
-3. **The AI answers** following the tutor's instructions (`TUTOR_PERSONALITY` in
-   `agent.py`: friendly, simple, hint mode for homework, always use tools for
-   calculations and pictures). The AI does not calculate or draw by itself: it
-   **calls tools**, which are normal Python functions. The Gemini SDK runs them
-   automatically and gives the results back to the AI; for the local model the
-   tutor runs this loop itself (up to 6 rounds).
-4. **Media:** tools that make a picture or a video save it in `diagrams/`,
-   `animations/` or `videos/`. The tutor collects those files and the page shows
-   them inside the answer (served from `/files/...`).
-5. **Saving:** the question, answer, tools used, sources and media are saved in
-   `chats.db` (SQLite). The first answer also gives the chat its title.
-6. **The page** shows the answer (simple Markdown), the media, "Answered by",
-   "Tools used", the sources, and the Listen and Copy buttons.
+Everything runs on your computer. The server only listens on `127.0.0.1`. Only two
+things leave your computer:
+- requests to Gemini: your question, the matching course excerpts, and voice
+  recordings;
+- text sent to Microsoft's free read-aloud voice.
+
+### One question, step by step
+1. **The page** sends your message to `POST /api/chat`. The server works on it in
+   the background and returns a job number at once, so a long job such as a video
+   never times out. The page checks `/api/result/<job>` and shows progress
+   ("Writing the script…", "Scene 2 of 5 ready").
+2. **The tutor** (`agent.py`) searches your course materials and builds the prompt:
+   - the best excerpts;
+   - a map of this chat (which earlier message the new one continues);
+   - a language note ("reply in Jordanian Arabic…");
+   - only the tools the question's subject needs, which keeps the request small.
+3. **The AI answers.** It never calculates or draws by itself: it **calls tools**,
+   which are ordinary Python functions. They return exact results and files, and the
+   AI explains them.
+4. **The app checks the answer**:
+   - a known course mistake is corrected;
+   - an answer in the wrong language is translated;
+   - homework results are taken out in hint mode;
+   - a drawing of the wrong topic is refused;
+   - "I made a video" with no file gets a note.
+5. **The answer is saved** in `chats.db` with its tools, sources and media. The page
+   shows it with the pictures and videos inside.
 
 ### Course knowledge (retrieval-augmented generation)
-- **Adding a file** (drag and drop or the Materials panel, or `ingest.py`): `ingest_lib.py` reads the
-  text page by page (PDF with pypdf), slide by slide (PPTX with python-pptx; old
-  PPT through LibreOffice or catppt) or a few lines at a time (TXT). The text is cut
-  into pieces of 800 characters that overlap by 150, so no idea is cut in half.
-- **The materials file** (`course_materials.db` in the data folder) holds every
-  piece with its file name and location ("slide 12", "page 157") in SQLite, with a
-  keyword index (FTS5). It is the same format as the phone app's. The installer
-  ships a ready-made one when you packed it (`python android/build_materials.py
-  --out course_materials.db`), so a fresh install has the materials at once. The
-  file is never in git: the textbooks are copyrighted.
-- **The meaning index** (`course_db/`, ChromaDB) holds the same pieces as vectors
-  from a small local model (all-MiniLM-L6-v2, downloaded once), so it finds pieces
-  with the same meaning even when the words differ. It keeps itself in step with the
-  materials file in the background (rebuilt by itself when missing).
-- **Hybrid search:** every question is searched both ways and the two lists are
-  merged (reciprocal rank fusion): a piece found by both ranks highest. Index pages,
-  contents pages and "Chapter outline" slides are skipped, and a keyword hit counts
-  only when it has most of the question's important (rare) words. On 25 real course
-  questions this was better than meaning search alone on 9, the same on 15 and
-  worse on 1. Without ChromaDB, keyword search alone still answers.
-- **Searching again:** the tutor has a `search_course_materials` tool for when the
-  excerpts do not fit, for follow-ups that do not name the topic, and for questions
-  written all in Arabic (the materials are in English, so it searches with English
-  keywords; those questions skip the first search). Only the latest question keeps
-  its excerpts in Gemini's memory, so long chats stay fast.
-- **The kind of file comes from its name:** `.ppt`/`.pptx` files are lecture
-  slides; names with "solution" or "answer" are **answer keys** and are never
-  searched; names with "hw", "homework" or "question" are homework; everything else
-  counts as books and other notes.
-- **Fair search:** every question gets up to 3 slide pieces, 2 homework pieces and
-  3 book pieces, so one big textbook cannot crowd out the slides. The sources are
-  shown under the answer.
-- **A slide by its number:** "chapter 5 slide 14", "slide 5-14" or "شابتر 5 سلايد 14"
-  opens that exact slide before the search (topic search cannot find numbers).
-- **Follow-ups (`followups.py`):** the search reads a message together with the earlier
-  ones. "Explain the process" after a slide or a question searches for that topic
-  again (and Gemini gets the slide again), "slide 15" uses the last chapter named in
-  the chat, and "next slide" works. This uses simple rules, not another AI request.
-- **The chat map:** before each answer the AI gets all the student's messages of this
-  chat, numbered, each with the one it continues ("goes back to #6"), and the link of
-  the new message right next to it. Long chats shorten older messages but leave none
-  out. The links come from rules, so they can be wrong; the AI is told to follow the
-  words then. This gives the AI the right context; it cannot stop every mistake.
-- **Models that stay up to date (`gemini_models.py`):** once a day the app asks Google
-  which models the key can use. Removed models are dropped. New ones, also of families
-  with a new name, are first tested (look at a picture and call a tool). Newer versions
-  come first and "lite" models last, because the others have few free requests a day.
-  A model that is busy or reached its limit is skipped for as long as needed, then used
-  again. Checks, translations and speech use the lite models first. Families known to be
-  paid are never used, and **Settings > New Gemini models** can turn off unknown ones
-  (useful for keys with billing). Changes to Google's API itself still need an update.
-- **Checks by the app:** things the AI got wrong in live tests are now done or checked
-  by the app. They lower the number of mistakes; explanations can still be wrong.
-  - *Quizzes (`quiz.py`):* the app shows the questions, checks the answers and keeps the
-    score. Written answers count when the words match (abbreviations such as UDP and
-    "User Datagram Protocol" are the same) or, with the same numbers, when Gemini judges
-    that they mean the same.
-  - *Known mistakes (`fact_check.py`):* English answers are searched for course facts
-    that the AI has got wrong ("a Go-Back-N receiver buffers out-of-order packets",
-    "UDP is reliable", "OSPF is distance vector"...). Such a sentence is corrected, or
-    a correction is added. Other wrong sentences are not found.
-  - *Drawings (`drawing_check.py`):* a drawing of another topic than the message's
-    (for "that one": the topic the last answer starts with) is refused once.
-  - *Exact graphs (`slide_graph.py`):* the app matches the lines, node names and costs of
-    a `.pptx` figure by their places (also curves). When that is clear, the AI gets these
-    exact links and a tool call with other links is corrected. When it is not clear
-    (for example two costs on one line), the checks below are used.
-  - *Tools (`tool_choice.py`):* a question gets the tools of its subject, which makes
-    requests smaller. If a tool is missing, or one was needed and not called, the
-    question is asked once more.
-  - *Graphs (`graph_check.py`):* before a Dijkstra graph from a `.pptx` slide is drawn or
-    solved, its nodes, costs and (if there is one) results table are compared with the
-    slide. A missing cost is always noticed, two swapped costs only if the table changes.
-  - *Homework (`homework.py`):* a number the student got is compared with two solutions
-    that Gemini makes without seeing it. Hint mode turns off the tools that solve problems. A
-    second AI request rewrites the answer, then rules look for results and formulas.
-  - *Language and claims (`reply_check.py`):* an answer in the wrong language is
-    translated (one more request), and "I made a video" without a file gets a note.
-  - *Slides:* the app asks for a missing chapter and knows how many slides a file has.
-- **Everything in a chat stays connected:** the inputs of the last 30 tool calls (for
-  example a graph's links; as many as fit are sent, linked messages first) and the quiz are saved with the chat, so they survive a
-  restart and switching between Gemini and the local model. Chats never share them,
-  and the page never gets the quiz answers.
-- **Slide pictures (`slide_images.py`):** Gemini also gets a picture of each slide
-  asked for this way (at most 3), so it can read graphs and figures. LibreOffice turns
-  each `.pptx` into a PDF in the background when the app starts or a file is added
-  (about 30 seconds per file, once); the PDF is kept in `slide_cache/` until the file
-  changes or is removed. A question that comes earlier converts only its own slide
-  (under 10 seconds). Slides saved as PDF need no
-  LibreOffice. Only the latest question's pictures stay in Gemini's memory. Without
-  LibreOffice, and with the local model, the tutor uses the slide's text only.
+- **Reading files** (`ingest_lib.py`):
+  - PDF page by page (pypdf), PPTX slide by slide (python-pptx), old PPT through
+    LibreOffice, TXT a few lines at a time;
+  - cut into overlapping pieces of 800 characters;
+  - kept in `course_materials.db` (SQLite with an FTS5 keyword index).
+- **Meaning search:** the same pieces as vectors in ChromaDB (`course_db/`), from a
+  small local model (all-MiniLM-L6-v2) that runs offline.
+- **Hybrid search:** every question is searched both ways, and the two lists are
+  merged (reciprocal rank fusion). Contents and outline slides are skipped. Every
+  question gets some slides, some homework and some book pieces, so one big
+  textbook cannot crowd out the slides.
+- **The kind of file comes from its name:**
+  - `.ppt` and `.pptx` files are slides;
+  - names with "hw" or "homework" are homework;
+  - names with "solution" or "answer" are **answer keys**, never searched.
+- **Slides by number and follow-ups:** "chapter 5 slide 14", "next slide", or
+  "explain the process" after a slide all find the right slide. Gemini also gets a
+  picture of it (LibreOffice turns `.pptx` into PDF once, in the background), so it
+  can read graphs and figures.
+- **Long chats:** Gemini gets the last 60 messages, the local model the last 20.
+  Only the newest question keeps its course excerpts and slide pictures in Gemini's
+  memory. In a 12-question test, what was sent levelled off around 50 000 characters
+  (about 13 000 tokens), and the tutor still remembered the student's name and first
+  question at the end.
 
-### The tools
-| Group | Tools |
-|---|---|
-| Subnetting and delays (`tools.py`) | `subnet_info`, `split_into_subnets`, `delay_calculation`, `bandwidth_delay_product` |
-| Error detection and routing (`more_tools.py`) | `crc_calculate`, `crc_check`, `dijkstra_shortest_paths` |
-| Checksums and arithmetic (`extra_tools.py`) | `internet_checksum_calculate`, `internet_checksum_verify`, `calculator` (safe, no code execution) |
-| Number theory (`number_theory_tools.py`) | `gcd_euclid`, `extended_euclid`, `modular_inverse`, `modular_power`, `euler_totient`, `prime_factorization`, `miller_rabin_test`, `chinese_remainder`, `solve_linear_congruence`, `primitive_roots`, `discrete_logarithm`, `modular_tables` |
-| Finite fields (`finite_field_tools.py`) | `polynomial_arithmetic` (add, subtract, multiply, divide, gcd, factor over GF(p) or ordinary), `gf2n_arithmetic` (add, multiply, inverse, divide in GF(2^n)) |
-| Classical and block ciphers (`cipher_tools.py`) | `caesar_cipher`, `affine_cipher`, `monoalphabetic_cipher`, `letter_frequency`, `vigenere_cipher`, `playfair_cipher`, `hill_cipher`, `vernam_xor`, `rail_fence_cipher`, `row_transposition_cipher`, `block_cipher_sizes`, `brute_force_time` |
-| Diagrams (`diagram_tools.py`) | `draw_topology` (Graphviz), `draw_sequence_diagram` and `draw_packet_header` (matplotlib) |
-| Animations (`animation_tools.py`) | `animate_message_exchange`, `animate_packet_flow`, `animate_sliding_window`, `animate_dijkstra` |
-| The slides' figures (`explainers.py`) | `draw_explainer` and `animate_explainer`: one tool each for all 31 kinds (from `net_visuals.py` and `crypto_visuals.py`), so the request to the AI stays small |
-| Videos (`video_tools.py`) | `create_video` |
-| Quizzes (`quiz.py`) | `create_quiz`, `check_quiz_answer` |
-| Your formula tools (`formula_tools.py`) | whatever you create in the Tools panel |
+### Videos
+A video is made from scenes. Each scene is a slide, a diagram, an animation or one
+of your lecture slides, with a narration.
 
-**Formula tools** let anyone add a calculator without programming. In the Tools
-panel you pick an example, write the formula yourself, or describe the calculation
-and press "Fill the form with AI" (Gemini returns a structured draft: name,
-description, inputs with units and example values, and the formula). The inputs
-are found automatically in the formula, and the result with the example values is
-shown live while you type. Formulas are checked by a small safe evaluator (only
-numbers, input names, `+ - * / // % **`, brackets and functions such as `sqrt`,
-`log2` and `ceil`), never by running Python code. Saved tools live in
-`formula_tools.json` and become real tools for the AI straight away.
+1. **The script:** Gemini writes a storyboard with structured JSON (Pydantic
+   schemas) from the course excerpts: titles, bullets, narration, a picture for each
+   scene, and a question for the end. It is told which of *your* slides match the
+   topic and can show one, whole or zoomed in.
+2. **The checks** (`video_check.py`) catch:
+   - message names that are not among the participants;
+   - a graph without its start node;
+   - header fields that do not fit in 32-bit rows;
+   - a missing lecture slide, or one out of range;
+   - the same picture twice;
+   - narrations of the wrong length;
+   - known course mistakes.
 
-### Hint mode (academic integrity)
-The tutor switches to hint mode when the student says a problem is homework, an
-assignment, graded work, a quiz or an exam, or pastes a problem that matches a
-homework file or a textbook end-of-chapter problem. In hint mode it gives one idea
-and one hint per message, checks the student's own attempts (with the tools), and
-offers a similar practice problem with different numbers that it may solve fully,
-but it never gives the final answer to the homework itself, even when asked
-repeatedly. Answer keys and solution manuals are hidden from the search, so the
-tutor cannot leak them.
+   Gemini fixes only those scenes. What is still wrong becomes a plain bullet slide.
+3. **The plan** (on by default) is shown as a card first. Changes rewrite it with
+   the same rules and checks.
+4. **The voice:** each narration is spoken by edge-tts (`en-US-AvaMultilingualNeural`),
+   which also gives the time of every word.
+5. **Pictures follow the voice** (`video_beats.py`). One more Gemini request writes
+   the narration as beats: one sentence for each step of the picture. Then:
+   - each arrow, Dijkstra step or bullet appears when its sentence starts;
+   - effects (fade, wipe, typewriter, pulse, count-up) and pointers (an arrow,
+     circle, spotlight or magnifier at the part being named) are drawn by
+     `video_fx.py`.
+6. **The mascot** (`mascot.py`): a robot in the corner whose mouth follows the
+   loudness of the voice. It blinks, changes mood, and points at what the narration
+   talks about. It is a small 12-frames-a-second strip that FFmpeg lays over the
+   scene, so it costs little time.
+7. **Drawing:**
+   - Pillow draws every frame and pipes it into FFmpeg (x264, `veryfast`);
+   - every finished scene is kept in `videos/.cache/`, so remaking a video, or
+     changing one scene, takes seconds;
+   - the scenes are made in parallel.
+8. **Joining:**
+   - FFmpeg joins the scenes with transitions (the look chooses which), and adds a
+     title card, a "pause and think" question with a 3-2-1 countdown, and an end
+     card;
+   - captions are burned in (libass) and also saved as an `.srt` file;
+   - a thumbnail (`.poster.jpg`) and each scene's start time are saved for the
+     chat's scene buttons.
+9. **Never broken:** if any extra fails (transitions, captions, mascot, a slide, a
+   card), the video is made without it.
 
-### Diagrams, animations and videos
-- **Diagrams:** network layouts are written by the AI in Graphviz's DOT language and
-  drawn by Graphviz (`dot`); sequence diagrams and packet headers are drawn with
-  matplotlib. All are PNG files in `diagrams/`.
-- **Animations:** Pillow draws every frame (30 per second) and FFmpeg turns the
-  frames into an MP4 in `animations/`. The AI chooses the content (for example the
-  graph for Dijkstra) and then explains what the student sees.
-- **Explainers:** each kind (`net_visuals.py`, `crypto_visuals.py`) works out its
-  numbers with the course calculators and gives a drawing function that shows
-  every step, or only the first steps with the current one highlighted. The same
-  code makes the white still picture and the dark animation (`visual_kit.py`).
-- **Videos:** Gemini writes a storyboard (scenes with a title, bullet points, a
-  narration and an optional diagram or animation, and a different picture in each
-  scene) based on the course excerpts.
-  Each narration is spoken with edge-tts, which also says when each word is spoken
-  (kept as `s<i>.timing.json`, so the pictures can follow the voice), each scene becomes a slide or animation
-  clip exactly as long as its narration, and FFmpeg joins the clips into one MP4 in
-  `videos/` (the storyboard is kept next to it as JSON). If you ask for a video and
-  none could be made, the best-matching earlier video is shown.
-  Before anything is drawn, the storyboard is checked (`video_check.py`): message
-  names that are not among the participants, a Dijkstra start node that is not in
-  the graph, header fields that do not fit in rows of 32 bits, an unknown explainer,
-  the same picture twice, a narration outside 35 to 60 words, and the known course
-  mistakes of `fact_check.py`. Gemini is asked once to fix only those scenes; what is
-  still wrong becomes a bullet slide (and a sentence with a known mistake is left out).
-  **The pictures follow the voice** (`video_beats.py`). The drawing code first works
-  out each scene's steps (the arrows of a message exchange, Dijkstra's iterations,
-  the ACKs of a sliding window, the rows of a step table, the bullets). One more
-  Gemini request for the whole video then writes the narration again as beats: one
-  sentence per step, with the calculated numbers, plus the mascot's mood, what to
-  point at, and an effect. When a scene is spoken, each step starts when its sentence
-  starts: the animation moves at its own speed and then holds still until the next
-  sentence (a time-warp; the animations are not rewritten), and bullets appear one
-  by one. When the beats do not fit (a step without its sentence, steps out of order,
-  a known mistake) or the voice timing is missing, the scene is made as before.
-  Beats can also bring PowerPoint-style animations (`video_fx.py`): a bullet
-  enters with a fade, fly-in, wipe, grow, typewriter or draw effect, or leaves with a
-  fade or fly-out; a part is stressed with a pulse, a colour, a box or underline that
-  draws itself, or a number that counts up; a packet icon can travel along a path.
-  **Pointers:** every drawing tool also gives the box of each named part (header
-  fields, the parties and arrows of a message exchange, graph nodes, the packets and
-  window of a sliding window, bullets), and Gemini is told these names. When a beat
-  points at a part, an arrow (or a laser dot, a circle that draws itself, a spotlight,
-  a magnifier, a callout bubble, a check or cross stamp) appears at the word it names
-  ("look *here*"), stays for the sentence, then fades. The pointer's style follows the
-  look unless the beat chooses one; an unknown part gets no pointer. Each effect moves
-  for about half a second and then holds still.
-  **Lecture slides:** Gemini is told which of the course's own PowerPoint or PDF
-  slides match the topic, and can show one of them in a scene (a `course_slide`
-  scene: the whole slide, or a zoom on one part of it). A file or slide number that
-  does not exist is caught by the check above; if the slide cannot be drawn when the
-  video is made, the scene shows its bullets.
-  **Captions** (Settings > Videos > Captions in videos, on by default): one caption
-  per sentence, timed by the voice, burnt into the video when the scenes are joined
-  and also kept next to it as an `.srt` file. If they cannot be burnt in, the video is
-  made without them.
-  **The mascot** (Settings > Videos > Mascot, on by default; `mascot.py`): a little
-  teacher robot stands in the bottom-right corner of every scene. Its mouth follows
-  the loudness of the narration, its antenna glows and it bobs while it talks, it
-  blinks every 3 to 5 seconds, and its mood (calm, happy, thinking, surprised,
-  nervous, proud) follows the beats. When a beat points at something, it raises its
-  arm (up-left or left), looks there, and the arrow starts at its hand; a check stamp
-  makes it proud, a cross nervous. It is drawn on a small 12 pictures-a-second strip
-  that FFmpeg lays over the scene, so it costs little time; in the Light quality it
-  only blinks. If its pictures are missing or it cannot be drawn, the scene is made
-  without it. Its pictures are placeholders made by `art/mascot_art.py` (see
-  `assets/mascot/mascot.json`): replace the PNGs with your own drawing, same names
-  and size (`art/mascot_preview.py` shows them).
-  **Extras** (`video_cards.py`): a video starts with a title card and ends with a
-  "Pause and think" question (written with the script), a 3-2-1 countdown, its
-  answer, and an end card. The last scene's bullets are a recap checklist, ticked as
-  they are said, and progress dots (● ● ○ ○) show how far the video is. A question
-  with a known mistake, or one that is too long, is left out; a card that cannot be
-  made is left out too.
-  **The plan first** (Settings > Videos > Ask before making a video, on by default):
-  asking for a video first shows its plan as a storyboard card in the chat (each
-  scene's title and picture, and the question at the end) with **Make video** and
-  **Change** buttons. A change ("add a scene about OSPF areas") rewrites the plan with
-  the same rules and checks; you can also just answer in the chat ("yes, make it").
-  Plans are kept in `videos/drafts/` until their video is made. The terminal app
-  asks "Make it? (y / type a change)".
-  **Redo one scene:** "make scene 3 simpler" rewrites only that scene (same rules and
-  checks); the other scenes come from the scene cache, so the new video is ready in
-  well under a minute or two, next to the old one.
-  **Scene buttons:** under each video in the chat, its scene titles jump to that
-  scene, and the intro card is the video's thumbnail; nothing of the video is loaded
-  until it is played (the script keeps each scene's start time, the thumbnail is
-  `name.poster.jpg`).
-  Each finished scene is kept in `videos/.cache/` and used again when the same scene
-  is made in the same way (same text and picture, look, voice, quality and mascot),
-  so making a video again, or changing one scene, takes seconds. Clips not used for
-  30 days are deleted. Every video is encoded with x264's `veryfast` preset; the
-  Light video quality keeps fewer details (CRF 28 instead of 23), so files are smaller.
-  In the Normal video quality a still slide slowly zooms in (6 %) while it is shown;
-  in Light it stays still.
-  The scenes are joined with a half-second transition chosen by the look (Minimal:
-  fade, Classic: slide, Frutiger Aero: smooth slide, Cybercore: pixelize, Y2K: circle
-  open). Only the pictures cross-fade: each scene gives up half a second of the
-  silence after its narration, so the voice is never faded or cut. If the
-  transitions fail, the scenes are joined one after the other as before.
-  While it is made, the chat shows how far it is ("Writing the script...",
-  "Scene 2 of 5 ready", "Joining the scenes...").
+### Gemini or a local model
+- **Gemini** (online, the default). Once a day the app asks Google which models the
+  key can use, tests new ones, and puts newer models first. A model that is busy or
+  out of free requests is skipped for a while, and the next one is used.
+- **Ollama** (offline). **Settings → Local model** shows whether it is running,
+  recommends a model for your computer's memory, downloads it with a progress bar,
+  and starts or stops `ollama serve` if needed.
+- **Auto** uses Gemini, and falls back to the local model without internet or a key.
+  Both share the same chat memory.
 
-### Quizzes
-Gemini writes the questions from the course excerpts in a fixed JSON format
-(multiple choice, fill in the blank, packet analysis with a Wireshark-style
-capture). The correct answers stay in the program and are hidden from the AI, so
-`check_quiz_answer` grades your answers fairly and the AI explains them. Every
-chat has its own quiz, so starting a quiz in one chat never replaces the quiz you
-are playing in another. Quizzes are saved in `quizzes/`.
+### The desktop app
+`launcher.py` is what the Start menu or app menu icon runs:
+1. It allows only one copy: a second click opens another window to the running app.
+2. It starts the server on `127.0.0.1`, on the same port as last time (47860 by
+   default), and loads the search model.
+3. It opens an app window (Edge, Chromium or Firefox).
+4. It stops by itself when the window closes. The page also sends a heartbeat,
+   which is a second safety net.
 
-### Voice
-- **Speaking a question:** the page records with the browser's microphone, sends
-  the recording to `/api/transcribe`, FFmpeg converts it to 16 kHz WAV, and Gemini
-  writes it down (English in English letters; Arabic in Arabic letters with
-  technical terms such as TCP kept in English). The text is put in the message box
-  so you can check it before sending.
-- **Listen:** `/api/speak` removes the Markdown symbols and reads the answer with
-  Microsoft's free neural voices through edge-tts (`tts.py`). Mostly-Arabic text
-  gets a Jordanian voice (`ar-JO-SanaNeural`), English text an English voice.
-
-### Gemini or local model
-- **Gemini** (online) is the default. The tutor tries `gemini-3.1-flash-lite`
-  first; if a model fails or is busy, it switches to the next one and stays on it.
-- **Local model** (offline) uses Ollama, for example `qwen2.5:7b`. The
-  **Settings > Local model** panel shows whether Ollama is installed and running,
-  which Ollama is in use (system service, the Ollama app, or one started by
-  RouSanGPT) and where its models are stored, recommends a model for your
-  computer's memory, downloads models with a progress bar, and lets you choose the
-  model. RouSanGPT only starts `ollama serve` itself if no Ollama is answering, and
-  stops it again when the app closes.
-- **Auto** uses Gemini and falls back to the local model when Gemini cannot be
-  reached (or there is no API key).
-- Both AIs share the same chat memory: switching between them in the middle of a
-  chat keeps the conversation. Gemini gets the last 30 messages, the local model
-  the last 20.
-
-### Languages
-The language selector (Auto, English, Arabic) applies to the answers and to voice
-input. In Auto the tutor answers in the language of your latest message. Arabic
-answers use the Jordanian dialect and keep networking terms (TCP, router, subnet
-mask) in English letters, as in class. Arabic text is shown right-to-left.
-
-### Settings and the API key
-`settings.json` in the data folder holds the API key, the default language, the
-default AI and the local model. The key is read from there first, and from `.env`
-only in dev mode. A new key is tested with one tiny Gemini request before it is
-saved, and it takes effect at once without a restart (`gemini_client.py` rebuilds
-the connection when the key changes). The file is readable only by your user.
-
-### The desktop app (launcher)
-`launcher.py` is what the menu icon or the Start menu shortcut runs:
-1. **One copy only:** it takes a lock file and checks `server.json` in the data
-   folder. If RouSanGPT is already running, it just opens another window to it and
-   exits.
-2. **Server:** otherwise it starts the FastAPI server in the background on
-   `127.0.0.1`, on the same port as last time when possible (47860 by default),
-   because the browser remembers the theme, the last chat and the microphone
-   permission per address. It waits until the server answers and loads the search
-   model, so the first question is fast.
-3. **Window:** a Chromium-based browser (Edge on Windows) in app mode (`--app`,
-   with its own profile in the data folder), otherwise Firefox with its own profile
-   without tabs or address bar, otherwise pywebview if it is installed, otherwise
-   the default browser. In the app window, web links in answers open in your normal
-   browser.
-4. **Stopping by itself:** the launcher watches the window's browser processes and
-   stops when they are gone. As a second safety net the page sends a heartbeat
-   every 10 seconds and a "bye" when it closes; the server stops 10 seconds after
-   the last page said bye (so reloading the page is fine), or after 5 minutes
-   without any heartbeat. It never stops while a course file is being added.
-   **Settings > Quit RouSanGPT** stops it at once.
-5. **Log:** everything the program prints goes to `logs/rousangpt.log` in the data
-   folder (`--console` prints to the terminal instead).
-
-### Code folder and data folder
-`app_paths.py` decides where things are. `CODE_DIR` is the program itself;
-`DATA_DIR` is everything RouSanGPT writes: `course_db/`, `chats.db`,
-`settings.json`, `formula_tools.json`, `materials/`, `videos/`, `animations/`,
-`diagrams/`, `quizzes/` and `logs/`. The installed apps point `DATA_DIR` at their
-data folder (with the `ROUSANGPT_DATA_DIR` environment variable on Linux and the
-`--data-dir` option on Windows); in dev mode both are the project folder. That is
-why updating or reinstalling the app never touches your data.
-
-External programs (FFmpeg, Graphviz, LibreOffice, Ollama) are found by
-`binaries.py`: first in a `bin/` folder next to the program, then on the PATH, then
-in their usual Windows install folders. A missing program gives a clear message
-with the install command instead of a crash.
+`app_paths.py` keeps the program (`CODE_DIR`) apart from what the app writes
+(`DATA_DIR`). `binaries.py` finds FFmpeg, Graphviz, LibreOffice and Ollama: first
+next to the program, then on the PATH, then in their usual Windows folders. A
+missing program gives a clear message, not a crash.
 
 ### The installers
-- **Linux (`install.sh`):** checks the system programs, copies the program to
-  `~/.local/share/RouSanGPT/app`, creates a Python virtual environment and installs
-  `requirements.txt`, and writes the `rousangpt` command, the menu entry
-  (`rousangpt.desktop`) and the icons. If the app is running, it is closed first.
-- **Windows (`RouSanGPT-Setup.exe`, made with [Inno Setup](https://jrsoftware.org/isinfo.php)):**
-  `windows/build.ps1` puts the official embeddable Python, the packages from
-  `requirements.txt`, the Visual C++ runtime, FFmpeg, Graphviz (in `app/bin`) and
-  the search model (in `app/models`, used by `knowledge.py`) in one folder, checks
-  that it all works (`windows/check_bundle.py`), and `windows/RouSanGPT.iss` turns
-  it into the setup. The Start menu shortcut runs `pythonw.exe` (no console window).
-  Before an update or uninstall the setup asks a running app to quit.
-- Both install only the program files. Your `.env`, chats, course files and settings
-  are never copied into the program or into this repository.
-- **Package versions:** `requirements.txt` lets each package update, but not to its
-  next major version (those can change how things work and are tested first).
+- **Linux (`install.sh`):**
+  - checks the system programs;
+  - copies the app (Python files, `web/`, `icons/`, `assets/`, `study_notes/`) to
+    `~/.local/share/RouSanGPT/app`;
+  - makes a virtual environment and installs `requirements.txt` (with uv when it
+    can, which is faster, otherwise pip);
+  - writes the menu entry, the icons and the `rousangpt` command.
+- **Windows (`windows/build.ps1` + `windows/RouSanGPT.iss`):**
+  - puts the official embeddable Python, the packages, the Visual C++ runtime,
+    FFmpeg, Graphviz, the search model and the app (with the mascot pictures) in
+    one folder;
+  - checks that it all works (`windows/check_bundle.py`);
+  - Inno Setup turns it into `RouSanGPT-Setup.exe`, whose shortcut runs
+    `pythonw.exe`, so there is no console window.
+
+---
+
+## The tools we use
+
+All free. Most are open source; the free Gemini API tier and Microsoft's read-aloud
+voice are free services.
+
+| Part | Tool | Used for |
+|---|---|---|
+| AI (online) | [Google Gemini API](https://ai.google.dev/) through `google-genai` | answers, tool calls, storyboards (structured JSON), speech-to-text |
+| AI (offline) | [Ollama](https://ollama.com/) (`ollama`) | local models such as Qwen 2.5 |
+| Data shapes | [Pydantic](https://docs.pydantic.dev/) | the JSON Gemini must return (storyboards, quizzes, beats) |
+| Server | [FastAPI](https://fastapi.tiangolo.com/), [Uvicorn](https://www.uvicorn.org/), python-multipart | the local web server and uploads |
+| Interface | HTML, CSS and JavaScript in one file (`web/index.html`) | the chat, plan cards, scene buttons, settings |
+| App window | Edge, Chromium or Firefox in app mode | a desktop window without browser bars |
+| Keyword search | SQLite FTS5 | finding pieces of the course by their words |
+| Meaning search | [ChromaDB](https://www.trychroma.com/) + all-MiniLM-L6-v2 (ONNX) | finding pieces by meaning |
+| Reading files | pypdf, pypdfium2, python-pptx, LibreOffice *(optional)* | slides, PDFs, slide pictures |
+| Pictures | [Pillow](https://python-pillow.org/), [matplotlib](https://matplotlib.org/), [Graphviz](https://graphviz.org/), NumPy | frames, diagrams, network layouts, the mascot's mouth |
+| Video | [FFmpeg](https://ffmpeg.org/) (x264, xfade, libass captions) | encoding, transitions, captions, thumbnails |
+| Voice out | [edge-tts](https://github.com/rany2/edge-tts) | the narration and **Listen** (with word timings) |
+| Voice in | the browser's microphone + FFmpeg + Gemini; sounddevice in the terminal | asking by speaking |
+| Installers | Inno Setup 6, the embeddable Python, uv | `RouSanGPT-Setup.exe`, `install.sh` |
+| Phone app | Flet (`android/`) | the Android app |
+| Tests | Playwright (Chromium), ruff, GitHub Actions | browser tests, code checks, Linux and Windows CI |
 
 ---
 
 ## Project structure
+
 | File | Purpose |
 |---|---|
-| `agent.py` | the tutor: prompt, Gemini and local model, tools, media |
-| `knowledge.py` | the course materials: the materials file, the meaning index, hybrid search |
-| `server.py` | web server (FastAPI): chats, answers, materials, tools, voice, settings, app lifecycle |
-| `web/index.html` | the whole user interface (HTML, CSS and JavaScript in one file) |
-| `launcher.py` | desktop app: single instance, server, app window, stopping by itself |
-| `chat.py` | terminal app |
-| `app_paths.py` | code folder and data folder |
-| `settings.py` | `settings.json` (API key, defaults, local model) |
-| `gemini_models.py` | which Gemini models are used; finds and tests new ones |
-| `gemini_client.py` | Gemini connection that follows the current API key; key test |
-| `local_ai.py` | Ollama: status, start, memory-based recommendation, downloads |
-| `binaries.py` | finding FFmpeg, Graphviz, LibreOffice and Ollama; opening files |
-| `quiz_rules.py` | checking quiz answers and keeping the score (shared with the phone app) |
-| `fact_check.py` | course facts that the AI has got wrong before |
-| `drawing_check.py` | does a drawing show the topic of the message? |
-| `slide_graph.py` | reads a graph's exact links from the shapes of a PowerPoint slide |
-| `tool_choice.py` | which tools a question gets, and when one must be called |
-| `graph_check.py`, `homework.py`, `reply_check.py` | the app's checks: graphs, hint mode, language and claims |
-| `followups.py` | how the messages of a chat are linked; the chat map |
-| `slide_images.py` | pictures of lecture slides for Gemini |
-| `tts.py` | read-aloud with edge-tts |
-| `voice.py` | speech-to-text with Gemini (and microphone recording for the terminal app) |
-| `history_store.py` | saved chats (`chats.db`) |
-| `ingest_lib.py`, `ingest.py` | reading course files into the course materials |
-| `formula_tools.py` | user formula tools: safe evaluator, AI drafts, turning formulas into tools |
+| `launcher.py` | the desktop app: one copy only, the server, the app window, stopping by itself |
+| `server.py` | the web server (FastAPI): chats, answers, materials, voice, settings, video plans |
+| `web/index.html` | the whole interface |
+| `chat.py` | the terminal app |
+| `agent.py` | the tutor: prompts, Gemini and Ollama, tools, media, checks |
+| `knowledge.py`, `ingest_lib.py`, `ingest.py` | course materials: reading files, hybrid search |
+| `followups.py`, `slide_images.py` | the chat map, follow-ups, pictures of slides for Gemini |
+| `gemini_models.py`, `gemini_client.py`, `local_ai.py` | choosing Gemini models, the connection, Ollama |
 | `tools.py`, `more_tools.py`, `extra_tools.py` | exact networking calculators |
 | `number_theory_tools.py`, `finite_field_tools.py`, `cipher_tools.py` | exact cryptography solvers |
-| `diagram_tools.py` | diagrams |
-| `animation_tools.py` | animation engine |
-| `explainers.py`, `visual_kit.py` | the slides' figures as pictures and animations: the two tools, the registry and the shared drawing code |
-| `net_visuals.py`, `crypto_visuals.py` | the networking and cryptography figures |
-| `device_icons.py` | the device and security icons, and choosing one from a name |
-| `looks.py` | the looks: colours, backgrounds, titles, boxes and slide panels of each |
-| `rich_text.py` | math in the pictures and titles: raised powers, lowered indices, multiplication dots |
-| `recipes.py` | redrawing pictures, animations and videos in another look |
-| `ui_icons.py`, `web/looks/` | the page's icons for the Aero, Cybercore and Y2K looks (`python ui_icons.py` makes them again) |
-| `video_tools.py` | narrated video generator |
-| `video_beats.py` | pictures that follow the voice: sentence and word times |
-| `mascot.py` | the talking mascot in the videos (pictures in `assets/mascot/`) |
-| `video_cards.py` | intro, question and end cards, recap checklist, progress dots |
-| `video_fx.py` | effects and pointers drawn on video frames |
-| `video_check.py` | checks a video storyboard before it is made (and makes what is still wrong safe) |
-| `quiz.py` | quiz generator and answer checker |
-| `install.sh`, `uninstall.sh` | Linux installer |
-| `windows/` | Windows setup: `build.ps1`, `RouSanGPT.iss`, `check_bundle.py`, `rousangpt-console.cmd` |
-| `tests/` | automatic tests (see [Tests](#tests)) |
-| `logo.svg`, `icons/`, `web/logo.png`, `web/logo-mark.png`, `logo.png` | the logo: a minimal one-colour mark (a graduation cap on a padlock, in a small network). `logo.svg` is the source; `python logo_art.py` makes the PC images from it and `android/art/make_icons.sh` the phone ones |
+| `formula_tools.py` | your own formula tools (safe evaluator, AI drafts) |
+| `diagram_tools.py`, `animation_tools.py` | diagrams and animations |
+| `explainers.py`, `net_visuals.py`, `crypto_visuals.py`, `visual_kit.py` | the slides' figures, as pictures and animations |
+| `device_icons.py`, `looks.py`, `rich_text.py`, `ui_icons.py` | icons, the five looks, math in pictures |
+| `video_tools.py` | the video maker: script, plan, scenes, joining, redoing a scene |
+| `video_beats.py`, `video_fx.py` | pictures that follow the voice; effects and pointers |
+| `video_cards.py`, `mascot.py` | intro, question and end cards; the talking mascot (`assets/mascot/`) |
+| `video_check.py` | checks a storyboard before it is made |
+| `quiz.py`, `quiz_rules.py` | quizzes and grading |
+| `fact_check.py`, `drawing_check.py`, `graph_check.py`, `slide_graph.py`, `homework.py`, `reply_check.py`, `tool_choice.py` | the app's checks on the AI |
+| `tts.py`, `voice.py` | read-aloud and speech-to-text |
+| `history_store.py`, `recipes.py`, `settings.py`, `app_paths.py`, `binaries.py` | chats, redrawing in another look, settings, folders, external programs |
+| `install.sh`, `uninstall.sh` | the Linux installer |
+| `windows/` | the Windows setup: `build.ps1`, `RouSanGPT.iss`, `check_bundle.py` |
+| `android/` | the phone app |
+| `art/`, `logo.svg`, `icons/` | the logo and mascot art sources |
+| `tests/` | the automatic tests |
 
 ---
 
-## Tests
-GitHub runs these on every push and every Monday (so a new package release that
-breaks the app shows up early):
-- **ruff:** looks for real mistakes in the code (a misspelled name, a missing or
-  unused import). Only those rules are on, not style.
-- **`tests/test_backend.py`:** every chat has its own quiz, the counter of files
-  being added is safe with many threads, the course search gives the same pieces
-  as asking the database directly, the calculators and crypto tools give the
-  textbook answers, and every tool (built-in and formula tools) can be given to
-  Gemini and to Ollama, with no two tools sharing a name. A formula tool saved
-  before a built-in tool took its name is turned off instead of breaking every chat.
-- **`tests/test_video.py`:** makes real short videos with FFmpeg, without Gemini or
-  the internet (silent voice, fixed storyboard), and checks the progress messages,
-  the storyboard check (fixed by a faked Gemini, or made safe), the scene cache,
-  the video quality (every encoding is `veryfast`, a Light video is smaller) and the
-  transitions (the voice of every scene is kept whole and starts with its transition),
-  the slow zoom (Normal only), the timing to the words, beats, effects and pointers,
-  captions, the mascot, lecture slides, the intro, question and end cards, plans to
-  approve (and the Make video endpoint), redoing one scene, and the scene start times
-  and thumbnails.
-- **`tests/bench_video.py`** (not run automatically, takes minutes): makes a
-  6-scene video with every feature on and reports how long it took, how much
-  memory it needed and how long it takes again from the scene cache, checks it
-  (picture and sound the same length, no black frames, captions in order) and saves
-  a sheet of its frames. `--cores 2` makes it run like a weaker laptop. On a 6-core
-  laptop a 70-second video took 16 s (Normal); on 2 cores 27 s (Light) and 35 s
-  (Normal), at most about 0.7 GB of memory, and about 12 s again from the cache
-  (mostly joining the scenes).
-- **`tests/ui_test.py`:** the web page in a real browser (Chromium), in the light
-  and the dark theme: drag and drop, the drop overlay, skipped files, choose files,
-  Remove, closing the panel while a file is added, a narrow window, a chat with a
-  deleted video, scrolling, how fast an answer appears, and that other web sites
-  are refused. The tutor's answers are faked, so no question goes to Gemini.
-- **Windows setup** (`.github/workflows/windows-setup.yml`): builds
-  `RouSanGPT-Setup.exe`, installs it on a fresh Windows machine, adds a course file
-  (with the bundled search model), updates the app while it runs, quits and
-  uninstalls it.
+## Tests and quality
 
-To run the first two yourself (they use a temporary data folder, never your own):
+GitHub runs these on every push and every Monday, on Linux, and the Windows setup on
+Windows. None of them use your data or your API key: the AI's answers are faked
+where needed.
+
+| Test | What it checks |
+|---|---|
+| ruff | real mistakes in the code (misspelled names, missing imports) |
+| `tests/test_backend.py` | calculators and crypto tools give the textbook answers; every tool can be given to Gemini and Ollama; search; settings |
+| `tests/test_video.py` | makes real videos with FFmpeg, offline, and checks them: storyboard checks, scene cache, quality, transitions, timing to the words, effects, pointers, captions (including braces and backslashes), the mascot, lecture slides, cards, plans, redoing a scene, scene start times and thumbnails |
+| `tests/test_fixes.py`, `test_checks.py`, `test_chat_map.py`, `test_models.py`, `test_graphs_and_tools.py` | slides and follow-ups, quiz, language and homework checks, the chat map, choosing Gemini models, graphs |
+| `tests/ui_test.py` | the page in a real browser, light and dark: drag and drop, chats, plan cards, a narrow window, refusing other web sites |
+| `android/tests/` | the phone app and the files it shares with the PC app |
+| Windows setup (GitHub) | builds the setup, installs it on a fresh Windows, adds a course file, updates the running app, uninstalls it |
+
+Run them yourself (they use a temporary data folder):
 ```bash
 python tests/test_backend.py
 python tests/test_video.py
 pip install playwright && playwright install chromium
-python tests/ui_test.py --shots screenshots     # screenshots are optional
+python tests/ui_test.py
 ```
 
+**Speed** (`tests/bench_video.py`, a 6-scene, 70-second video with every feature on):
+
+| Computer | Time to make | Peak memory | Again from the scene cache |
+|---|---|---|---|
+| 12-core laptop, Normal quality | 16 s | 1.1 GB | 4 s |
+| 2 cores (`--cores 2`), Light quality | 28 s | 0.7 GB | 12 s |
+| 2 cores, Normal quality | 35 s | 0.7 GB | 12 s |
+
+**Tested with the real Gemini** (by hand, December 2026):
+- an Arabic question got a Jordanian Arabic answer;
+- a homework problem got hints only;
+- subnet facts were right;
+- a 60 000-character message was answered;
+- a 12-question chat remembered its start;
+- videos picked the right lecture slide (for example Chapter 6, slide 45 for ARP)
+  and passed every automatic check (picture and sound in sync, no black frames,
+  captions in order).
+
+---
+
 ## Privacy and security
-- The server listens only on `127.0.0.1`, so nothing else on your network can
-  reach it. It also refuses requests that come from other web sites open in your
-  browser, and requests that use another site's name (DNS rebinding), so a web
-  page cannot add files, quit the app or read your chats.
-- Removing a course file in **Materials** also deletes the app's own copy of it
-  (installed app). The file you added it from is never touched.
-- Your API key is stored only in `settings.json` in your data folder (or in your
-  own `.env` in dev mode), readable only by your user. It is never part of the
-  repository or of the installed program.
-- Your questions, the matching course excerpts and voice recordings are sent to
-  Google Gemini to get answers. With the local model nothing leaves your computer
-  except the text you choose to have read aloud.
-- Course materials are copyrighted and are not included in this repository.
+- The server listens only on `127.0.0.1`. It refuses requests from other web sites
+  open in your browser, and DNS-rebinding tricks, so a web page cannot read your
+  chats or add files.
+- Your API key is stored only in `settings.json` in your data folder (or your own
+  `.env` in dev mode), readable only by your user. It is never in the repository or
+  in the installed program.
+- Your questions, the matching course excerpts and voice recordings go to Google
+  Gemini. With the local model, nothing leaves your computer except text you choose
+  to have read aloud.
+- Course materials are copyrighted and are not in this repository.
 
 ## Known limitations
-- Videos are narrated in English.
-- Gemini, voice input and read-aloud need the internet. The free Gemini tier can
-  be slow or busy; the tutor then switches models automatically.
-- The local model is slower than Gemini, needs several GB of disk space and memory,
-  and its answers are simpler.
-- Homework detection relies on the homework files and on what the student says, so
-  it reduces cheating but cannot prevent it completely.
-- The Windows app has been tested less than the Linux version. If something goes
-  wrong, please report the output of `rousangpt-console.cmd`.
+- Videos are narrated in English (the answers and read-aloud also do Arabic).
+- Gemini, voice input and read-aloud need the internet. The free Gemini tier has a
+  few requests a minute, so when it is busy the tutor switches models and can be
+  slower.
+- The local model is slower than Gemini, needs several GB of disk and memory, and
+  its answers are simpler.
+- Hint mode depends on your homework files and on what you say, so it reduces
+  cheating but cannot prevent it completely.
+- The mascot's pictures are placeholders (`art/mascot_art.py`). Replace the PNGs in
+  `assets/mascot/` with your own drawing (same names and sizes).
