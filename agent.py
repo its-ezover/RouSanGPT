@@ -1096,6 +1096,7 @@ class Session:
 
     def ask(self, question, language="auto", backend="auto", on_status=None):
         self.on_status = on_status
+        video_tools.STATUS.set(on_status)      # "Scene 2 of 5 ready" while a video is made
         started = time.time() - 1
         earlier = self._asked()
         if language not in LANGUAGE_NAMES:

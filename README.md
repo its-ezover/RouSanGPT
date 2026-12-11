@@ -554,6 +554,8 @@ tutor cannot leak them.
   clip exactly as long as its narration, and FFmpeg joins the clips into one MP4 in
   `videos/` (the storyboard is kept next to it as JSON). If you ask for a video and
   none could be made, the best-matching earlier video is shown.
+  While it is made, the chat shows how far it is ("Writing the script...",
+  "Scene 2 of 5 ready", "Joining the scenes...").
 
 ### Quizzes
 Gemini writes the questions from the course excerpts in a fixed JSON format
@@ -718,6 +720,8 @@ breaks the app shows up early):
   textbook answers, and every tool (built-in and formula tools) can be given to
   Gemini and to Ollama, with no two tools sharing a name. A formula tool saved
   before a built-in tool took its name is turned off instead of breaking every chat.
+- **`tests/test_video.py`:** makes real short videos with FFmpeg, without Gemini or
+  the internet (silent voice, fixed storyboard), and checks the progress messages.
 - **`tests/ui_test.py`:** the web page in a real browser (Chromium), in the light
   and the dark theme: drag and drop, the drop overlay, skipped files, choose files,
   Remove, closing the panel while a file is added, a narrow window, a chat with a
@@ -731,6 +735,7 @@ breaks the app shows up early):
 To run the first two yourself (they use a temporary data folder, never your own):
 ```bash
 python tests/test_backend.py
+python tests/test_video.py
 pip install playwright && playwright install chromium
 python tests/ui_test.py --shots screenshots     # screenshots are optional
 ```

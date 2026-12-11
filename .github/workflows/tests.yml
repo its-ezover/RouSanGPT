@@ -37,6 +37,9 @@ jobs:
       - name: Inner parts
         run: python tests/test_backend.py
 
+      - name: Videos (made offline, with FFmpeg)
+        run: python tests/test_video.py
+
       - name: Slides, follow-ups and memory
         run: python tests/test_fixes.py
 

@@ -1,7 +1,9 @@
+import contextvars
 import json
 import re
 import tempfile
 import textwrap
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -28,6 +30,21 @@ client = gemini_client.LazyClient(timeout_ms=90000)   # uses the key from Settin
 VOICES = ["en-US-AvaMultilingualNeural", "en-US-AriaNeural"]   # tried in this order
 VOICE_RATE = "-5%"     # a little slower, like a teacher; try "-10%" for slower
 W, H = 1280, 720
+
+# Where progress messages go while a video is made ("Scene 2 of 5 ready"). The chat sets
+# it for the tools Gemini calls (agent.py), so the page shows how far the video is.
+STATUS = contextvars.ContextVar("video_status", default=None)
+
+
+def _say(on_status, message, quiet=False):
+    """Print a progress message and pass it on (a failing page never stops the video)."""
+    if not quiet:
+        print(f"  ({message})", flush=True)
+    if on_status:
+        try:
+            on_status(message)
+        except Exception:
+            pass
 
 
 # ---------- 1. The script ----------
@@ -355,8 +372,9 @@ def _make_clip(i, scene, animation, diagram_png, total, tmp):
     return clip
 
 
-def _render(scenes, out_file):
-    """Make the MP4 of these scenes in the chosen look (raises when it cannot)."""
+def _render(scenes, out_file, on_status=None):
+    """Make the MP4 of these scenes in the chosen look (raises when it cannot).
+    on_status(message) is told how far it is."""
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
         # 1. pictures and animations, one scene after the other (the drawing tools
@@ -368,13 +386,23 @@ def _render(scenes, out_file):
                 diagram_png = None if animation else make_scene_diagram(scene, i)
                 kind = scene.diagram_type if (animation or diagram_png) else "bullets"
                 print(f"  (scene {i}/{len(scenes)}: {scene.title} [{kind}])", flush=True)
+                _say(on_status, f"Drawing the pictures: scene {i} of {len(scenes)}", quiet=True)
                 plans.append((i, scene, animation, diagram_png))
         # 2. voice and video of several scenes at the same time: they mostly wait
         #    for the voice service and for FFmpeg. Same clips, in the same order.
-        with ThreadPoolExecutor(max_workers=SCENE_WORKERS) as pool:
-            clips = list(pool.map(lambda plan: _make_clip(*plan, len(scenes), tmp), plans))
+        ready, ready_lock = [0], threading.Lock()
 
-        print("  (joining the scenes...)", flush=True)
+        def clip_of(plan):
+            clip = _make_clip(*plan, len(scenes), tmp)
+            with ready_lock:
+                ready[0] += 1
+                _say(on_status, f"Scene {ready[0]} of {len(scenes)} ready")
+            return clip
+
+        with ThreadPoolExecutor(max_workers=SCENE_WORKERS) as pool:
+            clips = list(pool.map(clip_of, plans))
+
+        _say(on_status, "Joining the scenes...")
         list_file = tmp / "list.txt"
         # names only: the clips are next to the list (Windows paths would need escaping)
         list_file.write_text("".join(f"file '{Path(c).name}'\n" for c in clips), encoding="utf-8")
@@ -416,8 +444,13 @@ def create_video(topic: str, num_scenes: int = 5) -> dict:
     'the Miller-Rabin test' or 'the Playfair cipher'. num_scenes: from
     3 to 8 (default 5). It takes two to four minutes. The video is saved in the
     'videos' folder and opened for the student."""
+    return make_video(topic, num_scenes, on_status=STATUS.get())
+
+
+def make_video(topic, num_scenes=5, on_status=None):
+    """create_video, with on_status(message) told how far it is."""
     num_scenes = max(3, min(int(num_scenes), 8))
-    print("  (writing the video script...)", flush=True)
+    _say(on_status, "Writing the script...")
     board = write_storyboard(topic, num_scenes)
     if board is None:
         return {"error": "Could not write the video script right now. Please try again."}
@@ -428,7 +461,7 @@ def create_video(topic: str, num_scenes: int = 5) -> dict:
     out_file = Path("videos") / f"{safe}_{int(time.time())}.mp4"
 
     try:
-        _render(scenes, out_file)
+        _render(scenes, out_file, on_status)
     except Exception as e:
         return {"error": f"The video could not be made: {e}"}
 
