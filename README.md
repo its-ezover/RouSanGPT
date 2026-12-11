@@ -551,7 +551,8 @@ tutor cannot leak them.
 - **Videos:** Gemini writes a storyboard (scenes with a title, bullet points, a
   narration and an optional diagram or animation, and a different picture in each
   scene) based on the course excerpts.
-  Each narration is spoken with edge-tts, each scene becomes a slide or animation
+  Each narration is spoken with edge-tts, which also says when each word is spoken
+  (kept as `s<i>.timing.json`, so the pictures can follow the voice), each scene becomes a slide or animation
   clip exactly as long as its narration, and FFmpeg joins the clips into one MP4 in
   `videos/` (the storyboard is kept next to it as JSON). If you ask for a video and
   none could be made, the best-matching earlier video is shown.
@@ -720,6 +721,7 @@ with the install command instead of a crash.
 | `recipes.py` | redrawing pictures, animations and videos in another look |
 | `ui_icons.py`, `web/looks/` | the page's icons for the Aero, Cybercore and Y2K looks (`python ui_icons.py` makes them again) |
 | `video_tools.py` | narrated video generator |
+| `video_beats.py` | pictures that follow the voice: sentence and word times |
 | `video_check.py` | checks a video storyboard before it is made (and makes what is still wrong safe) |
 | `quiz.py` | quiz generator and answer checker |
 | `install.sh`, `uninstall.sh` | Linux installer |

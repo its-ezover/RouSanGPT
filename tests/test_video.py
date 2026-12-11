@@ -46,6 +46,7 @@ def silent_voice(text, out_path):
                          "-c:a", "libmp3lame", "-q:a", "9", str(out_path)])
 
 
+REAL_VOICE = video_tools.text_to_speech
 video_tools.text_to_speech = silent_voice
 video_tools._open_file = lambda path: None
 video_tools._ask_json = lambda prompt, schema, what: None     # never asks Gemini
@@ -297,6 +298,54 @@ for quality in ("normal", "light"):
     check(f"zoom: the slide is as long as its narration and pause ({quality}: {seconds:.2f} s)",
           abs(seconds - 1.8) < 0.15)
 settings.save({"video_quality": "normal"})
+
+# ---- C1: voice timing ----
+import json  # noqa: E402
+
+import video_beats  # noqa: E402
+
+TEXT = "Let's start. Look here, at the sequence number! Isn't 1,024 a lot?"
+WORDS = [("Let's", 0.1, 0.3), ("start", 0.3, 0.6), ("Look", 1.0, 1.2), ("here", 1.2, 1.4), ("at", 1.5, 1.6),
+         ("the", 1.6, 1.7), ("sequence", 1.7, 2.1), ("number", 2.1, 2.5), ("Isn't", 3.0, 3.2),
+         ("1,024", 3.2, 3.8), ("a", 3.8, 3.9), ("lot", 3.9, 4.2)]
+check("timing: sentences are split at . ! ?",
+      video_beats.split_sentences(TEXT) == ["Let's start.", "Look here, at the sequence number!", "Isn't 1,024 a lot?"])
+check("timing: each sentence starts with its first word",
+      video_beats.sentence_times(TEXT, WORDS) == [("Let's start.", 0.1, 0.6),
+                                                  ("Look here, at the sequence number!", 1.0, 2.5),
+                                                  ("Isn't 1,024 a lot?", 3.0, 4.2)])
+check("timing: the time of a word in a sentence ('here')", video_beats.word_time(TEXT, WORDS, 1, "here") == 1.2)
+check("timing: a word that is not in the sentence has no time", video_beats.word_time(TEXT, WORDS, 0, "here") is None)
+check("timing: no words -> no timing (the old way is used)", video_beats.sentence_times(TEXT, []) is None)
+check("timing: a sentence without spoken words -> no timing",
+      video_beats.sentence_times(TEXT, WORDS[:8]) is None)
+extra = [("um", 0.05, 0.08)] + WORDS
+check("timing: a spoken word that is not in the text is skipped",
+      video_beats.sentence_times(TEXT, extra) == video_beats.sentence_times(TEXT, WORDS))
+video_tools.text_to_speech = lambda text, out: (silent_voice(text, out), WORDS)[1]
+timing_file = Path("t.timing.json")
+times = video_tools.voice_timing(scene("t", TEXT), Path("t.mp3"), timing_file)
+check("timing: saved next to the clip as s<i>.timing.json",
+      times and json.loads(timing_file.read_text())["sentences"][1][1] == 1.0)
+video_tools.text_to_speech = silent_voice
+check("timing: a voice without timing gives None", video_tools.voice_timing(scene("t", TEXT), Path("t.mp3"),
+                                                                            timing_file) is None)
+shutil.rmtree(video_tools._cache_dir(), ignore_errors=True)
+video_tools.text_to_speech = lambda text, out: (silent_voice(text, out), WORDS)[1]
+video_tools._render([scene("Timed", TEXT)], Path("videos") / "timed.mp4")
+kept_timing = list(video_tools._cache_dir().glob("*.timing.json"))
+check("timing: the scene cache keeps the timing with its clip", len(kept_timing) == 1)
+video_tools.clean_cache()
+check("timing: cleaning the cache keeps the timing of a clip in use", kept_timing[0].exists())
+video_tools.text_to_speech = REAL_VOICE
+try:                                   # the real voice service (needs the internet)
+    live = video_tools.voice_timing(scene("t", "Hello there. Look at this header!"), Path("live.mp3"), timing_file)
+except Exception as e:
+    print(f"SKIP  timing: the real voice (no internet? {str(e)[:60]})")
+else:
+    check(f"timing: the real voice gives the start of each sentence {live}",
+          live is not None and len(live) == 2 and 0 <= live[0][1] < live[1][1] < binaries.media_seconds("live.mp3"))
+video_tools.text_to_speech = silent_voice
 
 print("\nproblems:", ", ".join(problems) if problems else "none")
 sys.exit(1 if problems else 0)

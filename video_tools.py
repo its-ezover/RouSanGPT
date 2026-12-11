@@ -26,6 +26,7 @@ import gemini_client
 import gemini_models
 import settings
 import tts
+import video_beats
 import video_check
 import visual_kit
 from quiz import _course_excerpts   # finds course material (slides and books only)
@@ -226,7 +227,27 @@ def check_and_fix(topic, board, on_status=None):
 # ---------- 2. The voice ----------
 
 def text_to_speech(text, out_path):
-    tts.synthesize(text, out_path, VOICES, rate=VOICE_RATE)
+    """Speak the text into an MP3. Returns when each word is said: [(word, start_s, end_s)]."""
+    words = []
+    tts.synthesize(text, out_path, VOICES, rate=VOICE_RATE, words=words)
+    return words
+
+
+def voice_timing(scene, mp3, timing_file):
+    """Speak a scene's narration (plan step C1). Returns the sentence times
+    [(sentence, start_s, end_s)], also saved as timing_file, or None when they are
+    missing (then the scene is made as before)."""
+    words = text_to_speech(scene.narration, mp3)
+    try:
+        words = [(str(w), float(a), float(b)) for w, a, b in words or []]
+        times = video_beats.sentence_times(scene.narration, words) if words else None
+    except (TypeError, ValueError):            # timing in an unknown shape: not used
+        words, times = [], None
+    try:
+        timing_file.write_text(json.dumps({"words": words or [], "sentences": times}), encoding="utf-8")
+    except OSError:
+        pass
+    return times
 
 
 def _audio_seconds(path):
@@ -413,7 +434,7 @@ SCENE_WORKERS = 3          # scenes made at the same time
 def _make_clip(i, scene, animation, diagram_png, total, tmp):
     """The narrated clip of one scene. Returns its path."""
     clip, mp3 = tmp / f"s{i}.mp4", tmp / f"s{i}.mp3"
-    text_to_speech(scene.narration, mp3)
+    voice_timing(scene, mp3, tmp / f"s{i}.timing.json")
     if animation:
         frame_fn, natural = animation
         silent = tmp / f"a{i}.mp4"
@@ -490,6 +511,9 @@ def _keep_clip(key, clip):
         part = _cache_dir() / f"{key}.{threading.get_ident()}.part"
         shutil.copyfile(clip, part)
         part.replace(_cache_dir() / f"{key}.mp4")
+        timing = Path(clip).with_suffix(".timing.json")
+        if timing.exists():
+            shutil.copyfile(timing, _cache_dir() / f"{key}.timing.json")
     except OSError as e:
         print(f"    (scene not kept for next time: {str(e)[:80]})")
 
@@ -499,8 +523,13 @@ def clean_cache(days=CACHE_DAYS):
     old = time.time() - days * 86400
     try:
         for f in _cache_dir().iterdir():
-            if f.is_file() and f.stat().st_mtime < old:
+            if f.name.endswith(".timing.json"):     # goes with its clip
+                if not (_cache_dir() / f.name.replace(".timing.json", ".mp4")).exists():
+                    f.unlink(missing_ok=True)
+            elif f.is_file() and f.stat().st_mtime < old:
                 f.unlink(missing_ok=True)
+                if f.suffix == ".mp4":
+                    f.with_suffix(".timing.json").unlink(missing_ok=True)
     except OSError:
         pass
 
@@ -539,6 +568,9 @@ def _render(scenes, out_file, on_status=None):
             if i in cached:
                 clip = tmp / f"s{i}.mp4"          # next to the list: names only
                 shutil.copyfile(cached[i], clip)
+                timing = cached[i].with_suffix(".timing.json")
+                if timing.exists():
+                    shutil.copyfile(timing, clip.with_suffix(".timing.json"))
             else:
                 clip = _make_clip(i, scene, animation, diagram_png, len(scenes), tmp)
                 if key:                           # not when its picture failed: try again next time
