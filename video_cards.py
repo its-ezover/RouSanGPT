@@ -136,9 +136,13 @@ def think_frames(question, answer, question_end, look):
     check_box(da, 110, top + 40, True, look)
     rich.draw(da, (140, top + 40), "The answer", 30, _accent(look), True, "lm")
     ay = top + 80
-    for line in textwrap.wrap(answer, width=46)[:3]:
-        rich.draw(da, (100, ay), line, 32, text_color, False, "la")
-        ay += 42
+    for size, width, step in ((32, 46, 42), (28, 54, 36), (24, 64, 30), (21, 74, 26)):  # the whole answer fits
+        lines = textwrap.wrap(answer, width=width)
+        if len(lines) * step <= 125:
+            break
+    for line in lines[:125 // step]:
+        rich.draw(da, (100, ay), line, size, text_color, False, "la")
+        ay += step
     answer_at = question_end + COUNTDOWN
     centre = (W / 2 - 60, top + 105)
 

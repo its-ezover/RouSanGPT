@@ -937,7 +937,7 @@ def still_clip(png, mp3, clip, pause=0.6, overlay=None):
 # scene is made again in the same way (same text and picture, look, voice, quality and
 # mascot): making a video again, or changing one scene, then takes seconds.
 CACHE_DAYS = 30            # clips not used for this long are deleted
-CACHE_VERSION = 5          # raise it when scenes are drawn differently: old clips are not used
+CACHE_VERSION = 6          # raise it when scenes are drawn differently: old clips are not used
 
 
 def _cache_dir():
