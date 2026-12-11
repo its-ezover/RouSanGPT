@@ -1,6 +1,9 @@
 import contextvars
+import hashlib
 import json
+import os
 import re
+import shutil
 import tempfile
 import textwrap
 import threading
@@ -429,6 +432,60 @@ def _make_clip(i, scene, animation, diagram_png, total, tmp):
     return clip
 
 
+# ---------- Scene cache (plan step A3) ----------
+# A finished scene clip is kept in videos/.cache/<key>.mp4 and used again when the same
+# scene is made again in the same way (same text and picture, look, voice, quality and
+# mascot): making a video again, or changing one scene, then takes seconds.
+CACHE_DAYS = 30            # clips not used for this long are deleted
+CACHE_VERSION = 1          # raise it when scenes are drawn differently: old clips are not used
+
+
+def _cache_dir():
+    return Path("videos") / ".cache"
+
+
+def scene_key(scene, number, total):
+    """Everything that changes how a scene clip looks or sounds, as one short hash."""
+    data = {"version": CACHE_VERSION, "scene": scene.model_dump(), "number": number, "total": total,
+            "look": settings.look(), "voices": VOICES, "rate": VOICE_RATE,
+            "quality": settings.get("video_quality"), "mascot": settings.get("mascot")}
+    return hashlib.sha256(json.dumps(data, sort_keys=True).encode("utf-8")).hexdigest()[:32]
+
+
+def _cached_clip(key):
+    """The kept clip of this key (marked as just used), or None."""
+    path = _cache_dir() / f"{key}.mp4"
+    try:
+        if path.stat().st_size > 0:
+            os.utime(path)
+            return path
+    except OSError:
+        pass
+    return None
+
+
+def _keep_clip(key, clip):
+    """Keep a finished clip for next time (a full copy, or nothing)."""
+    try:
+        _cache_dir().mkdir(parents=True, exist_ok=True)
+        part = _cache_dir() / f"{key}.{threading.get_ident()}.part"
+        shutil.copyfile(clip, part)
+        part.replace(_cache_dir() / f"{key}.mp4")
+    except OSError as e:
+        print(f"    (scene not kept for next time: {str(e)[:80]})")
+
+
+def clean_cache(days=CACHE_DAYS):
+    """Delete the kept clips that were not used for `days` days."""
+    old = time.time() - days * 86400
+    try:
+        for f in _cache_dir().iterdir():
+            if f.is_file() and f.stat().st_mtime < old:
+                f.unlink(missing_ok=True)
+    except OSError:
+        pass
+
+
 def _render(scenes, out_file, on_status=None):
     """Make the MP4 of these scenes in the chosen look (raises when it cannot).
     on_status(message) is told how far it is."""
@@ -436,21 +493,37 @@ def _render(scenes, out_file, on_status=None):
         tmp = Path(tmp)
         # 1. pictures and animations, one scene after the other (the drawing tools
         #    are switched into "capture" mode for this, which is not thread-safe)
-        plans = []
+        clean_cache()
+        plans, cached = [], {}
         with animation_tools.RENDER_LOCK:
             for i, scene in enumerate(scenes, start=1):
+                key = scene_key(scene, i, len(scenes))
+                kept = _cached_clip(key)
+                if kept:
+                    print(f"  (scene {i}/{len(scenes)}: {scene.title} [made before])", flush=True)
+                    cached[i] = kept
+                    plans.append((i, scene, None, None, key))
+                    continue
                 animation = make_scene_animation(scene)
                 diagram_png = None if animation else make_scene_diagram(scene, i)
                 kind = scene.diagram_type if (animation or diagram_png) else "bullets"
                 print(f"  (scene {i}/{len(scenes)}: {scene.title} [{kind}])", flush=True)
                 _say(on_status, f"Drawing the pictures: scene {i} of {len(scenes)}", quiet=True)
-                plans.append((i, scene, animation, diagram_png))
+                drawn = kind != "bullets" or scene.diagram_type == "none"
+                plans.append((i, scene, animation, diagram_png, key if drawn else None))
         # 2. voice and video of several scenes at the same time: they mostly wait
         #    for the voice service and for FFmpeg. Same clips, in the same order.
         ready, ready_lock = [0], threading.Lock()
 
         def clip_of(plan):
-            clip = _make_clip(*plan, len(scenes), tmp)
+            i, scene, animation, diagram_png, key = plan
+            if i in cached:
+                clip = tmp / f"s{i}.mp4"          # next to the list: names only
+                shutil.copyfile(cached[i], clip)
+            else:
+                clip = _make_clip(i, scene, animation, diagram_png, len(scenes), tmp)
+                if key:                           # not when its picture failed: try again next time
+                    _keep_clip(key, clip)
             with ready_lock:
                 ready[0] += 1
                 _say(on_status, f"Scene {ready[0]} of {len(scenes)} ready")

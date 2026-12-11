@@ -2,8 +2,10 @@
 replaced by short silent MP3s and the script by a fixed storyboard, then real
 videos are made with FFmpeg.  Run:  python tests/test_video.py"""
 import os
+import shutil
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -126,6 +128,66 @@ result = video_tools.make_video("TCP", 3)
 saved = video_tools.Storyboard.model_validate_json(Path(result["saved_to"]).with_suffix(".json").read_text())
 check("check: make_video uses the checked script, and saves it",
       "saved_to" in result and saved.scenes[1].diagram_type == "none")
+
+# ---- A3: scene cache ----
+import settings  # noqa: E402
+
+voiced = []
+video_tools.text_to_speech = lambda text, out: (voiced.append(text), silent_voice(text, out))
+shutil.rmtree(video_tools._cache_dir(), ignore_errors=True)
+four = board(scene("Cache one"), scene("Cache two", diagram_type="packet_header",
+                                       header_fields=["Source port:16", "Destination port:16"]),
+             scene("Cache three"), scene("Cache four"))
+video_tools.write_storyboard = lambda topic, n: four
+started = time.time()
+first = video_tools.make_video("cache", 4)
+first_time = time.time() - started
+check(f"cache: the first video makes every scene ({len(voiced)} voices)", len(voiced) == 4)
+kept = list(video_tools._cache_dir().glob("*.mp4"))
+check(f"cache: each scene is kept in videos/.cache ({len(kept)})", len(kept) == 4)
+voiced.clear()
+said = []
+started = time.time()
+second = video_tools.make_video("cache", 4, on_status=said.append)
+second_time = time.time() - started
+check(f"cache: the same video again uses the kept scenes ({len(voiced)} voices, "
+      f"{first_time:.1f} s then {second_time:.1f} s)", voiced == [] and second_time < first_time)
+check("cache: the progress still counts every scene", "Scene 4 of 4 ready" in said)
+check("cache: the second video is as long as the first",
+      abs(binaries.media_seconds(first["saved_to"]) - binaries.media_seconds(second["saved_to"])) < 0.2)
+changed = board(*four.scenes[:2], scene("Cache three, changed"), four.scenes[3])
+video_tools.write_storyboard = lambda topic, n: changed
+voiced.clear()
+video_tools.make_video("cache", 4)
+check(f"cache: changing one scene makes only that scene again ({len(voiced)})", len(voiced) == 1)
+before = settings.get("look")
+settings.save({"look": "classic" if before != "classic" else "aero"})
+settings._look_cache[0] = 0.0
+voiced.clear()
+video_tools.make_video("cache", 4)
+check(f"cache: another look makes every scene again ({len(voiced)})", len(voiced) == 4)
+settings.save({"look": before})
+settings._look_cache[0] = 0.0
+check("cache: the key changes with the quality and the mascot settings",
+      len({video_tools.scene_key(four.scenes[0], 1, 4)} | {
+          (settings.save({k: v}), video_tools.scene_key(four.scenes[0], 1, 4), settings.save({k: None}))[1]
+          for k, v in (("video_quality", "light"), ("mascot", False))}) == 3)
+old_clip = video_tools._cache_dir() / "old.mp4"
+old_clip.write_bytes(b"x")
+os.utime(old_clip, (time.time() - 31 * 86400,) * 2)
+recent = kept[0]
+os.utime(recent, (time.time() - 29 * 86400,) * 2)
+video_tools.clean_cache()
+check("cache: clips not used for 30 days are deleted, newer ones stay",
+      not old_clip.exists() and recent.exists())
+failed_pic = board(scene("Broken picture", diagram_type="topology", topology_dot="graph { A -- B; }"))
+original_diagram = video_tools.make_scene_diagram
+video_tools.make_scene_diagram = lambda scene, number: None          # the picture fails
+count = len(list(video_tools._cache_dir().glob("*.mp4")))
+video_tools._render(failed_pic.scenes, Path("videos") / "failed_pic.mp4")
+video_tools.make_scene_diagram = original_diagram
+check("cache: a scene whose picture failed is not kept (it is tried again next time)",
+      len(list(video_tools._cache_dir().glob("*.mp4"))) == count)
 
 print("\nproblems:", ", ".join(problems) if problems else "none")
 sys.exit(1 if problems else 0)

@@ -560,6 +560,10 @@ tutor cannot leak them.
   the same picture twice, a narration outside 35 to 60 words, and the known course
   mistakes of `fact_check.py`. Gemini is asked once to fix only those scenes; what is
   still wrong becomes a bullet slide (and a sentence with a known mistake is left out).
+  Each finished scene is kept in `videos/.cache/` and used again when the same scene
+  is made in the same way (same text and picture, look, voice, quality and mascot),
+  so making a video again, or changing one scene, takes seconds. Clips not used for
+  30 days are deleted.
   While it is made, the chat shows how far it is ("Writing the script...",
   "Scene 2 of 5 ready", "Joining the scenes...").
 
@@ -728,8 +732,8 @@ breaks the app shows up early):
   Gemini and to Ollama, with no two tools sharing a name. A formula tool saved
   before a built-in tool took its name is turned off instead of breaking every chat.
 - **`tests/test_video.py`:** makes real short videos with FFmpeg, without Gemini or
-  the internet (silent voice, fixed storyboard), and checks the progress messages
-  and the storyboard check (fixed by a faked Gemini, or made safe).
+  the internet (silent voice, fixed storyboard), and checks the progress messages,
+  the storyboard check (fixed by a faked Gemini, or made safe) and the scene cache.
 - **`tests/ui_test.py`:** the web page in a real browser (Chromium), in the light
   and the dark theme: drag and drop, the drop overlay, skipped files, choose files,
   Remove, closing the panel while a file is added, a narrow window, a chat with a
