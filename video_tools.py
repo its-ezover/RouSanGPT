@@ -475,19 +475,20 @@ def _draw_slide_classic(title, bullets, number, total, out_path, diagram_png=Non
     d.rectangle([0, 0, W, 12], fill="#38bdf8")
     y = 60 if diagram_png else 70
     top = y
-    for line in textwrap.wrap(title, width=34 if diagram_png else 30)[:2]:
+    lines = textwrap.wrap(title, width=34 if diagram_png else 30)[:2]
+    for line in lines:
         rich.draw(d, (80, y), line, 46 if diagram_png else 54, "white", True, "la")   # math as math
         y += 58 if diagram_png else 66
-    layout["title"] = (70, top - 6, 1210, y)
+    layout["title"] = (70, top - 6, _title_right(lines, animation_tools.font(46 if diagram_png else 54, True)), y)
 
     if diagram_png:
         # a big white card with the diagram inside
-        d.rounded_rectangle([80, 190, _right(), 655], radius=18, fill="white")
+        d.rounded_rectangle([80, 190, _right(), 190 + _room()], radius=18, fill="white")
         pic = Image.open(diagram_png).convert("RGB")
-        scale = min((_right() - 110) / pic.width, 435 / pic.height, 1.5)
+        scale = min((_right() - 110) / pic.width, (_room() - 30) / pic.height, 1.5)
         pic = pic.resize((max(1, int(pic.width * scale)), max(1, int(pic.height * scale))),
                          Image.Resampling.LANCZOS)
-        at = (80 + (_right() - 80 - pic.width) // 2, 190 + (465 - pic.height) // 2)
+        at = (80 + (_right() - 80 - pic.width) // 2, 190 + (_room() - pic.height) // 2)
         img.paste(pic, at)
         layout["picture"] = (at[0], at[1], at[0] + pic.width, at[1] + pic.height)
         layout["picture_scale"] = scale
@@ -518,6 +519,18 @@ def _draw_slide_classic(title, bullets, number, total, out_path, diagram_png=Non
     return img, layout
 
 
+def _title_right(lines, font):
+    """Where the title's text ends (its box for pointers: a ring around the title, not
+    around the whole top of the slide), never past the progress dots."""
+    width = max((font.getlength(line) for line in lines), default=200)
+    return int(min(_right() - 60, 80 + width + 14))
+
+
+def _room():
+    """How tall the picture area is (from y = 190): it ends above two lines of captions."""
+    return 425 if settings.captions() else 465
+
+
 def _right():
     """The right edge of a slide's card: room for the mascot in the corner when it is on."""
     return 1060 if mascot.enabled() else 1200
@@ -540,7 +553,7 @@ def _draw_slide_styled(title, bullets, number, total, out_path, diagram_png=None
     dots_look = look
     img = looks.background(look, False).copy()
     if diagram_png:
-        img = looks.panel(img, [80, 190, _right(), 655], look, card=True)
+        img = looks.panel(img, [80, 190, _right(), 190 + _room()], look, card=True)
     elif bullets:
         img = looks.panel(img, [60, 215, _right() + 20, 640], look)
     d = ImageDraw.Draw(img)
@@ -552,18 +565,19 @@ def _draw_slide_styled(title, bullets, number, total, out_path, diagram_png=None
     y = 60 if diagram_png else 70
     top = y
     size = (42 if diagram_png else 50) if look == "cybercore" else (46 if diagram_png else 54)
-    for line in textwrap.wrap(title, width=34 if diagram_png else 30)[:2]:   # never upper case (math)
-        looks.title_text(d, (80, y), line, size, look, False,
-                         animation_tools.mono_font if look == "cybercore" else animation_tools.font)
+    lines = textwrap.wrap(title, width=34 if diagram_png else 30)[:2]
+    title_font = animation_tools.mono_font if look == "cybercore" else animation_tools.font
+    for line in lines:                                                      # never upper case (math)
+        looks.title_text(d, (80, y), line, size, look, False, title_font)
         y += 58 if diagram_png else 66
-    layout["title"] = (70, top - 6, 1210, y)
+    layout["title"] = (70, top - 6, _title_right(lines, title_font(size, True)), y)
 
     if diagram_png:
         pic = Image.open(diagram_png).convert("RGB")
-        scale = min((_right() - 110) / pic.width, 435 / pic.height, 1.5)
+        scale = min((_right() - 110) / pic.width, (_room() - 30) / pic.height, 1.5)
         pic = pic.resize((max(1, int(pic.width * scale)), max(1, int(pic.height * scale))),
                          Image.Resampling.LANCZOS)
-        at = (80 + (_right() - 80 - pic.width) // 2, 190 + (465 - pic.height) // 2)
+        at = (80 + (_right() - 80 - pic.width) // 2, 190 + (_room() - pic.height) // 2)
         img.paste(pic, at)
         layout["picture"] = (at[0], at[1], at[0] + pic.width, at[1] + pic.height)
         layout["picture_scale"] = scale
@@ -942,7 +956,7 @@ def still_clip(png, mp3, clip, pause=0.6, overlay=None):
 # scene is made again in the same way (same text and picture, look, voice, quality and
 # mascot): making a video again, or changing one scene, then takes seconds.
 CACHE_DAYS = 30            # clips not used for this long are deleted
-CACHE_VERSION = 6          # raise it when scenes are drawn differently: old clips are not used
+CACHE_VERSION = 8          # raise it when scenes are drawn differently: old clips are not used
 
 
 def _cache_dir():
@@ -953,7 +967,7 @@ def scene_key(scene, number, total):
     """Everything that changes how a scene clip looks or sounds, as one short hash."""
     data = {"version": CACHE_VERSION, "scene": scene.model_dump(), "number": number, "total": total,
             "look": settings.look(), "voices": VOICES, "rate": VOICE_RATE,
-            "quality": settings.video_quality(), "mascot": mascot.enabled()}
+            "quality": settings.video_quality(), "mascot": mascot.enabled(), "captions": settings.captions()}
     return hashlib.sha256(json.dumps(data, sort_keys=True).encode("utf-8")).hexdigest()[:32]
 
 
@@ -1254,14 +1268,29 @@ def _srt_time(seconds):
     return f"{ms // 3600000:02d}:{ms // 60000 % 60:02d}:{ms // 1000 % 60:02d},{ms % 1000:03d}"
 
 
+def _for_libass(text):
+    """Caption text as libass shows it as written: it reads {...} as style codes and \\n,
+    \\N, \\h as line breaks and spaces (a word joiner after a backslash stops that)."""
+    return text.replace("\\", "\\\u2060").replace("{", "\\{").replace("}", "\\}")
+
+
 def _write_srt(captions, starts, tmp, name="captions.srt"):
-    """The captions of every clip, shifted to where each clip starts in the video."""
-    lines, n = [], 0
+    """The captions of every clip, shifted to where each clip starts in the video: `name`
+    as written (kept next to the video) and `name` with burn_ in front, for ffmpeg."""
+    lines, burn, n = [], [], 0
     for clip_captions, offset in zip(captions, starts):
         for text, start, end in clip_captions or []:
             n += 1
-            lines += [str(n), f"{_srt_time(offset + start)} --> {_srt_time(offset + end)}", text, ""]
+            when = f"{_srt_time(offset + start)} --> {_srt_time(offset + end)}"
+            lines += [str(n), when, text, ""]
+            burn += [str(n), when, _for_libass(text), ""]
     (Path(tmp) / name).write_text("\n".join(lines), encoding="utf-8")
+    (Path(tmp) / f"burn_{name}").write_text("\n".join(burn), encoding="utf-8")
+    try:              # the slides' own font (from matplotlib) for libass, on every system
+        (Path(tmp) / "fonts").mkdir(exist_ok=True)
+        shutil.copyfile(animation_tools.font_path(), Path(tmp) / "fonts" / Path(animation_tools.font_path()).name)
+    except OSError:
+        pass                                  # libass then picks a font of the system
     return name
 
 
@@ -1282,7 +1311,7 @@ def _xfade_args(names, lengths, out_file, srt=None):
         last = f"x{k}"
     parts.append("".join(f"[a{i}]" for i in range(n)) + f"concat=n={n}:v=0:a=1[aout]")
     if srt:                                         # captions burnt in (a file name: no Windows path)
-        parts.append(f"[{last}]subtitles={srt}:force_style='{CAPTION_STYLE}'[vcap]")
+        parts.append(f"[{last}]subtitles=burn_{srt}:fontsdir=fonts:force_style='{CAPTION_STYLE}'[vcap]")
         last = "vcap"
     inputs = [arg for name in names for arg in ("-i", name)]
     return [*inputs, "-filter_complex", ";".join(parts), "-map", f"[{last}]", "-map", "[aout]",
@@ -1294,7 +1323,7 @@ def _concat(clips, out_file, tmp, srt=None):
     list_file = Path(tmp) / "list.txt"
     # names only: the clips are next to the list (Windows paths would need escaping)
     list_file.write_text("".join(f"file '{Path(c).name}'\n" for c in clips), encoding="utf-8")
-    captions = ["-vf", f"subtitles={srt}:force_style='{CAPTION_STYLE}'"] if srt else []
+    captions = ["-vf", f"subtitles=burn_{srt}:fontsdir=fonts:force_style='{CAPTION_STYLE}'"] if srt else []
     _ffmpeg(["-f", "concat", "-safe", "0", "-i", list_file.name, *captions,
              *_x264(), "-c:a", "aac", "-ar", "44100", "-ac", "2", str(out_file)], cwd=tmp)
 

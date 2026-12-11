@@ -37,18 +37,28 @@ Beat, Scene = video_tools.Beat, video_tools.Scene
 
 
 def tone_voice(text, out_path):
-    """A tone, on while each word is said (0.25 s a word, 0.5 s between sentences)."""
+    """A tone, on while each word is said (0.25 s a word, 0.5 s between sentences). The
+    samples are written by numpy: an ffmpeg expression would be too long for long text."""
+    import wave
+    import numpy as np
     words, t, on = [], 0.1, []
     for sentence in video_beats.split_sentences(text):
         for w in sentence.split():
             words.append((w.strip(".,!?"), round(t, 3), round(t + 0.22, 3)))
-            on.append(f"between(t,{t:.2f},{t + 0.22:.2f})")
+            on.append((t, t + 0.22))
             t += 0.25
         t += 0.5
-    gate = "+".join(on) or "0"
-    binaries.run_ffmpeg(["-f", "lavfi", "-i", "sine=frequency=220:sample_rate=24000", "-t", f"{t:.2f}",
-                         "-af", f"volume='if({gate},0.5,0)':eval=frame", "-c:a", "libmp3lame", "-q:a", "6",
-                         str(out_path)])
+    rate = 24000
+    clock = np.arange(int(t * rate)) / rate
+    gate = np.zeros_like(clock)
+    for a, b in on:
+        gate[int(a * rate):int(b * rate)] = 0.5
+    pcm = (np.sin(2 * np.pi * 220 * clock) * gate * 32767).astype("<i2")
+    wav = Path(out_path).with_suffix(".tone.wav")
+    with wave.open(str(wav), "wb") as f:
+        f.setnchannels(1); f.setsampwidth(2); f.setframerate(rate); f.writeframes(pcm.tobytes())
+    binaries.run_ffmpeg(["-i", str(wav), "-c:a", "libmp3lame", "-q:a", "6", str(out_path)])
+    wav.unlink(missing_ok=True)
     time.sleep(0.4)                       # about what the online voice takes to answer
     return words
 

@@ -585,16 +585,14 @@ settings.save({"captions": True})
 cap_scenes = [scene("Captions one", "The first scene talks. It has two sentences."),
               scene("Captions two", "Now the second scene. Here is its last line.")]
 out = Path("videos") / "captioned.mp4"
-video_tools._render(cap_scenes, out)
+cap_rendered = video_tools._render(cap_scenes, out)
 srt = out.with_suffix(".srt").read_text(encoding="utf-8")
 entries = re.findall(r"(\d\d):(\d\d):(\d\d),(\d{3}) --> .*\n(.+)", srt)
 starts = {text: int(h) * 3600 + int(m) * 60 + int(sec) + int(ms) / 1000 for h, m, sec, ms, text in entries}
 check(f"captions: one caption per sentence, saved as .srt next to the video ({len(entries)})",
       len(entries) == 4 and "Here is its last line." in starts)
-lengths = [binaries.media_seconds(c) for c in sorted(video_tools._cache_dir().glob("*.mp4"),
-                                                     key=lambda p: p.stat().st_mtime)[-2:]]
 w2 = timed_voice(cap_scenes[1].narration, Path("x.mp3"))
-expected = video_tools.transition_offsets(lengths)[0] + video_beats.sentence_times(cap_scenes[1].narration, w2)[1][1]
+expected = cap_rendered["scene_starts"][1] + video_beats.sentence_times(cap_scenes[1].narration, w2)[1][1]
 check(f"captions: a caption starts with its sentence, after the scenes before it "
       f"({starts['Here is its last line.']:.2f} ~ {expected:.2f} s)", abs(starts["Here is its last line."] - expected) < 0.1)
 bottom = (300, 640, 980, 715)
@@ -940,6 +938,35 @@ check("redo: a video can be found by its title words",
 check("redo: a scene number that does not exist is an error, not a crash",
       "error" in video_tools.redo_scene("", 9, "anything") and "error" in video_tools.redo_scene("", 1, "x"))
 video_tools.text_to_speech = silent_voice
+
+# ---- fixes after the plan: captions as written, the sliding window stays in the picture ----
+tmp_srt = Path(tempfile.mkdtemp())
+video_tools._write_srt([[("graph { A -- B } in C:\\path\\new", 0.0, 1.0)]], [0.0], tmp_srt)
+check("captions: the saved .srt keeps the text as written",
+      "graph { A -- B } in C:\\path\\new" in (tmp_srt / "captions.srt").read_text(encoding="utf-8"))
+burned = (tmp_srt / "burn_captions.srt").read_text(encoding="utf-8")
+check("captions: braces and backslashes are escaped for libass in the burned copy",
+      "\\{ A -- B \\}" in burned and "\\\u2060n" in burned)
+import animation_tools
+grabbed = {}
+real_finish = animation_tools._finish
+animation_tools._finish = lambda name, fn, dur, steps=None, anchors=None: grabbed.update(fn=fn, dur=dur, anchors=anchors) or {}
+animation_tools.animate_sliding_window(8, 4)
+animation_tools._finish = real_finish
+end_box = grabbed["anchors"]["window"](grabbed["dur"])
+check(f"sliding window: at the end the window is still on the packets {[round(v) for v in end_box]}",
+      end_box[2] <= 1280 - 60 and end_box[0] > 0)
+
+settings.save({"captions": True})
+shot = Path(tempfile.mkdtemp()) / "pic.png"
+Image.new("RGB", (800, 600), "white").save(shot)
+look_was = settings.get("look")
+for look_name in ("classic", "aero"):
+    settings.save({"look": look_name}); settings._look_cache[0] = 0.0
+    _, lay = video_tools.draw_slide("Short title", [], 2, 4, None, diagram_png=str(shot))
+    check(f"{look_name}: with captions the picture ends above them {lay['picture']}", lay["picture"][3] <= 620)
+    check(f"{look_name}: the title's box is the title, not the whole top {lay['title']}", lay["title"][2] < 500)
+settings.save({"look": look_was}); settings._look_cache[0] = 0.0
 
 # ---- F3: scene buttons and thumbnails ----
 settings.save({"ask_before_video": False, "video_quality": "light", "captions": False})

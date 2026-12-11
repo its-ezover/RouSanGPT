@@ -294,7 +294,7 @@ def animate_sliding_window(total_packets: int = 10, window_size: int = 4,
             gloss_rect(d, [x, y, x + box_w, y + box_w], 8, color)
             d.text((x + box_w / 2, y + box_w / 2), str(i), font=font(26, True),
                    fill=c["bg"], anchor="mm")
-        wx = start_x + left * (box_w + gap) - 8
+        wx = start_x + min(left, total - win) * (box_w + gap) - 8   # it stops at the last packet
         ww = win * (box_w + gap) - gap + 16
         d.rounded_rectangle([wx, y - 14, wx + ww, y + box_w + 14], radius=12,
                             outline=c["accent"], width=5)
@@ -304,7 +304,7 @@ def animate_sliding_window(total_packets: int = 10, window_size: int = 4,
         for k, (color, label) in enumerate([(c["good"], "acknowledged"),
                                             (c["waiting"], "sent, waiting for ACK"),
                                             (c["line"], "not sent yet")]):
-            lx = 220 + k * 340
+            lx = 100 + k * 335                # clear of the mascot in a video's corner
             gloss_rect(d, [lx, 590, lx + 28, 618], 5, color)
             d.text((lx + 42, 604), label, font=font(24), fill=c["text"], anchor="lm")
         return img
@@ -313,7 +313,7 @@ def animate_sliding_window(total_packets: int = 10, window_size: int = 4,
         r_float = max(0.0, (t - 0.8) / round_len)
         r, frac = int(r_float), r_float - int(r_float)
         left = float(total) if r >= total else r + (ease((frac - 0.5) / 0.5) if frac >= 0.5 else 0.0)
-        wx = start_x + left * (box_w + gap) - 8
+        wx = start_x + min(left, total - win) * (box_w + gap) - 8
         return (wx, y - 14, wx + win * (box_w + gap) - gap + 16, y + box_w + 14)
     anchors = {f"packet {i}": (start_x + i * (box_w + gap), y, start_x + i * (box_w + gap) + box_w, y + box_w)
                for i in range(total)}
