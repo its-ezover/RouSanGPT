@@ -277,5 +277,26 @@ check("transitions: if they fail, the scenes are joined as before",
       abs(binaries.media_seconds(plain) - sum(lengths)) < 0.15)
 video_tools.text_to_speech = silent_voice
 
+# ---- B2: slow zoom on still slides (Normal quality only) ----
+def corner_moves(video):
+    first, last = frame_at(video, 0.05), frame_at(video, binaries.media_seconds(video) - 0.1)
+    return changed(first, last)
+
+
+one = board(scene("A still slide"))
+for quality in ("normal", "light"):
+    settings.save({"video_quality": quality})
+    out = Path("videos") / f"zoom_{quality}.mp4"
+    video_tools._render(one.scenes, out)
+    moved = corner_moves(out)
+    seconds = binaries.media_seconds(out)
+    if quality == "normal":
+        check(f"zoom: in Normal quality a still slide slowly zooms in ({moved})", moved > 0)
+    else:
+        check(f"zoom: in Light quality it stays still ({moved})", moved == 0)
+    check(f"zoom: the slide is as long as its narration and pause ({quality}: {seconds:.2f} s)",
+          abs(seconds - 1.8) < 0.15)
+settings.save({"video_quality": "normal"})
+
 print("\nproblems:", ", ".join(problems) if problems else "none")
 sys.exit(1 if problems else 0)

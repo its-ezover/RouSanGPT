@@ -427,14 +427,28 @@ def _make_clip(i, scene, animation, diagram_png, total, tmp):
     else:
         png = tmp / f"s{i}.png"
         draw_slide(scene.title, scene.bullets, i, total, png, diagram_png)
-        _ffmpeg([
-            "-loop", "1", "-framerate", "30", "-i", str(png), "-i", str(mp3),
-            "-af", "apad=pad_dur=0.6",      # a short pause after speaking
-            *_x264(), "-tune", "stillimage",
-            "-c:a", "aac", "-ar", "44100", "-ac", "2",
-            "-shortest", str(clip),
-        ])
+        still_clip(png, mp3, clip)
     return clip
+
+
+ZOOM = 0.06                # a still slide grows by 6 % while it is shown (Normal quality)
+
+
+def still_clip(png, mp3, clip, pause=0.6):
+    """A still slide with its narration and a short pause after it. In the Normal video
+    quality the slide slowly zooms in (plan step B2); in Light it stays still."""
+    audio = ["-c:a", "aac", "-ar", "44100", "-ac", "2", "-shortest", str(clip)]
+    if settings.light_videos():
+        _ffmpeg(["-loop", "1", "-framerate", "30", "-i", str(png), "-i", str(mp3),
+                 "-af", f"apad=pad_dur={pause}", *_x264(), "-tune", "stillimage", *audio])
+        return
+    frames = max(1, round((_audio_seconds(mp3) + pause) * 30))
+    # drawn twice as big first, so the slow zoom moves smoothly instead of in 1-pixel steps
+    zoom = (f"[0:v]scale=2560:1440,zoompan=z='min(1+{ZOOM}*on/{frames},{1 + ZOOM})'"
+            f":x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={frames}:s=1280x720:fps=30,format=yuv420p[v];"
+            f"[1:a]apad=pad_dur={pause}[a]")
+    _ffmpeg(["-i", str(png), "-i", str(mp3), "-filter_complex", zoom, "-map", "[v]", "-map", "[a]",
+             *_x264(), *audio])
 
 
 # ---------- Scene cache (plan step A3) ----------
@@ -442,7 +456,7 @@ def _make_clip(i, scene, animation, diagram_png, total, tmp):
 # scene is made again in the same way (same text and picture, look, voice, quality and
 # mascot): making a video again, or changing one scene, then takes seconds.
 CACHE_DAYS = 30            # clips not used for this long are deleted
-CACHE_VERSION = 1          # raise it when scenes are drawn differently: old clips are not used
+CACHE_VERSION = 2          # raise it when scenes are drawn differently: old clips are not used
 
 
 def _cache_dir():
