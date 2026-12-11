@@ -394,6 +394,11 @@ def _draw_slide_styled(title, bullets, number, total, out_path, diagram_png=None
 
 # ---------- 4. Putting it together ----------
 
+def _x264():
+    """The encoder settings of the chosen video quality (Settings > Videos)."""
+    return binaries.x264_args(settings.light_videos())
+
+
 def _ffmpeg(args):
     binaries.run_ffmpeg(args)
 
@@ -425,7 +430,7 @@ def _make_clip(i, scene, animation, diagram_png, total, tmp):
         _ffmpeg([
             "-loop", "1", "-framerate", "30", "-i", str(png), "-i", str(mp3),
             "-af", "apad=pad_dur=0.6",      # a short pause after speaking
-            "-c:v", "libx264", "-tune", "stillimage", "-pix_fmt", "yuv420p",
+            *_x264(), "-tune", "stillimage",
             "-c:a", "aac", "-ar", "44100", "-ac", "2",
             "-shortest", str(clip),
         ])
@@ -448,7 +453,7 @@ def scene_key(scene, number, total):
     """Everything that changes how a scene clip looks or sounds, as one short hash."""
     data = {"version": CACHE_VERSION, "scene": scene.model_dump(), "number": number, "total": total,
             "look": settings.look(), "voices": VOICES, "rate": VOICE_RATE,
-            "quality": settings.get("video_quality"), "mascot": settings.get("mascot")}
+            "quality": settings.video_quality(), "mascot": settings.get("mascot")}
     return hashlib.sha256(json.dumps(data, sort_keys=True).encode("utf-8")).hexdigest()[:32]
 
 
@@ -537,7 +542,7 @@ def _render(scenes, out_file, on_status=None):
         # names only: the clips are next to the list (Windows paths would need escaping)
         list_file.write_text("".join(f"file '{Path(c).name}'\n" for c in clips), encoding="utf-8")
         _ffmpeg(["-f", "concat", "-safe", "0", "-i", str(list_file),
-                 "-c:v", "libx264", "-pix_fmt", "yuv420p",
+                 *_x264(),
                  "-c:a", "aac", "-ar", "44100", "-ac", "2", str(out_file)])
 
 

@@ -2193,6 +2193,20 @@ async function openSettings(note) {
   };
   api("GET", "/api/redraw").then(function (st) { if (st.running) followRedraw(); }).catch(function () {});
 
+  // Videos
+  const vd = section("Videos", "How new videos are made.");
+  const quality = selectBox(vd, "Video quality", [["normal", "Normal (smooth movement, talking mascot)"],
+                                                  ["light", "Light (for slower laptops: faster, smaller files)"]],
+                            s.video_quality || "normal");
+  const vmsg = el("p", "muted", "");
+  vd.appendChild(vmsg);
+  quality.onchange = async function () {
+    try {
+      await api("POST", "/api/settings", { video_quality: quality.value });
+      vmsg.className = "ok"; vmsg.textContent = "Saved.";
+    } catch (e) { vmsg.className = "err"; vmsg.textContent = e.message; }
+  };
+
   // Local model
   const box = section("Local model (Ollama)", "Answers without the internet, on your own computer. Slower than Gemini and needs a few GB of disk space.");
   const localBody = el("div");

@@ -801,6 +801,24 @@ try:
 except HTTPException:
     refused = True
 check("an unknown look is refused", refused)
+import binaries  # noqa: E402
+
+check("video quality starts as Normal", server.get_settings()["video_quality"] == "normal"
+      and not settings.light_videos())
+try:
+    server.change_settings(server.SettingsRequest(video_quality="ultra"))
+    refused = False
+except HTTPException:
+    refused = True
+check("an unknown video quality is refused", refused and settings.video_quality() == "normal")
+server.change_settings(server.SettingsRequest(video_quality="light"))
+check("Light video quality can be chosen", settings.light_videos()
+      and server.get_settings()["video_quality"] == "light")
+server.change_settings(server.SettingsRequest(video_quality="normal"))
+check("every video is encoded with -preset veryfast; Light keeps fewer details",
+      all(a[a.index("-preset") + 1] == "veryfast" for a in (binaries.x264_args(), binaries.x264_args(True)))
+      and int(binaries.x264_args(True)[binaries.x264_args(True).index("-crf") + 1])
+      > int(binaries.x264_args()[binaries.x264_args().index("-crf") + 1]))
 server.change_settings(server.SettingsRequest(look="classic"))
 check("Classic can be chosen", settings.look() == "classic" and not settings.aero())
 flat_icon = device_icons.icon_image("router", 64, "light")

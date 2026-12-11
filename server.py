@@ -137,6 +137,7 @@ class SettingsRequest(BaseModel):
     local_model: str | None = None
     look: str | None = None
     new_models: str | None = None
+    video_quality: str | None = None
 
 
 class ModelRequest(BaseModel):
@@ -478,7 +479,7 @@ def get_settings():
     return {"has_key": bool(key), "key_source": settings.key_source(),
             "key_hint": ("..." + key[-4:]) if key else "",
             "default_language": s["default_language"], "default_backend": s["default_backend"],
-            "look": s["look"], "new_models": s["new_models"],
+            "look": s["look"], "new_models": s["new_models"], "video_quality": settings.video_quality(),
             "local_model": agent.local_model(), "app_mode": lifecycle.app_mode,
             "data_dir": str(DATA_DIR)}
 
@@ -532,6 +533,10 @@ def change_settings(req: SettingsRequest):
         if req.new_models not in ("all", "known"):
             raise HTTPException(400, "Unknown choice for new models")
         changes["new_models"] = req.new_models
+    if req.video_quality is not None:
+        if req.video_quality not in settings.VIDEO_QUALITIES:
+            raise HTTPException(400, "Unknown video quality")
+        changes["video_quality"] = req.video_quality
     settings.save(changes)
     settings._look_cache[0] = 0.0            # the pictures follow at once
     return get_settings()

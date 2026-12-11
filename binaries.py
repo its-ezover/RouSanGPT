@@ -90,6 +90,13 @@ def run_ffmpeg(args, timeout=None):
     return result
 
 
+def x264_args(light=False):
+    """How every video is encoded: fast to make on any laptop ("veryfast"), and in the
+    Light video quality a little smaller (a higher CRF: fewer details kept)."""
+    return ["-c:v", "libx264", "-preset", "veryfast", "-crf", "28" if light else "23",
+            "-pix_fmt", "yuv420p"]
+
+
 def media_seconds(path, default=10.0):
     """Length of an audio or video file in seconds, read from ffmpeg's output
     (so ffprobe is not needed)."""

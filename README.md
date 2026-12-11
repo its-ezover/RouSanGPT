@@ -97,7 +97,8 @@ is built only with free tools.
 - **Animations:** message exchanges, store-and-forward packet flow, sliding window
   and Dijkstra's algorithm, plus every explainer above, as short MP4 clips.
 - **Narrated videos:** educational MP4 videos made of slides, diagrams and
-  animations with a spoken explanation.
+  animations with a spoken explanation. **Settings > Videos > Video quality:**
+  Normal, or Light for slower laptops (faster to make, smaller files).
 - **Quizzes:** multiple-choice, fill-in-the-blank and Wireshark-style packet
   analysis questions, built from the course materials.
 - **Voice:** ask by speaking (English or Arabic) and listen to any answer read
@@ -563,7 +564,8 @@ tutor cannot leak them.
   Each finished scene is kept in `videos/.cache/` and used again when the same scene
   is made in the same way (same text and picture, look, voice, quality and mascot),
   so making a video again, or changing one scene, takes seconds. Clips not used for
-  30 days are deleted.
+  30 days are deleted. Every video is encoded with x264's `veryfast` preset; the
+  Light video quality keeps fewer details (CRF 28 instead of 23), so files are smaller.
   While it is made, the chat shows how far it is ("Writing the script...",
   "Scene 2 of 5 ready", "Joining the scenes...").
 
@@ -733,7 +735,8 @@ breaks the app shows up early):
   before a built-in tool took its name is turned off instead of breaking every chat.
 - **`tests/test_video.py`:** makes real short videos with FFmpeg, without Gemini or
   the internet (silent voice, fixed storyboard), and checks the progress messages,
-  the storyboard check (fixed by a faked Gemini, or made safe) and the scene cache.
+  the storyboard check (fixed by a faked Gemini, or made safe), the scene cache and
+  the video quality (every encoding is `veryfast`, a Light video is smaller).
 - **`tests/ui_test.py`:** the web page in a real browser (Chromium), in the light
   and the dark theme: drag and drop, the drop overlay, skipped files, choose files,
   Remove, closing the panel while a file is added, a narrow window, a chat with a

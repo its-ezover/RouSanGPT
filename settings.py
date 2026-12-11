@@ -20,8 +20,10 @@ DEFAULTS = {
     "default_backend": "auto",        # auto, gemini or local
     "new_models": "all",              # all, or known: no Gemini families with an unknown name
     "look": "minimal",                # minimal (the default), classic, aero, cybercore or y2k (see looks.py)
+    "video_quality": "normal",        # normal, or light for slower laptops (see video_tools.py)
 }
 LOOKS = ("minimal", "classic", "aero", "cybercore", "y2k")
+VIDEO_QUALITIES = ("normal", "light")
 _lock = threading.Lock()
 
 
@@ -82,6 +84,17 @@ def look():
             _look_cache[1] = DEFAULTS["look"]
         _look_cache[0] = now
     return _look_cache[1]
+
+
+def video_quality():
+    """Settings > Videos > Video quality: "normal" (everything) or "light" (for slower
+    laptops: no slow zoom, the mascot only blinks, smaller files)."""
+    value = get("video_quality")
+    return value if value in VIDEO_QUALITIES else DEFAULTS["video_quality"]
+
+
+def light_videos():
+    return video_quality() == "light"
 
 
 def aero():

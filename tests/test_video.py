@@ -189,5 +189,31 @@ video_tools.make_scene_diagram = original_diagram
 check("cache: a scene whose picture failed is not kept (it is tried again next time)",
       len(list(video_tools._cache_dir().glob("*.mp4"))) == count)
 
+# ---- A4: video quality ----
+encodes = []
+real_ffmpeg = video_tools._ffmpeg
+video_tools._ffmpeg = lambda args: (encodes.append(list(args)), real_ffmpeg(args))
+real_popen = video_tools.animation_tools.subprocess.Popen
+video_tools.animation_tools.subprocess.Popen = lambda cmd, **kw: (encodes.append(list(cmd)), real_popen(cmd, **kw))[1]
+sizes = {}
+detailed = board(scene("Quality", diagram_type="anim_sliding_window", window_total=8, window_size=3))
+for quality in ("normal", "light"):
+    settings.save({"video_quality": quality})
+    out = Path("videos") / f"quality_{quality}.mp4"
+    video_tools._render(detailed.scenes, out)
+    sizes[quality] = out.stat().st_size
+video_tools._ffmpeg = real_ffmpeg
+video_tools.animation_tools.subprocess.Popen = real_popen
+settings.save({"video_quality": "normal"})
+x264 = [a for a in encodes if "libx264" in a]
+check(f"quality: every encoding (slides, animations, joining) uses -preset veryfast ({len(x264)})",
+      len(x264) >= 4 and all(a[a.index("-preset") + 1] == "veryfast" for a in x264))
+check(f"quality: a Light video is smaller ({sizes['light']:,} < {sizes['normal']:,} bytes)",
+      sizes["light"] < sizes["normal"])
+check("quality: Light and Normal clips are kept apart in the cache",
+      len({(settings.save({"video_quality": q}), video_tools.scene_key(detailed.scenes[0], 1, 1))[1]
+           for q in ("normal", "light")}) == 2)
+settings.save({"video_quality": "normal"})
+
 print("\nproblems:", ", ".join(problems) if problems else "none")
 sys.exit(1 if problems else 0)

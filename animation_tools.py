@@ -11,6 +11,7 @@ from PIL import ImageDraw, ImageFont
 import binaries
 import device_icons
 import looks
+import settings
 from more_tools import _read_edge, dijkstra_shortest_paths
 
 W, H, FPS = 1280, 720, 30
@@ -83,7 +84,7 @@ def render_video(frame_fn, duration, out_path):
     total = int(duration * FPS)
     cmd = [binaries.require_tool("ffmpeg"), "-y", "-loglevel", "error",
            "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-framerate", str(FPS),
-           "-i", "-", "-c:v", "libx264", "-pix_fmt", "yuv420p", str(out_path)]
+           "-i", "-", *binaries.x264_args(settings.light_videos()), str(out_path)]
     with tempfile.TemporaryFile() as errors:          # a file, so FFmpeg can never block on it
         proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL,
                                 stderr=errors, **binaries.NO_WINDOW)
