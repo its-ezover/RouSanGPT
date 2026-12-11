@@ -199,6 +199,16 @@ def check_storyboard(board):
     return found
 
 
+def safe_question(board):
+    """The storyboard without its "Pause and think" question when the question or its
+    answer is empty, too long, or has a known mistake (the video then has no question)."""
+    question, answer = board.think_question.strip(), board.think_answer.strip()
+    if (question and answer and words(question) <= 25 and words(answer) <= 45
+            and not fact_check.mistakes(question + "\n" + answer)):
+        return board
+    return board.model_copy(update={"think_question": "", "think_answer": ""})
+
+
 def as_text(problems):
     """The problems as lines for Gemini, grouped by scene."""
     lines = []

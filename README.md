@@ -605,6 +605,12 @@ tutor cannot leak them.
   without it. Its pictures are placeholders made by `art/mascot_art.py` (see
   `assets/mascot/mascot.json`): replace the PNGs with your own drawing, same names
   and size (`art/mascot_preview.py` shows them).
+  **Extras** (`video_cards.py`): a video starts with a title card and ends with a
+  "Pause and think" question (written with the script), a 3-2-1 countdown, its
+  answer, and an end card. The last scene's bullets are a recap checklist, ticked as
+  they are said, and progress dots (● ● ○ ○) show how far the video is. A question
+  with a known mistake, or one that is too long, is left out; a card that cannot be
+  made is left out too.
   Each finished scene is kept in `videos/.cache/` and used again when the same scene
   is made in the same way (same text and picture, look, voice, quality and mascot),
   so making a video again, or changing one scene, takes seconds. Clips not used for
@@ -766,6 +772,7 @@ with the install command instead of a crash.
 | `video_tools.py` | narrated video generator |
 | `video_beats.py` | pictures that follow the voice: sentence and word times |
 | `mascot.py` | the talking mascot in the videos (pictures in `assets/mascot/`) |
+| `video_cards.py` | intro, question and end cards, recap checklist, progress dots |
 | `video_fx.py` | effects and pointers drawn on video frames |
 | `video_check.py` | checks a video storyboard before it is made (and makes what is still wrong safe) |
 | `quiz.py` | quiz generator and answer checker |
@@ -791,8 +798,17 @@ breaks the app shows up early):
   the internet (silent voice, fixed storyboard), and checks the progress messages,
   the storyboard check (fixed by a faked Gemini, or made safe), the scene cache,
   the video quality (every encoding is `veryfast`, a Light video is smaller) and the
-  transitions (the voice of every scene is kept whole and starts with its transition)
-  and the slow zoom (Normal only).
+  transitions (the voice of every scene is kept whole and starts with its transition),
+  the slow zoom (Normal only), the timing to the words, beats, effects and pointers,
+  captions, the mascot, lecture slides and the intro, question and end cards.
+- **`tests/bench_video.py`** (not run automatically, takes minutes): makes a
+  6-scene video with every feature on and reports how long it took, how much
+  memory it needed and how long it takes again from the scene cache, checks it
+  (picture and sound the same length, no black frames, captions in order) and saves
+  a sheet of its frames. `--cores 2` makes it run like a weaker laptop. On a 6-core
+  laptop a 70-second video took 16 s (Normal); on 2 cores 27 s (Light) and 35 s
+  (Normal), at most about 0.7 GB of memory, and about 12 s again from the cache
+  (mostly joining the scenes).
 - **`tests/ui_test.py`:** the web page in a real browser (Chromium), in the light
   and the dark theme: drag and drop, the drop overlay, skipped files, choose files,
   Remove, closing the panel while a file is added, a narrow window, a chat with a

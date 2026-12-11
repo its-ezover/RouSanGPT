@@ -32,6 +32,7 @@ import settings
 import slide_images
 import tts
 import video_beats
+import video_cards
 import video_fx
 import video_check
 import visual_kit
@@ -103,11 +104,15 @@ class Scene(SceneDraft):
 class StoryboardDraft(BaseModel):
     video_title: str
     scenes: list[SceneDraft]
+    think_question: str                # plan E2: "Pause and think" at the end
+    think_answer: str
 
 
 class Storyboard(BaseModel):
     video_title: str
     scenes: list[Scene]
+    think_question: str = ""           # "" (and in scripts from before): no question card
+    think_answer: str = ""
 
 
 def course_slides(topic, limit=6):
@@ -122,7 +127,8 @@ def course_slides(topic, limit=6):
     for _, text, meta in found:
         match = re.fullmatch(r"(?:slide|page) (\d+)", str(meta.get("location", "")))
         name = str(meta.get("source", ""))
-        if match and Path(name).suffix.lower() in (".pptx", ".pdf"):
+        if match and Path(name).suffix.lower() in (".pptx", ".pdf") and not knowledge.is_toc(text) \
+                and not re.search(r"\bNEXT\b|\d\.\d\s+\w+\s+\d\.\d", text[:60]):   # no contents slides
             slides.append((name, int(match.group(1)), " ".join(text.split())[:90]))
     return slides
 
@@ -168,6 +174,10 @@ Rules:
 - No markdown, no symbols, no emojis, no bullet characters, no brackets.
 - Spell out an acronym the first time it appears, for example "Transmission
   Control Protocol, or TCP".
+- think_question: one short question (at most 15 words) about the video's main idea,
+  that the student can answer after watching it; it is asked at the end, followed
+  by a 3-2-1 countdown. think_answer: its answer, in one or two short sentences (at
+  most 30 words), with the same rules as the narration.
 
 Pictures: in the scenes where a picture explains better than bullets (about half
 of the scenes, never the first or the last), choose a diagram_type. Prefer an
@@ -450,6 +460,7 @@ def render_animation_clip(frame_fn, natural, narration_seconds, out_path):
 
 
 def _draw_slide_classic(title, bullets, number, total, out_path, diagram_png=None, shown=None):
+    dots_look = "classic"
     layout = {}
     img = Image.new("RGB", (W, H), "#0f172a")
     d = ImageDraw.Draw(img)
@@ -477,21 +488,26 @@ def _draw_slide_classic(title, bullets, number, total, out_path, diagram_png=Non
         layout["picture_scale"] = scale
     else:
         y += 30
+        recap = video_cards.is_recap(number, total, bullets, diagram_png)
         for k, bullet in enumerate(bullets[:5]):
             top = y
             visible = shown is None or (k < shown if isinstance(shown, int) else k in shown)
-            if visible:
+            if recap:                            # plan E2: a checklist, ticked as it is said
+                video_cards.check_box(d, 92, y + 21, visible, "classic")
+            elif visible:
                 d.ellipse([80, y + 14, 94, y + 28], fill="#38bdf8")
+            right = 1210
             for line in textwrap.wrap(bullet, width=46)[:2]:
-                if visible:
+                if visible or recap:
                     rich.draw(d, (115, y + 21), line, 36, "#e2e8f0", False, "lm")
+                right = 125 + d.textlength(line, font=animation_tools.font(36)) if recap else right
                 y += 48
-            layout[f"bullet {k + 1}"] = (70, top + 2, 1210, y + 2)
+            layout[f"bullet {k + 1}"] = (70, top + 2, min(1210, int(right)), y + 2)
             y += 18
 
     d.text((80, H - 50), "RouSanGPT", font=f_small, fill="#94a3b8")
-    d.text((W - 150, 40) if mascot.enabled() else (W - 150, H - 50), f"{number} / {total}", font=f_small,
-           fill="#94a3b8")                       # the mascot stands in the bottom-right corner
+    # progress dots (plan E2), at the top when the mascot stands in the bottom-right corner
+    video_cards.progress_dots(d, number, total, W - 80, 52 if mascot.enabled() else H - 38, dots_look)
     if out_path:
         img.save(out_path)
     return img, layout
@@ -516,6 +532,7 @@ def draw_slide(title, bullets, number, total, out_path, diagram_png=None, shown=
 def _draw_slide_styled(title, bullets, number, total, out_path, diagram_png=None, look="aero", shown=None):
     """A slide in the Minimal, Aero, Cybercore or Y2K look: the look's background, a panel
     behind the bullets (or a card around the picture), its bullets and title effect."""
+    dots_look = look
     img = looks.background(look, False).copy()
     if diagram_png:
         img = looks.panel(img, [80, 190, _right(), 655], look, card=True)
@@ -547,21 +564,26 @@ def _draw_slide_styled(title, bullets, number, total, out_path, diagram_png=None
         layout["picture_scale"] = scale
     else:
         y = max(y + 30, 245)
+        recap = video_cards.is_recap(number, total, bullets, diagram_png)
         for k, bullet in enumerate(bullets[:5]):
             top = y
             visible = shown is None or (k < shown if isinstance(shown, int) else k in shown)
-            if visible:
+            if recap:                            # plan E2: a checklist, ticked as it is said
+                video_cards.check_box(d, 106, y + 21, visible, look)
+            elif visible:
                 looks.bullet(d, 106, y + 21, look)
+            right = 1210
             for line in textwrap.wrap(bullet, width=46)[:2]:
-                if visible:
+                if visible or recap:
                     rich.draw(d, (135, y + 21), line, 36, looks.slide_text_color(look), anchor="lm")
+                right = 145 + d.textlength(line, font=animation_tools.font(36)) if recap else right
                 y += 48
-            layout[f"bullet {k + 1}"] = (80, top + 2, 1210, y + 2)
+            layout[f"bullet {k + 1}"] = (80, top + 2, min(1210, int(right)), y + 2)
             y += 18
 
     d.text((80, H - 50), "RouSanGPT", font=f_small, fill="#94a3b8")
-    d.text((W - 150, 40) if mascot.enabled() else (W - 150, H - 50), f"{number} / {total}", font=f_small,
-           fill="#94a3b8")                       # the mascot stands in the bottom-right corner
+    # progress dots (plan E2), at the top when the mascot stands in the bottom-right corner
+    video_cards.progress_dots(d, number, total, W - 80, 52 if mascot.enabled() else H - 38, dots_look)
     if out_path:
         img.save(out_path)
     return img, layout
@@ -842,7 +864,8 @@ def _slide_base(scene, i, total, diagram_png, times, seconds, light, diagram_anc
         return pictures[key]
     first, layout = draw_slide(scene.title, scene.bullets, i, total, None, diagram_png)
     boxes = {name: box for name, box in layout.items() if name != "picture_scale"}
-    for k in range(len(bullets)):                  # each bullet's own box: the pixels it adds
+    recap = video_cards.is_recap(i, total, scene.bullets, diagram_png)
+    for k in range(0 if recap else len(bullets)):  # each bullet's own box: the pixels it adds
         tight = ImageChops.difference(picture(set(range(len(bullets))) - {k}), first).getbbox()
         if tight:
             boxes[f"bullet {k + 1}"] = (tight[0] - 6, tight[1] - 4, tight[2] + 6, tight[3] + 4)
@@ -914,7 +937,7 @@ def still_clip(png, mp3, clip, pause=0.6, overlay=None):
 # scene is made again in the same way (same text and picture, look, voice, quality and
 # mascot): making a video again, or changing one scene, then takes seconds.
 CACHE_DAYS = 30            # clips not used for this long are deleted
-CACHE_VERSION = 4          # raise it when scenes are drawn differently: old clips are not used
+CACHE_VERSION = 5          # raise it when scenes are drawn differently: old clips are not used
 
 
 def _cache_dir():
@@ -971,9 +994,10 @@ def clean_cache(days=CACHE_DAYS):
         pass
 
 
-def _render(scenes, out_file, on_status=None):
+def _render(scenes, out_file, on_status=None, extras=None):
     """Make the MP4 of these scenes in the chosen look (raises when it cannot).
-    on_status(message) is told how far it is."""
+    on_status(message) is told how far it is. extras: {"title", "question", "answer"}
+    for the intro and end cards and the "Pause and think" question (plan E2)."""
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
         # 1. pictures and animations, one scene after the other (the drawing tools
@@ -1021,9 +1045,99 @@ def _render(scenes, out_file, on_status=None):
         with ThreadPoolExecutor(max_workers=SCENE_WORKERS) as pool:
             clips = list(pool.map(clip_of, plans))
 
-        _say(on_status, "Joining the scenes...")
         captions = [scene_captions(scene, Path(c)) for scene, c in zip(scenes, clips)]
+        if extras:
+            front, back = _extra_clips(extras, len(scenes), tmp, on_status)
+            clips = [c for c, _ in front] + clips + [c for c, _ in back]
+            captions = [cap for _, cap in front] + captions + [cap for _, cap in back]
+        _say(on_status, "Joining the scenes...")
         join_clips(clips, out_file, tmp, captions if settings.captions() else None)
+
+
+# ---------- Intro, question and end cards (plan step E2) ----------
+def _extra_clips(extras, count, tmp, on_status=None):
+    """([(clip, captions)] before the scenes, [(clip, captions)] after them). A card
+    that cannot be made is left out."""
+    look = settings.look()
+    front, back = [], []
+    title = (extras.get("title") or "").strip()
+    question, answer = (extras.get("question") or "").strip(), (extras.get("answer") or "").strip()
+    jobs = [("intro", front, lambda: (_card_clip("intro", *video_cards.intro_frames(title, count, look), tmp,
+                                                 "happy"), []))] if title else []
+    if question and answer:
+        jobs.append(("question", back, lambda: _question_clip(question, answer, look, tmp, on_status)))
+    if title:
+        jobs.append(("end", back, lambda: (_card_clip("end", *video_cards.end_frames(title, look), tmp, "proud"), [])))
+    for name, where, make in jobs:
+        try:
+            where.append(make())
+        except Exception as e:
+            print(f"  ({name} card left out: {str(e)[:100]})", flush=True)
+    return front, back
+
+
+def _card_overlay(name, duration, voice, mood_at, tmp):
+    """The mascot's strip for a card, or None (mascot off, or it cannot be drawn)."""
+    if not mascot.enabled():
+        return None
+    try:
+        line = mascot.Timeline(duration, voice, mood_at, seed=len(name), light=voice is None or settings.light_videos())
+        return tmp / name / line.write(tmp / name), *mascot.place(), mascot.FPS
+    except Exception as e:
+        print(f"    ({name} card made without the mascot: {str(e)[:80]})", flush=True)
+        return None
+
+
+def _card_clip(name, frame_fn, duration, tmp, mood):
+    """A silent card (with a silent sound track, so it joins like the scenes)."""
+    silent, clip = tmp / f"{name}_v.mp4", tmp / f"{name}.mp4"
+    animation_tools.render_video(frame_fn, duration, silent, _card_overlay(f"m_{name}", duration, None,
+                                                                           lambda t: mood, tmp))
+    _ffmpeg(["-i", str(silent), "-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo", "-c:v", "copy",
+             "-c:a", "aac", "-shortest", str(clip)])
+    return clip
+
+
+def _question_clip(question, answer, look, tmp, on_status=None):
+    """The "Pause and think" card with its voice: the question, a 3-2-1 countdown, the
+    answer. Kept in the scene cache like a scene."""
+    key = hashlib.sha256(json.dumps(["think", CACHE_VERSION, question, answer, look, VOICES, VOICE_RATE,
+                                     settings.video_quality(), mascot.enabled()]).encode()).hexdigest()[:24]
+    clip = tmp / "question.mp4"
+    kept = _cached_clip(key)
+    timing = None
+    if kept:
+        shutil.copyfile(kept, clip)
+        try:
+            timing = json.loads(kept.with_suffix(".timing.json").read_text(encoding="utf-8"))["card"]
+        except (OSError, ValueError, KeyError):
+            timing = None
+    if timing is None:
+        _say(on_status, "Making the question at the end...", quiet=True)
+        asked, told = tmp / "q.mp3", tmp / "a.mp3"
+        text_to_speech("Pause and think. " + question, asked)
+        text_to_speech("Here's the answer. " + answer, told)
+        question_end = _audio_seconds(asked) + 0.3
+        answer_start = question_end + video_cards.COUNTDOWN
+        answer_len = _audio_seconds(told)
+        duration = answer_start + answer_len + 0.8
+        voice = tmp / "think.m4a"
+        _ffmpeg(["-i", str(asked), "-i", str(told), "-filter_complex",
+                 f"[0:a]aresample=44100,aformat=channel_layouts=mono,apad=whole_dur={answer_start:.3f}[q];"
+                 f"[1:a]aresample=44100,aformat=channel_layouts=mono,apad=pad_dur=0.8[a];"
+                 "[q][a]concat=n=2:v=0:a=1[o]", "-map", "[o]", "-c:a", "aac", str(voice)])
+        silent = tmp / "question_v.mp4"
+        overlay = _card_overlay("m_question", duration, voice,
+                                lambda t: "thinking" if t < answer_start else "happy", tmp)
+        animation_tools.render_video(video_cards.think_frames(question, answer, question_end, look), duration,
+                                     silent, overlay)
+        _with_voice(silent, voice, clip)
+        timing = [question_end, answer_start, answer_start + answer_len + 0.3]
+        clip.with_suffix(".timing.json").write_text(json.dumps({"card": timing}), encoding="utf-8")
+        _keep_clip(key, clip)
+    question_end, answer_start, answer_end = timing
+    return clip, [("Pause and think. " + question, 0.0, question_end),
+                  ("Here's the answer. " + answer, answer_start, answer_end)]
 
 
 # ---------- Transitions between scenes (plan step B1) ----------
@@ -1077,9 +1191,9 @@ def join_clips(clips, out_file, tmp, captions=None):
 
 # ---------- Captions (plan step C5) ----------
 # libass measures an .srt on a 384 x 288 canvas: x 3.33 for our 1280 x 720 pixels. The right
-# margin (about 230 px) keeps the captions clear of the mascot in the corner.
+# margins (about 230 px) keep the captions clear of the mascot and of the "RouSanGPT" label.
 CAPTION_STYLE = ("FontName=DejaVu Sans,FontSize=11,PrimaryColour=&H00FFFFFF,OutlineColour=&H90101010,"
-                 "BorderStyle=3,Outline=2,Shadow=0,Alignment=2,MarginV=8,MarginL=27,MarginR=69")
+                 "BorderStyle=3,Outline=2,Shadow=0,Alignment=2,MarginV=8,MarginL=69,MarginR=69")
 
 
 def scene_captions(scene, clip):
@@ -1160,6 +1274,10 @@ _BLANK_SCENE = {name: ([] if "list" in str(f.annotation) else 0 if f.annotation 
                 for name, f in Scene.model_fields.items()}
 
 
+def _extras(board):
+    return {"title": board.video_title, "question": board.think_question, "answer": board.think_answer}
+
+
 def redraw_video(script_path):
     """Make a saved video again from its script (videos/name.json), in the look chosen
     now. The new video replaces the old one only when it is complete."""
@@ -1172,7 +1290,7 @@ def redraw_video(script_path):
     out_file = script_path.with_suffix(".mp4")
     temp = out_file.with_name(out_file.stem + ".redraw.mp4")
     try:
-        _render(board.scenes, temp)
+        _render(board.scenes, temp, extras=_extras(board))
         temp.replace(out_file)
     finally:
         temp.unlink(missing_ok=True)
@@ -1201,6 +1319,7 @@ def make_video(topic, num_scenes=5, on_status=None):
         return {"error": "Could not write the video script right now. Please try again."}
     board = board.model_copy(update={"scenes": board.scenes[:num_scenes]})
     board = check_and_fix(topic, board, on_status)
+    board = video_check.safe_question(board)
     board = add_beats(topic, board, on_status)
     scenes = board.scenes
 
@@ -1209,7 +1328,7 @@ def make_video(topic, num_scenes=5, on_status=None):
     out_file = Path("videos") / f"{safe}_{int(time.time())}.mp4"
 
     try:
-        _render(scenes, out_file, on_status)
+        _render(scenes, out_file, on_status, extras=_extras(board))
     except Exception as e:
         return {"error": f"The video could not be made: {e}"}
 

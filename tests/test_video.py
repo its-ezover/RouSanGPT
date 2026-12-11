@@ -74,7 +74,9 @@ check(f"progress: one 'Scene k of 3 ready' per scene, counting up {ready}",
 check("progress: joining comes last", said[-1] == "Joining the scenes...")
 check("progress: the pictures are announced", "Drawing the pictures: scene 2 of 3" in said)
 seconds = binaries.media_seconds(result["saved_to"], default=0)
-check(f"the video is as long as its scenes ({seconds:.1f} s)", 3 * 1.2 <= seconds <= 3 * 1.2 + 4)
+cards = video_tools.video_cards.INTRO + video_tools.video_cards.END
+check(f"the video is as long as its scenes and its intro and end cards ({seconds:.1f} s)",
+      3 * 1.2 + cards - 2 <= seconds <= 3 * 1.2 + cards + 4)
 
 
 def broken_page(message):
@@ -771,6 +773,73 @@ check(f"slides: Gemini is offered the matching slides of PowerPoint and PDF file
       listed == [("Chapter 3.pptx", 14, "Three-way handshake figure"), ("ch3.pdf", 7, "Header")]
       and 'slide_file "Chapter 3.pptx", slide_number 14' in video_tools._slides_text(listed)
       and "never use it" in video_tools._slides_text([]))
+
+# ---- E2: intro and end cards, "Pause and think", recap checklist, progress dots ----
+import video_cards  # noqa: E402
+
+settings.save({"mascot": False, "look": "aero"})
+settings._look_cache[0] = 0.0
+two, _ = video_tools.draw_slide("Dots", ["a point"], 2, 4, None)
+three_of_4, _ = video_tools.draw_slide("Dots", ["a point"], 3, 4, None)
+dots = ImageChops.difference(two, three_of_4).getbbox()
+check(f"dots: the progress dots show how far the video is {dots}", dots and dots[0] > 1100 and dots[1] > 640)
+recap = ["SYN opens it", "SYN-ACK answers", "ACK confirms"]
+none_ticked, lay = video_tools.draw_slide("Recap", recap, 4, 4, None, shown=set())
+one_ticked, _ = video_tools.draw_slide("Recap", recap, 4, 4, None, shown={0})
+tick = ImageChops.difference(none_ticked, one_ticked).getbbox()
+not_last, _ = video_tools.draw_slide("Recap", recap, 3, 4, None, shown=set())
+check(f"recap: the last scene is a checklist, its text shown, a tick appears when said {tick}",
+      tick and tick[2] < 130 and lay["bullet 1"][2] < 500
+      and ImageChops.difference(none_ticked.crop((130, 230, 900, 420)), not_last.crop((130, 230, 900, 420))).getbbox())
+intro, intro_len = video_cards.intro_frames("A title", 4, "aero")
+think = video_cards.think_frames("Why three messages?", "Both sides agree on numbers.", 2.0, "aero")
+count_box = (440, 300, 760, 560)
+counts = [think(t).crop(count_box) for t in (2.2, 3.2, 4.2)]
+check("think: the countdown shows 3, 2, 1, then the answer",
+      ImageChops.difference(think(1.0).crop(count_box), counts[0]).getbbox()
+      and ImageChops.difference(counts[0], counts[1]).getbbox() and ImageChops.difference(counts[1], counts[2]).getbbox()
+      and ImageChops.difference(think(5.5), think(4.9)).getbbox())
+check("cards: the intro fades in, then holds still",
+      ImageChops.difference(intro(0.1), intro(1.0)).getbbox() and not ImageChops.difference(intro(1.0), intro(2.0)).getbbox())
+ok_board = board(scene("One")).model_copy(update={"think_question": "Why is TCP reliable?",
+                                                  "think_answer": "It numbers and acknowledges every byte."})
+check("think: a good question is kept, an empty or too long one is dropped",
+      video_check.safe_question(ok_board).think_question
+      and not video_check.safe_question(ok_board.model_copy(update={"think_answer": ""})).think_question
+      and not video_check.safe_question(ok_board.model_copy(update={"think_answer": "word " * 60})).think_question)
+
+voiced = []
+video_tools.text_to_speech = lambda text, out: (voiced.append(text), tone_voice(text, out))
+extras = {"title": "Cards test", "question": "Why three messages?", "answer": "Both sides agree on numbers."}
+settings.save({"captions": True})
+out = Path("videos") / "cards.mp4"
+video_tools._render([scene("Cards one"), scene("Cards two")], out, extras=extras)
+srt = out.with_suffix(".srt").read_text(encoding="utf-8")
+length = binaries.media_seconds(out)
+asked = [v for v in voiced if v.startswith(("Pause and think", "Here's the answer"))]
+check(f"cards: intro, the scenes, the question with its countdown, the end ({length:.1f} s)",
+      len(asked) == 2 and length > video_cards.INTRO + video_cards.END + 2 * 1.2 + video_cards.COUNTDOWN)
+check("cards: the question and its answer are captions too",
+      "Pause and think. Why three messages?" in srt and "Here's the answer. Both sides agree on numbers." in srt)
+first = frame_at(out, 1.2)
+check("cards: the video starts with its title card", ImageChops.difference(first, intro(1.2)).getbbox() is None
+      or sum(ImageChops.difference(first, intro(1.2)).convert("L").getdata()) < 1280 * 720 * 4)
+voiced.clear()
+video_tools._render([scene("Cards one"), scene("Cards two")], out, extras=extras)
+check(f"cards: the question card is kept like a scene ({voiced})", voiced == [])
+real_think = video_cards.think_frames
+video_cards.think_frames = lambda *a: (_ for _ in ()).throw(ValueError("broken card"))
+out2 = Path("videos") / "cards_broken.mp4"
+video_tools._render([scene("Cards one"), scene("Cards two")], out2,
+                    extras={**extras, "question": "Another question?"})
+video_cards.think_frames = real_think
+check("cards: a card that cannot be made is left out",
+      out2.exists() and binaries.media_seconds(out2) < length - video_cards.COUNTDOWN)
+old_script = Path("videos") / "old.json"
+old_script.write_text(json.dumps({"video_title": "Old", "scenes": [scene("Old one").model_dump(
+    exclude={"slide_file", "slide_number", "slide_zoom", "beats"})]}), encoding="utf-8")
+check("cards: a script from before still redraws", "saved_to" in video_tools.redraw_video(old_script))
+video_tools.text_to_speech = silent_voice
 
 print("\nproblems:", ", ".join(problems) if problems else "none")
 sys.exit(1 if problems else 0)
