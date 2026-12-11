@@ -125,7 +125,7 @@ def scene_steps(scene):
         elif kind == "packet_header":
             anchors += [f.rsplit(":", 1)[0].strip() for f in scene.header_fields]
         elif kind in ("topology", "flowchart"):
-            anchors += ["picture"]
+            anchors += _graph_nodes(scene.topology_dot) + ["picture"]
         elif kind in ("explainer", "anim_explainer"):
             import explainers  # noqa: F401  (registers the kinds)
             import visual_kit
@@ -137,6 +137,33 @@ def scene_steps(scene):
     except Exception:
         steps = []
     return {"steps": steps, "anchors": anchors}
+
+
+def _graph_nodes(dot_code):
+    """The node names (and plain labels) of DOT code, from Graphviz's own layout."""
+    import shlex
+    import subprocess
+
+    import binaries
+    dot = binaries.find_tool("dot")
+    if not dot or not dot_code.strip():
+        return []
+    try:
+        plain = subprocess.run([dot, "-Tplain"], input=dot_code, capture_output=True, text=True,
+                               timeout=15, **binaries.NO_WINDOW).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return []
+    names = []
+    for line in plain.splitlines():
+        if line.startswith("node "):
+            try:
+                parts = shlex.split(line)
+            except ValueError:
+                continue
+            names.append(parts[1])
+            if len(parts) > 6 and not parts[6].startswith("<") and parts[6] != parts[1]:
+                names.append(parts[6].replace("\\n", " "))
+    return list(dict.fromkeys(names))
 
 
 BEATS_PROMPT = """You wrote this educational video script about "{topic}". Now write the

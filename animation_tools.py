@@ -118,11 +118,13 @@ def _open_file(path):
     binaries.open_file(path)
 
 
-def _finish(name, frame_fn, duration, step_times=None):
+def _finish(name, frame_fn, duration, step_times=None, anchors=None):
     """step_times: when each step of the animation starts (the videos time them to the
-    voice, see video_beats.py), or None when its steps overlap."""
+    voice, see video_beats.py), or None when its steps overlap. anchors: the parts that
+    can be pointed at, {name: (x1, y1, x2, y2)} in pixels, or {name: function(time) -> box}
+    for a part that moves."""
     if _CAPTURE is not None:      # video_tools only wants the drawing function
-        _CAPTURE.append((frame_fn, duration, step_times))
+        _CAPTURE.append((frame_fn, duration, step_times, anchors or {}))
         return {"captured": True}
     Path("animations").mkdir(exist_ok=True)
     out = Path("animations") / f"{_clean_name(name)}.mp4"
@@ -189,8 +191,12 @@ def animate_message_exchange(title: str, participants: list[str],
                        font=font(24), fill=c["text"], anchor="ms")
         return img
 
+    anchors = {p: (x - 70, 112, x + 70, 200) for p, x in zip(participants, xs)}
+    for k, (s, r, _) in enumerate(steps):
+        y = int(top + 30 + k * step_h)
+        anchors[f"message {k + 1}"] = (min(xs[s], xs[r]), y - 38, max(xs[s], xs[r]), y + 12)
     return _finish(name, frame, 0.6 + len(steps) * per_msg + 1.5,
-                   [0.6 + k * per_msg for k in range(len(steps))])
+                   [0.6 + k * per_msg for k in range(len(steps))], anchors)
 
 
 # ---------- 2. Packet flow (store-and-forward) ----------
@@ -238,7 +244,8 @@ def animate_packet_flow(title: str, nodes: list[str], num_packets: int = 4,
                font=font(22), fill=c["muted"], anchor="mm")
         return img
 
-    return _finish(name, frame, 0.6 + (num_packets - 1) * gap + (n - 1) * seg + 1.5)
+    return _finish(name, frame, 0.6 + (num_packets - 1) * gap + (n - 1) * seg + 1.5,
+                   anchors={node: (x - 60, y - 58, x + 60, y + 70) for node, x in zip(nodes, xs)})
 
 
 # ---------- 3. Sliding window ----------
@@ -296,7 +303,17 @@ def animate_sliding_window(total_packets: int = 10, window_size: int = 4,
             d.text((lx + 42, 604), label, font=font(24), fill=c["text"], anchor="lm")
         return img
 
-    return _finish(name, frame, 0.8 + total * round_len + 1.5, [0.8 + r * round_len for r in range(total)])
+    def window_box(t):
+        r_float = max(0.0, (t - 0.8) / round_len)
+        r, frac = int(r_float), r_float - int(r_float)
+        left = float(total) if r >= total else r + (ease((frac - 0.5) / 0.5) if frac >= 0.5 else 0.0)
+        wx = start_x + left * (box_w + gap) - 8
+        return (wx, y - 14, wx + win * (box_w + gap) - gap + 16, y + box_w + 14)
+    anchors = {f"packet {i}": (start_x + i * (box_w + gap), y, start_x + i * (box_w + gap) + box_w, y + box_w)
+               for i in range(total)}
+    anchors["window"] = window_box
+    return _finish(name, frame, 0.8 + total * round_len + 1.5, [0.8 + r * round_len for r in range(total)],
+                   anchors)
 
 
 # ---------- 4. Dijkstra ----------
@@ -397,7 +414,8 @@ def animate_dijkstra(edges: list[str], source: str, name: str = "dijkstra") -> d
         return img
 
     made = _finish(name, frame, 0.8 + len(steps) * step_len + 2.0,
-                   [0.8 + k * step_len for k in range(len(steps))])
+                   [0.8 + k * step_len for k in range(len(steps))],
+                   {node: (x - 50, y - 50, x + 50, y + 50) for node, (x, y) in pos.items()})
     if "error" not in made:                      # so that the explanation uses these numbers
         made["calculated"] = {k: result[k] for k in ("shortest_distances", "shortest_paths")}
         made["step_by_step"] = _what_changes(steps)

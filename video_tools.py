@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Literal
 
 from google.genai import types
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFont
 from pydantic import BaseModel
 
 import animation_tools
@@ -27,6 +27,7 @@ import gemini_models
 import settings
 import tts
 import video_beats
+import video_fx
 import video_check
 import visual_kit
 from quiz import _course_excerpts   # finds course material (slides and books only)
@@ -310,8 +311,9 @@ def _audio_seconds(path):
 
 # ---------- 3. The pictures ----------
 
-def make_scene_diagram(scene, number):
-    """Draw the still diagram of a scene. Returns a PNG path, or None."""
+def make_scene_diagram(scene, number, anchors=None):
+    """Draw the still diagram of a scene. Returns a PNG path, or None. anchors: a dict
+    that gets the boxes of the diagram's parts (in pixels of the PNG), when given."""
     if scene.diagram_type == "none" or scene.diagram_type.startswith("anim_"):
         return None
     original = diagram_tools._open_image
@@ -332,6 +334,8 @@ def make_scene_diagram(scene, number):
         if "error" in result:
             print(f"    (diagram skipped: {result['error'][:80]})")
             return None
+        if anchors is not None:
+            anchors.update(result.get("anchors") or {})
         return result.get("saved_to")
     except Exception as e:
         print(f"    (diagram skipped: {str(e)[:80]})")
@@ -414,7 +418,7 @@ def _draw_slide_classic(title, bullets, number, total, out_path, diagram_png=Non
         y += 30
         for k, bullet in enumerate(bullets[:5]):
             top = y
-            visible = shown is None or k < shown
+            visible = shown is None or (k < shown if isinstance(shown, int) else k in shown)
             if visible:
                 d.ellipse([80, y + 14, 94, y + 28], fill="#38bdf8")
             for line in textwrap.wrap(bullet, width=46)[:2]:
@@ -433,7 +437,7 @@ def _draw_slide_classic(title, bullets, number, total, out_path, diagram_png=Non
 
 def draw_slide(title, bullets, number, total, out_path, diagram_png=None, shown=None):
     """A slide in the look chosen in Settings (Minimal, Classic, Frutiger Aero, Cybercore or Y2K).
-    shown: how many bullets are shown (None: all). Saved to out_path when it is given.
+    shown: how many bullets are shown, or the set of their numbers from 0 (None: all). Saved to out_path when it is given.
     Returns (picture, layout): layout has the box of the title, of each bullet
     ("bullet 1"...) and of the picture, in pixels."""
     look = settings.look()
@@ -478,7 +482,7 @@ def _draw_slide_styled(title, bullets, number, total, out_path, diagram_png=None
         y = max(y + 30, 245)
         for k, bullet in enumerate(bullets[:5]):
             top = y
-            visible = shown is None or k < shown
+            visible = shown is None or (k < shown if isinstance(shown, int) else k in shown)
             if visible:
                 looks.bullet(d, 106, y + 21, look)
             for line in textwrap.wrap(bullet, width=46)[:2]:
@@ -513,15 +517,18 @@ def _open_file(path):
 SCENE_WORKERS = 3          # scenes made at the same time
 
 
-def _make_clip(i, scene, animation, diagram_png, total, tmp):
+def _make_clip(i, scene, animation, diagram_png, total, tmp, diagram_anchors=None):
     """The narrated clip of one scene. Returns its path."""
     clip, mp3 = tmp / f"s{i}.mp4", tmp / f"s{i}.mp3"
-    times = voice_timing(scene, mp3, tmp / f"s{i}.timing.json")
+    timing_file = tmp / f"s{i}.timing.json"
+    times = voice_timing(scene, mp3, timing_file)
     seconds = _audio_seconds(mp3)
     timed = None
     if scene.beats and times and len(times) == len(scene.beats):
         try:
-            timed = scene_frames(scene, i, total, animation, diagram_png, times, seconds)
+            words = json.loads(timing_file.read_text(encoding="utf-8")).get("words") or []
+            timed = scene_frames(scene, i, total, animation, diagram_png, times, seconds,
+                                 words=words, diagram_anchors=diagram_anchors)
         except Exception as e:
             print(f"    (scene {i} not timed to the voice: {str(e)[:100]})", flush=True)
     if timed:                              # plan C2: the pictures follow the voice
@@ -561,37 +568,187 @@ def _zoomed(img, t, duration):
                       box=((W - w) / 2, (H - h) / 2, (W + w) / 2, (H + h) / 2))
 
 
-def scene_frames(scene, i, total, animation, diagram_png, times, seconds):
-    """Plan C2: (frame_function, duration) of a scene whose pictures follow its beats, or
-    None when there is nothing to time (then it is made as before).
-    times: [(sentence, start_s, end_s)] of the beats' sentences."""
+def scene_frames(scene, i, total, animation, diagram_png, times, seconds, words=None,
+                 diagram_anchors=None, pointer_source=None):
+    """Plans C2 to C4: (frame_function, duration) of a scene whose pictures follow its
+    beats, or None when there is nothing to time (then it is made as before).
+    times: [(sentence, start_s, end_s)] of the beats' sentences; words: the spoken words
+    (for "look HERE"); diagram_anchors: the boxes of a still diagram's parts.
+    pointer_source(t, box): where a pointer comes from (the mascot's hand), or None."""
     beats = scene.beats
+    light = settings.light_videos()
     if animation:
-        frame_fn, natural, step_times = (tuple(animation) + (None,))[:3]
+        frame_fn, natural, step_times, anchors = (tuple(animation) + (None, None))[:4]
+        anchors = anchors or {}
         pairs = video_beats.step_anchors(beats, times, step_times)
-        if not pairs:
-            return None
         end = seconds + 0.5
-        at = video_beats.warp(pairs, natural, end)
-        last_real, last_anim = pairs[-1]
-        duration = max(end, last_real + (natural - last_anim))
-        return (lambda t: frame_fn(at(t))), duration
-    if scene.diagram_type != "none" or diagram_png:
-        return None                       # still pictures: nothing appears step by step (yet)
-    bullets = scene.bullets[:5]
-    appear = [0.0] * len(bullets)         # when each bullet appears
+        if pairs:
+            at = video_beats.warp(pairs, natural, end)
+            duration = max(end, pairs[-1][0] + (natural - pairs[-1][1]))
+        else:                                 # nothing to time: speed it to fit, as before
+            if not any(b.point_at or b.effect for b in beats):
+                return None
+            speed = max(0.5, min(2.0, natural / end))
+            duration = max(end, natural / speed)
+            at = (lambda t: t * speed)
+
+        def base(t):
+            return frame_fn(at(t)), 1.0
+
+        def box_of(name, t):
+            value = anchors.get(name)
+            return value(at(t)) if callable(value) else value
+        names = list(anchors)
+    else:
+        base, slide_boxes, duration = _slide_base(scene, i, total, diagram_png, times, seconds, light,
+                                                  diagram_anchors)
+        names = list(slide_boxes)
+
+        def box_of(name, t):
+            return slide_boxes.get(name)
+    lookup = {n.lower(): n for n in names}
+    items = _overlay_items(scene, times, words, duration)
+    default_style = video_fx.LOOK_POINTER.get(settings.look(), "arrow")
+
+    def frame(t):
+        img, z = base(t)
+        for item in items:
+            if not item["start"] <= t < item["end"] + video_fx.FADE_OUT:
+                continue
+            name = lookup.get(item["target"].lower())
+            box = _zoom_box(box_of(name, t), z) if name else None
+            if box is None:
+                continue
+            since = t - item["start"]
+            alpha = 1.0 if t < item["end"] else 1 - (t - item["end"]) / video_fx.FADE_OUT
+            if item["kind"] == "emphasis":
+                img = video_fx.emphasis(img, item["effect"], box, since / video_fx.EFFECT, alpha)
+            elif item["kind"] == "motion":
+                start = item.get("from")
+                start_box = _zoom_box(box_of(lookup.get(start.lower()), t), z) if start and lookup.get(
+                    start.lower()) else None
+                origin = video_fx._center(start_box) if start_box else (60, H / 2)
+                img = video_fx.packet(img, origin, video_fx._center(box), since / 1.0)
+            else:
+                style = item["effect"] if item["effect"] in video_beats.POINTERS else default_style
+                source = pointer_source(t, box) if pointer_source else None
+                img = video_fx.pointer(img, style, box, since, alpha, source, label=name, light=light)
+        return img
+    return frame, duration
+
+
+def _zoom_box(box, z):
+    """A box of the slide after the slow zoom z (around the middle of the frame)."""
+    if box is None:
+        return None
+    if z == 1.0:
+        return box
+    cx, cy = W / 2, H / 2
+    x1, y1, x2, y2 = box
+    return (cx + (x1 - cx) * z, cy + (y1 - cy) * z, cx + (x2 - cx) * z, cy + (y2 - cy) * z)
+
+
+def _overlay_items(scene, times, words, duration):
+    """What is drawn over the picture, and when: emphasis, pointers and motion paths
+    (plans C3 and C4), from the beats."""
+    items, previous = [], None
+    beats = scene.beats
+    for k, beat in enumerate(beats):
+        start, said = times[k][1], times[k][2]
+        nxt = times[k + 1][1] if k + 1 < len(beats) else duration
+        target = beat.point_at
+        if not target and 0 <= beat.step and scene.diagram_type == "none":
+            target = f"bullet {beat.step + 1}"
+        if not target:
+            continue
+        if beat.effect in video_beats.EMPHASIS and beat.effect != "count_up":
+            items.append({"kind": "emphasis", "effect": beat.effect, "target": target, "start": start,
+                          "end": max(nxt - 0.1, start + video_fx.EFFECT)})
+        if beat.effect == "motion_path":
+            items.append({"kind": "motion", "effect": "", "target": target, "from": previous or "",
+                          "start": start, "end": start + 1.0})
+        if beat.point_at:
+            when = video_beats.word_time(scene.narration, words, k, beat.on_word) if beat.on_word else None
+            when = start if when is None else when
+            items.append({"kind": "pointer", "effect": beat.effect, "target": target, "start": when,
+                          "end": max(said + 0.3, when + 1.0)})
+            previous = target
+    return items
+
+
+NUMBER = re.compile(r"\d+(?:\.\d+)?")
+
+
+def _slide_base(scene, i, total, diagram_png, times, seconds, light, diagram_anchors):
+    """A slide whose bullets appear (and leave) with their beats, with the effect each
+    beat asks for (plan C3), and the slow zoom in Normal quality. Returns
+    (base(t) -> (picture, zoom), boxes of its parts, duration)."""
+    beats = scene.beats
+    bullets = scene.bullets[:5] if not diagram_png else []
+    duration = seconds + PAUSE
+    appear = {k: 0.0 for k in range(len(bullets))}
+    entrance, leave, count = {}, {}, {}
     for k, beat in enumerate(beats):
         if 0 <= beat.step < len(bullets):
             appear[beat.step] = times[k][1]
-    pictures = [draw_slide(scene.title, scene.bullets, i, total, None, None, shown=n)[0]
-                for n in range(len(bullets) + 1)]
-    duration = seconds + PAUSE
-    zoom = not settings.light_videos()
+            nxt = times[k + 1][1] if k + 1 < len(beats) else None
+            if beat.effect in video_beats.EXIT and nxt is not None:
+                leave[beat.step] = (nxt, beat.effect)
+            elif beat.effect == "count_up" and NUMBER.search(bullets[beat.step]):
+                count[beat.step] = times[k][1]
+            else:
+                entrance[beat.step] = beat.effect if beat.effect in video_beats.ENTRANCE else "fade_in"
+    pictures = {}
 
-    def frame(t):
-        img = pictures[sum(1 for a in appear if a <= t)]
-        return _zoomed(img, t, duration) if zoom else img
-    return frame, duration
+    def picture(visible, texts=None):
+        key = (frozenset(visible), texts)
+        if key not in pictures:
+            shown_bullets = list(texts) if texts else scene.bullets
+            pictures[key] = draw_slide(scene.title, shown_bullets, i, total, None, diagram_png,
+                                       shown=set(visible))[0]
+        return pictures[key]
+    first, layout = draw_slide(scene.title, scene.bullets, i, total, None, diagram_png)
+    boxes = {name: box for name, box in layout.items() if name != "picture_scale"}
+    for k in range(len(bullets)):                  # each bullet's own box: the pixels it adds
+        tight = ImageChops.difference(picture(set(range(len(bullets))) - {k}), first).getbbox()
+        if tight:
+            boxes[f"bullet {k + 1}"] = (tight[0] - 6, tight[1] - 4, tight[2] + 6, tight[3] + 4)
+    if diagram_png and "picture" in layout:
+        x0, y0 = layout["picture"][:2]
+        sc = layout["picture_scale"]
+        for name, (a, b, c, d) in (diagram_anchors or {}).items():
+            boxes.setdefault(name, (x0 + a * sc, y0 + b * sc, x0 + c * sc, y0 + d * sc))
+    zoom = not light
+
+    def base(t):
+        visible = {k for k, a in appear.items() if a <= t and not (k in leave and t >= leave[k][0] + video_fx.EFFECT)}
+        texts = None
+        for k, start in count.items():              # a number counts up (plan C3)
+            if start <= t < start + 0.8:
+                q = video_fx.ease((t - start) / 0.8)
+                texts = tuple(NUMBER.sub(lambda m: _counted(m.group(0), q), b, count=1) if j == k else b
+                              for j, b in enumerate(scene.bullets))
+        img = picture(visible, texts)
+        for k, effect in entrance.items():
+            if appear[k] <= t < appear[k] + video_fx.EFFECT and k in visible:
+                img = video_fx.reveal(picture(visible - {k}, texts), img, layout[f"bullet {k + 1}"], effect,
+                                      (t - appear[k]) / video_fx.EFFECT)
+                break
+        for k, (start, effect) in leave.items():
+            if start <= t < start + video_fx.EFFECT:
+                img = video_fx.reveal(picture(visible - {k}, texts), picture(visible | {k}, texts),
+                                      layout[f"bullet {k + 1}"], effect, (t - start) / video_fx.EFFECT, leaving=True)
+                break
+        if not zoom:
+            return img, 1.0
+        z = 1 + ZOOM * min(1.0, t / max(duration, 0.1))
+        return _zoomed(img, t, duration), z
+    return base, boxes, duration
+
+
+def _counted(text, q):
+    value = float(text) * q
+    return f"{value:.{len(text.split('.')[1])}f}" if "." in text else str(int(round(value)))
 
 
 ZOOM = 0.06                # a still slide grows by 6 % while it is shown (Normal quality)
@@ -619,7 +776,7 @@ def still_clip(png, mp3, clip, pause=0.6):
 # scene is made again in the same way (same text and picture, look, voice, quality and
 # mascot): making a video again, or changing one scene, then takes seconds.
 CACHE_DAYS = 30            # clips not used for this long are deleted
-CACHE_VERSION = 3          # raise it when scenes are drawn differently: old clips are not used
+CACHE_VERSION = 4          # raise it when scenes are drawn differently: old clips are not used
 
 
 def _cache_dir():
@@ -684,7 +841,7 @@ def _render(scenes, out_file, on_status=None):
         # 1. pictures and animations, one scene after the other (the drawing tools
         #    are switched into "capture" mode for this, which is not thread-safe)
         clean_cache()
-        plans, cached = [], {}
+        plans, cached, diagram_anchors = [], {}, {}
         with animation_tools.RENDER_LOCK:
             for i, scene in enumerate(scenes, start=1):
                 key = scene_key(scene, i, len(scenes))
@@ -695,7 +852,8 @@ def _render(scenes, out_file, on_status=None):
                     plans.append((i, scene, None, None, key))
                     continue
                 animation = make_scene_animation(scene)
-                diagram_png = None if animation else make_scene_diagram(scene, i)
+                diagram_anchors[i] = {}
+                diagram_png = None if animation else make_scene_diagram(scene, i, diagram_anchors[i])
                 kind = scene.diagram_type if (animation or diagram_png) else "bullets"
                 print(f"  (scene {i}/{len(scenes)}: {scene.title} [{kind}])", flush=True)
                 _say(on_status, f"Drawing the pictures: scene {i} of {len(scenes)}", quiet=True)
@@ -714,7 +872,7 @@ def _render(scenes, out_file, on_status=None):
                 if timing.exists():
                     shutil.copyfile(timing, clip.with_suffix(".timing.json"))
             else:
-                clip = _make_clip(i, scene, animation, diagram_png, len(scenes), tmp)
+                clip = _make_clip(i, scene, animation, diagram_png, len(scenes), tmp, diagram_anchors.get(i))
                 if key:                           # not when its picture failed: try again next time
                     _keep_clip(key, clip)
             with ready_lock:

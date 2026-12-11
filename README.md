@@ -572,6 +572,18 @@ tutor cannot leak them.
   sentence (a time-warp; the animations are not rewritten), and bullets appear one
   by one. When the beats do not fit (a step without its sentence, steps out of order,
   a known mistake) or the voice timing is missing, the scene is made as before.
+  Beats can also bring PowerPoint-style animations (`video_fx.py`): a bullet
+  enters with a fade, fly-in, wipe, grow, typewriter or draw effect, or leaves with a
+  fade or fly-out; a part is stressed with a pulse, a colour, a box or underline that
+  draws itself, or a number that counts up; a packet icon can travel along a path.
+  **Pointers:** every drawing tool also gives the box of each named part (header
+  fields, the parties and arrows of a message exchange, graph nodes, the packets and
+  window of a sliding window, bullets), and Gemini is told these names. When a beat
+  points at a part, an arrow (or a laser dot, a circle that draws itself, a spotlight,
+  a magnifier, a callout bubble, a check or cross stamp) appears at the word it names
+  ("look *here*"), stays for the sentence, then fades. The pointer's style follows the
+  look unless the beat chooses one; an unknown part gets no pointer. Each effect moves
+  for about half a second and then holds still.
   Each finished scene is kept in `videos/.cache/` and used again when the same scene
   is made in the same way (same text and picture, look, voice, quality and mascot),
   so making a video again, or changing one scene, takes seconds. Clips not used for
@@ -732,6 +744,7 @@ with the install command instead of a crash.
 | `ui_icons.py`, `web/looks/` | the page's icons for the Aero, Cybercore and Y2K looks (`python ui_icons.py` makes them again) |
 | `video_tools.py` | narrated video generator |
 | `video_beats.py` | pictures that follow the voice: sentence and word times |
+| `video_fx.py` | effects and pointers drawn on video frames |
 | `video_check.py` | checks a video storyboard before it is made (and makes what is still wrong safe) |
 | `quiz.py` | quiz generator and answer checker |
 | `install.sh`, `uninstall.sh` | Linux installer |

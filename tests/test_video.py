@@ -183,7 +183,7 @@ check("cache: clips not used for 30 days are deleted, newer ones stay",
       not old_clip.exists() and recent.exists())
 failed_pic = board(scene("Broken picture", diagram_type="topology", topology_dot="graph { A -- B; }"))
 original_diagram = video_tools.make_scene_diagram
-video_tools.make_scene_diagram = lambda scene, number: None          # the picture fails
+video_tools.make_scene_diagram = lambda scene, number, anchors=None: None          # the picture fails
 count = len(list(video_tools._cache_dir().glob("*.mp4")))
 video_tools._render(failed_pic.scenes, Path("videos") / "failed_pic.mp4")
 video_tools.make_scene_diagram = original_diagram
@@ -460,6 +460,118 @@ check("beats: each bullet appears when its sentence starts",
       blank(frame_at(out, btimes[2][1] - 0.15), "bullet 2") and not blank(frame_at(out, btimes[2][1] + 0.15), "bullet 2")
       and blank(frame_at(out, btimes[1][1] - 0.15), "bullet 1")
       and not blank(frame_at(out, btimes[1][1] + 0.15), "bullet 1"))
+video_tools.text_to_speech = silent_voice
+
+# ---- C3 and C4: effects and pointers ----
+import diagram_tools  # noqa: E402
+import video_fx  # noqa: E402
+from PIL import ImageChops  # noqa: E402
+
+diagram_tools._open_image = lambda path: None
+items3 = ["The window holds 4 packets", "Each ACK slides it forward", "Lost packets are sent again"]
+before, layout = video_tools.draw_slide("Effects", items3, 1, 1, None, shown={0})
+after, _ = video_tools.draw_slide("Effects", items3, 1, 1, None, shown={0, 1})
+bbox = layout["bullet 2"]
+same = lambda a, b: ImageChops.difference(a, b).getbbox() is None
+wrong = [e for e in video_beats.ENTRANCE if not (same(video_fx.reveal(before, after, bbox, e, 0), before)
+                                                 and same(video_fx.reveal(before, after, bbox, e, 1), after)
+                                                 and not same(video_fx.reveal(before, after, bbox, e, 0.5), after))]
+check(f"effects: every entrance goes from without the item to with it {wrong}", not wrong)
+check("effects: leaving plays backwards",
+      same(video_fx.reveal(before, after, bbox, "fade_out", 0, leaving=True), after)
+      and same(video_fx.reveal(before, after, bbox, "fade_out", 1, leaving=True), before))
+text_box = ImageChops.difference(before, after).getbbox()
+half = video_fx.reveal(before, after, bbox, "wipe", 0.3)
+shown_part = ImageChops.difference(before, half).getbbox()
+check("effects: a wipe follows the text, not its whole row",
+      shown_part and text_box[0] - 8 <= shown_part[0] and shown_part[2] < text_box[2])
+target = (500, 300, 700, 360)
+far = (0, 0, 200, 120)
+lazy = []
+for style in video_beats.POINTERS:
+    out = video_fx.pointer(after, style, target, 1.0, label="here")
+    near = ImageChops.difference(out.crop((350, 150, 950, 520)), after.crop((350, 150, 950, 520))).getbbox()
+    away = ImageChops.difference(out.crop(far), after.crop(far)).getbbox()
+    if not near or (away and style != "spotlight"):
+        lazy.append(style)
+for effect in ("pulse", "color", "box", "underline"):
+    out = video_fx.emphasis(after, effect, target, 0.5)
+    if ImageChops.difference(out.crop((480, 280, 720, 380)), after.crop((480, 280, 720, 380))).getbbox() is None:
+        lazy.append(effect)
+check(f"pointers and emphasis draw at their target only {lazy}", not lazy)
+check("pointers: an arrow starts where it is told (the mascot's hand)",
+      ImageChops.difference(video_fx.pointer(after, "arrow", target, 1.0, source=(1100, 650)).crop((1080, 630, 1120, 670)),
+                            after.crop((1080, 630, 1120, 670))).getbbox() is not None)
+
+header = scene("Header", diagram_type="packet_header",
+               header_fields=["Source port:16", "Destination port:16", "Sequence number:32"])
+anchors = {}
+png = video_tools.make_scene_diagram(header, 1, anchors)
+from PIL import Image as _I  # noqa: E402
+pw, ph = _I.open(png).size
+check(f"anchors: a header diagram gives the box of every field {list(anchors)}",
+      set(anchors) == {"Source port", "Destination port", "Sequence number"}
+      and all(0 <= a < c <= pw and 0 <= b < d <= ph for a, b, c, d in anchors.values()))
+seq = {}
+video_tools.make_scene_diagram(scene("S", diagram_type="sequence", sequence_participants=["A", "B"],
+                                     sequence_messages=["A -> B: hi"]), 2, seq)
+topo = {}
+video_tools.make_scene_diagram(scene("T", diagram_type="topology", topology_dot="graph { PC1 -- Router; }"), 3, topo)
+check(f"anchors: sequence diagrams and graphs give theirs too {list(seq)} {list(topo)}",
+      {"A", "B", "message 1"} <= set(seq) and {"PC1", "Router"} <= set(topo))
+anim = video_tools.make_scene_animation(scene("W", diagram_type="anim_sliding_window", window_total=5, window_size=2))
+check("anchors: animations give theirs, and a moving window follows its time",
+      "packet 3" in anim[3] and anim[3]["window"](0.0) != anim[3]["window"](6.0))
+check("anchors: scene_steps offers Gemini the graph's node names",
+      "Router" in video_beats.scene_steps(scene("T", diagram_type="topology",
+                                                topology_dot="graph { PC1 -- Router; }"))["anchors"])
+
+video_tools.text_to_speech = timed_voice
+pointed = header.model_copy(update={
+    "narration": "This is the TCP header. Now look here at the sequence number. That is all.",
+    "beats": [beat("This is the TCP header."),
+              beat("Now look here at the sequence number.", point_at="Sequence number", on_word="here",
+                   effect="circle"),
+              beat("That is all.")]})
+words = timed_voice(pointed.narration, Path("x.mp3"))
+here = video_beats.word_time(pointed.narration, words, 1, "here")
+out = Path("videos") / "pointed.mp4"
+video_tools._render([pointed], out)
+settings.save({"video_quality": "light"})       # no zoom: the same pixels before and after
+out_light = Path("videos") / "pointed_light.mp4"
+video_tools._render([pointed], out_light)
+settings.save({"video_quality": "normal"})
+_, lay = video_tools.draw_slide("Header", [], 1, 1, None, png)
+x0, y0 = lay["picture"][:2]
+sc = lay["picture_scale"]
+a, b, c, d = anchors["Sequence number"]
+ring = (int(x0 + a * sc) - 30, int(y0 + b * sc) - 30, int(x0 + c * sc) + 30, int(y0 + d * sc) + 30)
+reds = lambda img: sum(1 for r, g, bl in img.crop(ring).getdata() if r > 180 and g < 110 and bl < 110)
+check(f"pointers: the circle appears at the word 'here' ({here:.2f} s), not before",
+      reds(frame_at(out_light, here - 0.25)) < 30 and reds(frame_at(out_light, here + 0.8)) > 200)
+end_of = video_beats.sentence_times(pointed.narration, words)[1][2]
+check("pointers: it goes away after its sentence", reds(frame_at(out_light, end_of + 0.3 + 0.5)) < 30)
+check("pointers: also with the slow zoom (Normal quality)", reds(frame_at(out, here + 0.8)) > 200)
+
+leaving = scene("Leaving", bullets=["Old way: 3 steps", "New way: 120 packets"]).model_copy(update={
+    "narration": "First the old way. Then the new way. Done.",
+    "beats": [beat("First the old way.", 0, effect="fade_out"), beat("Then the new way.", 1, effect="count_up"),
+              beat("Done.")]})
+lw = timed_voice(leaving.narration, Path("x.mp3"))
+lt = video_beats.sentence_times(leaving.narration, lw)
+settings.save({"video_quality": "light"})
+out = Path("videos") / "leaving.mp4"
+video_tools._render([leaving], out)
+settings.save({"video_quality": "normal"})
+_, ll = video_tools.draw_slide("Leaving", leaving.bullets, 1, 1, None)
+b1 = tuple(int(v) for v in ll["bullet 1"])
+b2 = tuple(int(v) for v in ll["bullet 2"])
+plain = lambda img, box: len(set(img.crop(box).getdata())) < 20
+check("effects: a bullet with fade_out leaves when the next sentence starts",
+      not plain(frame_at(out, lt[1][1] - 0.1), b1) and plain(frame_at(out, lt[1][1] + 0.8), b1))
+mid_count, final = frame_at(out, lt[1][1] + 0.35), frame_at(out, lt[2][1])
+check("effects: count_up shows a number on its way up, then the real one",
+      not plain(mid_count, b2) and ImageChops.difference(mid_count.crop(b2), final.crop(b2)).getbbox() is not None)
 video_tools.text_to_speech = silent_voice
 
 print("\nproblems:", ", ".join(problems) if problems else "none")

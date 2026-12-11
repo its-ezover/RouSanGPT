@@ -236,7 +236,8 @@ def save_animation(visual, name):
         k = math.floor((t - start) / per)
         visual["draw"](d, DARK, None if k >= steps else max(k, -1))
         return img
-    result = at._finish(name, frame, start + steps * per + 2.5, [start + k * per for k in range(steps)])
+    result = at._finish(name, frame, start + steps * per + 2.5, [start + k * per for k in range(steps)],
+                        {"picture": (40, 110, W - 40, H - 30)})
     if "error" not in result:
         result["result"] = visual["result"]
     return result

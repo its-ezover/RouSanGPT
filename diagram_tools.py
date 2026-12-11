@@ -14,6 +14,52 @@ def _clean_name(name):
     return safe or "diagram"
 
 
+def _matplotlib_boxes(fig, ax, boxes, dpi=150, pad=0.1):
+    """Boxes given in data coordinates -> pixel boxes (x1, y1, x2, y2) in the PNG that
+    fig.savefig(..., dpi=dpi, bbox_inches="tight") writes. The videos point at them."""
+    fig.canvas.draw()
+    tight = fig.get_tightbbox(fig.canvas.get_renderer())          # in inches
+    left, top = tight.x0 - pad, tight.y1 + pad
+    out = {}
+    for name, (x1, y1, x2, y2) in boxes.items():
+        (a, b), (c, d) = ax.transData.transform([(x1, y1), (x2, y2)]) / fig.dpi
+        xs, ys = sorted([(a - left) * dpi, (c - left) * dpi]), sorted([(top - b) * dpi, (top - d) * dpi])
+        out[name] = [round(xs[0], 1), round(ys[0], 1), round(xs[1], 1), round(ys[1], 1)]
+    return out
+
+
+def _graphviz_boxes(plain_file, png_file):
+    """The node boxes of a Graphviz picture, in pixels of its PNG, by node name (and by
+    its label when that is plain text)."""
+    import shlex
+
+    from PIL import Image
+    pad = 4 / 72                                     # Graphviz's default margin, in inches
+    lines = Path(plain_file).read_text(encoding="utf-8", errors="replace").splitlines()
+    graph = lines[0].split() if lines else []
+    if len(graph) < 4 or graph[0] != "graph":
+        return {}
+    width, height = float(graph[2]), float(graph[3])
+    png_w, _ = Image.open(png_file).size
+    dpi = png_w / (width + 2 * pad)
+    boxes = {}
+    for line in lines[1:]:
+        if not line.startswith("node "):
+            continue
+        try:
+            parts = shlex.split(line)
+        except ValueError:
+            continue
+        name, x, y, w, h = parts[1], *map(float, parts[2:6])
+        label = parts[6] if len(parts) > 6 else ""
+        box = [round((x - w / 2 + pad) * dpi, 1), round((height - y - h / 2 + pad) * dpi, 1),
+               round((x + w / 2 + pad) * dpi, 1), round((height - y + h / 2 + pad) * dpi, 1)]
+        boxes[name] = box
+        if label and not label.startswith("<") and label != name:
+            boxes.setdefault(label.replace("\\n", " "), box)
+    return boxes
+
+
 def _open_image(path):
     """Open the picture in the computer's default image viewer."""
     binaries.open_file(path)
@@ -85,6 +131,7 @@ def draw_topology(dot_code: str, name: str) -> dict:
     safe = _clean_name(name)
     dot_file = Path("diagrams") / f"{safe}.dot"
     png_file = Path("diagrams") / f"{safe}.png"
+    plain_file = Path("diagrams") / f"{safe}.plain"
     dot = binaries.find_tool("dot")
     if dot is None:
         return {"error": str(binaries.ToolMissing("dot"))}
@@ -97,7 +144,8 @@ def draw_topology(dot_code: str, name: str) -> dict:
         dot_file.write_text(code, encoding="utf-8")
         try:
             result = subprocess.run(
-                [dot, "-Tpng", *looks.graphviz_args(), str(dot_file), "-o", str(png_file)],
+                [dot, "-Tpng", *looks.graphviz_args(), str(dot_file), "-o", str(png_file),
+                 "-Tplain", "-o", str(plain_file)],
                 capture_output=True, text=True, timeout=30, **binaries.NO_WINDOW,
             )
         except (OSError, subprocess.TimeoutExpired) as e:
@@ -107,7 +155,14 @@ def draw_topology(dot_code: str, name: str) -> dict:
     if result.returncode != 0:
         return {"error": "Graphviz could not draw this DOT code: " + result.stderr[:300]}
     _open_image(png_file)
-    return {"saved_to": str(png_file), "message": "Diagram drawn and shown to the student."}
+    try:
+        anchors = _graphviz_boxes(plain_file, png_file)
+    except Exception:
+        anchors = {}
+    finally:
+        plain_file.unlink(missing_ok=True)
+    return {"saved_to": str(png_file), "message": "Diagram drawn and shown to the student.",
+            "anchors": anchors}
 
 
 def draw_sequence_diagram(title: str, participants: list[str],
@@ -158,13 +213,18 @@ def draw_sequence_diagram(title: str, participants: list[str],
     ax.axis("off")
     ax.set_xlim(-0.6, len(participants) - 0.4)
     ax.set_ylim(bottom - 0.3, 1.5)
+    boxes = {p: (x - 0.35, 0.1, x + 0.35, 1.35) for p, x in xs.items()}
+    boxes.update({f"message {i}": (min(x1, x2), -i - 0.15, max(x1, x2), -i + 0.45)
+                  for i, (x1, x2, _) in enumerate(steps, start=1)})
+    anchors = _matplotlib_boxes(fig, ax, boxes)
 
     Path("diagrams").mkdir(exist_ok=True)
     png_file = Path("diagrams") / f"{_clean_name(name)}.png"
     fig.savefig(png_file, dpi=150, bbox_inches="tight", facecolor=fig.get_facecolor())
     plt.close(fig)
     _open_image(png_file)
-    return {"saved_to": str(png_file), "message": "Diagram drawn and shown to the student."}
+    return {"saved_to": str(png_file), "message": "Diagram drawn and shown to the student.",
+            "anchors": anchors}
 
 
 def draw_packet_header(title: str, fields: list[str], name: str) -> dict:
@@ -226,13 +286,15 @@ def draw_packet_header(title: str, fields: list[str], name: str) -> dict:
     ax.set_ylim(-total_rows - 0.2, 1.0)
     ax.axis("off")
     ax.set_title(title, color=c["text"])
+    anchors = _matplotlib_boxes(fig, ax, {label: (x, -(r + h), x + w, -r) for label, x, w, r, h in items})
 
     Path("diagrams").mkdir(exist_ok=True)
     png_file = Path("diagrams") / f"{_clean_name(name)}.png"
     fig.savefig(png_file, dpi=150, bbox_inches="tight", facecolor=fig.get_facecolor())
     plt.close(fig)
     _open_image(png_file)
-    return {"saved_to": str(png_file), "message": "Header diagram drawn and shown to the student."}
+    return {"saved_to": str(png_file), "message": "Header diagram drawn and shown to the student.",
+            "anchors": anchors}
 
 
 # The list we give to the AI
