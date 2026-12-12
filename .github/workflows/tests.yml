@@ -67,6 +67,9 @@ jobs:
       - name: Edge cases (bad figure inputs, broken caches, races, bad requests)
         run: python tests/test_edge.py
 
+      - name: Fixes from reviewing 16 videos (right figures and numbers, chapter pictures, quick steps)
+        run: python tests/test_review_fixes.py
+
       - name: The phone app (with the files it shares with the PC app)
         run: |
           python android/copy_tools.py

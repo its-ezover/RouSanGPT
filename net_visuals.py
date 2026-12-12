@@ -865,6 +865,16 @@ def _longest_prefix(inputs):
             for addr in addresses]
         texts.append(f"{where}: " + "; ".join(said))
     visual["step_texts"] = texts
+    table_draw = visual["draw"]
+
+    def draw(d, th, cur):
+        table_draw(d, th, cur)
+        if cur is None and one:          # all rows said: the winning row is outlined (the longest match)
+            won = vk.row_box(best[0])
+            if won:
+                vk.outline(d, won)
+                vk.part("longest match", won)
+    visual["draw"] = draw
     visual["result"] = "; ".join(f"{addresses[j]} matches {sum(addresses[j] in n for n, _ in entries)} entries "
                                  f"and the longest is /{entries[best[j]][0].prefixlen}, so it goes to link "
                                  f"{entries[best[j]][1]}" for j in range(len(addresses)))
@@ -901,63 +911,89 @@ def _fragmentation(inputs):
             x = x0
             for k, (_, _, _, part) in enumerate(frags):
                 w = total_w * part / (size - header)
+                if not visible(cur, k):              # its place is there from the start, empty
+                    d.rounded_rectangle([x, y, x + w - 3, y + 40], radius=6, outline=th["line"], width=2)
                 if visible(cur, k):
                     at.gloss_rect(d, [x, y, x + w - 3, y + 40], 6, th["accent"] if k % 2 == 0 else th["second"],
                                   light=th is vk.LIGHT)
                     center(d, x + w / 2, y + 20, f"{part} B", 18, th, th["on_accent"], True)
+                    vk.part(f"fragment {k + 1} data", (x, y, x + w - 3, y + 40))
+                    if cur == k:             # this fragment's bytes, lit with its row
+                        vk.outline(d, (x, y, x + w - 3, y + 40))
                 x += w
     visual["draw"] = draw
     return visual
 
 
 def _address_bits(inputs):
+    """The whole address picture from the first second; each step lights one part of it:
+    network bits, host bits, mask, network address, broadcast address, host range."""
     cidr = (inputs or ["200.23.16.42/23"])[0]
     info = tools.subnet_info(cidr)
     if "error" in info:
         raise ValueError(info["error"])
     addr = cidr.split("/")[0]
     prefix = info["prefix_length"]
+    host_bits = 32 - prefix
     abits, mbits = _bits(addr), _bits(info["subnet_mask"])
+    cw, gap = 30, 18
+    x0 = (W - (32 * cw + 3 * gap)) / 2 + 60
 
-    def bit_row(d, th, y, bits, label, show_net):
-        cw = 30
-        x0 = (W - (32 * cw + 3 * 18)) / 2 + 60
+    def bit_x(i):
+        return x0 + i * cw + (i // 8) * gap
+
+    def bits_box(y, first, last):
+        return (bit_x(first) - 3, y - 3, bit_x(last) + cw, y + 39)
+
+    def bit_row(d, th, y, bits, label):
         d.text((x0 - 14, y + 18), label, font=at.font(20, True), fill=th["muted"], anchor="rm")
         for i, b in enumerate(bits):
-            x = x0 + i * cw + (i // 8) * 18
-            net = i < prefix
-            fill = (th["accent"] if net else th["second"]) if show_net else None
-            box(d, x, y, cw - 3, 36, th, fill, radius=4)
-            center(d, x + cw / 2 - 1, y + 18, b, 18, th, th["on_accent"] if show_net else th["text"], True)
-        return x0, cw
+            box(d, bit_x(i), y, cw - 3, 36, th, th["accent"] if i < prefix else th["second"], radius=4)
+            center(d, bit_x(i) + cw / 2 - 1, y + 18, b, 18, th, th["on_accent"], True)
+
+    lines = [("network address", f"network address:  {info['network_address']}/{prefix}"),
+             ("broadcast address", f"broadcast address:  {info['broadcast_address']}"),
+             ("host range", f"usable hosts:  {info.get('first_usable_host', '-')}  to  "
+                            f"{info.get('last_usable_host', '-')}   ({info['usable_hosts']} hosts)")]
 
     def draw(d, th, cur):
-        octs = addr.split(".")
-        x0, cw = bit_row(d, th, 190, abits, "address", visible(cur, 2))
-        for k, o in enumerate(octs):
-            center(d, x0 + k * (8 * cw + 18) + 4 * cw, 168, o, 22, th, th["text"], True)
-        if visible(cur, 1):
-            bit_row(d, th, 260, mbits, "mask", visible(cur, 2))
-            center(d, W / 2 + 60, 320, f"mask {info['subnet_mask']} = /{prefix}", 20, th, th["muted"])
-        if visible(cur, 2):
-            left(d, 200, 370, f"network part: {prefix} bits", 22, th, th["accent"], True)
-            left(d, 700, 370, f"host part: {32 - prefix} bits", 22, th, th["second"], True)
-        if visible(cur, 3):
-            lines = [f"network address:  {info['network_address']}/{prefix}",
-                     f"broadcast address:  {info['broadcast_address']}",
-                     f"usable hosts:  {info.get('first_usable_host', '-')}  to  {info.get('last_usable_host', '-')}"
-                     f"   ({info['usable_hosts']} hosts)"]
-            for k, line in enumerate(lines):
-                center(d, W / 2, 450 + k * 50, line, 26, th, th["text"], k == 0)
-    host_bits = 32 - prefix
-    return dict(title=f"IP address {cidr}", steps=4, per_step=1.6, draw=draw,
-                step_texts=[
-                    f"the address {addr} written in bits: four octets of 8 bits each",
-                    f"the mask /{prefix} is {prefix} ones followed by {host_bits} zeros: {info['subnet_mask']}",
-                    f"the first {prefix} bits are the network part, the last {host_bits} bits the host part",
-                    f"network address {info['network_address']} (host bits all 0), broadcast "
-                    f"{info['broadcast_address']} (host bits all 1), and 2^{host_bits} - 2 = "
-                    f"{info['usable_hosts']} usable hosts"],
+        parts = {}
+        for k, o in enumerate(addr.split(".")):
+            center(d, bit_x(8 * k) + 4 * cw, 168, o, 22, th, th["text"], True)
+        bit_row(d, th, 190, abits, "address")
+        parts["network bits"] = bits_box(190, 0, prefix - 1) if prefix else None
+        parts["host bits"] = bits_box(190, prefix, 31) if host_bits else None
+        bit_row(d, th, 260, mbits, "mask")
+        center(d, W / 2 + 60, 320, f"mask {info['subnet_mask']} = /{prefix}", 20, th, th["muted"])
+        parts["mask"] = (x0 - 110, 255, bit_x(31) + cw + 3, 334)
+        left(d, 200, 370, f"network part: {prefix} bits", 22, th, th["accent"], True)
+        left(d, 700, 370, f"host part: {host_bits} bits", 22, th, th["second"], True)
+        for k, (name, line) in enumerate(lines):
+            y = 450 + k * 50
+            center(d, W / 2, y, line, 26, th, th["text"], k == 0)
+            l, t, r, b = d.textbbox((W / 2, y), line, font=at.font(26, k == 0), anchor="mm")
+            parts[name] = (l - 10, t - 8, r + 10, b + 8)
+        names = [name for name in STEPS if parts.get(name)]
+        for name in names:
+            vk.part(name, parts[name])
+        if isinstance(cur, int) and 0 <= cur < len(names):     # this step's part, lit while it is said
+            vk.outline(d, parts[names[cur]])
+
+    STEPS = ["network bits", "host bits", "mask", "network address", "broadcast address", "host range"]
+    texts = {"network bits": f"the first {prefix} bits of {addr} are the network part: every host of this "
+                             f"subnet has the same {prefix} bits",
+             "host bits": f"the last {host_bits} bits are the host part: they number the hosts inside the subnet",
+             "mask": f"the mask /{prefix} is {prefix} ones followed by {host_bits} zeros: {info['subnet_mask']}; "
+                     "address AND mask keeps the network part",
+             "network address": f"network address {info['network_address']}: the host bits all 0",
+             "broadcast address": f"broadcast address {info['broadcast_address']}: the host bits all 1, it "
+                                  "reaches every host of the subnet",
+             "host range": f"usable hosts {info.get('first_usable_host', '-')} to {info.get('last_usable_host', '-')}"
+                           f": 2^{host_bits} - 2 = {info['usable_hosts']} addresses (not the network or "
+                           "broadcast address)"}
+    steps = [name for name in STEPS if (name != "network bits" or prefix) and (name != "host bits" or host_bits)]
+    return dict(title=f"IP address {cidr}", steps=len(steps), per_step=1.6, draw=draw, lit_steps=True,
+                step_texts=[texts[name] for name in steps],
                 result=f"network {info['network_address']}/{prefix}, broadcast {info['broadcast_address']}, "
                        f"{info['usable_hosts']} usable hosts")
 
@@ -1169,6 +1205,75 @@ def _aloha(inputs):
 
 # ---------- Chapter 4: inside a router ----------
 
+def _router_geometry(ports):
+    """Where the parts of the router drawing go (shared by the router figures)."""
+    top_y, bot_y = 300, 600
+    gap = (bot_y - top_y) / ports
+    return dict(ports=ports, top_y=top_y, bot_y=bot_y, rows=[top_y + gap * (k + 0.5) for k in range(ports)],
+                in_x=70, fab_x=470, out_x=830, pw=340, ph=min(70, gap - 14), fab_w=830 - 470 - 60)
+
+
+def _draw_router(d, th, g, mark_rp=False, mark_fabric=False, mark_in=(), mark_out=(), in_slots=None,
+                 out_slots=None, labels=None, mark_parts=True):
+    """The router: the routing processor above, input ports (queues on their right, the
+    next one out nearest the fabric), the switching fabric (a crossbar), output ports.
+    in_slots/out_slots: {port: [5 slot colours or None]}; labels: {(side, port, slot): text}.
+    mark_parts: its parts are the figure's own (a figure about one of them marks its own)."""
+    rows, in_x, fab_x, out_x, pw, ph, fab_w = (g[k] for k in ("rows", "in_x", "fab_x", "out_x", "pw", "ph", "fab_w"))
+    top_y, bot_y, ports = g["top_y"], g["bot_y"], g["ports"]
+    labels = labels or {}
+
+    def port(x, y, label, k, active, queue_right, slots, side):
+        box(d, x, y - ph / 2, pw, ph, th, th["mark"] if active else None)
+        center(d, x + pw / 2, y - ph / 2 + 18, f"{label} {k}", 20, th, th["accent"], True)
+        qx = x + (pw - 150 - 16 if queue_right else 16)          # the queue: slots, the next one out first
+        for j in range(5):
+            fill = slots[j] if slots else None
+            d.rectangle([qx + j * 30, y + 2, qx + j * 30 + 24, y + ph / 2 - 8], outline=th["line"], width=2,
+                        fill=fill)
+            text = labels.get((side, k, j))
+            if text:
+                center(d, qx + j * 30 + 12, y + ph / 4 - 3, text, 16, th, th["on_accent"], True)
+        left(d, x + (16 if queue_right else pw - 120), y + ph / 4 - 3, "queue", 18, th, th["muted"])
+
+    rp = (W / 2 - 250, 130, W / 2 + 250, 210)
+    box(d, rp[0], rp[1], rp[2] - rp[0], rp[3] - rp[1], th, th["mark"] if mark_rp else None)
+    if mark_parts:
+        vk.part("routing processor", rp)
+        vk.part("input ports", (in_x, rows[0] - ph / 2, in_x + pw, rows[-1] + ph / 2))
+        vk.part("switching fabric", (fab_x, top_y, fab_x + fab_w, bot_y))
+        vk.part("output ports", (out_x - 30, rows[0] - ph / 2, out_x - 30 + pw, rows[-1] + ph / 2))
+    center(d, W / 2, 158, "routing processor", 24, th, th["text"], True)
+    center(d, W / 2, 188, "control plane: computes the forwarding table", 18, th, th["muted"])
+    bus = in_x - 35                                              # it gives each input port the table
+    d.line([(rp[0], (rp[1] + rp[3]) / 2), (bus, (rp[1] + rp[3]) / 2), (bus, rows[-1])], fill=th["line"], width=2)
+    for y in rows:
+        arrow(d, bus, y, in_x, y, th["line"], width=2, head=8)
+    center(d, in_x + pw / 2, 250, "input ports", 24, th, th["muted"], True)
+    center(d, out_x + pw / 2 - 30, 250, "output ports", 24, th, th["muted"], True)
+    box(d, fab_x, top_y, fab_w, bot_y - top_y, th, th["mark"] if mark_fabric else None)
+    center(d, fab_x + fab_w / 2, top_y + 20, "switching fabric", 20, th, th["accent"], True)
+    for y in rows:
+        d.line([(fab_x + 10, y), (fab_x + fab_w - 10, y)], fill=th["line"], width=2)
+    for k in range(ports):
+        x = fab_x + fab_w * (k + 1) / (ports + 1)
+        d.line([(x, top_y + 40), (x, bot_y - 10)], fill=th["line"], width=2)
+    for k, y in enumerate(rows, start=1):
+        port(in_x, y, "input port", k, k in mark_in, True, (in_slots or {}).get(k), "in")
+        port(out_x - 30, y, "output port", k, k in mark_out, False, (out_slots or {}).get(k), "out")
+        arrow(d, in_x + pw, y, fab_x, y, th["line"])
+        arrow(d, fab_x + fab_w, y, out_x - 30, y, th["line"])
+        arrow(d, out_x - 30 + pw, y, W - 30, y, th["line"])
+
+
+def _slot_box(g, side, port, slot):
+    """The box of one queue slot of the router drawing."""
+    y = g["rows"][port - 1]
+    x = g["in_x"] if side == "in" else g["out_x"] - 30
+    qx = x + (g["pw"] - 150 - 16 if side == "in" else 16)
+    return (qx + slot * 30, y + 2, qx + slot * 30 + 24, y + g["ph"] / 2 - 8)
+
+
 def _router_architecture(inputs):
     """Inside a router: input ports (with queues) -> switching fabric -> output ports
     (with queues), and the routing processor above. One datagram is followed from an
@@ -1188,59 +1293,18 @@ def _router_architecture(inputs):
         f"it waits in the queue of output port {dst}; a full queue drops packets",
         f"output port {dst} sends it onto the next link",
     ]
-    top_y, bot_y = 300, 600
-    gap = (bot_y - top_y) / ports
-    rows = [top_y + gap * (k + 0.5) for k in range(ports)]
-    in_x, fab_x, out_x, pw, ph = 70, 470, 830, 340, min(70, gap - 14)
-    fab_w = out_x - fab_x - 60
-
-    def port(d, th, x, y, label, k, active, queue_right, queued=0, ours=-1):
-        box(d, x, y - ph / 2, pw, ph, th, th["mark"] if active else None)
-        center(d, x + pw / 2, y - ph / 2 + 18, f"{label} {k}", 20, th, th["accent"], True)
-        qx = x + (pw - 150 - 16 if queue_right else 16)          # the queue: slots, the next one out first
-        for j in range(5):
-            filled = j >= 5 - queued if queue_right else j < queued
-            d.rectangle([qx + j * 30, y + 2, qx + j * 30 + 24, y + ph / 2 - 8], outline=th["line"], width=2,
-                        fill=th["text"] if j == ours else th["accent"] if filled else None)
-        left(d, x + (16 if queue_right else pw - 120), y + ph / 4 - 3, "queue", 18, th, th["muted"])
+    g = _router_geometry(ports)
+    rows, in_x, fab_x, pw, fab_w = g["rows"], g["in_x"], g["fab_x"], g["pw"], g["fab_w"]
 
     def packet_at(d, th, x, y):
         d.rounded_rectangle([x - 22, y - 14, x + 22, y + 14], radius=6, fill=th["accent"], outline=th["text"],
                             width=2)
 
     def draw(d, th, cur):
-        show = (lambda k: cur is None or cur >= k)
-        # the routing processor, above: the control plane
-        rp = (W / 2 - 250, 130, W / 2 + 250, 210)
-        box(d, rp[0], rp[1], rp[2] - rp[0], rp[3] - rp[1], th, th["mark"] if cur == 0 else None)
-        vk.part("routing processor", rp)
-        vk.part("input ports", (in_x, rows[0] - ph / 2, in_x + pw, rows[-1] + ph / 2))
-        vk.part("switching fabric", (fab_x, top_y, fab_x + fab_w, bot_y))
-        vk.part("output ports", (out_x - 30, rows[0] - ph / 2, out_x - 30 + pw, rows[-1] + ph / 2))
-        center(d, W / 2, 158, "routing processor", 24, th, th["text"], True)
-        center(d, W / 2, 188, "control plane: computes the forwarding table", 18, th, th["muted"])
-        bus = in_x - 35                                          # it gives each input port the table
-        d.line([(rp[0], (rp[1] + rp[3]) / 2), (bus, (rp[1] + rp[3]) / 2), (bus, rows[-1])], fill=th["line"],
-               width=2)
-        for y in rows:
-            arrow(d, bus, y, in_x, y, th["line"], width=2, head=8)
-        center(d, in_x + pw / 2, 250, "input ports", 24, th, th["muted"], True)
-        center(d, out_x + pw / 2 - 30, 250, "output ports", 24, th, th["muted"], True)
-        # the switching fabric: a crossbar
-        box(d, fab_x, top_y, fab_w, bot_y - top_y, th, th["mark"] if cur == 3 else None)
-        center(d, fab_x + fab_w / 2, top_y + 20, "switching fabric", 20, th, th["accent"], True)
-        for y in rows:
-            d.line([(fab_x + 10, y), (fab_x + fab_w - 10, y)], fill=th["line"], width=2)
-        for k in range(ports):
-            x = fab_x + fab_w * (k + 1) / (ports + 1)
-            d.line([(x, top_y + 40), (x, bot_y - 10)], fill=th["line"], width=2)
-        for k, y in enumerate(rows, start=1):
-            port(d, th, in_x, y, "input port", k, cur in (1, 2) and k == src, True)
-            port(d, th, out_x - 30, y, "output port", k, cur in (4, 5) and k == dst, False,
-                 queued=4 if (cur == 4 and k == dst) else 0, ours=3 if (cur == 4 and k == dst) else -1)
-            arrow(d, in_x + pw, y, fab_x, y, th["line"])
-            arrow(d, fab_x + fab_w, y, out_x - 30, y, th["line"])
-            arrow(d, out_x - 30 + pw, y, W - 30, y, th["line"])
+        waiting = {dst: [th["accent"]] * 3 + [th["text"], None]} if cur == 4 else None
+        _draw_router(d, th, g, mark_rp=cur == 0, mark_fabric=cur == 3,
+                     mark_in={src} if cur in (1, 2) else (), mark_out={dst} if cur in (4, 5) else (),
+                     out_slots=waiting)
         ys, yd = rows[src - 1], rows[dst - 1]
         if cur is not None and cur >= 1:                          # the datagram followed through the router
             if cur in (1, 2):
@@ -1254,15 +1318,514 @@ def _router_architecture(inputs):
                 packet_at(d, th, W - 60, yd)
         if cur is not None and cur >= 2:
             fit_line(d, W / 2, H - 45, f"destination looked up: leave by output port {dst}" if cur == 2 else
-                     ["", "", "", "the fabric connects the two ports", "our datagram (white) waits behind 3 others in the output queue",
+                     ["", "", "", "the fabric connects the two ports",
+                      "our datagram (white) waits behind 3 others in the output queue",
                       "it leaves on the outgoing link"][cur], th, 24, th["accent"])
         elif cur is None:
             fit_line(d, W / 2, H - 45, f"input port {src} -> switching fabric -> output port {dst}", th, 26,
                      th["accent"])
-        del show
     return dict(title="Inside a router", steps=len(steps), per_step=1.6, draw=draw,
                 result=f"the datagram went from input port {src} through the switching fabric to output port {dst}",
                 step_texts=steps)
+
+
+def _no_inputs(inputs):
+    if inputs and any(str(v).strip() for v in inputs):
+        raise ValueError("this figure takes no inputs")
+
+
+def _hol_blocking(inputs):
+    """Queues at the input ports of the router drawing, and head-of-the-line (HOL)
+    blocking: the datagram at the front of input port 1 waits for output port 3 (busy
+    with input port 3's datagram), so the one behind it, for the free output port 2,
+    cannot go either. inputs: none."""
+    _no_inputs(inputs)
+    steps = [
+        "datagrams arrive faster than the switching fabric moves them: queues fill at the input ports",
+        "the front datagrams of input ports 1 and 3 both want output port 3",
+        "the fabric moves only one datagram to an output port at a time: input port 3's goes first",
+        "input port 1's front datagram must wait for output port 3",
+        "the datagram behind it wants output port 2, which is free, but it cannot pass: "
+        "head-of-the-line (HOL) blocking",
+        "the queue keeps growing; when its buffer is full, an arriving datagram is dropped",
+    ]
+    g = _router_geometry(3)
+    front, behind = _slot_box(g, "in", 1, 4), _slot_box(g, "in", 1, 3)
+
+    def draw(d, th, cur):
+        a, b = th["accent"], th["second"]
+        full = cur == 5
+        gone = cur is not None and cur >= 2                    # input port 3's front has crossed the fabric
+        slots = {1: [a if full else None, b, a, b, a],         # input port 1: the front (slot 4) is for port 3,
+                 2: [None, None, None, b, a],                  # the one behind it for port 2
+                 3: [None, None, b, a, None if gone else a]}
+        labels = {("in", 1, 4): "3", ("in", 1, 3): "2", ("in", 1, 2): "3", ("in", 1, 1): "2", ("in", 2, 4): "1",
+                  ("in", 2, 3): "2", ("in", 3, 3): "1", ("in", 3, 2): "2"}
+        if not gone:
+            labels[("in", 3, 4)] = "3"
+        if full:
+            labels[("in", 1, 0)] = "3"
+        _draw_router(d, th, g, mark_fabric=cur == 2, mark_in={1} if cur in (3, 4, 5) else set(),
+                     mark_out={2} if cur == 4 else set(), in_slots=slots, labels=labels, mark_parts=False)
+        vk.part("switching fabric", (g["fab_x"], g["top_y"], g["fab_x"] + g["fab_w"], g["bot_y"]))
+        vk.part("front datagram", front)
+        vk.part("blocked datagram", behind)
+        vk.part("input port 1 queue", (front[0] - 4 * 30, front[1], front[2], front[3]))
+        marked = {1: [front, _slot_box(g, "in", 3, 4)], 3: [front], 4: [front, behind]}.get(cur, [])
+        for b_ in marked:                                      # the datagrams this step is about
+            d.rounded_rectangle([b_[0] - 5, b_[1] - 5, b_[2] + 5, b_[3] + 5], radius=5, outline=th["bad"], width=4)
+        if cur is None or gone:                                # input port 3's datagram crosses to output port 3
+            y3 = g["rows"][2]
+            d.line([(g["fab_x"] + 10, y3), (g["fab_x"] + g["fab_w"] - 10, y3)], fill=th["accent"], width=6)
+        if cur == 4 or cur is None:
+            center(d, g["out_x"] - 30 + g["pw"] - 40, g["rows"][1] - g["ph"] / 2 + 18, "free", 18, th, th["good"],
+                   True)
+        if full or cur is None:
+            x, y = g["in_x"] - 10, g["rows"][0]
+            d.rounded_rectangle([x - 22, y - 14, x + 22, y + 14], radius=6, fill=th["accent"], outline=th["text"],
+                                width=2)
+            if full:
+                cross(d, x, y, th["bad"], 18, 5)
+        line = (["queues fill at the input ports", "both fronts want output port 3",
+                 "one at a time: input port 3 goes first", "input port 1's front waits",
+                 "the datagram for the free port 2 is stuck behind it: HOL blocking",
+                 "the buffer is full: the arriving datagram is dropped"][cur] if cur is not None else
+                "head-of-the-line blocking: the front datagram holds up the ones behind it")
+        fit_line(d, W / 2, H - 45, line, th, 24, th["accent"])
+        for k, (color, text) in enumerate(((a, "a datagram for output port 3 or 1 (its number)"),
+                                           (b, "a datagram for output port 2"))):
+            d.rectangle([90 + k * 520, 613, 108 + k * 520, 631], fill=color)
+            left(d, 118 + k * 520, 622, text, 18, th, th["muted"])
+    return dict(title="Input queues and head-of-the-line blocking", steps=len(steps), per_step=1.6, draw=draw,
+                result="the datagram at the front of input port 1 blocks the one behind it, though output port 2 "
+                       "is free: head-of-the-line blocking", step_texts=steps)
+
+
+def _forwarding_routing(inputs):
+    """The network layer's two functions side by side: forwarding (data plane: inside one
+    router, a table lookup, nanoseconds, hardware) and routing (control plane: the
+    whole path through the network, seconds, software). inputs: none."""
+    _no_inputs(inputs)
+    steps = [
+        "forwarding: a datagram arrives at one router",
+        "the router looks up the destination in its forwarding table: leave by link 2",
+        "it moves the datagram to output link 2: forwarding is local, in hardware, in nanoseconds",
+        "routing: the routers together find the whole path from the source to the destination",
+        "routing algorithms fill every router's forwarding table: routing is network-wide, in software, in seconds",
+    ]
+    lx, rx, pw_, ph_, top = 50, 670, 560, 470, 120               # the two panels
+    router = (lx + 190, 330, lx + 370, 410)
+    table = (lx + 150, 175, lx + 410, 285)
+    nodes = {"S": (rx + 50, 470), "R1": (rx + 150, 340), "R2": (rx + 170, 520), "R3": (rx + 300, 280),
+             "R4": (rx + 320, 450), "R5": (rx + 450, 360), "D": (rx + 520, 500)}
+    links = [("S", "R1"), ("S", "R2"), ("R1", "R3"), ("R1", "R4"), ("R2", "R4"), ("R3", "R5"), ("R4", "R5"),
+             ("R5", "D")]
+    path = [("S", "R1"), ("R1", "R3"), ("R3", "R5"), ("R5", "D")]
+
+    def draw(d, th, cur):
+        def on(k):
+            return cur is None or cur >= k
+        box(d, lx, top, pw_, ph_, th, th["mark"] if cur in (0, 1, 2) else None)
+        box(d, rx, top, pw_, ph_, th, th["mark"] if cur in (3, 4) else None)
+        vk.part("forwarding", (lx, top, lx + pw_, top + ph_))
+        vk.part("routing", (rx, top, rx + pw_, top + ph_))
+        center(d, lx + pw_ / 2, top + 28, "FORWARDING (data plane)", 26, th, th["accent"], True)
+        center(d, rx + pw_ / 2, top + 28, "ROUTING (control plane)", 26, th, th["accent"], True)
+        box(d, router[0], router[1], router[2] - router[0], router[3] - router[1], th)
+        center(d, (router[0] + router[2]) / 2, (router[1] + router[3]) / 2, "router", 22, th, th["text"], True)
+        vk.part("router", router)
+        arrow(d, lx + 30, 370, router[0], 370, th["line"])
+        left(d, lx + 20, 400, "link 1", 18, th, th["muted"])
+        arrow(d, router[2], 350, lx + pw_ - 30, 300, th["line"])
+        arrow(d, router[2], 390, lx + pw_ - 30, 450, th["line"])
+        left(d, lx + pw_ - 110, 280, "link 2", 18, th, th["muted"])
+        left(d, lx + pw_ - 110, 475, "link 3", 18, th, th["muted"])
+        if on(1):
+            box(d, table[0], table[1], table[2] - table[0], table[3] - table[1], th)
+            vk.part("forwarding table", table)
+            center(d, (table[0] + table[2]) / 2, table[1] + 20, "forwarding table", 18, th, th["muted"], True)
+            for k, (dest, link) in enumerate((("200.23.16.0/21", "2"), ("200.23.24.0/24", "3"))):
+                y = table[1] + 52 + k * 32
+                if cur == 1 and k == 0:
+                    d.rectangle([table[0] + 6, y - 14, table[2] - 6, y + 14], fill=th["mark"])
+                left(d, table[0] + 14, y, dest, 18, th, th["text"])
+                left(d, table[2] - 70, y, "link " + link, 18, th, th["text"])
+            arrow(d, (table[0] + table[2]) / 2, table[3], (table[0] + table[2]) / 2, router[1], th["line"], 2, 10)
+        packet = (lx + 95, 370) if cur in (0, 1) else (lx + pw_ - 70, 318)
+        d.rounded_rectangle([packet[0] - 24, packet[1] - 14, packet[0] + 24, packet[1] + 14], radius=6,
+                            fill=th["accent"], outline=th["text"], width=2)
+        center(d, lx + pw_ / 2, top + ph_ - 30, "local: inside one router · hardware · nanoseconds", 19, th,
+               th["muted"])
+        if on(3):
+            for a_, b_ in links:
+                d.line([nodes[a_], nodes[b_]], fill=th["line"], width=3)
+            for a_, b_ in path:
+                d.line([nodes[a_], nodes[b_]], fill=th["accent"], width=7)
+            for name, (x, y) in nodes.items():
+                host = name in ("S", "D")
+                d.ellipse([x - 24, y - 24, x + 24, y + 24], fill=th["second"] if host else th["cell"],
+                          outline=th["text"] if host else th["accent"], width=3)
+                center(d, x, y, name, 18, th, th["on_accent"] if host else th["text"], True)
+                if on(4) and not host:
+                    d.rectangle([x + 18, y - 40, x + 46, y - 22], fill=th["mark"], outline=th["line"])
+            vk.part("path", (rx + 26, 256, rx + 544, 524))
+            left(d, rx + 30, 205, "S: source host     D: destination host", 18, th, th["muted"])
+            center(d, rx + pw_ / 2, top + ph_ - 30, "network-wide: the whole path · software · seconds", 19, th,
+                   th["muted"])
+        line = (["a datagram arrives", "look up the destination", "out of link 2", "the path from S to D",
+                 "routing fills the forwarding tables (the small squares)"][cur] if cur is not None else
+                "forwarding moves a datagram through ONE router; routing plans the WHOLE path")
+        fit_line(d, W / 2, H - 45, line, th, 24, th["accent"])
+    return dict(title="Forwarding vs routing", steps=len(steps), per_step=1.6, draw=draw,
+                result="forwarding is local to one router (data plane); routing plans the path through the "
+                       "whole network (control plane)", step_texts=steps)
+
+
+def _switching_fabrics(inputs):
+    """The three kinds of switching fabric side by side, one per step: via memory (the
+    datagram is copied into memory and out again: two bus crossings), via a shared bus
+    (one datagram on the bus at a time) and a crossbar (several datagrams at once, each
+    through its own crosspoint). inputs: none."""
+    _no_inputs(inputs)
+    steps = [
+        "switching via memory: the datagram is copied into the routing processor's memory, then out to its "
+        "output port: it crosses the bus twice, so the memory's speed limits the router",
+        "switching via a bus: the input port sends the datagram over one shared bus straight to its output "
+        "port: only one datagram can use the bus at a time, so the bus's speed limits the router",
+        "switching via a crossbar (an interconnection network): each input has its own line to each output, so "
+        "datagrams going to different output ports cross at the same time",
+    ]
+    names = ["via memory", "via a bus", "crossbar"]
+    pw_, gap, top, ph_ = 370, 25, 130, 440
+    xs = [W / 2 - 1.5 * pw_ - gap + k * (pw_ + gap) for k in range(3)]
+
+    def ports(d, th, x, y0, label, side):
+        for j in range(3):
+            y = y0 + j * 95
+            box(d, x, y, 70, 46, th)
+            center(d, x + 35, y + 23, f"{label}{j + 1}", 17, th, th["text"], True)
+        center(d, x + 35, y0 - 22, "inputs" if side == "in" else "outputs", 16, th, th["muted"], True)
+
+    def draw(d, th, cur):
+        for k, x in enumerate(xs):
+            lit = cur == k
+            box(d, x, top, pw_, ph_, th, th["mark"] if lit else None)
+            vk.part(f"switching {names[k]}" if k < 2 else "crossbar", (x, top, x + pw_, top + ph_))
+            center(d, x + pw_ / 2, top + 26, ("SWITCHING " + names[k]).upper() if k < 2 else "CROSSBAR", 22, th,
+                   th["accent"], True)
+            if not visible(cur, k):
+                center(d, x + pw_ / 2, top + ph_ / 2, "?", 60, th, th["muted"], True)
+                continue
+            ix, ox, y0 = x + 18, x + pw_ - 88, top + 120
+            mid = x + pw_ / 2
+            if k == 2:                   # crossbar: input lines across, output lines down, a crosspoint at each
+                rows_y = [top + 95 + j * 72 for j in range(3)]
+                cols_x = [mid - 30 + c * 70 for c in range(3)]
+                for j, y in enumerate(rows_y):
+                    box(d, ix, y - 20, 70, 40, th)
+                    center(d, ix + 35, y, f"in{j + 1}", 17, th, th["text"], True)
+                    d.line([(ix + 70, y), (cols_x[-1] + 22, y)], fill=th["line"], width=3)
+                bottom_y = rows_y[-1] + 40
+                for c, cx in enumerate(cols_x):
+                    d.line([(cx, rows_y[0] - 22), (cx, bottom_y)], fill=th["line"], width=3)
+                    box(d, cx - 30, bottom_y, 60, 38, th)
+                    center(d, cx, bottom_y + 19, f"out{c + 1}", 16, th, th["text"], True)
+                for (j, c, color) in ((0, 2, th["accent"]), (2, 0, th["second"])):   # two datagrams at once
+                    d.line([(ix + 70, rows_y[j]), (cols_x[c], rows_y[j]), (cols_x[c], bottom_y)], fill=color,
+                           width=6)
+                    d.ellipse([cols_x[c] - 9, rows_y[j] - 9, cols_x[c] + 9, rows_y[j] + 9], fill=color)
+                vk.part("crosspoints", (cols_x[0] - 14, rows_y[0] - 14, cols_x[-1] + 14, rows_y[-1] + 14))
+                center(d, mid, top + ph_ - 58, "several datagrams at once", 17, th, th["text"], True)
+                center(d, mid, top + ph_ - 30, "each through its own crosspoint", 17, th, th["muted"])
+                continue
+            ports(d, th, ix, y0, "in", "in")
+            ports(d, th, ox, y0, "out", "out")
+            if k == 0:                   # memory: in -> memory -> out
+                mem = (mid - 55, top + 70, mid + 55, top + 130)
+                box(d, mem[0], mem[1], 110, 60, th, th["second"])
+                center(d, mid, mem[1] + 30, "memory", 18, th, th["on_accent"], True)
+                vk.part("memory", mem)
+                d.line([(ix + 70, y0 + 23), (mid - 30, y0 + 23), (mid - 30, mem[3])], fill=th["accent"], width=4)
+                arrow(d, mid + 30, mem[3], ox, y0 + 2 * 95 + 23, th["accent"], 4)
+                center(d, mid, top + ph_ - 58, "2 bus crossings per datagram", 17, th, th["text"], True)
+                center(d, mid, top + ph_ - 30, "speed: limited by the memory", 17, th, th["muted"])
+            elif k == 1:                 # one shared bus
+                bus_y = y0 + 95 + 23
+                d.line([(mid - 40, y0 - 5), (mid - 40, y0 + 2 * 95 + 50)], fill=th["line"], width=8)
+                vk.part("bus", (mid - 52, y0 - 5, mid - 28, y0 + 2 * 95 + 50))
+                center(d, mid - 40, y0 - 22, "bus", 16, th, th["muted"], True)
+                for j in range(3):
+                    d.line([(ix + 70, y0 + j * 95 + 23), (mid - 40, y0 + j * 95 + 23)], fill=th["line"], width=3)
+                    d.line([(mid - 40, y0 + j * 95 + 23), (ox, y0 + j * 95 + 23)], fill=th["line"], width=3)
+                d.line([(ix + 70, y0 + 23), (mid - 40, y0 + 23), (mid - 40, bus_y + 95)], fill=th["accent"],
+                       width=5)
+                arrow(d, mid - 40, bus_y + 95, ox, bus_y + 95, th["accent"], 5)
+                center(d, mid, top + ph_ - 58, "one datagram on the bus at a time", 17, th, th["text"], True)
+                center(d, mid, top + ph_ - 30, "speed: limited by the bus", 17, th, th["muted"])
+        line = (["copied into memory and out again", "one shared bus", "each input has a line to each output"][cur]
+                if cur is not None else "memory and bus send one datagram at a time; a crossbar sends several at once")
+        fit_line(d, W / 2, H - 45, line, th, 24, th["accent"])
+    return dict(title="Switching fabrics", steps=len(steps), per_step=1.6, draw=draw,
+                result="memory and a bus move one datagram at a time; a crossbar moves datagrams to different "
+                       "output ports at the same time, so it is the fastest", step_texts=steps)
+
+
+def scheduled(arrivals, policy, weights=None):
+    """The order in which queued packets leave the output port. arrivals: [(name, class)]
+    in arrival order, all waiting at once; class "A" is the high priority one. policy:
+    fifo, priority, round_robin or wfq (weights: {class: packets per round})."""
+    if policy == "fifo":
+        return [p for p, _ in arrivals]
+    if policy == "priority":
+        return [p for p, c in arrivals if c == "A"] + [p for p, c in arrivals if c != "A"]
+    classes = list(dict.fromkeys(c for _, c in arrivals))
+    queues = {c: [p for p, k in arrivals if k == c] for c in classes}
+    share = weights if policy == "wfq" else {c: 1 for c in classes}
+    out = []
+    while any(queues.values()):
+        for c in classes:
+            for _ in range(share.get(c, 1)):
+                if queues[c]:
+                    out.append(queues[c].pop(0))
+    return out
+
+
+def _packet_scheduling(inputs):
+    """Output port scheduling with a simple queue drawing: the same 5 waiting packets of
+    two classes, and the order they leave for FIFO, priority, round robin and weighted
+    fair queueing (one row each, one per step). inputs: none."""
+    _no_inputs(inputs)
+    arrivals = [("1", "A"), ("2", "B"), ("3", "A"), ("4", "A"), ("5", "B")]
+    weights = {"A": 2, "B": 1}
+    rows = [("FIFO", "first in, first out", "fifo", [None]),
+            ("priority", "class A always first", "priority", ["A", "B"]),
+            ("round robin", "one from each class in turn", "round_robin", ["A", "B"]),
+            ("WFQ", "weighted fair queueing", "wfq", ["A", "B"])]
+    orders = [scheduled(arrivals, policy, weights) for _, _, policy, _ in rows]
+    kind = dict(arrivals)
+    steps = [
+        f"FIFO (first in, first out): the packets leave in the order they arrived: {', '.join(orders[0])}",
+        f"priority scheduling: class A packets always go first: {', '.join(orders[1])}",
+        f"round robin: the scheduler takes one packet from each class in turn: {', '.join(orders[2])}",
+        f"weighted fair queueing (WFQ): each class gets its weight's share of the link; A (weight 2) sends 2 "
+        f"packets for each 1 of B (weight 1): {', '.join(orders[3])}",
+    ]
+
+    def packet(d, th, x, y, name, w=40, h=30):
+        fill = th["accent"] if kind[name] == "A" else th["second"]
+        d.rounded_rectangle([x, y, x + w, y + h], radius=5, fill=fill, outline=th["text"], width=1)
+        center(d, x + w / 2, y + h / 2, name, 17, th, th["on_accent"], True)
+
+    def draw(d, th, cur):
+        top = 128
+        left(d, 60, top + 16, "waiting, in arrival order:", 19, th, th["muted"], True)
+        for k, (name, _) in enumerate(arrivals):
+            packet(d, th, 350 + k * 50, top, name)
+        vk.part("arrivals", (345, top - 4, 350 + 5 * 50, top + 34))
+        packet_key = 640
+        d.rounded_rectangle([packet_key, top + 4, packet_key + 22, top + 26], radius=4, fill=th["accent"])
+        left(d, packet_key + 30, top + 15, "class A (high priority)", 17, th, th["text"])
+        d.rounded_rectangle([packet_key + 260, top + 4, packet_key + 282, top + 26], radius=4, fill=th["second"])
+        left(d, packet_key + 290, top + 15, "class B", 17, th, th["text"])
+        center(d, 1015, top + 58, "leaves the output port in this order", 17, th, th["muted"], True)
+        y = top + 78
+        for k, (name, note, policy, lanes) in enumerate(rows):
+            h = 100
+            box(d, 40, y, W - 80, h - 10, th, th["mark"] if cur == k else None)
+            vk.part(name if name != "WFQ" else "weighted fair queueing", (40, y, W - 40, y + h - 10))
+            left(d, 60, y + 30, name, 24, th, th["accent"], True)
+            left(d, 60, y + 62, note, 15, th, th["muted"])
+            if visible(cur, k):
+                lane_h = 76 / len(lanes)
+                for j, lane in enumerate(lanes):           # the queue(s): the front is on the right
+                    ly = y + 6 + j * lane_h
+                    d.rectangle([420, ly, 700, ly + lane_h - 6], outline=th["line"], width=2)
+                    waiting = [p for p, c in arrivals if lane is None or c == lane]
+                    for i, name_ in enumerate(reversed(waiting)):
+                        packet(d, th, 700 - 46 * (i + 1), ly + (lane_h - 6 - min(30, lane_h - 10)) / 2, name_,
+                               40, min(30, lane_h - 10))
+                    if lane:
+                        left(d, 350, ly + (lane_h - 6) / 2, f"class {lane}" + (f" ({weights[lane]})" if policy ==
+                                                                              "wfq" else ""), 14, th, th["muted"])
+                arrow(d, 712, y + 45, 800, y + 45, th["line"], 3, 12)
+                for i, name_ in enumerate(orders[k]):
+                    packet(d, th, 830 + i * 64, y + 28, name_, 46, 34)
+                vk.part(f"{name} order", (825, y + 22, 830 + 5 * 64, y + 68))
+            y += h
+        line = (["first come, first served", "class A first", "one from each class in turn",
+                 "A gets 2 turns for each 1 of B"][cur] if cur is not None else
+                "the scheduler picks which waiting packet leaves next on the output link")
+        fit_line(d, W / 2, H - 30, line, th, 22, th["accent"])
+    return dict(title="Output port scheduling", steps=len(steps), per_step=1.6, draw=draw,
+                result="the scheduler decides which waiting packet goes next: FIFO by arrival, priority by class, "
+                       "round robin in turn, WFQ by each class's weight", step_texts=steps)
+
+
+def _ipv6_tunneling(inputs):
+    """IPv6 tunneling: IPv6 routers A, B and E, F with IPv4 routers C, D in the middle;
+    B puts the IPv6 datagram inside an IPv4 datagram (an IPv4 header in front) and E
+    takes it out again. inputs: none."""
+    _no_inputs(inputs)
+    steps = [
+        "A and B, and E and F, speak IPv6; the routers C and D in the middle speak only IPv4",
+        "A sends an IPv6 datagram, from A to F, to B",
+        "B puts the whole IPv6 datagram inside an IPv4 datagram, from B to E: the tunnel",
+        "C and D forward it as an ordinary IPv4 datagram: they never look inside",
+        "E takes the IPv6 datagram out of the IPv4 datagram",
+        "E sends the original IPv6 datagram on to F",
+    ]
+    names = ["A", "B", "C", "D", "E", "F"]
+    xs = [110 + k * 212 for k in range(6)]
+    y = 250
+    v4 = {"C", "D"}
+
+    def datagram(d, th, x, top, wrapped, highlight=False):
+        """An IPv6 datagram (flow, source A, destination F, data), an IPv4 header in front when wrapped."""
+        w6, h = 190, 150
+        x0 = x - (w6 + (90 if wrapped else 0)) / 2
+        if wrapped:
+            box(d, x0, top, 90, h, th, th["second"])
+            center(d, x0 + 45, top + 30, "IPv4", 18, th, th["on_accent"], True)
+            center(d, x0 + 45, top + 70, "src: B", 16, th, th["on_accent"])
+            center(d, x0 + 45, top + 100, "dest: E", 16, th, th["on_accent"])
+            vk.part("IPv4 header", (x0, top, x0 + 90, top + h))
+            x0 += 90
+        box(d, x0, top, w6, h, th, th["mark"] if highlight else th["cell"])
+        center(d, x0 + w6 / 2, top + 24, "IPv6 datagram", 18, th, th["accent"], True)
+        for k, line in enumerate(("flow: X", "src: A   dest: F", "data")):
+            center(d, x0 + w6 / 2, top + 58 + k * 30, line, 16, th, th["text"])
+        vk.part("IPv6 datagram", (x0, top, x0 + w6, top + h))
+
+    def draw(d, th, cur):
+        def on(k):
+            return cur is None or cur >= k
+        box(d, xs[2] - 80, y - 85, xs[3] - xs[2] + 160, 175, th, th["mark"] if cur == 3 else None)
+        center(d, (xs[2] + xs[3]) / 2, y - 62, "IPv4 only", 18, th, th["muted"], True)
+        vk.part("IPv4 routers", (xs[2] - 80, y - 85, xs[3] + 80, y + 90))
+        vk.part("IPv6 routers", (xs[0] - 40, y - 40, xs[5] + 40, y + 40))
+        for k in range(5):
+            d.line([(xs[k] + 38, y), (xs[k + 1] - 38, y)], fill=th["line"], width=4)
+        if on(2):                                                # the tunnel from B to E, drawn above
+            d.rounded_rectangle([xs[1], y - 140, xs[4], y - 100], radius=20, outline=th["accent"], width=4)
+            center(d, (xs[1] + xs[4]) / 2, y - 120, "tunnel: IPv6 inside IPv4", 18, th, th["accent"], True)
+            vk.part("tunnel", (xs[1], y - 140, xs[4], y - 100))
+        for k, name in enumerate(names):
+            d.ellipse([xs[k] - 36, y - 36, xs[k] + 36, y + 36], fill=th["second"] if name in v4 else th["accent"],
+                      outline=th["text"], width=2)
+            center(d, xs[k], y, name, 24, th, th["on_accent"], True)
+            center(d, xs[k], y + 58, "IPv4" if name in v4 else "IPv6", 18, th, th["muted"], True)
+        top = 360
+        if on(1):
+            datagram(d, th, (xs[0] + xs[1]) / 2, top, False, cur == 1)
+            center(d, (xs[0] + xs[1]) / 2, top + 175, "A to B", 18, th, th["muted"])
+        if on(2):
+            datagram(d, th, (xs[2] + xs[3]) / 2, top, True, cur in (2, 3))
+            center(d, (xs[2] + xs[3]) / 2, top + 175, "B to C, C to D, D to E", 18, th, th["muted"])
+        if on(4):
+            datagram(d, th, (xs[4] + xs[5]) / 2, top, False, cur in (4, 5))
+            center(d, (xs[4] + xs[5]) / 2, top + 175, "E to F", 18, th, th["muted"])
+        line = (["IPv6 at both ends, IPv4 in the middle", "an IPv6 datagram from A to F",
+                 "B wraps it: an IPv4 header in front", "C and D see only an IPv4 datagram",
+                 "E unwraps it", "F gets the original IPv6 datagram"][cur] if cur is not None else
+                "the IPv6 datagram crosses the IPv4 routers inside an IPv4 datagram")
+        fit_line(d, W / 2, H - 45, line, th, 24, th["accent"])
+    return dict(title="IPv6 tunneling", steps=len(steps), per_step=1.6, draw=draw,
+                result="the IPv6 datagram crossed the IPv4 routers C and D inside an IPv4 datagram from B to E",
+                step_texts=steps)
+
+
+def _nat(inputs):
+    """NAT: a home network's hosts share one public address; the NAT router rewrites the
+    source address and port of datagrams going out, keeps the pair in its translation
+    table, and rewrites replies back. inputs: [private address:port, public address:port,
+    server address:port]."""
+    pairs = []
+    for name, value in zip(("private", "public", "server"),
+                           _get(inputs, ["10.0.0.1:3345", "138.76.29.7:5001", "128.119.40.186:80"])):
+        addr, _, port_ = str(value).strip().rpartition(":")
+        try:
+            ipaddress.IPv4Address(addr)
+            port_n = int(port_)
+        except ValueError:
+            raise ValueError(f"the {name} address must look like 10.0.0.1:3345") from None
+        if not 0 < port_n < 65536:
+            raise ValueError(f"the {name} port must be 1 to 65535")
+        pairs.append((addr, str(port_n)))
+    (pa, pp), (ua, up), (sa, sp) = pairs
+    if not ipaddress.IPv4Address(pa).is_private:
+        raise ValueError("the home host's address must be a private one (10.x, 172.16-31.x or 192.168.x)")
+    steps = [
+        f"host {pa} sends a datagram from port {pp} to the server {sa}, port {sp}",
+        f"the NAT router changes the source to its one public address {ua} and a new port, {up}",
+        f"it writes the pair in its NAT translation table: {ua}, {up} = {pa}, {pp}",
+        f"the reply comes back to {ua}, port {up}",
+        f"the router looks up port {up} in the table and changes the destination back to {pa}, port {pp}",
+    ]
+    home, nat, srv, table = (40, 130, 420, 470), (520, 250, 720, 350), (1000, 250, 1220, 350), (300, 520, 980, 610)
+    lan = ".".join(pa.split(".")[:3]) + ".0/24"
+    hosts = [".".join(pa.split(".")[:3] + [str(int(pa.split(".")[3]) + k)]) for k in range(3)]
+
+    def label(d, th, x, y, src, dst, hot):
+        box(d, x - 165, y - 30, 330, 60, th, th["mark"] if hot else th["cell"])
+        center(d, x, y - 12, f"S: {src}", 17, th, th["text"])
+        center(d, x, y + 13, f"D: {dst}", 17, th, th["text"])
+
+    def draw(d, th, cur):
+        box(d, home[0], home[1], home[2] - home[0], home[3] - home[1], th)
+        center(d, (home[0] + home[2]) / 2, home[1] + 24, f"home network {lan}", 20, th, th["accent"], True)
+        vk.part("home network", home)
+        for k, host in enumerate(hosts):
+            y = 200 + k * 90
+            box(d, 70, y - 26, 170, 52, th, th["mark"] if (k == 0 and cur in (0, 4)) else None)
+            center(d, 155, y, host, 18, th, th["text"], True)
+            d.line([(240, y), (300, y), (300, 300), (nat[0], 300)], fill=th["line"], width=3)
+        box(d, nat[0], nat[1], nat[2] - nat[0], nat[3] - nat[1], th, th["mark"] if cur in (1, 4) else None)
+        center(d, (nat[0] + nat[2]) / 2, 285, "NAT router", 20, th, th["text"], True)
+        center(d, (nat[0] + nat[2]) / 2, 318, ua, 17, th, th["muted"])
+        vk.part("NAT router", nat)
+        d.line([(nat[2], 300), (srv[0], 300)], fill=th["line"], width=3)
+        center(d, 860, 282, "the Internet", 17, th, th["muted"])
+        box(d, srv[0], srv[1], srv[2] - srv[0], srv[3] - srv[1], th)
+        center(d, (srv[0] + srv[2]) / 2, 285, "web server", 20, th, th["text"], True)
+        center(d, (srv[0] + srv[2]) / 2, 318, sa, 17, th, th["muted"])
+        vk.part("server", srv)
+        if cur == 0:
+            label(d, th, 300, 420, f"{pa}, {pp}", f"{sa}, {sp}", True)
+        if cur in (1, 2) or cur is None:
+            label(d, th, 860, 420, f"{ua}, {up}", f"{sa}, {sp}", cur == 1)
+        if cur == 3:
+            label(d, th, 860, 420, f"{sa}, {sp}", f"{ua}, {up}", True)
+        if cur == 4:
+            label(d, th, 300, 420, f"{sa}, {sp}", f"{pa}, {pp}", True)
+        if cur is None or cur >= 2:
+            box(d, table[0], table[1], table[2] - table[0], table[3] - table[1], th,
+                th["mark"] if cur in (2, 4) else None)
+            vk.part("translation table", table)
+            center(d, (table[0] + table[2]) / 2, table[1] + 22, "NAT translation table", 18, th, th["muted"], True)
+            center(d, (table[0] + table[2]) / 2, table[1] + 58, f"WAN side: {ua}, {up}   =   LAN side: {pa}, {pp}",
+                   20, th, th["text"], True)
+        line = (["out from the home host", "the source becomes the public address", "remembered in the table",
+                 "the reply comes to the public address", "and is sent back to the home host"][cur]
+                if cur is not None else "every home host shares ONE public address; the port numbers tell them apart")
+        fit_line(d, W / 2, H - 45, line, th, 24, th["accent"])
+    return dict(title="NAT: network address translation", steps=len(steps), per_step=1.6, draw=draw,
+                result=f"{pa}:{pp} went out as {ua}:{up}, and the reply was sent back to {pa}:{pp}",
+                step_texts=steps)
+
+
+def _flow_table(inputs):
+    """Generalized forwarding (SDN): a flow table of match-plus-action rules, built row by
+    row; one rule can make a box act as a router, a firewall or a switch. inputs: none."""
+    _no_inputs(inputs)
+    rows = [["1", "dest IP 51.6.0.8", "forward to port 6", "a router (by destination)"],
+            ["2", "TCP dest port 22", "drop", "a firewall (blocks SSH)"],
+            ["3", "src IP 128.119.1.1", "drop", "a firewall (blocks one host)"],
+            ["4", "dest MAC 22:A7:23:11:E1:02", "forward to port 3", "a switch (by MAC address)"]]
+    return vk.table_visual("Generalized forwarding: match plus action", ["rule", "match", "action", "acts like"],
+                           rows, "one table of match-plus-action rules makes a box a router, a firewall or a switch",
+                           note="each rule MATCHES header fields of any layer and gives an ACTION; a remote "
+                                "controller (SDN) installs the rules", per_step=1.6)
+
 
 vk.register("encapsulation", N, "Message going down the protocol stack (headers Ht, Hn, Hl added) and back up.",
             "[] (nothing needed)", _encapsulation, icon="pc")
@@ -1300,6 +1863,22 @@ vk.register("ip_fragmentation", N, "IP fragmentation: fragments with length, ID,
 vk.register("router_architecture", N, "Inside a router: input ports with queues, switching fabric, output ports "
             "with queues, routing processor; one datagram followed through.",
             '["ports", "input port", "output port"], default ["3", "1", "3"]', _router_architecture, icon="router")
+vk.register("hol_blocking", N, "Input port queues in the router drawing and head-of-the-line (HOL) blocking: "
+            "the front datagram holds up the one behind it.", "no inputs", _hol_blocking, icon="router")
+vk.register("forwarding_routing", N, "Forwarding (data plane, one router, a table lookup) vs routing (control plane, "
+            "the whole path) side by side.", "no inputs", _forwarding_routing, icon="router")
+vk.register("ipv6_tunneling", N, "IPv6 tunneling: IPv6 routers A, B, E, F and IPv4 routers C, D; the IPv6 datagram "
+            "crosses inside an IPv4 datagram.", "no inputs", _ipv6_tunneling, icon="router")
+vk.register("nat", N, "NAT: a home network shares one public address; the translation table and the rewritten "
+            "addresses and ports.", '["private addr:port", "public addr:port", "server addr:port"], default '
+            '["10.0.0.1:3345", "138.76.29.7:5001", "128.119.40.186:80"]', _nat, icon="router")
+vk.register("flow_table", N, "Generalized forwarding (SDN): a flow table of match-plus-action rules, row by row.",
+            "no inputs", _flow_table, icon="router")
+vk.register("switching_fabrics", N, "The three switching fabrics side by side: via memory, via a bus, and a crossbar.",
+            "no inputs", _switching_fabrics, icon="router")
+vk.register("packet_scheduling", N, "Output port scheduling with a simple queue drawing: FIFO, priority, round robin "
+            "and weighted fair queueing (WFQ), the order 5 packets leave.", "no inputs", _packet_scheduling,
+            icon="router")
 vk.register("ip_address", N, "An IPv4 address in bits: network and host part, mask, network, broadcast, hosts.",
             '[CIDR], default ["200.23.16.42/23"]', _address_bits, icon="pc")
 vk.register("dijkstra_table", N, "Dijkstra's table (step, N', D(v),p(v)) as in the slides.",

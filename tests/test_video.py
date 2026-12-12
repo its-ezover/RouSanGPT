@@ -447,9 +447,14 @@ out = Path("videos") / "timed_handshake.mp4"
 video_tools._render([timed_scene], out)
 
 
+_placed = video_tools.make_scene_animation(timed_scene, 1, 1)[3]   # the arrows, inside the picture card
+_rows = [_placed[f"message {k + 1}"](1e6) for k in range(3)]
+
+
 def arrow_row(img, k):
-    y = int(250 + 30 + k * min(90, (720 - 50 - 250 - 20) / 3))
-    return img.crop((200, y - 6, 1080, y + 6))
+    x1, _, x2, y = _rows[k]                       # the arrow is at the bottom of its message's box
+    y = int(y - 12 * (_rows[k][3] - _rows[k][1]) / 56)
+    return img.crop((int(x1) + 10, y - 6, int(x2) - 10, y + 6))
 
 
 def drawn(img, k):
@@ -562,11 +567,15 @@ sc = lay["picture_scale"]
 a, b, c, d = anchors["Sequence number"]
 ring = (int(x0 + a * sc) - 30, int(y0 + b * sc) - 30, int(x0 + c * sc) + 30, int(y0 + d * sc) + 30)
 reds = lambda img: sum(1 for r, g, bl in img.crop(ring).getdata() if r > 180 and g < 110 and bl < 110)
-check(f"pointers: the circle appears at the word 'here' ({here:.2f} s), not before",
-      reds(frame_at(out_light, here - 0.25)) < 30 and reds(frame_at(out_light, here + 0.8)) > 200)
+oranges = lambda img: sum(1 for r, g, bl in img.crop(ring).getdata() if r > 200 and 90 < g < 190 and bl < 90)
+starts = video_beats.sentence_times(pointed.narration, words)[1][1]
+check(f"pointers: a header field gets a box when its sentence starts ({starts:.2f} s), not before",
+      oranges(frame_at(out_light, starts - 0.25)) < 30 and oranges(frame_at(out_light, here + 0.8)) > 200)
+check("pointers: a highlighted field gets no circle or arrow as well (a box OR an arrow, never both)",
+      reds(frame_at(out_light, here + 0.8)) < 30)
 end_of = video_beats.sentence_times(pointed.narration, words)[1][2]
-check("pointers: it goes away after its sentence", reds(frame_at(out_light, end_of + 0.3 + 0.5)) < 30)
-check("pointers: also with the slow zoom (Normal quality)", reds(frame_at(out, here + 0.8)) > 200)
+check("pointers: the box goes away after its sentence", oranges(frame_at(out_light, end_of + 0.3 + 0.5)) < 30)
+check("pointers: also with the slow zoom (Normal quality)", oranges(frame_at(out, here + 0.8)) > 200)
 
 leaving = scene("Leaving", bullets=["Old way: 3 steps", "New way: 120 packets"]).model_copy(update={
     "narration": "First the old way. Then the new way. Done.",

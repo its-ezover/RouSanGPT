@@ -51,8 +51,8 @@ def scene(**fields):
 
 
 def board(*scenes):
-    fields = {name: ([] if "list" in str(f.annotation) else "") for name, f in video_tools.Storyboard.model_fields.items()
-              if name != "scenes"}
+    fields = {name: ([] if "list" in str(f.annotation) else 0 if f.annotation is int else "")
+              for name, f in video_tools.Storyboard.model_fields.items() if name != "scenes"}
     return video_tools.Storyboard.model_validate({**fields, "scenes": [s.model_dump() for s in scenes]})
 
 

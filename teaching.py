@@ -139,6 +139,13 @@ def _gf2n_multiply(visual):
     }
 
 
+def goes_into(big, small, q):
+    """Euclid's division said the right way round: "550 goes into 1759 3 times" (never
+    "1759 goes into 550")."""
+    times = "once" if str(q).strip() == "1" else f"{q} times"
+    return f"{small} goes into {big} {times}"
+
+
 def _int_bits(text):
     return int(str(text), 2)
 
@@ -152,11 +159,11 @@ def _extended_euclid(visual):
         i, r, q, x, y = rows[k]
         r1, r2 = rows[k - 2][1], rows[k - 1][1]
         if _int(r) == 0:
-            steps.append(f"{r1} divided by {r2} is exactly {q}, remainder 0, so we stop: the last remainder "
+            steps.append(f"{goes_into(r1, r2, q)} exactly, remainder 0, so we stop: the last remainder "
                          f"that was not 0, {r2}, is the greatest common divisor")
             continue
         x2, x1, y2, y1 = rows[k - 2][3], rows[k - 1][3], rows[k - 2][4], rows[k - 1][4]
-        steps.append(f"{r1} divided by {r2} is {q}, remainder {r}; the multipliers follow the same rule: "
+        steps.append(f"{goes_into(r1, r2, q)}, remainder {r}; the multipliers follow the same rule: "
                      f"x = {x2} minus {q} times {x1} = {x}, and y = {y2} minus {q} times {y1} = {y}; "
                      f"check: {a} times {x} plus {b} times {y} is {r}")
     last = rows[-2] if _int(rows[-1][1]) == 0 else rows[-1]
@@ -192,10 +199,10 @@ def _gcd(visual):
     steps = []
     for a, b, q, r in rows:
         if _int(r) == 0:
-            steps.append(f"{a} divided by {b} is exactly {q}, remainder 0: {b} divides {a} with nothing left, "
+            steps.append(f"{goes_into(a, b, q)} exactly, remainder 0: {b} divides {a} with nothing left, "
                          f"so {b} is the greatest common divisor")
         else:
-            steps.append(f"{a} divided by {b} is {q}, remainder {r}, because {a} = {q} times {b} plus {r}; any "
+            steps.append(f"{goes_into(a, b, q)}, remainder {r}, because {a} = {q} times {b} plus {r}; any "
                          f"number that divides {a} and {b} also divides {r}, so now we only need the gcd of "
                          f"{b} and {r}, which are smaller")
     g = rows[-1][1]
@@ -225,7 +232,7 @@ def _modular_inverse(visual):
              f"divisor, and t1 = {t1} is the inverse" + (f", or {int(t1) % n} after adding {n} to make it positive"
                                                         if n and t1.lstrip("-").isdigit() and int(t1) < 0 else "")
              if r2.strip() == "0" else
-             f"{r1} divided by {r2} is {q}, remainder {r}; then t = {t1} minus {q} times {t2} = {t}; the "
+             f"{goes_into(r1, r2, q)}, remainder {r}; then t = {t1} minus {q} times {t2} = {t}; the "
              f"pairs move one place to the left for the next row" for q, r1, r2, r, t1, t2, t in rows]
     found = re.search(r"= (-?\d+)", visual.get("result", ""))
     because = "when the remainder r2 reaches 0, r1 is the gcd and t1 is the inverse"
@@ -538,6 +545,42 @@ def _tcp_rtt(visual):
 # ---------------------------------------------------------------- lessons that keep their steps
 
 STATIC = {
+    "cia_triad": dict(why="every security measure protects one of three things: who can read data, whether it can "
+                          "be changed, and whether it is there when needed",
+                      terms=["CONFIDENTIALITY: only authorised people can read the data",
+                             "INTEGRITY: data cannot be changed without it being noticed",
+                             "AVAILABILITY: the system and its data work when they are needed"],
+                      read="three boxes, one per objective, each with an example",
+                      because="a breach of any one of the three is a security failure, so all three are needed",
+                      must=[r"confidential", r"integrit", r"availab"]),
+    "security_attacks": dict(why="attacks differ in what the attacker does to the message, and so in how we defend",
+                             terms=["a PASSIVE attack only reads or analyses traffic: eavesdropping or traffic "
+                                    "analysis; the message is not changed",
+                                    "an ACTIVE attack changes the data stream: it modifies, replays, fakes or "
+                                    "blocks messages"],
+                             read="left: Eve reads Alice's message to Bob; right: Eve changes it on the way",
+                             because="passive attacks are hard to detect, so we prevent them with encryption; "
+                                     "active attacks are hard to prevent, so we detect them and recover",
+                             must=[r"passive", r"active"]),
+    "feistel": dict(why="a block cipher must be easy to reverse for the key owner and hard for everyone else; the "
+                        "Feistel structure makes any round function F reversible",
+                    terms=["the block is split into a LEFT half L and a RIGHT half R",
+                           "F is the ROUND FUNCTION: it mixes R with the round's SUBKEY K",
+                           "XOR, exclusive or, gives 1 when two bits differ and 0 when they are equal"],
+                    formula="L(i+1) = R(i), and R(i+1) = L(i) XOR F(R(i), K(i))",
+                    read="top: the two halves; F on the right; the XOR on the left; bottom: the swapped halves",
+                    because="XOR undoes itself, so decryption runs the same rounds with the subkeys in reverse "
+                            "order, even when F itself cannot be undone",
+                    must=[r"\bxor\b|exclusive", r"swap|half"]),
+    "stream_cipher": dict(why="a stream cipher encrypts data bit by bit or byte by byte, fast enough for live "
+                              "voice and video",
+                          terms=["the KEYSTREAM is a long run of pseudorandom bits made from the secret key",
+                                 "XOR, exclusive or, gives 1 when two bits differ and 0 when they are equal"],
+                          formula="ciphertext bit = plaintext bit XOR keystream bit",
+                          read="key into the generator, the keystream under the plaintext, the ciphertext below",
+                          because="XOR with the same keystream gives the plaintext back, so the receiver who "
+                                  "has the key decrypts the same way; a keystream must never be reused",
+                          must=[r"keystream|key stream", r"\bxor\b|exclusive"]),
     "caesar": dict(why="the oldest known cipher: Julius Caesar hid his messages from anyone who caught the "
                        "messenger", terms=["the PLAINTEXT is the readable message, the CIPHERTEXT the hidden one",
                                            "letters are numbered a = 0 up to z = 25", MOD_TERM],
@@ -659,6 +702,82 @@ STATIC = {
                                formula="time = connections times RTT plus requests times RTT plus sending time",
                                read="each bar is one way of fetching the page", because="every saved RTT shortens "
                                "the bar", must=[r"\brtt\b|round.trip", r"persistent"]),
+    "forwarding_routing": dict(why="the network layer has two jobs: move each datagram through one router, and plan "
+                                   "the whole path through the network",
+                               terms=["FORWARDING moves a datagram from a router's input link to the right output "
+                                      "link, by looking up its destination in the FORWARDING TABLE",
+                                      "ROUTING finds the whole path from the source host to the destination host, "
+                                      "with routing algorithms", "the DATA PLANE is forwarding, in each router; the "
+                                      "CONTROL PLANE is routing, across the network"],
+                               read="the left side is one router forwarding; the right side is the whole network "
+                                    "and the path routing chose",
+                               because="forwarding is done in hardware in nanoseconds, routing in software in seconds; "
+                                       "routing fills the forwarding tables",
+                               must=[r"forward", r"rout", r"table"]),
+    "hol_blocking": dict(why="when datagrams arrive faster than the switching fabric can move them, they wait in queues, "
+                             "and a full queue loses datagrams",
+                         terms=["a QUEUE is a waiting line of datagrams in the port's memory (its BUFFER)",
+                                "HEAD-OF-THE-LINE (HOL) BLOCKING: the datagram at the front of a queue waits, so the "
+                                "ones behind it wait too, even when their output port is free",
+                                "BUFFER MANAGEMENT decides which datagram to drop when the buffer is full"],
+                         read="the number in each queued datagram is the output port it wants; the front of each "
+                              "input queue is the slot nearest the switching fabric",
+                         because="the fabric can send only one datagram at a time to the same output port",
+                         must=[r"\bqueue", r"head.of.(?:the.)?line|\bhol\b|block", r"drop|lost|loss|full"]),
+    "switching_fabrics": dict(why="the switching fabric moves each datagram from its input port to its output port; "
+                                  "how fast it does so limits how fast the whole router is",
+                              terms=["SWITCHING VIA MEMORY: the datagram is copied into memory, then out again, "
+                                     "crossing the bus twice (the first routers worked like a computer)",
+                                     "SWITCHING VIA A BUS: one shared bus carries the datagram straight to its "
+                                     "output port, but only one datagram at a time (bus contention)",
+                                     "a CROSSBAR (interconnection network) has a line from each input to each "
+                                     "output, so datagrams to different outputs cross at the same time"],
+                              read="three panels, left to right: memory, bus, crossbar; the coloured lines are "
+                                   "the datagrams' paths",
+                              because="memory and a bus are shared, one datagram at a time; a crossbar is not",
+                              must=[r"memory", r"\bbus\b", r"crossbar|interconnection"]),
+    "packet_scheduling": dict(why="when packets wait at an output port, the scheduler decides which one is sent "
+                                  "next on the link, and buffer management decides which one is dropped when the "
+                                  "buffer is full",
+                              terms=["FIFO (first in, first out): packets leave in the order they arrived",
+                                     "PRIORITY scheduling: a higher priority class always goes first",
+                                     "ROUND ROBIN: the scheduler takes one packet from each class in turn",
+                                     "WEIGHTED FAIR QUEUEING (WFQ): round robin where each class gets its "
+                                     "weight's share of the link",
+                                     "TAIL DROP: a packet that arrives at a full buffer is dropped"],
+                              read="the same 5 waiting packets (class A and class B in two colours) in "
+                                   "each row; the right side is the order they leave",
+                              because="each policy only changes the order: the same packets leave, in a "
+                                      "different order",
+                              must=[r"\bfifo\b|first in", r"priorit", r"round.robin", r"weighted fair|\bwfq\b"]),
+    "ipv6_tunneling": dict(why="not every router speaks IPv6, so IPv6 datagrams must cross parts of the Internet "
+                               "that only speak IPv4",
+                           terms=["a TUNNEL carries a datagram of one protocol inside a datagram of another",
+                                  "B puts the whole IPv6 datagram in the DATA of an IPv4 datagram, with an IPv4 "
+                                  "header in front (from B to E)", "the IPv4 routers C and D never look inside"],
+                           read="IPv6 routers are at both ends, IPv4 routers in the middle box; the datagrams under "
+                                "the links show what travels on each part",
+                           because="E takes the IPv6 datagram out again, so F gets it unchanged",
+                           must=[r"tunnel", r"inside|wrap|encapsulat|carr", r"ipv4"]),
+    "nat": dict(why="there are not enough IPv4 addresses for every device, so a home network shares one public address",
+                terms=["a PRIVATE address (10.x.x.x, 192.168.x.x) is used only inside the home network",
+                       "the NAT router has ONE public address for the whole home network",
+                       "the NAT TRANSLATION TABLE pairs the public address and a new port with the private "
+                       "address and port"],
+                read="the home network is on the left, the NAT router in the middle, the server on the right; "
+                     "S is the source and D the destination of each datagram",
+                because="the port number in a reply tells the router which home host it belongs to",
+                must=[r"public", r"private|home", r"table|port"]),
+    "flow_table": dict(why="instead of only forwarding by destination, a box can match ANY header fields and act on "
+                           "them: forward, drop, or change them",
+                       terms=["a FLOW TABLE holds rules", "each rule is a MATCH on header fields (of the link, "
+                              "network or transport layer) and an ACTION (forward to a port, drop, modify)",
+                              "SDN (software-defined networking): a remote CONTROLLER computes the rules and "
+                              "installs them in the switches"],
+                       read="each row is one rule: what it matches, what it does, and which device it makes the "
+                            "box act like",
+                       because="the same match-plus-action idea covers routers, firewalls and switches",
+                       must=[r"match", r"action|forward|drop"]),
     "router_architecture": dict(why="a router must move millions of datagrams a second from the link they "
                                     "arrive on to the link that leads toward their destination",
                                 terms=["a PORT is where one link plugs into the router: an input port takes "
@@ -675,7 +794,8 @@ STATIC = {
                        terms=["an IP address is 32 bits, written as 4 numbers from 0 to 255", "the /n after it is "
                               "the PREFIX length: the first n bits name the subnet", "the mask has n ones"],
                        formula="network = address AND mask; the rest of the bits number the hosts",
-                       read="the bits are split into the network part and the host part",
+                       read="the network bits, the host bits, the mask, then the network address, the broadcast "
+                            "address and the usable host range, each lit in turn",
                        because="routers only look at the network part, which keeps their tables small",
                        must=[r"prefix|mask", r"\bbits?\b"]),
     "longest_prefix_match": dict(why="a router has many table entries that can match one address; it must pick "
@@ -754,6 +874,7 @@ def _fields(protocol):
     length = {"udp": "the number of bytes in the whole UDP segment, the 8-byte header plus the data, so the "
                      "receiver knows where the segment ends",
               "ip": "the number of bytes in the whole IP datagram, header plus data",
+              "ipv6": "the number of bytes of data after the 40-byte header",
               "tcp": "the number of bytes in the segment"}[protocol]
     return [
         (r"source.*port|src.*port", "the port number of the SENDING process, so the answer can find its way back "
@@ -769,6 +890,13 @@ def _fields(protocol):
                                                              "32-bit words (4 bytes each), not bytes: 5 means 20 "
                                                              "bytes; it changes when there are options",
          r"32.bit|4.byte|\bwords?\b"),
+        (r"flow.?label", "a number that marks datagrams of the same flow (for example one video call), so routers "
+                         "can treat them alike", None),
+        (r"priority|traffic.?class", "which datagrams of a flow matter most", None),
+        (r"next.?header", "which protocol gets the data (TCP or UDP), like the upper-layer protocol field of IPv4",
+         r"\btcp\b|\budp\b|protocol"),
+        (r"hop.?limit", "decreased by 1 at every router; at 0 the datagram is thrown away, like the time to live "
+                        "of IPv4", r"router|loop|hop"),
         (r"len", length, r"\bbytes?\b|size|how long"),
         (r"receive.*window|rcv.*w|window", "how many more bytes the receiver has room for: the sender never sends "
                                            "more than that (flow control)", r"room|buffer|flow control"),
@@ -799,6 +927,8 @@ def _fields(protocol):
 
 def _header_protocol(names):
     names = " ".join(str(n).lower() for n in names)
+    if re.search(r"flow.?label|hop.?limit|next.?header", names):
+        return "ipv6"
     return "tcp" if re.search(r"seq|ack", names) else "ip" if re.search(r"ttl|time.*live|upper|version",
                                                                         names) else "udp"
 
@@ -864,11 +994,14 @@ def header_lesson(fields):
         rows.append(row)
     read = ("each row of the drawing is 32 bits wide, numbered 0 to 31 along the top, and a box is as wide as "
             "its number of bits: " + "; ".join(f"row {k + 1} holds {_and(r)}" for k, r in enumerate(rows) if r))
-    total = sum(b for n, b in parsed if b > 0 and not re.match(r"\s*(?:data|payload)\b", n, re.I))   # the header only
-    name = {"udp": "UDP segment", "tcp": "TCP segment", "ip": "IP datagram"}[protocol]
+    carried = re.compile(r"\s*(?:application\s+)?(?:data|payload|message)\b(?!\s*len)", re.I)   # not the header
+    options = [n for n, _ in parsed if re.search(r"option", n, re.I)]
+    total = sum(b for n, b in parsed if b > 0 and not carried.match(n) and n not in options)   # the fixed header
+    name = {"udp": "UDP segment", "tcp": "TCP segment", "ip": "IP datagram", "ipv6": "IPv6 datagram"}[protocol]
     return dict(why=f"every {name} starts with this header: it is the label that tells the other side what to do "
                     f"with the data", terms=terms, formula="", read=read,
-                because=f"the header is {total} bits, {total // 8} bytes" if total % 8 == 0 and total else "",
+                because=(f"the header is {total} bits, {total // 8} bytes" + (" without options" if options else ""))
+                if total % 8 == 0 and total else "",
                 must=must[:4], must_names=names[:4], board=[])
 
 
@@ -880,16 +1013,14 @@ DYNAMIC = {"go_back_n": _go_back_n, "selective_repeat": _selective_repeat, "gf2n
 
 # scenes that are not course figures
 TYPE_LESSONS = {
-    "anim_message_exchange": dict(why="", terms=["each arrow is one message, sent from one side to the other; time "
-                                                 "goes down"], formula="", read="the parties are the columns; "
-                                  "the arrows appear in the order they are sent", because="", must=[]),
-    "sequence": dict(why="", terms=["each arrow is one message, sent from one side to the other; time goes down"],
-                     formula="", read="the parties are the columns; read the arrows from top to bottom, in the order "
-                     "they are sent", because="", must=[]),
-    "topology": dict(why="", terms=["each box or circle is a device (a host, a router or a switch); each line is a "
-                                    "link between two of them; a number on a line is its cost or its speed"],
-                     formula="", read="say what each device is and what connects to what before talking about "
-                     "paths", because="", must=[]),
+    "anim_message_exchange": dict(why="", terms=[], formula="", read="each arrow is one message, in the order "
+                                  "they are sent; say what each message DOES (asks for, offers, confirms) and why it "
+                                  "is needed", because="", must=[]),
+    "sequence": dict(why="", terms=[], formula="", read="each arrow is one message, in the order they are sent; say "
+                     "what each message DOES (asks for, offers, confirms) and why it is needed", because="", must=[]),
+    "topology": dict(why="", terms=[], formula="", read="boxes and circles are devices, lines are links, a number "
+                     "on a line is its cost or speed; say what each device does and what connects to what before "
+                     "talking about paths", because="", must=[]),
     "flowchart": dict(why="", terms=["a box is something that is done; a diamond is a question with a yes branch and "
                                      "a no branch"], formula="", read="start at the top and follow the arrows; at "
                       "each diamond say what decides the way", because="", must=[]),
@@ -978,12 +1109,33 @@ BOARD = {
     "tcp_congestion": ["cwnd: congestion window", "ssthresh: slow start threshold",
                        "Slow start: cwnd doubles each RTT", "Above ssthresh: + 1 MSS each RTT",
                        "3 duplicate ACKs: cwnd halves", "Timeout: cwnd = 1 MSS"],
+    "cia_triad": ["Confidentiality: only the right readers", "Integrity: no unnoticed change",
+                  "Availability: works when needed"],
+    "security_attacks": ["Passive: Eve only reads", "Active: Eve changes the message",
+                         "Passive: prevent it (encrypt)", "Active: detect it and recover"],
+    "feistel": ["Split the block: L and R", "F mixes R with subkey K", "New R = L XOR F(R, K)", "New L = old R"],
+    "stream_cipher": ["Key makes the keystream", "Ciphertext = plaintext XOR keystream",
+                      "Same XOR decrypts", "Never reuse a keystream"],
     "aloha": ["Many senders share one channel", "Collision: two send at once",
               "Efficiency: only one sender in a slot", "Slotted ALOHA: at most 1/e ≈ 0.37"],
     "packet_vs_circuit": ["Circuit: a fixed share for each user", "Packet: share the link on demand",
                           "p: chance a user is active", "P(k active) = C(N, k) p^k (1 − p)^(N − k)"],
     "http_response_time": ["RTT: one round trip", "TCP connection: 1 RTT to open",
                            "Each request: 1 RTT + transfer time", "Persistent: reuse one connection"],
+    "forwarding_routing": ["Forwarding: one router, table lookup", "Routing: the whole path",
+                           "Data plane: hardware, nanoseconds", "Control plane: software, seconds"],
+    "hol_blocking": ["Queue: datagrams waiting in memory", "HOL blocking: the front one blocks the rest",
+                     "One datagram at a time per output port", "Full buffer: datagrams dropped"],
+    "switching_fabrics": ["Memory: copied in and out", "Bus: one datagram at a time",
+                          "Crossbar: several at once"],
+    "packet_scheduling": ["FIFO: first in, first out", "Priority: class A first", "Round robin: classes in turn",
+                          "WFQ: share by weight"],
+    "ipv6_tunneling": ["Tunnel: IPv6 inside IPv4", "B adds an IPv4 header (B to E)",
+                       "C, D see only IPv4", "E takes the IPv6 datagram out"],
+    "nat": ["Private address: inside the home", "One public address for all",
+            "Table: public address, port = private address, port", "Replies found by port number"],
+    "flow_table": ["Rule = match + action", "Match: any header fields", "Action: forward, drop, modify",
+                   "SDN: a controller installs rules"],
     "router_architecture": ["Input port: takes datagrams in", "Forwarding table: destination → output port",
                             "Switching fabric: input → output", "Queue: waiting line when too busy"],
     "ip_address": ["IP address: 32 bits, 4 numbers", "/n: the first n bits are the network",
@@ -1046,8 +1198,8 @@ def lesson_text(found, known=None):
                      if t in known else f"    TERM: {t}")
     if found.get("formula"):
         parts.append(f"    FORMULA (say each letter's meaning): {found['formula']}")
-    if found.get("read"):
-        parts.append(f"    HOW TO READ THE PICTURE: {found['read']}")
+    if found.get("read"):        # for Gemini to understand the figure: never said ("each row is one fragment")
+        parts.append(f"    THE PICTURE (for you only: never tell the student how to read it): {found['read']}")
     if found.get("because"):
         parts.append(f"    WHY IT WORKS (say it with the result): {found['because']}")
     return "\n".join(parts)

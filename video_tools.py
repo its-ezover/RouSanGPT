@@ -123,6 +123,8 @@ class SceneDraft(BaseModel):
 class Scene(SceneDraft):
     beats: list[Beat] = []             # the narration as beats (empty: as before)
     step_frames: list[int] = []        # the animation step where each step of the beats starts
+    fast_frames: list[int] = []        # animation steps shown quickly without words, before the result
+    fast_steps: list[str] = []         # and their captions
 
 
 class StoryboardDraft(BaseModel):
@@ -141,6 +143,11 @@ class Storyboard(BaseModel):
     chapter: str = ""                  # a whole-chapter video: "Networks chapter 4: ..." (its own pace)
     sections: list[str] = []           # a chapter video: what each scene after the first covers
     length: str = ""                   # fit or full (no word limit); "": fit
+    topics: list[str] = []             # a chapter video: every topic of the chapter (all parts), as in sections
+    pictures: list[str] = []           # a chapter video: the picture each scene after the first must have
+    part: int = 0                      # a chapter series: this part's number, and how many there are
+    parts: int = 0
+    next_part: str = ""                # a chapter series: "Part 2 covers: ...", said at the end of the summary
 
 
 def course_slides(topic, limit=6):
@@ -208,6 +215,12 @@ def _script_rules(topic, detail=None, words=None):
   each, each a complete phrase that reads well alone: never drop the words that make
   it make sense), and a narration of {size}.
 - Write numbers in digits (1970, 0.37), never in words.
+- Facts students often get wrong (say them exactly so): queueing delay grows large as the
+  traffic intensity La/R APPROACHES 1 (not only above 1; above 1 it grows without limit);
+  sequence numbers are added in rdt2.1 (rdt2.0 has none); GF(2^8) has 256 elements and
+  each fits in 8 bits; in Euclid's algorithm the smaller number goes into the bigger one
+  ("550 goes into 1759 3 times", never the reverse). Never write two sentences that
+  contradict each other.
 - Explain, do not just mention: say what is on screen and what is being done, step
   by step, with the numbers, so a student who has never seen it can follow. A
   bullet point is a claim to explain (what it means, why it is true), not a line to
@@ -223,13 +236,16 @@ def _script_rules(topic, detail=None, words=None):
   * vary how sentences start; never start two sentences the same way
   * use commas and full stops to create natural pauses
 - Do not just read the bullets aloud; explain them.
+- Never tell the student how to read the picture ("each arrow is one message", "the
+  parties are the columns", "time goes down", "read it from top to bottom"): use the
+  time to explain what each step does and why.
 - No markdown, no symbols, no emojis, no bullet characters, no brackets.
 - Spell out an acronym the first time it appears, for example "Transmission
   Control Protocol, or TCP".
 - think_question: one short question (at most 15 words) about the video's main idea,
-  that the student can answer after watching it; it is asked at the end, followed
-  by a 3-2-1 countdown. think_answer: its answer, in one or two short sentences (at
-  most 30 words), with the same rules as the narration.
+  that the student can answer after watching it; it is asked at the end (the video
+  shows a countdown itself: never write one). think_answer: its answer, in one or two
+  short sentences (at most 30 words), with the same rules as the narration.
 
 Pictures: in every scene whose subject can be drawn (a device and its parts, a
 header, a table, a calculation, a protocol run), choose a diagram_type; bullets alone
@@ -240,6 +256,22 @@ For a scene with a picture, the narration must refer to it ("look at...", "watch
 how..."), and any numbers in the narration must be the ones of that picture's inputs.
 Call the picture what it is (the figure, the diagram, the table, the chart); the
 student never hears the word "explainer".
+Every number the student or the scene gives goes into the picture's inputs: never leave
+explainer_inputs [] when the scene has its own numbers (the slides' example would be
+drawn instead). GF(2^n) values are hexadecimal: write {{57}} as "0x57" (never "57").
+The picture must fit the scene's subject:
+- an inverse in GF(2^8) or AES: gf2n_inverse (never an integer inverse modulo 256)
+- a multiplication in GF(2^8): gf2n_multiply with the given a and b
+- polynomial arithmetic: gf2n_multiply (or polynomial addition with XOR), never the
+  integer gcd table
+- RSA encryption: modular_power with [m, e, n]; RSA decryption: modular_power with
+  [c, d, n] and the exact d (for example 27, binary 11011); never gcd for either. Never
+  shorten the exponent; if you ever do, say so in the narration.
+- ARP: an anim_message_exchange: the host broadcasts an ARP request to
+  FF-FF-FF-FF-FF-FF ("who has this IP address?") and the owner answers with a unicast
+  ARP reply; never the IP address picture.
+- a flowchart's narration explains the algorithm's own steps and decisions, never what
+  the shapes mean ("diamonds show a decision", "the oval ends the flow").
 Fill ONLY the fields of the type you choose; leave all other fields empty
 ([] or "" or 0).
 - "explainer" (still picture) or "anim_explainer" (built step by step): the figures
@@ -483,42 +515,465 @@ A video gives each MAIN SUBJECT of this chapter one scene of about 40 seconds.
     return sections
 
 
+_PART_ASKED = re.compile(r"\bpart\s*(\d+)\b|\b(second|third|fourth|next)\s+part\b", re.I)
+
+
 def chapter_plan(topic, part=0):
-    """A whole-chapter video: {"chapter", "sections", "part", "parts"}; or {"message": ...}
-    for the student (which chapter? or: it needs a series of parts); or None (not a
-    whole chapter)."""
-    chapter, question = find_chapter(topic, REQUEST.get() or "")
+    """A whole-chapter video: {"chapter", "sections", "part", "parts", "every", "next"};
+    or {"message": ...} for the student (which chapter?); or None (not a whole chapter).
+    Each section is ONE picture topic (picture_topics); a chapter with more than fit in
+    one video becomes a series: part 1 has the main topic of each section, the next
+    parts the rest ("every": the topics of all parts; "next": those of the next part)."""
+    request = REQUEST.get() or ""
+    chapter, question = find_chapter(topic, request)
     if question:
         return {"message": question}
     if not chapter:
         return None
-    sections = chapter_sections(chapter)
-    parts = -(-len(sections) // CHAPTER_SECTIONS)
-    name = f"{chapter['course']} chapter {chapter['chapter']} ({chapter['title']})"
-    if parts > 1 and not part:
-        size = -(-len(sections) // parts)
-        series = [sections[k:k + size] for k in range(0, len(sections), size)]
-        listed = "; ".join(f"Part {k}: " + ", ".join(s["title"] for s in run) for k, run in enumerate(series, 1))
-        return {"message": f"{name} has {len(sections)} main sections: too many for one video of about 5 "
-                           f"minutes. Tell the student, and offer a series of {parts} videos, each covering "
-                           f"different sections: {listed}. When they choose, call create_video with the same "
-                           "topic and part set to the part's number.",
-                "chapter_series": [{"part": k, "sections": [s["title"] for s in run]}
-                                   for k, run in enumerate(series, 1)]}
-    if parts > 1:
-        size = -(-len(sections) // parts)
-        part = max(1, min(int(part), parts))
-        sections = sections[(part - 1) * size:part * size]
-    return {"chapter": chapter, "sections": sections, "part": part if parts > 1 else 0, "parts": parts}
+    if not part:                                  # "part 2", "the second part" in the student's words
+        asked = _PART_ASKED.search(f"{topic} {request}")
+        if asked:
+            part = int(asked.group(1)) if asked.group(1) else \
+                {"second": 2, "next": 2, "third": 3, "fourth": 4}[asked.group(2).lower()]
+    series = chapter_series(chapter)
+    parts = len(series)
+    part = max(1, min(int(part or 1), parts))
+    return {"chapter": chapter, "sections": series[part - 1], "part": part if parts > 1 else 0, "parts": parts,
+            "every": [t for run in series for t in run], "next": series[part] if part < parts else []}
+
+
+def _pictures_in(text):
+    """The pictures a heading (or a label in its notes) names, the most specific first:
+    "packet_header:IPv4", "sequence:dhcp", "explainer:nat"."""
+    found = []
+    if re.search(r"datagram format|segment (?:format|structure)|header format|\bheader\b", text, re.I):
+        protocol = ("IPv6" if re.search(r"ipv6", text, re.I) else "TCP" if re.search(r"\btcp\b", text, re.I) else
+                    "UDP" if re.search(r"\budp\b", text, re.I) else
+                    "IPv4" if re.search(r"\bip(?:v4)?\b|datagram", text, re.I) else "")
+        if protocol:
+            found.append(f"packet_header:{protocol}")
+    found += [f"sequence:{name}" for name, (words, *_rest) in SEQUENCES.items() if re.search(words, text, re.I)]
+    found += [f"explainer:{kind}" for kind, words in video_check.DRAWS.items() if re.search(words, text, re.I)]
+    if any(p in found for p in ("sequence:arp", "sequence:dhcp")):     # an address's protocol, not the address
+        found = [p for p in found if p != "explainer:ip_address"] + \
+            (["explainer:ip_address"] if "explainer:ip_address" in found and "sequence:arp" not in found else [])
+    return found
 
 
 def _pictures_for(section):
     """The pictures that fit a section, from what its headings name."""
     text = section["title"] + " | " + " | ".join(section["headings"])
-    found = [f"explainer_kind {kind}" for kind, words in video_check.DRAWS.items() if re.search(words, text, re.I)]
-    if re.search(r"datagram format|segment (?:format|structure)|\bheader\b", text, re.I):
-        found.insert(0, "packet_header")
-    return found
+    return [("explainer_kind " + p.split(":", 1)[1]) if p.startswith("explainer:") else p.split(":")[0]
+            for p in _pictures_in(text)]
+
+
+# message exchanges a chapter's headings name: {name: (heading words, title, participants,
+# messages, what Gemini is told)}
+SEQUENCES = {}
+_DHCP = (["Arriving client", "DHCP server"],
+         ["Arriving client -> DHCP server: DHCP discover (broadcast: is there a DHCP server out there?)",
+          "DHCP server -> Arriving client: DHCP offer (you can use IP address 223.1.2.4)",
+          "Arriving client -> DHCP server: DHCP request (I take IP address 223.1.2.4)",
+          "DHCP server -> Arriving client: DHCP ACK (223.1.2.4 is yours, for a lease time)"])
+SEQUENCES["dhcp"] = (r"\bdhcp\b", "DHCP: how a host gets an IP address", *_DHCP,
+                     "the arriving client and the DHCP server exchange DHCP discover, offer, request and ACK")
+SEQUENCES["arp"] = (r"\barp\b|address resolution", "ARP: finding the MAC address of an IP address",
+                    *video_check.ARP_EXCHANGE, "host A broadcasts an ARP request to FF-FF-FF-FF-FF-FF (who has "
+                    "this IP address?) and host B answers with a unicast ARP reply (its MAC address)")
+SEQUENCES["dns"] = (r"dns name resolution|iterated|recursive quer", "DNS: resolving a name step by step",
+                    ["Host", "Local DNS", "Root DNS", "TLD DNS", "Authoritative DNS"],
+                    ["Host -> Local DNS: where is gaia.cs.umass.edu?",
+                     "Local DNS -> Root DNS: where is gaia.cs.umass.edu?",
+                     "Root DNS -> Local DNS: ask the .edu TLD server",
+                     "Local DNS -> TLD DNS: where is gaia.cs.umass.edu?",
+                     "TLD DNS -> Local DNS: ask dns.umass.edu",
+                     "Local DNS -> Authoritative DNS: where is gaia.cs.umass.edu?",
+                     "Authoritative DNS -> Local DNS: 128.119.245.12",
+                     "Local DNS -> Host: 128.119.245.12"],
+                    "an iterated DNS query: the host asks its local DNS server, which asks the root, the TLD and "
+                    "the authoritative server in turn")
+SEQUENCES["handshake"] = (r"3.way handshake|three.way handshake|connection management",
+                          "TCP connection setup: the 3-way handshake", ["Client", "Server"],
+                          ["Client -> Server: SYN (seq = x)", "Server -> Client: SYNACK (seq = y, ACK = x + 1)",
+                           "Client -> Server: ACK (ACK = y + 1), may carry data"],
+                          "the client and the server exchange SYN, SYNACK and ACK to open a TCP connection")
+
+
+def picture_title(picture, label=""):
+    """What a picture topic is called: the figure's own title, else the notes' label."""
+    kind, _, name = str(picture).partition(":")
+    if kind == "explainer":
+        try:
+            import explainers  # noqa: F401
+            import visual_kit
+            return visual_kit.build(name, [])["title"]
+        except Exception:
+            return label or name.replace("_", " ")
+    if kind == "packet_header":
+        return label or f"{name} datagram format"
+    if kind == "sequence" and name in SEQUENCES:
+        return SEQUENCES[name][1]
+    return label
+
+
+CHAPTER_INPUTS = {"modular_inverse": ["3", "7"]}     # a chapter figure whose slides' example does not fit
+                                                    # its section: GF(p) needs a prime modulus, not 26
+
+
+def picture_about(picture):
+    """The picture a chapter scene must have, told to Gemini."""
+    kind, _, name = str(picture).partition(":")
+    if kind == "explainer":
+        try:
+            import visual_kit
+            about = visual_kit.KINDS.get(name, {}).get("about", "")
+        except Exception:
+            about = ""
+        return (f"diagram_type explainer, explainer_kind {name}, explainer_inputs "
+                f"{json.dumps(CHAPTER_INPUTS.get(name, []))} ({about})")
+    if kind == "packet_header":
+        return f"diagram_type packet_header: the {name} header with its standard fields"
+    if kind == "sequence" and name in SEQUENCES:
+        _, _, parties, _, about = SEQUENCES[name]
+        return f"diagram_type sequence, sequence_participants {parties}: {about}"
+    return "no picture: bullets"
+
+
+def _clean_heading(text):
+    return re.sub(r"\s*(?::\s*(?:an?\s+)?(?:introduction|overview)|\boverview)\s*$", "", text, flags=re.I).strip()
+
+
+def picture_topics(section, chapter):
+    """A section as ONE-PICTURE topics, in order: [{"title", "headings", "shown",
+    "picture"}]. A heading goes to the topic of the picture it names; a heading that
+    names none goes with the topic before it (or the next one), as context only; a
+    heading whose notes have several labelled pictures ("IPv6": its datagram format and
+    tunneling) gives one topic for each. shown: the headings the picture shows."""
+    topics, pending = [], []
+
+    def topic_for(picture):
+        return next((t for t in topics if t["picture"] == picture), None)
+
+    def add(picture, heading, title=""):
+        t = topic_for(picture)
+        if t:
+            t["headings"] += [h for h in pending + [heading] if h not in t["headings"]]
+            if heading not in t["shown"]:
+                t["shown"].append(heading)
+        else:
+            topics.append({"title": title, "headings": pending + [heading], "shown": [heading], "picture": picture})
+        pending.clear()
+
+    for heading in section["headings"]:
+        found = _pictures_in(heading)
+        if found:
+            add(found[0], heading)
+            continue
+        labelled = []
+        try:
+            notes = knowledge.section_text(chapter["file"], [heading])
+        except Exception:
+            notes = ""
+        own = set(_content_words(heading))
+        for label in re.findall(r"\*\*([^*\n]{2,80}?):\*\*", notes):
+            if not own & set(_content_words(label)):     # a label about something else ("Congestion control")
+                continue
+            for picture in _pictures_in(label)[:1]:
+                if picture not in [p for p, _ in labelled]:
+                    labelled.append((picture, label.strip()))
+        if labelled:
+            for picture, label in labelled:
+                add(picture, heading, picture_title(picture, label))
+            continue
+        (topics[-1]["headings"].append(heading) if topics else pending.append(heading))
+    if pending:
+        if topics:
+            topics[-1]["headings"] += pending
+        else:
+            topics.append({"title": section["title"], "headings": list(pending), "shown": list(pending),
+                           "picture": ""})
+    for t in topics:
+        if len(topics) == 1:
+            t["title"] = section["title"]
+        elif not t["title"]:                  # its heading, unless that is long or a question: the picture's title
+            heading = _clean_heading(t["shown"][0])
+            wordy = len(re.sub(r"\([^)]*\)", "", heading).split()) > 5 or re.match(r"how|what|why", heading, re.I)
+            t["title"] = (picture_title(t["picture"], heading) if wordy and t["picture"] else heading)[:70] \
+                if t["picture"] else section["title"]
+    return topics
+
+
+def _picture_sort(topic):
+    """Pictures of the same sort (two headers) are not both in part 1 of a series."""
+    picture = topic["picture"]
+    return picture.split(":")[0] if picture.startswith("packet_header") else picture or id(topic)
+
+
+SERIES_FILE = Path("videos") / "chapter_series.json"     # a chapter's parts, kept: part 2 is what part 1 promised
+
+
+SERIES_VERSION = 4            # raise it only when chapters are split into parts differently
+
+
+def _series_key(chapter):
+    heads = hashlib.sha1("\n".join(chapter["headings"]).encode("utf-8")).hexdigest()[:12]
+    return f"s{SERIES_VERSION}|{chapter['file']}|{heads}"
+
+
+def _kept_series(chapter):
+    try:
+        return json.loads(SERIES_FILE.read_text(encoding="utf-8")).get(_series_key(chapter))
+    except (OSError, ValueError, AttributeError):
+        return None
+
+
+def _keep_series(chapter, series):
+    try:
+        kept = json.loads(SERIES_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        kept = {}
+    kept[_series_key(chapter)] = series
+    try:
+        SERIES_FILE.parent.mkdir(parents=True, exist_ok=True)
+        SERIES_FILE.write_text(json.dumps(kept, ensure_ascii=False, indent=1), encoding="utf-8")
+    except OSError:
+        pass
+
+
+def chapter_series(chapter):
+    """The chapter as videos of one-picture topics: [[topic, ...], ...]. One video when
+    they fit (CHAPTER_SECTIONS); else part 1 has the first topic of each main area, and
+    the next parts the rest, in the chapter's order. Once Gemini has grouped it, the
+    answer is kept (SERIES_FILE), so part 2 is always what part 1's summary promised."""
+    kept = _kept_series(chapter)
+    if kept:
+        return kept
+    series = _chapter_series(chapter)
+    if (chapter["file"], tuple(chapter["headings"])) in _SECTIONS_CACHE:    # not the fallback grouping
+        _keep_series(chapter, series)
+    return series
+
+
+def _chapter_series(chapter):
+    per_section = []
+    seen = {}
+    for sec in chapter_sections(chapter):
+        mine = []
+        for t in picture_topics(sec, chapter):
+            if t["picture"] and t["picture"] in seen:          # the same picture again: one topic
+                first = seen[t["picture"]]
+                first["headings"] += [h for h in t["headings"] if h not in first["headings"]]
+                first["shown"] += [h for h in t["shown"] if h not in first["shown"]]
+                continue
+            if t["picture"]:
+                seen[t["picture"]] = t
+            mine.append(t)
+        if mine:
+            per_section.append(mine)
+    every = [t for mine in per_section for t in mine]
+    place = {h: k for k, h in enumerate(chapter["headings"])}
+    every.sort(key=lambda t: place.get(t["shown"][0], len(place)))  # the lecture's order (a section may jump)
+    if len(every) > CHAPTER_SECTIONS:         # a series: a side note without a picture goes with the topic before
+        for t in [t for t in every[1:] if not t["picture"] and len(t["headings"]) == 1]:
+            before = every[every.index(t) - 1]
+            before["headings"] += t["headings"]
+            every.remove(t)
+    held = []      # a series: a deeper look at a device another topic draws is planned with the topic before
+    drawn = {t["picture"] for t in every}       # it (as if it were one of its headings) and made in the last part
+    if len(every) > CHAPTER_SECTIONS:
+        for t in [t for t in every[1:] if DEEPER.get(t["picture"]) in drawn]:
+            before = every[every.index(t) - 1]
+            held.append((t, before, list(before["headings"]), list(before["shown"])))
+            before["headings"], before["shown"] = before["headings"] + t["headings"], before["shown"] + t["shown"]
+            every.remove(t)
+    parts = _series_parts(chapter, every, per_section)
+    for t, before, headings, shown in reversed(held):
+        before["headings"], before["shown"] = headings, shown
+    later = [t for t, _, _, _ in held]
+    return parts + [later[k:k + CHAPTER_SECTIONS] for k in range(0, len(later), CHAPTER_SECTIONS)]
+
+
+# a picture that looks deeper into a device another picture draws: in a series it comes
+# in the last part (after the chapter's main topics), when the chapter has that picture
+DEEPER = {"explainer:switching_fabrics": "explainer:router_architecture",
+          "explainer:packet_scheduling": "explainer:router_architecture"}
+
+
+def _series_parts(chapter, every, per_section):
+    """The chapter's topics (in the lecture's order) split into parts of at most
+    CHAPTER_SECTIONS: part 1 has the main areas' first topics, the rest follow."""
+    if len(every) <= CHAPTER_SECTIONS:
+        return [every]
+    starts = _area_starts(chapter, every) or [every.index(next(t for t in mine if t in every))   # Gemini could not:
+                                              for mine in per_section if any(t in every for t in mine)]
+    big = sorted(k for k, t in enumerate(every) if len(t["shown"]) >= BIG_TOPIC)                   # its sections
+    starts = sorted(set(starts) | set(big))
+    if len(starts) > CHAPTER_SECTIONS:        # too many for part 1: the big subjects first, then the earliest
+        keep = set(big[:CHAPTER_SECTIONS])
+        starts = sorted(keep | set([k for k in starts if k not in keep][:CHAPTER_SECTIONS - len(keep)]))
+    first = _varied([every[k] for k in starts], every)
+    rest = [t for t in every if t not in first]
+    while len(first) < CHAPTER_SECTIONS and rest:  # room left: the next topics, a new sort of picture first
+        sorts = {_picture_sort(t) for t in first}
+        first.append(rest.pop(next((k for k, t in enumerate(rest) if _picture_sort(t) not in sorts), 0)))
+    first.sort(key=every.index)
+    return [first] + [rest[k:k + CHAPTER_SECTIONS] for k in range(0, len(rest), CHAPTER_SECTIONS)]
+
+
+class TopicAreas(BaseModel):
+    area_of_topic: list[int]           # for each topic, in order: the number (from 1) of its area
+
+
+_AREAS_CACHE = {}
+
+
+BIG_TOPIC = 3                 # a topic the notes give this many headings is a main subject: it starts an area
+
+
+def _area_starts(chapter, every):
+    """Where the chapter's main areas start (topic numbers from 0): part 1 of a series
+    has the first topic of each area (what a student must know first). Gemini groups
+    the one-picture topics (whole, in order) into areas: "IP: its datagram, its
+    fragmentation", "addressing: subnets, DHCP, NAT"; the other topics of an area
+    build on its first and wait for part 2. [] when Gemini cannot answer."""
+    key = (chapter["file"], tuple(t["title"] for t in every))
+    if key not in _AREAS_CACHE:
+        listed = "\n".join(f'{k}. {t["title"]} (picture: {picture_title(t["picture"]) if t["picture"] else "bullets"}'
+                           f'; covers: {"; ".join(t["shown"])})' for k, t in enumerate(every, start=1))
+        prompt = f"""These are the {len(every)} topics of {chapter['course']} chapter {chapter['chapter']}
+"{chapter['title']}", in the order of the lecture. Each one is one scene of a video:
+{listed}
+
+Group them into the chapter's MAIN AREAS, usually 5 to 7. An area is a run of
+neighbouring topics about one big subject: its first topic is the subject itself, the
+next ones build on it (a detail, a special case, a protocol that uses it). For example
+"the IP datagram format" then "IP fragmentation" is one area; "IP addressing" then
+"DHCP" then "NAT" is one area; "IPv6 datagram format" and "IPv6 tunneling" are one area.
+area_of_topic: for EACH of the {len(every)} topics, in order, the number (from 1) of its
+area. Areas never go back: the numbers only stay the same or grow by 1."""
+        answer = _ask_json(prompt, TopicAreas, "chapter areas")
+        areas = list(answer.area_of_topic) if answer else []
+        if len(areas) != len(every) or len(set(areas)) < 3:
+            return []
+        _AREAS_CACHE[key] = areas
+    areas = _AREAS_CACHE[key]
+    return [k for k in range(len(every)) if k == 0 or areas[k] != areas[k - 1]]
+
+
+def _varied(first, every):
+    """Part 1 without two pictures of the same sort (two headers) when another topic of
+    the same heading has a different picture ("IPv6": its tunneling, not its header)."""
+    first = list(first)
+    for k, t in enumerate(first):
+        if not any(_picture_sort(o) == _picture_sort(t) for o in first[:k]):
+            continue
+        other = next((o for o in every if o not in first and set(o["shown"]) & set(t["shown"])
+                      and _picture_sort(o) not in {_picture_sort(f) for f in first}), None)
+        first[k] = other                      # none: it waits for part 2
+    return [t for t in first if t]
+
+
+def section_line(topic):
+    """A chapter topic as the storyboard keeps it: "title: heading; heading" (the shown ones)."""
+    return f'{topic["title"]}: {"; ".join(topic.get("shown") or topic["headings"])}'
+
+
+def short_name(topic):
+    """A topic's name in a list: "NAT: network address translation" -> "NAT",
+    "How does a host get an IP address: DHCP" -> "DHCP", "IPv6 datagram format" -> "the
+    IPv6 datagram format"."""
+    title = re.sub(r"\s*\([^)]*\)", "", topic["title"]).strip()
+    head, _, tail = title.partition(": ")
+    if tail:
+        title = head if re.fullmatch(r"[A-Z0-9]{2,6}|\w+ \w+", head) else tail if \
+            re.fullmatch(r"[A-Z0-9]{2,6}", tail) else head
+    title = re.sub(r"^how (?:does|do|is|are) .*$", "", title, flags=re.I) or topic["title"]
+    if re.search(r"\b(?:format|header|structure)$", title, re.I):
+        title = "the " + title
+    return title if re.match(r"[A-Z]{2}|[A-Z][a-z]*[A-Z]", title) or title.startswith("the ") else \
+        title[0].lower() + title[1:]
+
+
+def next_part_text(plan):
+    """The summary's last sentence in a series: "Part 2 covers: ..."; else ""."""
+    if not plan.get("next"):
+        return ""
+    names = [short_name(t) for t in plan["next"]]
+    joined = any(" and " in n for n in names)        # "fabrics, and buffer management and scheduling": clear
+    listed = ", ".join(names[:-1]) + (", and " if joined else " and ") + names[-1] if len(names) > 1 else names[0]
+    return f"Part {plan['part'] + 1} covers: {listed}."
+
+
+def part_title(plan, given=""):
+    """A series part's intro title: "Part 3: Switching fabrics and scheduling". Gemini's,
+    when it starts with the right "Part N:" and is short; else made from the part's topics."""
+    head = f"Part {plan['part']}:"
+    given = " ".join(str(given or "").split())
+    rest = given[len(head):].strip(" :-")
+    if given.lower().startswith(head.lower()) and len(rest) >= 3 and len(given) <= 60:
+        return f"{head} {rest[:1].upper()}{rest[1:]}"
+    def shorter(name):                        # "buffer management and packet scheduling" -> "packet scheduling"
+        name = re.sub(r"^(?:the|introduction to the|introduction to)\s+", "", name, flags=re.I)
+        first, _, last = name.partition(" and ")
+        return (last if len(last.split()) >= 2 else first) if last else name
+    names = [shorter(short_name(s)) for s in plan.get("sections") or []]
+    kept = []
+    for name in names:
+        if kept and len(", ".join(kept + [name])) > 46:
+            break
+        kept.append(name)
+    if not kept:
+        return f"Part {plan['part']}"
+    listed = ", ".join(kept[:-1]) + " and " + kept[-1] if len(kept) > 1 else kept[0]
+    if len(kept) < len(names):
+        listed = ", ".join(kept) + " and more"
+    return f"{head} {listed[:1].upper()}{listed[1:]}"
+
+
+def force_pictures(board):
+    """A chapter storyboard with the picture each topic needs (a scene drawn with another
+    picture talks about another topic): the planned picture replaces it."""
+    pictures = list(getattr(board, "pictures", []) or [])
+    if not pictures or len(board.scenes) != len(pictures) + 2:     # scenes added or taken away: not this plan
+        return board
+    import teaching
+    scenes = list(board.scenes)
+    for k, picture in enumerate(pictures, start=1):
+        if not picture or k >= len(scenes) - 1:
+            continue
+        scene, (kind, _, name) = scenes[k], picture.partition(":")
+        if kind == "explainer":
+            if scene.diagram_type in ("explainer", "anim_explainer") and scene.explainer_kind == name:
+                try:
+                    visual_kit.build(name, scene.explainer_inputs)
+                    continue
+                except Exception:                 # its numbers cannot be drawn: the chapter's own example
+                    scenes[k] = scene.model_copy(update={"explainer_inputs": list(CHAPTER_INPUTS.get(name, []))})
+                    continue
+            update = {"diagram_type": "explainer", "explainer_kind": name,
+                      "explainer_inputs": list(CHAPTER_INPUTS.get(name, []))}
+        elif kind == "packet_header":
+            want = {"IPv4": "ip", "IPv6": "ipv6", "TCP": "tcp", "UDP": "udp"}.get(name)
+            if scene.diagram_type == "packet_header" and scene.header_fields and \
+                    teaching._header_protocol([f.rsplit(":", 1)[0] for f in scene.header_fields]) == want:
+                continue
+            update = {"diagram_type": "packet_header", "header_fields": list(video_check.STANDARD_HEADERS[name])}
+        elif kind == "sequence" and name in SEQUENCES:
+            words, _, parties, messages, _ = SEQUENCES[name]
+            mark = {"handshake": r"\bsyn\b", "arp": r"ff[-:]ff"}.get(name, words)
+            if scene.diagram_type in ("sequence", "anim_message_exchange") and \
+                    any(re.search(mark, m, re.I) for m in scene.sequence_messages):
+                continue
+            update = {"diagram_type": "sequence", "sequence_participants": list(parties),
+                      "sequence_messages": list(messages)}
+        else:
+            continue
+        blank = {f: ([] if isinstance(v, list) else 0 if isinstance(v, int) else "")
+                 for f, v in scene.model_dump().items()
+                 if f not in ("title", "bullets", "narration", "diagram_type", "beats", "step_frames")}
+        print(f"  (scene {k + 1} gets its planned picture: {picture})", flush=True)
+        scenes[k] = scene.model_copy(update={**blank, **update})
+    return board.model_copy(update={"scenes": scenes})
 
 
 def write_chapter_storyboard(topic, plan, detail=None, length="fit"):
@@ -528,15 +983,24 @@ def write_chapter_storyboard(topic, plan, detail=None, length="fit"):
     part = f" (part {plan['part']} of {plan['parts']})" if plan.get("part") else ""
     name = f"{chapter['course']} chapter {chapter['chapter']}: {chapter['title']}{part}"
     lines = [f'Scene 1: a short introduction to {name}: AT MOST 2 sentences (what the chapter is about and '
-             'why it matters). Its bullets name the main sections below.']
+             'why it matters). Its bullets name the main sections below.'
+             + (f' Its title is "Part {plan["part"]}: " and this part\'s topics in at most 6 words '
+                f'(for example "Part 3: Switching fabrics and scheduling").' if plan.get("part") else "")]
     excerpts = []
     for k, sec in enumerate(sections, start=2):
-        fits = _pictures_for(sec)
-        lines.append(f'Scene {k}: "{sec["title"]}". Covers: {"; ".join(sec["headings"])}.'
-                     + (f" Pictures that fit: {', '.join(fits)} (use one of them)." if fits else
-                        " Use a picture if any fits; bullets only if nothing can be drawn."))
+        shown = sec.get("shown") or sec["headings"]
+        picture = sec.get("picture", "")
+        lines.append(f'Scene {k}: "{sec["title"]}". Covers: {"; ".join(shown)}. '
+                     + (f"Picture (exactly this one): {picture_about(picture)}. Every sentence and bullet is "
+                        "about what this picture shows." if picture else
+                        "No planned picture: when its subject can be drawn, draw it (a flowchart of its steps, a "
+                        "sequence of the messages it exchanges, or a topology of the network it describes); "
+                        "bullets only for an idea with nothing to draw."))
         excerpts.append(f'[Scene {k}: {sec["title"]}]\n' + knowledge.section_text(chapter["file"], sec["headings"]))
-    lines.append(f"Scene {n}: a summary of the chapter: one bullet per main section with its key fact.")
+    later = next_part_text(plan)
+    lines.append(f"Scene {n}: a summary of this video: at most 5 bullets, one for each topic scene above (not the "
+                 "introduction) with its key fact (when there are 6 scenes, two close ones share a bullet)."
+                 + (f' Its narration ends with: "{later}"' if later else ""))
     low, high = _words(detail, True, length)
     pace = (f"{low} to {high} words (about 30 to 45 seconds): say the\nsection's main idea and how it works, with one "
             "example, and nothing else" if high else
@@ -547,7 +1011,8 @@ Computer Networks and of Cryptography and Network Security.
 This video goes through a WHOLE CHAPTER: {name}.
 It has exactly {n} scenes, in this order:
 {chr(10).join(lines)}
-Every scene covers ONLY its own section: never repeat another scene's topic. Each
+Every scene covers ONLY its own topic, the one its picture shows: never another scene's
+topic{(" (and never what part " + str(plan["part"] + 1) + " covers)") if later else ""}. Each
 middle scene's narration is {pace}. No filler.
 Each middle scene has {"2 or 3" if high else "2 to 4"} bullets, and its narration teaches every one of them (at
 least 2 sentences each); a section's heading that it cannot teach is left out of its bullets.
@@ -566,9 +1031,15 @@ Use ONLY facts supported by these course excerpts of each section:
             break
     if not draft or not draft.scenes:
         return None
+    if plan.get("part"):                             # every part opens with its own title, never the chapter's
+        draft.scenes[0].title = part_title(plan, draft.scenes[0].title)
     return Storyboard.model_validate({**draft.model_dump(), "scenes": [s.model_dump() for s in draft.scenes[:n]],
                                       "detail": video_beats.detail_level(detail), "chapter": name, "length": length,
-                                      "sections": [f'{s["title"]}: {"; ".join(s["headings"])}' for s in sections]})
+                                      "sections": [section_line(s) for s in sections],
+                                      "topics": [section_line(s) for s in plan.get("every") or sections],
+                                      "pictures": [s.get("picture", "") for s in sections],
+                                      "part": plan.get("part") or 0, "parts": plan.get("parts") or 0,
+                                      "next_part": later})
 
 
 def _words(detail, chapter, length):
@@ -660,14 +1131,52 @@ BEAT_WORKERS = 4           # scenes whose beats are asked for at the same time (
                            # free key's requests-per-minute limit: 429 errors, then weaker models)
 
 
-def _scene_beats(topic, scene, detail, known=None, most_words=None, teach_bullets=False, section="", whole=False):
+PART_WORDS = 440       # spoken words of a chapter video's middle scenes together: about 5 minutes in all
+SCENE_MOST_WORDS = 180   # any video that keeps to a length ("fit"): a scene says at most this, about 75 seconds
+VIDEO_MOST_WORDS = 700   # and the whole video at most this, about 6 minutes with its cards
+
+
+def part_budget(scenes, detail, most, section_of):
+    """{scene index: the words it may say} for the middle scenes of a chapter video, so that
+    together they fit PART_WORDS (about 5 minutes with the intro, summary and question).
+    Each scene gets its share of what its picture and topics need, and never less than a
+    short sentence for every step or part and bullet: steps are kept, sentences shortened."""
+    needs, floors = {}, {}
+    for k in range(1, len(scenes) - 1):
+        scene = scenes[k]
+        need = max(video_beats.room_for(scene, most), 25 * len(video_beats.section_headings(section_of(k) or "")))
+        try:
+            steps = len(video_beats.scene_steps(scene, detail)["steps"])
+        except Exception:
+            steps = 0
+        units = max(steps, len(video_beats.shown_parts(scene)))
+        needs[k] = need
+        floors[k] = 15 + 7 * units + 8 * len(scene.bullets)
+    total = sum(needs.values())
+    if not total or total <= PART_WORDS:
+        return {k: video_beats.Budget(v) for k, v in needs.items()}
+    fixed = {}                                # scenes held at their floor: the others share what is left
+    for _ in range(len(needs)):
+        free = {k: v for k, v in needs.items() if k not in fixed}
+        left = PART_WORDS - sum(fixed.values())
+        share = {k: round(v * max(0, left) / max(1, sum(free.values()))) for k, v in free.items()}
+        low = {k: floors[k] for k, v in share.items() if v < floors[k]}
+        if not low:
+            break
+        fixed.update(low)
+    return {k: video_beats.Budget(min(needs[k], fixed.get(k) or max(floors[k], share.get(k, 0)))) for k in needs}
+
+
+def _scene_beats(topic, scene, detail, known=None, most_words=None, teach_bullets=False, section="", whole=False,
+                 others=None):
     """The beats of one scene: asked for up to twice. Beats that follow the detail level
     are used; else the best usable ones (a thin explanation is better than none); else None."""
     fallback, why = None, ""
-    if most_words and section:                # a chapter scene: room for its section's topics too
+    if most_words and section and not isinstance(most_words, video_beats.Budget):   # room for its topics too
         most_words = max(most_words, 25 * len(video_beats.section_headings(section)))
     for attempt in range(2):
-        prompt = video_beats.beats_prompt(topic, [scene], detail, known, most_words, teach_bullets, section, whole)
+        prompt = video_beats.beats_prompt(topic, [scene], detail, known, most_words, teach_bullets, section, whole,
+                                          others)
         if attempt:
             prompt += RETRY_NOTE.format(why=why)
         try:
@@ -684,7 +1193,7 @@ def _scene_beats(topic, scene, detail, known=None, most_words=None, teach_bullet
             if not video_beats.scene_steps(scene, detail)["steps"]:
                 break                         # without steps: the narration is timed anyway
             continue
-        why = video_beats.thin(scene, beats, detail, known, most_words, teach_bullets, section, whole)
+        why = video_beats.thin(scene, beats, detail, known, most_words, teach_bullets, section, whole, others)
         if not why:
             return beats
         print(f"  (beats of '{scene.title[:30]}' too thin: {why})", flush=True)
@@ -696,7 +1205,11 @@ def _scene_beats(topic, scene, detail, known=None, most_words=None, teach_bullet
         if fallback is None or (video_beats.problems_left(scene, beats, teach_bullets, detail, section), -len(beats)) \
                 < (video_beats.problems_left(scene, fallback, teach_bullets, detail, section), -len(fallback)):
             fallback = beats                  # the one that leaves out the fewest parts and bullets
-    return video_beats.fill_parts(scene, fallback) if fallback else fallback
+    if not fallback:
+        return fallback
+    if teach_bullets and others:              # never a sentence about another scene's topic
+        fallback = video_beats.drop_off_picture(scene, fallback, section, others)
+    return video_beats.fill_parts(scene, fallback)
 
 
 def add_beats(topic, board, on_status=None, on_scene=None):
@@ -711,6 +1224,14 @@ def add_beats(topic, board, on_status=None, on_scene=None):
     scenes = list(board.scenes)
     todo = [k for k, sc in enumerate(scenes) if not sc.beats]
     done = 0
+    sections = list(getattr(board, "sections", []) or [])          # a chapter: scene k teaches section k - 1
+    every = list(getattr(board, "topics", []) or [])               # and the other topics are not its own
+
+    def section_of(k):
+        return sections[k - 1] if 0 < k <= len(sections) else ""
+
+    def others_of(k):
+        return [t for t in every if t != section_of(k)] if section_of(k) else []
 
     def finished(k, beats):
         nonlocal done
@@ -720,15 +1241,23 @@ def add_beats(topic, board, on_status=None, on_scene=None):
             beats = video_beats.no_second_welcome(beats)
         if beats:
             done += 1
-            frames = video_beats.scene_steps(scenes[k], detail)["frames"] or []
+            info = video_beats.scene_steps(scenes[k], detail)
+            frames = info["frames"] or []
+            fast = info.get("fast") or []
             said = " ".join(b.sentence for b in beats)
             bullets = list(scenes[k].bullets)
             if 0 < k < len(scenes) - 1 and scenes[k].diagram_type != "none":   # (there bullets are steps)
-                # a bullet still not taught is not shown: no broken promise
+                # a bullet still not taught is not shown: no broken promise; nor one about another scene's topic
                 untaught = set(video_beats.untaught_bullets(scenes[k], said, beats, detail))
-                bullets = [b for b in bullets if b not in untaught]     # none left: the picture alone
+                untaught |= {b for b, _ in video_beats.off_picture(scenes[k], ". ".join(bullets) + ".",
+                                                                    section_of(k), others_of(k))}
+                bullets = [b for b in bullets if b not in untaught and b.rstrip(".") + "." not in untaught]
+            if k == len(scenes) - 1 and k > 0 and getattr(board, "next_part", ""):
+                beats = with_next_part(beats, board.next_part)       # a series: "Part 2 covers: ..." ends it
+                said = " ".join(b.sentence for b in beats)
             scenes[k] = scenes[k].model_copy(update={"beats": beats, "step_frames": frames, "narration": said,
-                                                     "bullets": bullets})
+                                                     "bullets": bullets, "fast_frames": [f for f, _ in fast],
+                                                     "fast_steps": [c for _, c in fast]})
         if on_scene:
             on_scene(scenes[k])
 
@@ -740,10 +1269,12 @@ def add_beats(topic, board, on_status=None, on_scene=None):
             known = video_beats.taught_before(scenes, detail)     # terms a scene before it teaches
             most = (scene_words(board) or (0, None))[1]              # a chapter video: about 40 s a scene
             middle = {k for k in todo if 0 < k < len(scenes) - 1}    # not the intro or the summary
-            sections = list(getattr(board, "sections", []) or [])      # a chapter: scene k teaches section k - 1
             whole = getattr(board, "length", "") == "full"
-            jobs = {pool.submit(_scene_beats, topic, scenes[k], detail, known[k], most, k in middle,
-                                sections[k - 1] if k in middle and k - 1 < len(sections) else "", whole): k
+            fitted = part_budget(scenes, detail, most, section_of) if most else {}
+            if not most and not whole:            # an ordinary video: about 75 s a scene, 6 minutes in all
+                most = video_beats.Budget(min(SCENE_MOST_WORDS, VIDEO_MOST_WORDS // max(1, len(scenes))))
+            jobs = {pool.submit(_scene_beats, topic, scenes[k], detail, known[k], fitted.get(k, most), k in middle,
+                                section_of(k) if k in middle else "", whole, others_of(k) if k in middle else None): k
                     for k in todo}
             for job in as_completed(jobs):
                 try:
@@ -756,6 +1287,15 @@ def add_beats(topic, board, on_status=None, on_scene=None):
     if not done:
         return board
     return board.model_copy(update={"scenes": scenes})
+
+
+def with_next_part(beats, text):
+    """The summary's beats ending with the series' next part ("Part 2 covers: ...")."""
+    if not beats or re.search(r"\bpart\s*\d+\s+covers\b", beats[-1].sentence, re.I):
+        return beats
+    kept = [b for b in beats if not re.search(r"\bpart\s*\d+\b", b.sentence, re.I)] or beats[:1]
+    return kept + [kept[-1].model_copy(update={"sentence": text, "step": -1, "point_at": "", "on_word": "",
+                                               "board": ""})]
 
 
 def check_and_fix(topic, board, on_status=None):
@@ -799,7 +1339,7 @@ def _check_and_fix(topic, board, on_status=None):
         problems = video_check.check_storyboard(board, request)
     if problems:
         print("  (still wrong, made safe:\n" + video_check.as_text(problems) + ")", flush=True)
-        board = video_check.make_safe(board, problems)
+        board = video_check.make_safe(board, problems, request)
     return board
 
 
@@ -905,6 +1445,46 @@ def voice_timing(scene, mp3, timing_file):
     return times
 
 
+FAST_STEP = 1.0           # seconds each step shown without words stays on screen
+FAST_MOST = 12.0          # seconds all of them take at most (many letters: each a little shorter)
+
+
+def quick_steps_gap(scene, mp3, timing_file, times, work):
+    """A scene with steps shown quickly (scene.fast_frames): FAST_STEP seconds of silence for
+    each, put in the voice just before the sentence that tells the result; the timing file
+    then has the times moved and "fast": [(caption, start, end)]. Returns the sentence times
+    (moved). Without a result sentence, or when anything fails, the voice stays as it was."""
+    fast = list(zip(scene.fast_frames, scene.fast_steps))
+    if not fast or not times or len(times) != len(scene.beats) or not scene.step_frames:
+        return times
+    result = len(scene.step_frames) - 1                       # the last step is the result
+    at = next((k for k, b in enumerate(scene.beats) if b.step == result), None)
+    if at is None:
+        return times
+    start = float(times[at][1]) - 0.15
+    step = min(FAST_STEP, FAST_MOST / len(fast))
+    gap = step * len(fast)
+    try:
+        _ffmpeg(["-i", str(mp3), "-filter_complex",
+                 f"[0:a]atrim=0:{start:.3f},asetpts=PTS-STARTPTS[a];"
+                 f"[0:a]atrim=start={start:.3f},asetpts=PTS-STARTPTS,adelay={int(gap * 1000)}:all=1[b];"
+                 "[a][b]concat=n=2:v=0:a=1[out]", "-map", "[out]", str(work)])
+        shutil.move(str(work), str(mp3))
+        data = json.loads(timing_file.read_text(encoding="utf-8"))
+    except Exception as e:
+        print(f"    (quick steps shown with words: {str(e)[:80]})", flush=True)
+        return times
+
+    def moved(t):
+        return float(t) + gap if float(t) >= start else float(t)
+    data["words"] = [(w, moved(a), moved(b)) for w, a, b in data.get("words") or []]
+    data["sentences"] = [(text, moved(a), moved(b)) for text, a, b in data.get("sentences") or times]
+    data["fast"] = [(caption, start + k * step, start + (k + 1) * step, frame)
+                    for k, (frame, caption) in enumerate(fast)]
+    timing_file.write_text(json.dumps(data), encoding="utf-8")
+    return [tuple(x) for x in data["sentences"]]
+
+
 def _audio_seconds(path):
     return binaries.media_seconds(path, default=10.0)
 
@@ -921,8 +1501,8 @@ def make_scene_diagram(scene, number, anchors=None):
     try:
         name = f"video_{int(time.time())}_{number}"
         if scene.diagram_type == "sequence" and scene.sequence_participants and scene.sequence_messages:
-            result = diagram_tools.draw_sequence_diagram(
-                scene.title, scene.sequence_participants, scene.sequence_messages, name)
+            result = diagram_tools.sequence_picture(           # shaped like the card, no title
+                scene.title, scene.sequence_participants, scene.sequence_messages, name, big=True)
         elif scene.diagram_type == "packet_header" and scene.header_fields:
             result = diagram_tools.header_picture(scene.title, scene.header_fields, name, big=True)
         elif scene.diagram_type in ("topology", "flowchart") and scene.topology_dot.strip():
@@ -1040,7 +1620,7 @@ def make_scene_animation(scene, number=1, total=1):
         if "error" in result or not captured:
             print(f"    (animation skipped: {str(result.get('error', 'unknown'))[:80]})")
             return None
-        if kind == "anim_explainer":
+        if kind in ("anim_explainer", "anim_message_exchange"):   # in the picture card, margins cut
             return _figure_in_card(scene, number, total, captured[0])
         return captured[0]
     except Exception as e:
@@ -1059,6 +1639,7 @@ def render_animation_clip(frame_fn, natural, narration_seconds, out_path):
 
 
 def _draw_slide_classic(title, bullets, number, total, out_path, diagram_png=None, shown=None, board=False):
+    X_TEXT = 115
     dots_look = "classic"
     layout = {}
     img = Image.new("RGB", (W, H), "#0f172a")
@@ -1084,8 +1665,8 @@ def _draw_slide_classic(title, bullets, number, total, out_path, diagram_png=Non
     else:
         y += 30
         recap = video_cards.is_recap(number, total, bullets, diagram_png) and not board
-        size, line_h, per_line = bullet_size(bullets, y)        # they always end above the captions
-        for k, bullet in enumerate(bullets[:5]):
+        size, line_h, wrapped = bullet_layout(bullets, y, X_TEXT)     # they always end above the captions
+        for k, (bullet, lines) in enumerate(zip(bullets, wrapped)):
             top = y
             visible = shown is None or (k < shown if isinstance(shown, int) else k in shown)
             if recap:                            # plan E2: a checklist, ticked as it is said
@@ -1093,7 +1674,7 @@ def _draw_slide_classic(title, bullets, number, total, out_path, diagram_png=Non
             elif visible:
                 d.ellipse([80, y + 14, 94, y + 28], fill="#38bdf8")
             right = 0
-            for line in textwrap.wrap(bullet, width=per_line)[:2]:
+            for line in lines:
                 if visible or recap:
                     rich.draw(d, (115, y + 21), line, size, "#e2e8f0", False, "lm")
                 right = max(right, 125 + d.textlength(line, font=animation_tools.font(size)))   # the widest line
@@ -1109,15 +1690,42 @@ def _draw_slide_classic(title, bullets, number, total, out_path, diagram_png=Non
     return img, layout
 
 
-def bullet_size(bullets, y_start):
-    """(text size, line height, characters per line) of a slide's bullets: as big as
-    36 px, smaller when they would not fit above the caption strip."""
-    for size in (36, 33, 30, 28, 26, 24):
-        per_line, line_h = int(46 * 36 / size), int(size * 1.33)
-        height = sum(len(textwrap.wrap(b, width=per_line)[:2]) * line_h + 18 for b in bullets[:5])
-        if y_start + height <= bottom():
-            return size, line_h, per_line
-    return 24, 32, 69
+def _wrap_px(text, size, width):
+    """The text in lines that are each at most `width` pixels wide at this size."""
+    font = animation_tools.font(size)
+    lines, line = [], ""
+    for word in str(text).split():
+        trial = f"{line} {word}".strip()
+        if line and font.getlength(trial) > width:
+            lines.append(line)
+            line = word
+        else:
+            line = trial
+    return lines + ([line] if line else [])
+
+
+BULLET_SIZES = (36, 33, 30, 28, 26, 24, 22, 20)
+
+
+def bullet_layout(bullets, y_start, x_text=135):
+    """(text size, line height, [lines of each bullet]) of a slide's bullets: as big as 36 px,
+    smaller when they would reach the caption strip, measured in pixels. A bullet takes at
+    most 2 lines; when even the smallest size does not fit, the last bullets are left out
+    (fewer bullets, never one over the captions)."""
+    width = _right() - x_text - 10
+    bullets = list(bullets[:5])
+    while bullets:
+        for size in BULLET_SIZES:
+            line_h = int(size * 1.33)
+            wrapped = [_wrap_px(b, size, width) for b in bullets]
+            if any(len(lines) > 2 for lines in wrapped) and size != BULLET_SIZES[-1]:
+                continue
+            wrapped = [lines[:2] for lines in wrapped]
+            height = sum(len(lines) * line_h + 18 for lines in wrapped)
+            if y_start + height <= bottom():
+                return size, line_h, wrapped
+        bullets = bullets[:-1]
+    return BULLET_SIZES[-1], int(BULLET_SIZES[-1] * 1.33), []
 
 
 def picture_margins(pic, pad=20):
@@ -1211,6 +1819,7 @@ def _draw_slide_styled(title, bullets, number, total, out_path, diagram_png=None
                        board=False):
     """A slide in the Minimal, Aero, Cybercore or Y2K look: the look's background, a panel
     behind the bullets (or a card around the picture), its bullets and title effect."""
+    X_TEXT = 135
     dots_look = look
     img = looks.background(look, False).copy()
     if diagram_png:
@@ -1240,8 +1849,8 @@ def _draw_slide_styled(title, bullets, number, total, out_path, diagram_png=None
     else:
         y = max(y + 30, 245)
         recap = video_cards.is_recap(number, total, bullets, diagram_png) and not board
-        size, line_h, per_line = bullet_size(bullets, y)        # they always end above the captions
-        for k, bullet in enumerate(bullets[:5]):
+        size, line_h, wrapped = bullet_layout(bullets, y, X_TEXT)     # they always end above the captions
+        for k, (bullet, lines) in enumerate(zip(bullets, wrapped)):
             top = y
             visible = shown is None or (k < shown if isinstance(shown, int) else k in shown)
             if recap:                            # plan E2: a checklist, ticked as it is said
@@ -1249,7 +1858,7 @@ def _draw_slide_styled(title, bullets, number, total, out_path, diagram_png=None
             elif visible:
                 looks.bullet(d, 106, y + 21, look)
             right = 0
-            for line in textwrap.wrap(bullet, width=per_line)[:2]:
+            for line in lines:
                 if visible or recap:
                     rich.draw(d, (135, y + 21), line, size, looks.slide_text_color(look), anchor="lm")
                 right = max(right, 145 + d.textlength(line, font=animation_tools.font(size)))   # the widest line
@@ -1289,6 +1898,7 @@ def _make_clip(i, scene, animation, diagram_png, total, tmp, diagram_anchors=Non
     clip, mp3 = tmp / f"s{i}.mp4", tmp / f"s{i}.mp3"
     timing_file = tmp / f"s{i}.timing.json"
     times = voice_timing(scene, mp3, timing_file)
+    times = quick_steps_gap(scene, mp3, timing_file, times, tmp / f"s{i}.gap.mp3")
     seconds = _audio_seconds(mp3)
     for with_mascot in ([True, False] if mascot.enabled() else [False]):
         try:
@@ -1309,9 +1919,11 @@ def _clip_pictures(i, scene, animation, diagram_png, total, tmp, diagram_anchors
     timed = None
     if scene.beats and times and len(times) == len(scene.beats):
         try:
-            words = json.loads(timing_file.read_text(encoding="utf-8")).get("words") or []
+            kept = json.loads(timing_file.read_text(encoding="utf-8"))
+            words = kept.get("words") or []
             timed = scene_frames(scene, i, total, animation, diagram_png, times, seconds,
-                                 words=words, diagram_anchors=diagram_anchors, pointer_source=source)
+                                 words=words, diagram_anchors=diagram_anchors, pointer_source=source,
+                                 quick=kept.get("fast") or None)
         except Exception as e:
             print(f"    (scene {i} not timed to the voice: {str(e)[:100]})", flush=True)
     pointing = None
@@ -1386,7 +1998,7 @@ def _zoomed(img, t, duration):
 
 
 def scene_frames(scene, i, total, animation, diagram_png, times, seconds, words=None,
-                 diagram_anchors=None, pointer_source=None):
+                 diagram_anchors=None, pointer_source=None, quick=None):
     """Plans C2 to C4: (frame_function, duration) of a scene whose pictures follow its
     beats, or None when there is nothing to time (then it is made as before).
     times: [(sentence, start_s, end_s)] of the beats' sentences; words: the spoken words
@@ -1398,6 +2010,11 @@ def scene_frames(scene, i, total, animation, diagram_png, times, seconds, words=
         frame_fn, natural, step_times, anchors = (tuple(animation) + (None, None))[:4]
         anchors = anchors or {}
         pairs = video_beats.step_anchors(beats, times, step_times, scene.step_frames or None)
+        if pairs and quick and step_times:            # the quick steps: one every FAST_STEP seconds, in the gap
+            extra = [(float(start), step_times[frame]) for _, start, _, frame in quick if frame < len(step_times)]
+            merged = sorted(pairs + extra)
+            if all(r1 > r0 and a1 > a0 for (r0, a0), (r1, a1) in zip(merged, merged[1:])):
+                pairs = merged
         end = seconds + 0.5
         if pairs:
             at = video_beats.warp(pairs, natural, end)
@@ -1438,6 +2055,18 @@ def scene_frames(scene, i, total, animation, diagram_png, times, seconds, words=
     def zoom_at(t):
         return 1 + ZOOM * min(1.0, t / max(duration, 0.1)) if slide_zoom else 1.0
 
+    def on_screen(item):
+        """The item from when its target is drawn (a figure's part may come in a later
+        step), or None when it never is while the item lasts."""
+        name = lookup.get(item["target"].lower())
+        t = item["start"]
+        while name and t < item["end"]:
+            if box_of(name, t) is not None:
+                return {**item, "start": t, "end": max(item["end"], t + 1.0)} if t > item["start"] else item
+            t += 0.1
+        return None
+    items = [seen for seen in map(on_screen, items) if seen]
+
     def pointing(t):
         """The middle of what is being pointed at now (the mascot points there), or None."""
         for item in items:
@@ -1470,16 +2099,31 @@ def scene_frames(scene, i, total, animation, diagram_png, times, seconds, words=
                 img = video_fx.packet(img, origin, video_fx._center(box), since / 1.0)
             else:
                 style = item["effect"] if item["effect"] in video_beats.POINTERS else default_style
-                source = pointer_source(t, box) if pointer_source else None
+                source, tip = (pointer_source(t, box) if pointer_source else None), None
+                if style == "arrow" and name.lower().startswith("bullet"):
+                    beside, tip = video_fx.bullet_arrow(box)          # to the middle of the whole bullet's right side,
+                    source = source or beside                          # from the mascot's hand or from the right
+                if style == "arrow":                                   # one that would cross a label: a circle
+                    if "style" not in item:                            # (decided once, where it starts)
+                        t0 = item["start"]
+                        box0 = _zoom_box(box_of(name, t0), zoom_at(t0)) or box
+                        start0 = (pointer_source(t0, box0) if pointer_source else None) or \
+                            (video_fx.bullet_arrow(box0)[0] if tip else video_fx.default_source(box0))
+                        labels = [_zoom_box(box_of(n, t0), zoom_at(t0)) for n in names if n != name]
+                        item["style"] = video_fx.arrow_or_circle(box0, start0, labels,
+                                                                 video_fx.bullet_arrow(box0)[1] if tip else None)
+                    style = item["style"]
                 avoid = [_zoom_box(box_of(n, t), z) for n in names
                          if n != name and n.lower().startswith("bullet")]     # never cross out a bullet
                 img = video_fx.pointer(img, style, box, since, alpha, source, label=name, light=light,
-                                       avoid=avoid)
+                                       avoid=avoid, tip=tip if style == "arrow" else None)
         return img
     return frame, duration, pointing
 
 
 BOARD_SWAP = 0.6       # seconds the board takes to give way to the figure
+BOARD_FIRST = False    # a lesson's board before its figure: off (a scene with a picture opens on it, and its
+                       # empty structure waits for the steps; never on a lone bullet)
 
 
 def _with_board(scene, i, total, times, figure_at):
@@ -1487,6 +2131,8 @@ def _with_board(scene, i, total, times, figure_at):
     means...), the screen is a board on which each term is written as it is said, like
     a teacher's; the figure comes in when the narration turns to it. Returns
     (base(t), time the board ends: 0 without a board)."""
+    if not BOARD_FIRST:                       # the picture is on screen from the first second
+        return figure_at, 0.0
     try:
         lesson = video_beats.scene_steps(scene).get("lesson")
     except Exception:
@@ -1537,11 +2183,29 @@ def _zoom_box(box, z):
     return (cx + (x1 - cx) * z, cy + (y1 - cy) * z, cx + (x2 - cx) * z, cy + (y2 - cy) * z)
 
 
+POINTERS_PER_SCENE = 2     # arrows (and circles) in one scene, at most
+HIGHLIGHT_PICTURES = ("packet_header", "explainer", "anim_explainer")   # their parts get a box, never an arrow
+_POINTING = re.compile(r"\b(?:look|here|notice|see|watch)\b", re.I)    # a sentence that points
+_POINTING_SOFT = re.compile(r"\b(?:this|these)\b(?! (?:chapter|video|part|lesson|scene|course|week|section|"
+                            r"topic|time|way|means|matters)\b)", re.I)     # "in this chapter" points at nothing
+
+
 def _overlay_items(scene, times, words, duration):
     """What is drawn over the picture, and when: emphasis, pointers and motion paths
-    (plans C3 and C4), from the beats."""
-    items, previous = [], None
+    (plans C3 and C4), from the beats.
+    - A picture that highlights its parts (a header's field, a figure's part or row)
+      gets a box around the part, never an arrow too.
+    - Other pictures: an arrow only on a sentence that points ("look", "here", "this",
+      "notice"), at most POINTERS_PER_SCENE in a scene, and only once its target is
+      on screen (a bullet after it appears)."""
+    items, previous, pointers = [], None, []
     beats = scene.beats
+    highlighted = scene.diagram_type in HIGHLIGHT_PICTURES
+    appear = {}                               # a bullet slide: when each bullet appears
+    if scene.diagram_type == "none":
+        for k, beat in enumerate(beats):
+            if beat.step >= 0:
+                appear.setdefault(f"bullet {beat.step + 1}", times[k][1])
     for k, beat in enumerate(beats):
         start, said = times[k][1], times[k][2]
         nxt = times[k + 1][1] if k + 1 < len(beats) else duration
@@ -1549,7 +2213,7 @@ def _overlay_items(scene, times, words, duration):
         if not target and 0 <= beat.step and scene.diagram_type == "none":
             target = f"bullet {beat.step + 1}"
         if target.lower() == "picture" and scene.diagram_type == "anim_explainer":
-            target = "row"            # the row highlighted in this step; a figure without one: no arrow
+            target = "row"            # the row highlighted in this step: the figure's own box
         elif target.lower() == "picture" and scene.diagram_type == "explainer":
             target = ""               # an arrow at the whole card points at its empty corner
         if not target:
@@ -1557,16 +2221,30 @@ def _overlay_items(scene, times, words, duration):
         if beat.effect in video_beats.EMPHASIS and beat.effect != "count_up":
             items.append({"kind": "emphasis", "effect": beat.effect, "target": target, "start": start,
                           "end": max(nxt - 0.1, start + video_fx.EFFECT)})
+        elif highlighted and target.lower() not in ("row", "title"):
+            last = items[-1] if items else None
+            if last and last["kind"] == "emphasis" and last["target"] == target and last["end"] >= start - 0.3:
+                last["end"] = max(nxt - 0.1, start + video_fx.EFFECT)     # a sentence cut in two: one box on
+            else:
+                items.append({"kind": "emphasis", "effect": "box", "target": target, "start": start,
+                              "end": max(nxt - 0.1, start + video_fx.EFFECT)})
         if beat.effect == "motion_path":
             items.append({"kind": "motion", "effect": "", "target": target, "from": previous or "",
                           "start": start, "end": start + 1.0})
-        if target and target.lower() != "title":                # an arrow to the title points at nothing
-            when = video_beats.word_time(scene.narration, words, k, beat.on_word) if beat.on_word else None
-            when = start if when is None else when
-            items.append({"kind": "pointer", "effect": beat.effect, "target": target, "start": when,
-                          "end": max(said + 0.3, when + 1.0)})
-            previous = target
-    return items
+        if highlighted or target.lower() == "title":            # a box already, or the title: no arrow
+            continue
+        strength = 0 if _POINTING.search(beat.sentence) else 1 if _POINTING_SOFT.search(beat.sentence) else None
+        if strength is None:                                    # it does not point: the bullet appearing is enough
+            continue
+        when = video_beats.word_time(scene.narration, words, k, beat.on_word) if beat.on_word else None
+        when = start if when is None else when
+        if target in appear:                                    # never before the bullet is there
+            when = max(when, appear[target] + video_fx.EFFECT)
+        pointers.append((strength, k, {"kind": "pointer", "effect": beat.effect, "target": target, "start": when,
+                                       "end": max(said + 0.3, when + 1.0)}))
+        previous = target
+    chosen = sorted(pointers, key=lambda p: (p[0], p[1]))[:POINTERS_PER_SCENE]
+    return items + [item for _, _, item in sorted(chosen, key=lambda p: p[1])]
 
 
 NUMBER = re.compile(r"\d+(?:\.\d+)?")
@@ -1675,7 +2353,7 @@ def still_clip(png, mp3, clip, pause=0.6, overlay=None):
 # scene is made again in the same way (same text and picture, look, voice, quality and
 # mascot): making a video again, or changing one scene, then takes seconds.
 CACHE_DAYS = 30            # clips not used for this long are deleted
-CACHE_VERSION = 16         # raise it when scenes are drawn differently: old clips are not used
+CACHE_VERSION = 20         # raise it when scenes are drawn differently: old clips are not used
 
 
 def _cache_dir():
@@ -1873,7 +2551,9 @@ def _card_clip(name, frame_fn, duration, tmp, mood):
 
 def _question_clip(question, answer, look, tmp, on_status=None):
     """The "Pause and think" card with its voice: the question, a 3-2-1 countdown, the
-    answer. Kept in the scene cache like a scene."""
+    answer. Kept in the scene cache like a scene. The countdown is only drawn: one
+    written into the text ("3, 2, 1.") is never shown or said."""
+    question, answer = video_check.no_countdown(question), video_check.no_countdown(answer)
     key = hashlib.sha256(json.dumps(["think", CACHE_VERSION, question, answer, look, VOICES, VOICE_RATE,
                                      settings.video_quality(), mascot.enabled()]).encode()).hexdigest()[:24]
     clip = tmp / "question.mp4"
@@ -1977,12 +2657,18 @@ def scene_captions(scene, clip):
         times = json.loads(Path(clip).with_suffix(".timing.json").read_text(encoding="utf-8")).get("sentences")
     except (OSError, ValueError):
         times = None
+    try:
+        quick = json.loads(Path(clip).with_suffix(".timing.json").read_text(encoding="utf-8")).get("fast") or []
+    except (OSError, ValueError):
+        quick = []
     sentences = video_beats.split_sentences(scene.narration)
     if times and len(times) == len(sentences):
+        timed = sorted([(float(a), float(b), clean_caption(text)) for text, a, b in times] +
+                       [(float(a), float(b), clean_caption(text)) for text, a, b, *_ in quick])
         out = []
-        for k, (text, start, end) in enumerate(times):
-            nxt = times[k + 1][1] if k + 1 < len(times) else end + 0.6
-            out.append((text, start, max(end + 0.2, min(nxt, end + 1.0))))
+        for k, (start, end, text) in enumerate(timed):
+            nxt = timed[k + 1][0] if k + 1 < len(timed) else end + 0.6
+            out.append((text, start, max(min(end + 0.2, nxt), min(nxt, end + 1.0))))
         return out
     seconds = max(1.0, binaries.media_seconds(clip, default=1.0) - PAUSE)
     counts = [max(1, video_check.words(s)) for s in sentences]
@@ -1992,6 +2678,11 @@ def scene_captions(scene, clip):
         out.append((text, t, t + span))
         t += span
     return out
+
+
+def clean_caption(text):
+    """A caption never starts with a step's number ("0 729 divided by 55...")."""
+    return video_beats._NUMBERED.sub("", str(text)).strip()
 
 
 def _srt_time(seconds):
@@ -2005,16 +2696,72 @@ def _for_libass(text):
     return text.replace("\\", "\\\u2060").replace("{", "\\{").replace("}", "\\}")
 
 
+CAPTION_PX = 28         # the captions' font size on the 1280 x 720 frame (FontSize 11 on libass's 288 rows)
+CAPTION_LINE = 800      # px one caption line may take (1280 minus the 230 px margins, less a little)
+_CAPTION_FONT = []
+
+
+def caption_width(text):
+    """How wide `text` is in the captions' font, on one line, in pixels."""
+    if not _CAPTION_FONT:
+        try:
+            from PIL import ImageFont
+            _CAPTION_FONT.append(ImageFont.truetype(animation_tools.font_path(), CAPTION_PX))
+        except Exception:
+            _CAPTION_FONT.append(None)
+    font = _CAPTION_FONT[0]
+    return font.getlength(text) if font else len(text) * CAPTION_PX * 0.55
+
+
+def caption_pieces(text, start, end, lines=2):
+    """A caption cut into pieces that each fit on `lines` lines (one after the other, the
+    time shared by their length), cut after a comma, colon or semicolon where one is near."""
+    words = str(text).split()
+    room = lines * CAPTION_LINE * 0.9        # libass breaks lines at words: keep some room
+    if not words or caption_width(" ".join(words)) <= room:
+        return [(text, start, end)]
+    # the fewest pieces; then cuts after a comma, colon or semicolon; then pieces of even size
+    best = {0: (0, 0.0, [])}
+    for i in range(1, len(words) + 1):
+        for j in range(i - 1, -1, -1):
+            wide = caption_width(" ".join(words[j:i]))
+            if wide > room and i - j > 1:
+                break
+            if j not in best:
+                continue
+            count, cost, cuts = best[j]
+            cost += wide * wide + (0 if i == len(words) or words[i - 1][-1] in ",;:" else 1e5)
+            if i not in best or (count + 1, cost) < best[i][:2]:
+                best[i] = (count + 1, cost, cuts + [i])
+    bounds = [0] + best[len(words)][2]
+    pieces = [words[a:b] for a, b in zip(bounds, bounds[1:])]
+    sizes = [len(" ".join(p)) for p in pieces]
+    out, t = [], start
+    for piece, size in zip(pieces, sizes):
+        span = (end - start) * size / sum(sizes)
+        out.append((" ".join(piece), t, t + span))
+        t += span
+    return out
+
+
 def _write_srt(captions, starts, tmp, name="captions.srt"):
     """The captions of every clip, shifted to where each clip starts in the video: `name`
     as written (kept next to the video) and `name` with burn_ in front, for ffmpeg."""
     lines, burn, n = [], [], 0
-    for clip_captions, offset in zip(captions, starts):
-        for text, start, end in clip_captions or []:
-            n += 1
-            when = f"{_srt_time(offset + start)} --> {_srt_time(offset + end)}"
-            lines += [str(n), when, text, ""]
-            burn += [str(n), when, _for_libass(text), ""]
+    events = sorted(((offset + start, offset + end, text) for clip_captions, offset in zip(captions, starts)
+                     for text, start, end in clip_captions or []), key=lambda e: e[0])
+    events = [(a, b, piece) for start, end, text in events                       # never more than 2 lines
+              for piece, a, b in caption_pieces(text, start, end)]
+    # never two at once (the clips overlap in each transition): libass would push the new
+    # one up, over the picture, for all its time; each ends just before the next starts
+    ends = [min(b, events[k + 1][0] - 0.05) if k + 1 < len(events) else b for k, (a, b, _) in enumerate(events)]
+    ends = [max(e, min(a + 0.3, events[k + 1][0] - 0.01) if k + 1 < len(events) else a + 0.3)
+            for k, ((a, _, _), e) in enumerate(zip(events, ends))]
+    for (start, _, text), end in zip(events, ends):
+        n += 1
+        when = f"{_srt_time(start)} --> {_srt_time(end)}"
+        lines += [str(n), when, text, ""]
+        burn += [str(n), when, _for_libass(text), ""]
     (Path(tmp) / name).write_text("\n".join(lines), encoding="utf-8")
     (Path(tmp) / f"burn_{name}").write_text("\n".join(burn), encoding="utf-8")
     try:              # the slides' own font (from matplotlib) for libass, on every system
@@ -2120,9 +2867,11 @@ def create_video(topic: str, num_scenes: int = 5, detail: str = "", part: int = 
     A WHOLE CHAPTER ("explain chapter 4", "the transport layer"): pass the student's
     words as the topic; the video then has one scene for each main section of the
     chapter (from its slides), between a short intro and a summary, about 5 minutes,
-    and num_scenes is not used. If more than one chapter fits, or the chapter needs a
-    series of videos, this answers with a message to tell the student instead; part:
-    the part of such a series (1, 2, ...) once the student chose it, else 0.
+    and num_scenes is not used; each scene shows ONE picture topic. If more than one
+    chapter fits, this answers with a question for the student instead. A chapter
+    with more topics than one video holds is a series: part 1 is made first and ends
+    with what part 2 covers; part: the part the student asks for (2 for "part 2"),
+    else 0 (part 1).
     length: "full" when the student wants everything explained with no time limit
     ("explain it all, however long", "in full detail", "a detailed video"), "fit" when
     they want it kept short, else "" (their setting; a detailed video asked for in
@@ -2152,10 +2901,24 @@ def make_video(topic, num_scenes=5, on_status=None, detail=None, chapter=None, l
     return _make_from_board(topic, board, on_status)
 
 
+_ASKED_SCENES = re.compile(r"\b(\d{1,2}|three|four|five|six|seven|eight)[- ]scenes?\b", re.I)
+_NUMBER_NAMES = {"three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8}
+
+
+def asked_scenes(request):
+    """The number of scenes the student's own words ask for ("an 8-scene video", "7
+    scenes"), or 0: it wins over the number the chat passed (or forgot to pass)."""
+    m = _ASKED_SCENES.search(str(request or ""))
+    if not m:
+        return 0
+    word = m.group(1).lower()
+    return int(word) if word.isdigit() else _NUMBER_NAMES[word]
+
+
 def _new_board(topic, num_scenes, on_status=None, detail=None, chapter=None, length="fit"):
     """A checked script (without beats yet), or None. chapter: a whole-chapter video
     (chapter_plan), with one scene per main section between an intro and a summary."""
-    num_scenes = max(3, min(int(num_scenes), 8))
+    num_scenes = max(3, min(asked_scenes(REQUEST.get() or "") or int(num_scenes), 8))
     _say(on_status, "Writing the script...")
     if chapter:
         num_scenes = len(chapter["sections"]) + 2
@@ -2164,8 +2927,8 @@ def _new_board(topic, num_scenes, on_status=None, detail=None, chapter=None, len
         board = write_storyboard(topic, num_scenes, detail, length)
     if board is None:
         return None
-    board = board.model_copy(update={"scenes": board.scenes[:num_scenes]})
-    board = check_and_fix(topic, board, on_status)
+    board = force_pictures(board.model_copy(update={"scenes": board.scenes[:num_scenes]}))
+    board = force_pictures(check_and_fix(topic, board, on_status))
     return video_check.safe_question(board)
 
 
@@ -2205,7 +2968,7 @@ def _make_from_board(topic, board, on_status=None, detail=None, prepared=None):
         "saved_to": str(out_file),
         "video_title": board.video_title,
         "scenes": [s.title for s in board.scenes],
-        "message": "Video created and opened for the student.",
+        "message": "Video created and opened for the student." + series_offer(board),
     }
 
 
@@ -2310,6 +3073,16 @@ def not_in_course(topic, excerpts=None):
     return []
 
 
+def series_offer(board):
+    """What the tutor says after part k of a chapter series: what the next part covers,
+    and how to make it; else ""."""
+    if not getattr(board, "next_part", ""):
+        return ""
+    return (f" This is part {board.part} of {board.parts} of {board.chapter.split(' (part')[0]}. Tell the student: "
+            f"\"{board.next_part}\" and end your answer with the offer \"Shall I make Part {board.part + 1} now?\"; "
+            f"when they agree, call create_video at once with the same topic and part={board.part + 1}.")
+
+
 def plan_answer(draft_id, board, message, show=True, topic=""):
     detail = video_beats.detail_level(board.detail)
     plan = {"draft_id": draft_id, "video_title": board.video_title,
@@ -2321,6 +3094,7 @@ def plan_answer(draft_id, board, message, show=True, topic=""):
     message += (f" The detail level is {video_beats.DETAILS[detail]['label']} (about {plan['minutes'][detail]} "
                 "minutes)" + (", with no length limit" if board.length == "full" else "")
                 + "; mention it, and that the plan card can change it.")
+    message += series_offer(board).replace("Tell the student:", "Tell the student that the video ends with")
     missing = not_in_course(topic) if topic else []
     if missing:
         message += (f" The course materials do not cover {', '.join(missing)}: tell the student that this is "
@@ -2389,10 +3163,11 @@ def change_video_plan(draft_id: str, request: str, detail: str = "", length: str
     if not draft or not draft.scenes:
         return {**plan_answer(draft_id, board, "The plan could not be changed right now; it is unchanged.", False),
                 "error": "Gemini could not change the plan right now. Please try again."}
-    new = Storyboard.model_validate({**draft.model_dump(), "detail": board.detail, "chapter": board.chapter,
-                                     "sections": board.sections, "length": board.length})
+    keep = {f: getattr(board, f) for f in ("detail", "chapter", "sections", "length", "topics", "pictures", "part",
+                                           "parts", "next_part")}
+    new = Storyboard.model_validate({**draft.model_dump(), **keep})
     new = new.model_copy(update={"scenes": _keep_untouched(board.scenes, new.scenes[:8], request)})
-    new = video_check.safe_question(check_and_fix(topic, new, status))
+    new = video_check.safe_question(force_pictures(check_and_fix(topic, new, status)))
     save_draft(topic, new, draft_id)
     prepare_draft(draft_id)
     return plan_answer(draft_id, new, "The plan was changed. Tell the student what changed and ask again: "

@@ -124,9 +124,19 @@ def _perimeter(box, q):
     return points
 
 
+def hug(box):
+    """(padding, line width) of a box drawn around a part: 8 and 6 px around a big part;
+    around a thin one (a header row of 24 px) the line sits just outside its edges, so
+    it never covers half of the row above or below."""
+    small = min(abs(box[2] - box[0]), abs(box[3] - box[1]))
+    width = max(3, min(6, int(small * 0.12) + 1))
+    return max(width // 2 + 1, min(8, int(small * 0.12))), width
+
+
 def emphasis(img, effect, box, p, alpha=1.0):
     """Stress the part in box. p: seconds since it started / EFFECT (so 1 = done)."""
-    x1, y1, x2, y2 = _box(box, 8)
+    pad, width = hug(box)
+    x1, y1, x2, y2 = _box(box, pad)
     layer, d = _layer()
     q = ease(p)
     if effect == "pulse":
@@ -140,9 +150,9 @@ def emphasis(img, effect, box, p, alpha=1.0):
     elif effect == "box":
         points = _perimeter((x1, y1, x2, y2), q)
         if len(points) > 1:
-            d.line(points, fill=ORANGE + (255,), width=6, joint="curve")
+            d.line(points, fill=ORANGE + (255,), width=width, joint="curve")
     elif effect == "underline":
-        d.line([(x1, y2 + 2), (x1 + (x2 - x1) * q, y2 + 2)], fill=ORANGE + (255,), width=6)
+        d.line([(x1, y2 + 2), (x1 + (x2 - x1) * q, y2 + 2)], fill=ORANGE + (255,), width=width)
     else:
         return img
     return _put(img, layer, alpha)
@@ -181,6 +191,31 @@ def _edge_point(box, source, gap=10):
     if abs(y - y1) < 1 or abs(y - y2) < 1:
         return cx, y
     return x, y
+
+
+def bullet_arrow(box):
+    """(start, tip) of an arrow at a bullet: the tip at the middle of the right side of the
+    WHOLE bullet (all its lines), coming in from the right; from above on the right when
+    there is no room beside it."""
+    x1, y1, x2, y2 = box
+    cy = (y1 + y2) / 2
+    tip = (x2 + 12, cy)
+    if x2 + 170 <= W - 30:
+        return (x2 + 160, cy), tip
+    return (min(W - 40, x2 + 70), max(40, y1 - 120)), tip
+
+
+def inside(inner, outer, pad=2):
+    """Whether box inner lies within box outer."""
+    return (outer[0] - pad <= inner[0] and outer[1] - pad <= inner[1] and inner[2] <= outer[2] + pad
+            and inner[3] <= outer[3] + pad)
+
+
+def arrow_or_circle(box, start, labels, tip=None):
+    """"arrow" when the straight arrow from start to box crosses none of the other labels
+    (their boxes), else "circle": a circle around the part crosses nothing out."""
+    others = [b for b in labels if b and not inside(box, b) and not inside(b, box)]
+    return "circle" if _crosses(start, tip or _edge_point(box, start), others) else "arrow"
 
 
 def _crosses(start, end, boxes, pad=6):
@@ -233,10 +268,11 @@ def spotlight(img, box, strength=1.0):
     return Image.composite(Image.new("RGB", (W, H), (0, 0, 0)), img.convert("RGB"), shade)
 
 
-def pointer(img, style, box, seconds, alpha=1.0, source=None, label="", light=False, avoid=()):
+def pointer(img, style, box, seconds, alpha=1.0, source=None, label="", light=False, avoid=(), tip=None):
     """Point at box. seconds: time since the pointer appeared. source: where an arrow
     starts (the mascot's hand, plan D2). light: the Light video quality (no magnifier).
-    avoid: boxes of other text the arrow must not cross (it bends around them)."""
+    avoid: boxes of other text the arrow must not cross (it bends around them).
+    tip: where a straight arrow ends (the middle of a bullet's right side), else the box's edge."""
     box = _box(box)
     cx, cy = _center(box)
     if style == "magnifier" and light:
@@ -295,7 +331,7 @@ def pointer(img, style, box, seconds, alpha=1.0, source=None, label="", light=Fa
             d.line([(x - s * 0.5, y + s * 0.5), (x + s * 0.5, y - s * 0.5)], fill=color + (a,), width=9)
     else:                                                    # arrow, the default
         start = source or default_source(box)
-        path = arrow_path(box, start, avoid)
+        path = [start, tip] if tip else arrow_path(box, start, avoid)
         lengths = [math.dist(p, q) for p, q in zip(path, path[1:])]
         grown = ease(seconds / ARROW) * sum(lengths)          # the arrow grows along its path
         for k, (p, q) in enumerate(zip(path, path[1:])):

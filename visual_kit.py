@@ -20,6 +20,7 @@ the course's calculators, never from the AI.
 import contextlib
 import math
 import re
+import threading
 from pathlib import Path
 
 from PIL import ImageChops, ImageDraw
@@ -49,7 +50,21 @@ MAX_ROWS = 14
 
 # Bare pictures (for the videos): no title and no corner icon, and the empty margins cut
 # off, because a video scene shows its own title and has little room for the picture.
-_BARE = [False]
+class _PerThread:
+    """One value for each thread, used like a one-item list (value[0]): the scenes of a
+    video are drawn at the same time, and one scene's drawing state is not another's."""
+
+    def __init__(self, default):
+        self._local, self._default = threading.local(), default
+
+    def __getitem__(self, index):
+        return getattr(self._local, "value", self._default)
+
+    def __setitem__(self, index, value):
+        self._local.value = value
+
+
+_BARE = _PerThread(False)
 
 
 @contextlib.contextmanager
@@ -105,10 +120,14 @@ def box(d, x, y, w, h, th, fill=None, outline=None, width=2, radius=8):
 
 def center(d, x, y, text, size, th, color=None, bold=False):
     """Centred text; math such as 2^k * q is drawn as real math (see rich_text.py)."""
+    if _TEXTS[0] is not None:
+        _TEXTS[0].append(str(text))
     rich.draw(d, (x, y), text, size, color or th["text"], bold, "mm")
 
 
 def left(d, x, y, text, size, th, color=None, bold=False):
+    if _TEXTS[0] is not None:
+        _TEXTS[0].append(str(text))
     rich.draw(d, (x, y), text, size, color or th["text"], bold, "lm")
 
 
@@ -185,6 +204,7 @@ def draw_table(d, th, columns, rows, cur, marks, top, bottom, cell_marks=None, x
             rows = [[_two_lines(c) for c in r] for r in rows]
             row_h, size, widths = tall, two_size, two_widths
     TABLE_SIZE[0] = size
+    _ROW_BOXES[0] = {}
     x0 = (W - sum(widths)) / 2 if x_left is None else x_left
     d.rounded_rectangle([x0, top, x0 + sum(widths), top + row_h * (n + 1)], radius=10,
                         fill=th["cell"], outline=th["line"], width=2)
@@ -198,6 +218,7 @@ def draw_table(d, th, columns, rows, cur, marks, top, bottom, cell_marks=None, x
         d.line([(x0, y), (x0 + sum(widths), y)], fill=th["line"], width=1)
         if not visible(cur, i):
             continue
+        _ROW_BOXES[0][i] = (x0, y, x0 + sum(widths), y + row_h)
         if cur == i:
             d.rectangle([x0 + 2, y + 1, x0 + sum(widths) - 2, y + row_h - 1], fill=th["mark"])
             _ROW_SEEN[0] = (x0, y, x0 + sum(widths), y + row_h)      # where the highlighted row is
@@ -213,14 +234,42 @@ def draw_table(d, th, columns, rows, cur, marks, top, bottom, cell_marks=None, x
     return top + row_h * (n + 1)
 
 
-_ROW_SEEN = [None]   # the box of the row a table highlights in the frame being drawn
-_PARTS = [None]      # while a figure is drawn for its anchors: {name: box} of the parts it marks
+_ROW_SEEN = _PerThread(None)   # the box of the row a table highlights in the frame being drawn
+_ROW_BOXES = _PerThread(None)  # {row: box} of the rows the last table drew (in the frame being drawn)
+HIGHLIGHT = (251, 146, 60)     # the videos' highlight orange (video_fx.ORANGE)
+
+
+def row_box(i):
+    """Where row i of the table just drawn is, or None (not drawn, or no table)."""
+    return (_ROW_BOXES[0] or {}).get(i)
+
+
+def outline(d, box, color=HIGHLIGHT, width=4, pad=3):
+    """A highlight drawn by the figure itself around a part (a winning row, a fragment)."""
+    x1, y1, x2, y2 = box
+    d.rounded_rectangle([x1 - pad, y1 - pad, x2 + pad, y2 + pad], radius=6, outline=color, width=width)
+_PARTS = _PerThread(None)      # while a figure is drawn for its anchors: {name: box} of the parts it marks
+_TEXTS = _PerThread(None)      # while a figure is drawn for its words: the texts it writes
 
 
 def part(name, box):
     """A drawing marks one of its parts ("input ports"), so a video can point at it."""
     if _PARTS[0] is not None:
         _PARTS[0][name] = tuple(float(v) for v in box)
+
+
+def texts_of(visual):
+    """Every text a figure writes, in all its steps (what a narration may talk about)."""
+    from PIL import Image as _Image, ImageDraw as _Draw
+    _TEXTS[0] = []
+    try:
+        for cur in [None, *range(int(visual.get("steps") or 0))]:
+            visual["draw"](_Draw.Draw(_Image.new("RGB", (W, H))), DARK, cur)
+        return list(dict.fromkeys(_TEXTS[0]))
+    except Exception:
+        return list(dict.fromkeys(_TEXTS[0] or []))
+    finally:
+        _TEXTS[0] = None
 
 
 def parts_of(visual):
@@ -376,6 +425,11 @@ def save_animation(visual, name):
     start, steps, per = 0.8, visual["steps"], visual["per_step"]
 
     rows = {}                                         # (bare?, step) -> box of the highlighted row
+    drawn = {}                                        # (bare?, step) -> {name: box} of the parts drawn then
+
+    def step_at(t):
+        k = math.floor((t - start) / per)
+        return None if k >= steps else max(k, -1)
 
     def frame(t):
         th = bare_theme() if _BARE[0] else DARK       # in a video card: the colours of the stills
@@ -383,9 +437,23 @@ def save_animation(visual, name):
         _corner_icon(d, visual, "dark" if th is DARK else "light")
         k = math.floor((t - start) / per)
         _ROW_SEEN[0] = None
-        visual["draw"](d, th, None if k >= steps else max(k, -1))
+        _PARTS[0] = {}
+        try:
+            visual["draw"](d, th, step_at(t))
+            drawn[(bool(_BARE[0]), step_at(t))] = dict(_PARTS[0])
+        finally:
+            _PARTS[0] = None
         rows[(_BARE[0], k)] = _ROW_SEEN[0]
         return img
+
+    def part_at(name):
+        """A part's box at time t: None while it is not drawn yet (a pointer waits for it)."""
+        def box(t):
+            key = (bool(_BARE[0]), step_at(t))
+            if key not in drawn:
+                frame(t)
+            return drawn.get(key, {}).get(name)
+        return box
 
     def row_at(t):
         """The row highlighted at time t (it follows the steps), or None (no table, or no
@@ -398,7 +466,8 @@ def save_animation(visual, name):
         return rows.get((_BARE[0], k))
     # one time more than there are steps: when the finished figure (with its result) appears
     result = at._finish(name, frame, start + steps * per + 2.5, [start + k * per for k in range(steps + 1)],
-                        {"picture": (40, 110, W - 40, H - 30), "row": row_at, **parts_of(visual)})
+                        {"picture": (40, 110, W - 40, H - 30), "row": row_at,
+                         **{name: part_at(name) for name in parts_of(visual)}})
     if "error" not in result:
         result["result"] = visual["result"]
     return result

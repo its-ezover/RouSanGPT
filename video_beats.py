@@ -99,7 +99,8 @@ MAX_BEATS = 8              # sentences in one scene (Quick; see DETAILS)
 #   words      the script's narration per scene (video_check)
 DETAILS = {
     "quick": dict(label="Quick", max_steps=6, max_beats=10, no_steps="3 to 5", words=(35, 60), teach_max=2,
-                  per_step="ONE short sentence per step: the operation and what it means",
+                  per_step="ONE short sentence per step (at most 15 words): its key fact and what it means; "
+                           "the picture shows the rest, so never read a whole row aloud",
                   teach="ONE or TWO sentences: what the main term means, and why it matters"),
     "normal": dict(label="Normal", max_steps=8, max_beats=26, no_steps="4 to 7", words=(45, 110), teach_max=6,
                    per_step="ONE OR TWO sentences per step: the operation with its numbers, and what it means",
@@ -113,7 +114,7 @@ DETAILS = {
                               "\"1066 goes into 1970 once, with 904 left over\"), (3) WHY it is done or what it "
                               "tells us",
                      teach="the WHY (the problem it solves), then every TERM in everyday words, the FORMULA with "
-                           "what each letter stands for, and HOW TO READ THE PICTURE: one idea per sentence"),
+                           "what each letter stands for: one idea per sentence"),
 }
 DEFAULT_DETAIL = "detailed"
 
@@ -252,19 +253,25 @@ BUILT = ("anim_explainer", "anim_message_exchange", "anim_dijkstra", "anim_slidi
 def built_in_video(scene, detail):
     """The picture type a scene really gets in a video: at Normal and Detailed, a still
     course figure is built step by step ("explainer" -> "anim_explainer"), and so is a
-    message diagram that the animation can draw ("sequence" -> "anim_message_exchange")."""
-    if detail_level(detail) == "quick":
-        return scene.diagram_type
+    message diagram that the animation can draw ("sequence" -> "anim_message_exchange").
+    At Quick too, a short table (its rows are its steps, at most max_steps of them) is
+    built row by row, each row lit while its sentence is said, and a short message
+    exchange draws each arrow with its sentence; other figures stay still."""
+    quick = detail_level(detail) == "quick"
+    most = DETAILS["quick"]["max_steps"]
     if scene.diagram_type == "explainer":
         try:
             import explainers  # noqa: F401
             import visual_kit
-            if visual_kit.build(scene.explainer_kind, scene.explainer_inputs)["steps"] > 1:
+            visual = visual_kit.build(scene.explainer_kind, scene.explainer_inputs)
+            rows = visual.get("all_rows") or (visual.get("details") or {}).get("rows") or []
+            lit = visual.get("lit_steps")               # the whole figure from the start, one part lit a step
+            if visual["steps"] > 1 and (not quick or (visual["steps"] <= most and (lit or len(rows) == visual["steps"]))):
                 return "anim_explainer"
         except Exception:
             pass
     if scene.diagram_type == "sequence" and 2 <= len(scene.sequence_participants) <= 5 \
-            and 2 <= len(scene.sequence_messages) <= 8:
+            and 2 <= len(scene.sequence_messages) <= (most if quick else 8):
         return "anim_message_exchange"
     return scene.diagram_type
 POINT_WORDS = ("here", "this", "these", "look", "watch", "see", "notice")
@@ -278,6 +285,13 @@ FIGURE_NAMES = {
     "of one packet crossing the links", "tcp_congestion": "a line chart of cwnd per round",
     "aloha": "a line chart of efficiency", "packet_vs_circuit": "a bar chart of probabilities",
     "http_response_time": "a bar chart of response times", "encapsulation": "a diagram of the protocol layers",
+    "forwarding_routing": "a diagram: one router forwarding (left) and a network with a routing path (right)",
+    "hol_blocking": "a diagram of the inside of a router with input queues",
+    "switching_fabrics": "a diagram of three switching fabrics side by side (memory, bus, crossbar)",
+    "packet_scheduling": "a diagram of queues and the order packets leave (FIFO, priority, round robin, WFQ)",
+    "ipv6_tunneling": "a diagram of six routers in a row and the datagrams under the links",
+    "nat": "a diagram of a home network, a NAT router and a server, with the translation table",
+    "flow_table": "a table of match-plus-action rules",
     "ip_address": "a diagram of the address bits", "router_architecture": "a diagram of the inside of a router", "switch_learning": "a diagram of a switch and its table",
     "crc": "a long division with XOR", "caesar": "a cipher figure", "vigenere": "a cipher figure",
     "playfair": "a cipher figure with the 5 by 5 grid", "rail_fence": "a cipher figure with the zigzag",
@@ -298,6 +312,32 @@ def picture_name(scene):
     return TYPE_NAMES.get(scene.diagram_type, "a picture")
 
 
+NARRATED_STEPS = 3     # a long run of steps (letters, bits, table rows): only the first 3 are told, the rest are
+                       # shown quickly without words (FAST_STEP seconds each, captions only), then the result
+FAST_LEAST = 2         # ...when at least this many steps would be shown quickly (else every step is told)
+
+
+def fast_caption(visual, k, text):
+    """A short caption for a step shown without words: the table's row ("q = 1, r = 904"), or
+    the first part of the step's sentence."""
+    rows, columns = visual.get("all_rows"), (visual.get("details") or {}).get("columns")
+    if rows and columns and k < len(rows):
+        cells = [(re.sub(r"\s*\(.*?\)", "", str(c)).split(" = ")[0].strip(), str(v).strip())
+                 for c, v in zip(columns, rows[k]) if str(v).strip() not in ("", "-")]
+        line = ""
+        for name, value in cells:                 # whole cells only, never one cut in half
+            cell = value if name.lower() in ("value", "result", "step") or not name else f"{name} = {value}"
+            if line and len(line) + len(cell) + 2 > 70:
+                break
+            line = f"{line}, {cell}" if line else cell
+    else:
+        line = re.split(r";|, because\b|, so\b", str(text))[0]
+    line = " ".join(line.split()).strip(" ,;:")
+    if not re.match(r"[a-z]\w{0,2}(?:_?\w)?\s*[=(]|[a-z]\b", line):     # "a = 162", "r1 = 1", "x is" stay lower case
+        line = line[:1].upper() + line[1:]
+    return line[:90] if len(line) <= 90 else line[:line.rfind(" ", 0, 88)] + " ..."
+
+
 def scene_steps(scene, detail=None):
     """{"steps": [text of each step], "frames": [animation step where each starts] or
     None, "anchors": [names that can be pointed at], "facts": the figure's result}.
@@ -307,6 +347,7 @@ def scene_steps(scene, detail=None):
     kind = scene.diagram_type
     limit = DETAILS[detail_level(detail)]["max_steps"]
     steps, frames, anchors, facts = [], None, [], ""     # never the title: an arrow to it points at nothing
+    fast = []                                            # [(animation step, caption)] shown without words
     import teaching
     lesson = teaching.TYPE_LESSONS.get(kind)
     try:
@@ -362,13 +403,21 @@ def scene_steps(scene, detail=None):
             texts = visual.get("step_texts") or []
             if kind == "anim_explainer" and len(texts) == visual["steps"]:
                 said = [(k, t) for k, t in enumerate(texts) if str(t).strip()]
-                steps, frames = group_steps([t for _, t in said], [k for k, _ in said], max(1, limit - 1))
-                steps.append("the result: " + facts + (f"; {lesson['because']}" if lesson and
-                                                                 lesson.get("because") else ""))
-                frames.append(visual["steps"])           # after the last step: everything is drawn
+                lit = visual.get("lit_steps") and len(said) <= limit    # its last lit part is the result
+                if not lit and len(said) - NARRATED_STEPS >= FAST_LEAST:   # the first steps told, the rest quick
+                    fast = [(k, fast_caption(visual, k, t)) for k, t in said[NARRATED_STEPS:]]
+                    said = said[:NARRATED_STEPS]
+                steps, frames = group_steps([t for _, t in said], [k for k, _ in said], limit if lit else
+                                            max(1, limit - 1))
+                if not lit:
+                    quick = (f" (the other {len(fast)} steps are shown on screen quickly, without words: never "
+                             "narrate them; say the result)") if fast else ""
+                    steps.append("the result" + quick + ": " + facts + (f"; {lesson['because']}" if lesson and
+                                                                         lesson.get("because") else ""))
+                    frames.append(visual["steps"])       # after the last step: everything is drawn
     except Exception:
-        steps, frames = [], None
-    return {"steps": steps, "frames": frames, "anchors": anchors, "facts": facts, "lesson": lesson}
+        steps, frames, fast = [], None, []
+    return {"steps": steps, "frames": frames, "anchors": anchors, "facts": facts, "lesson": lesson, "fast": fast}
 
 
 def _graph_nodes(dot_code):
@@ -597,11 +646,16 @@ _PICTURE_WORDS = {"header", "headers", "field", "fields", "size", "sizes", "bit"
                   "datagram", "segment", "packet", "layout"}
 
 
+class Budget(int):
+    """A scene's words already fitted to its video's length (a chapter part's share): taken
+    as it is, never raised for the picture's parts."""
+
+
 def room_for(scene, most):
     """The most words a scene may say: `most`, or more when its picture has many parts to
     explain (a header of 14 fields needs about 1 minute, not 40 seconds) as well as its
     bullets to teach."""
-    if not most:
+    if not most or isinstance(most, Budget):
         return most
     return max(most, 30 + PART_WORDS * len(shown_parts(scene)) + BULLET_WORDS * len(scene.bullets))
 
@@ -645,6 +699,107 @@ def _everywhere(sentences):
     return {w for w, n in counts.items() if n * 2 > len(sentences)}
 
 
+# ---------- One picture topic per scene (a chapter video) ----------
+_ACRONYM_TOKEN = re.compile(r"\b(?:IPv[46]|[A-Z][A-Za-z0-9]*[A-Z][A-Za-z0-9]*)\b")
+_NAME_NOISE = {"the", "a", "an", "of", "how", "does", "what", "is", "its", "get", "to", "for", "in", "on", "with"}
+
+
+def picture_text(scene):
+    """Every word the picture shows or its lesson teaches (its title, steps, parts, fields,
+    labels, messages, rows): what the sentences of a picture scene may be about. For a
+    scene without a picture: its bullets."""
+    bits = []
+    if scene.diagram_type == "none":
+        return " ".join(scene.bullets)
+    info = scene_steps(scene, "detailed")
+    bits += list(info["steps"]) + list(info["anchors"]) + [info["facts"]]
+    lesson = info.get("lesson") or {}
+    if scene.diagram_type in ("explainer", "anim_explainer") and scene.explainer_kind:
+        try:
+            import explainers  # noqa: F401  (registers the kinds)
+            import visual_kit
+            visual = visual_kit.build(scene.explainer_kind, scene.explainer_inputs)
+            details = visual.get("details") or {}
+            bits += [str(visual.get("title") or ""), str(visual.get("note") or "")]
+            bits += list(visual.get("step_texts") or []) + [str(c) for c in details.get("columns") or []]
+            bits += visual_kit.texts_of(visual)                # the words written on it ("control plane: ...")
+            bits += [str(cell) for row in details.get("rows") or [] for cell in row]
+            lesson = visual.get("lesson") or lesson
+        except Exception:
+            pass
+    bits += [str(lesson.get(k) or "") for k in ("why", "read", "because", "formula")] + list(lesson.get("terms") or [])
+    for name, value in scene.model_dump().items():          # the picture's own labels, messages, fields
+        if name in ("title", "narration", "bullets", "beats", "diagram_type", "step_frames"):
+            continue
+        bits += [value] if isinstance(value, str) else [str(v) for v in value] if isinstance(value, list) else []
+    return " ".join(str(b) for b in bits if b)
+
+
+def topic_marks(section):
+    """The names that say a sentence is about a section's topic: its acronyms (DHCP, IPv6)
+    and its named terms of 2 to 4 words ("generalized forwarding", "match plus action")."""
+    text = str(section)
+    marks = {m.group(0) for m in _ACRONYM_TOKEN.finditer(text)}
+    for piece in re.split(r"[:;(),?]|\band\b|\bvs\.?|\bversus\b|\bplus\b(?=\s+\w+\s*$)", text):
+        words = [w for w in re.findall(r"[A-Za-z0-9][A-Za-z0-9\-]*", piece) if w.lower() not in _NAME_NOISE]
+        if 2 <= len(words) <= 4 and not any(_ACRONYM_TOKEN.fullmatch(w) for w in words):
+            marks.add(" ".join(w.lower() for w in words))
+    return marks
+
+
+def _mark_pattern(mark):
+    if " " not in mark:                                    # an acronym: as written (NATs too)
+        return re.compile(rf"(?<![A-Za-z0-9]){re.escape(mark)}s?(?![A-Za-z0-9])")
+    words = [re.escape(w[:max(4, len(w) - 2)]) + r"[a-z]*" for w in mark.split()]
+    return re.compile(r"\b" + r"[\s\-]+".join(words) + r"\b", re.I)
+
+
+def off_picture(scene, text, section, others):
+    """[(sentence, the topic it names)]: the sentences of a chapter scene that are about
+    ANOTHER scene's topic (they name it: "DHCP", "generalized forwarding") when neither
+    its picture nor its own section shows that. A name in most sections ("IP") says
+    nothing. others: the other sections of the chapter (all its parts)."""
+    if not others or not text.strip():
+        return []
+    own = picture_text(scene) + " " + str(section) + " " + scene.title
+    count = {}
+    for sec in list(others) + [section]:
+        for m in topic_marks(sec):
+            count[m] = count.get(m, 0) + 1
+    common = max(2, len(others) // 3 + 1)                   # in that many sections: no one topic's name
+    foreign = []
+    for sec in others:
+        for m in sorted(topic_marks(sec), key=len, reverse=True):
+            pattern = _mark_pattern(m)
+            if count.get(m, 0) < common and not pattern.search(own) and m not in dict(foreign):
+                foreign.append((m, pattern))
+    found = []
+    for sentence in split_sentences(text):
+        name = next((m for m, pattern in foreign if pattern.search(sentence)), None)
+        if name:
+            found.append((sentence, name))
+    return found
+
+
+def drop_off_picture(scene, beats, section, others):
+    """The beats without the sentences about another scene's topic (off_picture). A step
+    or a pointer of a left-out sentence moves to the next sentence; at least one is kept."""
+    bad = {s for s, _ in off_picture(scene, " ".join(b.sentence for b in beats), section, others)}
+    if not bad or all(b.sentence in bad for b in beats):
+        return beats
+    kept, carry = [], None
+    for b in beats:
+        if b.sentence in bad:
+            if b.step >= 0 or b.point_at:
+                carry = carry or b
+            continue
+        if carry is not None and b.step < 0 and not b.point_at:
+            b = b.model_copy(update={"step": carry.step, "point_at": carry.point_at})
+        carry = None
+        kept.append(b)
+    return kept
+
+
 def section_headings(section):
     """The headings of a chapter section ("Title: heading; heading")."""
     return section.split(": ", 1)[1].split("; ") if ": " in str(section) else []
@@ -659,7 +814,7 @@ def missed_section(scene, text, section, whole=False):
     missed = video_check.missed_headings(scene.model_copy(update={"narration": text}), section)
     if missed and (whole or len(missed) * 2 > len(section_headings(section))):
         return ("this scene leaves out its section's topics: " + "; ".join(missed[:6])
-                + ". Teach them too (a sentence or two each), even beyond the picture")
+                + ". Teach them with the picture (a sentence or two each)")
     return ""
 
 
@@ -748,6 +903,11 @@ picture that can be pointed at).
   value" pairs ("i equals 0, r equals 550, x equals 0"): say "550 goes into 1759 3
   times with 109 left over", and why.
 - A scene has at most {max_beats} sentences (and at most {teach_max} of them before step 0).
+- Every sentence has at most {long} words (the caption shows two lines): one idea per
+  sentence; split a longer one in two.{first_second}
+- Never tell the student how to read the picture ("each arrow is one message", "the
+  parties are the columns", "time goes down", "read it from top to bottom", "each row
+  is one fragment"): use that time to say what each step DOES and why.
 - A scene without steps gets {no_steps} sentences, all with "step": -1, that walk
   through the picture part by part (point at its ANCHORS one after the other).
 - Use the numbers of the steps exactly; never invent other numbers.
@@ -784,10 +944,7 @@ picture that can be pointed at).
 - Point only at what is on screen: a bullet appears with its step, so a sentence that
   points at "bullet 2" IS the sentence of step 1. A bullet slide shows its first bullet
   by its second sentence: never talk over an empty slide.
-- "board" is what a teacher writes on the board while saying a sentence before step 0
-  of a scene with a LESSON (the figure comes later): at most 8 words, the term and its
-  meaning or the formula ("mod = remainder after dividing", "1 + 1 = 0, so adding is
-  XOR", "GF = Galois field"). Every other sentence has "board": "".
+- "board" is always "" (the picture is on screen from the first second).
 - "on_word" is the word of the sentence at which the pointer appears (for example
   "here", "this", "look"), or "".
 - "effect" is how the step or the pointed part is shown, or "": entrance
@@ -799,6 +956,54 @@ THE SCENES:
 {scenes}
 
 Answer with every scene, by its number."""
+
+
+LONG_SENTENCE = 20     # words in one sentence at most: its caption fits on two lines
+FIRST_SECOND = """
+- A picture built step by step is on screen, empty, from the first second: say at most
+  ONE short sentence before step 0 (what the scene is about), then start the steps; teach
+  the terms inside the steps."""
+
+
+def long_sentences(beats):
+    """The sentences longer than about LONG_SENTENCE words."""
+    return [b.sentence for b in beats if len(b.sentence.split()) > LONG_SENTENCE + 2]
+
+
+def before_steps(beats):
+    """How many sentences come before the first step."""
+    return next((k for k, b in enumerate(beats) if b.step >= 0), len(beats))
+
+
+_CUTS = [(re.compile(r";\s+"), "", 0), (re.compile(r",\s+which\s+"), "This ", 1),
+         (re.compile(r",\s+so\s+(?!that\b)"), "So ", 1), (re.compile(r",\s+but\s+"), "But ", 1),
+         (re.compile(r",\s+because\s+"), "That is because ", 2), (re.compile(r",\s+and\s+then\s+"), "Then ", 1),
+         (re.compile(r",\s+and\s+"), "", 2), (re.compile(r":\s+"), "", 3), (re.compile(r",\s+while\s+"), "Meanwhile, ", 3)]
+
+
+def split_long(sentence, most=LONG_SENTENCE):
+    """A sentence longer than `most` words cut into short ones where it can be cut cleanly
+    ("X; Y", "X, which Y" -> "X. This Y", "X, and Y" -> "X. Y"), near its middle; a sentence
+    with no clean cut stays whole (its caption is still cut to two lines)."""
+    def count(text):                         # words as the caption shows them (an address is one)
+        return len(text.split())
+    if count(sentence) <= most + 2:
+        return [sentence]
+    best = None
+    for pattern, start, cost in _CUTS:
+        for m in pattern.finditer(sentence):
+            left, right = sentence[:m.start()].strip(), sentence[m.end():].strip()
+            if count(left) < 5 or count(right) < 5:
+                continue
+            if pattern.pattern.startswith(",\\s+and") and "," in left and count(left[left.rfind(",") + 1:]) <= 4:
+                continue                       # "A, B, and C": a list, not two sentences
+            score = max(count(left), count(right)) + 4 * cost
+            if best is None or score < best[0]:
+                right = start + (right if start else right[:1].upper() + right[1:])
+                best = (score, left.rstrip(",;:") + ".", right)
+    if not best:
+        return [sentence]
+    return split_long(best[1], most) + split_long(best[2], most)
 
 
 def taught_before(scenes, detail=None):
@@ -814,7 +1019,7 @@ def taught_before(scenes, detail=None):
 
 
 def beats_prompt(topic, scenes, detail=None, known=None, most_words=None, teach_bullets=False, section="",
-                 whole=False):
+                 whole=False, others=None):
     level = DETAILS[detail_level(detail)]
     parts = []
     for i, scene in enumerate(scenes, start=1):
@@ -834,8 +1039,12 @@ def beats_prompt(topic, scenes, detail=None, known=None, most_words=None, teach_
             facts += parts_text(graph_parts(scene.topology_dot))
         if section:
             facts += (f"\n  THIS SCENE'S SECTION OF THE CHAPTER (teach {'every one' if whole else 'its main'} "
-                      f"topics, beyond the picture when needed, a sentence or two each): "
+                      f"topics with the picture, a sentence or two each): "
                       f"{'; '.join(section_headings(section))}")
+        if others and teach_bullets:
+            names = sorted({m for sec in others for m in topic_marks(sec)} - topic_marks(section))
+            facts += ("\n  ONE TOPIC: every sentence is about what the picture shows. Other scenes teach "
+                      f"{'; '.join(names[:14])}: never talk about them here")
         if teach_bullets and scene.bullets:
             n = taught_sentences(detail)
             facts += ("\n  TEACH EVERY BULLET (the student sees them; each one gets "
@@ -853,9 +1062,11 @@ def beats_prompt(topic, scenes, detail=None, known=None, most_words=None, teach_
         most_words = max(room_for(sc, most_words) for sc in scenes)
         parts.append(f"LENGTH: each scene says at most {most_words} words in all: one short "
                      "sentence per step, no sentence that repeats or only sounds important.")
-    return BEATS_PROMPT.format(topic=topic, scenes="\n\n".join(parts), max_beats=level["max_beats"],
+    return BEATS_PROMPT.format(topic=topic, scenes="\n\n".join(parts),
+                               max_beats=max([most_beats(sc, detail) for sc in scenes] or [level["max_beats"]]),
                                per_step=level["per_step"], no_steps=level["no_steps"], teach=level["teach"],
-                               teach_max=level["teach_max"],
+                               teach_max=level["teach_max"], long=LONG_SENTENCE,
+                               first_second=FIRST_SECOND if detail_level(detail) == "quick" else "",
                                moods=", ".join(MOODS), entrance=", ".join(ENTRANCE),
                                emphasis=", ".join(EMPHASIS), exit=", ".join(EXIT), pointers=", ".join(POINTERS))
 
@@ -906,7 +1117,8 @@ def _vague_steps(steps, beats):
     return out
 
 
-def thin(scene, beats, detail=None, known=None, most_words=None, teach_bullets=False, section="", whole=False):
+def thin(scene, beats, detail=None, known=None, most_words=None, teach_bullets=False, section="", whole=False,
+         others=None):
     """Why beats do not teach well enough ("" when they do): too few sentences for the
     steps, step numbers read aloud ("Step 0 shows..."), a table row read as a list of
     values ("i equals 0, r equals 550"), a figure's key terms never said, or no
@@ -916,6 +1128,10 @@ def thin(scene, beats, detail=None, known=None, most_words=None, teach_bullets=F
     n_steps = len(info["steps"])
     if any(_STEP_TALK.search(b.sentence) for b in beats):
         return "never say 'step 0', 'step 1': say what happens, in the subject's own words"
+    reading = [b.sentence for b in beats if is_reading(b.sentence)]
+    if reading:
+        return (f"'{reading[0][:80]}' tells how to read the picture: never do that; say what this step does "
+                "and why instead")
     talk = [b.sentence for b in beats if _SLIDE_TALK.search(b.sentence)]
     if talk:
         return (f"'{talk[0][:80]}' talks about the slide (bullets, points, the screen) instead of teaching: say "
@@ -923,11 +1139,23 @@ def thin(scene, beats, detail=None, known=None, most_words=None, teach_bullets=F
     wrong = picture_mismatch(scene, " ".join(b.sentence for b in beats))
     if wrong:
         return wrong
-    said = sum(len(re.findall(r"[A-Za-z0-9']+", b.sentence)) for b in beats)
+    away = off_picture(scene, " ".join(b.sentence for b in beats), section, others) if teach_bullets else []
+    if away:
+        return (f"'{away[0][0][:80]}' is about {away[0][1]}, which this scene's picture does not show (another "
+                "scene teaches it): leave it out; every sentence is about what is on screen")
+    long = long_sentences(beats)
+    if long:
+        return (f"'{long[0][:90]}' has {len(long[0].split())} words: at most {LONG_SENTENCE} a sentence (its caption "
+                "shows two lines). Split it into two short sentences, one idea each")
+    if level == "quick" and n_steps and scene.diagram_type in BUILT and before_steps(beats) > 1:
+        return (f"{before_steps(beats)} sentences before the first step: the picture waits empty meanwhile. Say "
+                "at most ONE short sentence before step 0, then start the steps")
+    said = sum(spoken_words(b.sentence) for b in beats)
     most_words = room_for(scene, most_words)
     if most_words and said > most_words * 1.2:
-        return (f"{said} words is too long for this video: at most {most_words}. One short sentence per step, "
-                "and only what the student needs")
+        return (f"{said} spoken words is too long for this video: at most {most_words} (an address counts as it is "
+                "said: 200 dot 23 dot 16 dot 0 slash 21). One short sentence per step, the key fact only: the "
+                "picture shows the rest")
     missed = unsaid_parts(scene, " ".join(b.sentence for b in beats))
     if missed:
         return ("these parts of the picture are never explained: " + "; ".join(missed[:8])
@@ -1033,7 +1261,7 @@ def clean_beats(scene, beats, detail=None):
     import fact_check
     info = scene_steps(scene, detail)
     n_steps, anchors = len(info["steps"]), {a.lower(): a for a in info["anchors"]}
-    if not beats or len(beats) > DETAILS[detail_level(detail)]["max_beats"] + 4:
+    if not beats or len(beats) > most_beats(scene, detail) + 4:
         return None
     import video_check
     lesson = info.get("lesson") or {}
@@ -1042,6 +1270,12 @@ def clean_beats(scene, beats, detail=None):
     out = []
     for beat in beats:
         sentence = video_check.plain_words(" ".join(str(beat.sentence).split()))
+        sentence = _NUMBERED.sub("", sentence)       # "0: the first fragment..." is never read aloud
+        lead = re.match(r"(\d{1,2})\s+(?=[a-z])(?!(?:goes|go|fits?|times|divided|plus|minus|mod|modulo|is|are|was|"
+                        r"squared|cubed|and|or|to|of|x|bits?|bytes?|equals|leaves|left|over|into|by)\b)", sentence)   # "0 starts the process", "3 flips all bits": the
+        if lead and int(beat.step) >= 0 and int(lead.group(1)) in (int(beat.step), int(beat.step) + 1):
+            sentence = sentence[lead.end():]                 # step's number, never said
+        sentence = sentence[:1].upper() + sentence[1:]
         if not sentence:
             continue                                 # an empty beat: left out
         if sentence[-1] not in ".!?":
@@ -1057,21 +1291,33 @@ def clean_beats(scene, beats, detail=None):
         if word and _norm(word) not in {_norm(w) for w in sentence.split()}:
             word = ""
         mood = beat.mood if beat.mood in MOODS else "calm"
-        # two sentences in one beat: each becomes a beat (the step starts with the first)
-        for k, part in enumerate(split_sentences(sentence)):
+        # two sentences in one beat: each becomes a beat (the step starts with the first); a
+        # sentence too long for a two-line caption is cut in two where it reads well
+        boxed = scene.diagram_type in ("packet_header", "explainer", "anim_explainer")   # its box stays on
+        parts = [short for whole in split_sentences(sentence) for short in split_long(whole)]
+        for k, part in enumerate(parts):
             first = k == 0
             out.append(_Beat()(
-                sentence=part, step=step if first else -1, point_at=point if first else "",
+                sentence=part, step=step if first else -1, point_at=point if first or boxed else "",
                 on_word=word if first and _norm(word) in {_norm(w) for w in part.split()} else "",
                 mood=mood, effect=(beat.effect if beat.effect in EFFECTS else "") if first else "",
                 board=note if first else ""))
     wrong = {sentence for sentence, _ in fact_check.mistakes("\n".join(b.sentence for b in out))}
     out = [b for b in out if b.sentence not in wrong and not fact_check.mistakes(b.sentence)]
     out = [b for b in out if not (b.step < 0 and is_filler(b.sentence))]   # says nothing: left out
+    out = without_reading(out)                       # never "each arrow is one message": what it does instead
+    if detail_level(detail) == "quick" and n_steps and scene.diagram_type in BUILT and before_steps(out) > 1:
+        out = out[:1] + out[before_steps(out):]          # the built picture never waits long, empty
     out = _shown_first(scene, out, n_steps, bool(info.get("lesson")))
     if scene.diagram_type == "none" or not n_steps:   # an idea slide or a still picture that says the same
         out = _said_once(out)                        # point twice says it once (in a figure built step by step,
                                                      # the same rule said for a new row is that row's explanation)
+    seen = -1
+    for k, b in enumerate(out):                      # the same step number again: that step goes on
+        if 0 <= b.step <= seen:
+            if b.step == seen:
+                out[k] = b.model_copy(update={"step": -1})
+        seen = max(seen, out[k].step)
     steps_seen = [b.step for b in out if b.step >= 0]   # a sentence with a known mistake is left out
     if not out or steps_seen != sorted(set(steps_seen)):
         return None                                  # nothing left, or steps twice or going back
@@ -1096,6 +1342,65 @@ FILLER = re.compile(
     r"\bthe magic (?:of|behind|happens)\b|\bstay tuned\b|\bwithout (?:it|them|this), the internet would\b|"
     r"\b(?:let'?s|we'?ll) (?:wrap up|recap) (?:what we'?ve|everything)\b(?=[^.!?]*[.!?]?$)",
     re.I)
+
+
+_NUMBERED = re.compile(r"^\s*(?:step\s*)?\d{1,2}\s*[:)]\s*|^\s*\d{1,2}\s+(?=\d)", re.I)  # a step number before a
+                                                                        # sentence: "0: the first...", "0 729 divided by"
+
+
+def spoken_words(text):
+    """How many words the voice really says: an address is said in parts ("200 dot 23 dot
+    16 dot 0 slash 21", 9 words), bits in groups, abbreviations in full."""
+    import tts
+    return len(re.findall(r"[A-Za-z0-9']+", tts.say_in_full(text)[0]))
+
+
+def most_beats(scene, detail=None):
+    """The most sentences a scene may have: its detail level's limit, or more when its
+    picture has many parts to explain one by one (a header of 14 fields needs a sentence
+    for each, plus its bullets and a short lesson)."""
+    level = DETAILS[detail_level(detail)]
+    return max(level["max_beats"], len(shown_parts(scene)) + len(scene.bullets) + level["teach_max"])
+
+
+# A sentence that tells how to read the picture ("each arrow is one message", "the
+# parties are the columns", "time goes down") instead of what happens in it
+_DRAWN = r"(?:arrows?|columns?|rows?|boxe?s?|circles?|lines?|colou?rs?|bands?|lanes?|bars?|cells?|dots?|shapes?)"
+READING = re.compile(
+    rf"\b(?:each|every) {_DRAWN}\b(?: (?:of|in|on) (?:the|this) (?:picture|diagram|figure|table|chart|drawing))?"
+    rf" (?:is|are|stands? for|represents?|means?) (?:one|a|an)\b|"
+    rf"\b(?:the )?(?:parties|participants|devices|hosts|senders?|receivers?) are (?:the )?{_DRAWN}\b|"
+    r"\btime (?:goes|runs|flows|moves|passes|increases) (?:down|downwards?|from (?:the )?top|to the right|left to right)\b|"
+    r"\bread (?:the |this |each |it |them )?(?:arrows?|picture|diagram|figure|table|chart|rows?|columns?)?\s*"
+    r"(?:from )?(?:the )?(?:top to (?:the )?bottom|left to right|bottom to top)\b|"
+    # what a flowchart's shapes mean, the same in every flowchart: "diamonds show a decision", "the oval ends the flow"
+    r"\b(?:diamonds?|ovals?|rectangles?|rounded boxes|parallelograms?|ellipses?)\b[^.!?]{0,30}?\b(?:shows?|marks?|"
+    r"means?|stands? for|represents?|is|are|ends?|starts?|begins?|holds?|contains?)\b[^.!?]{0,20}?\b(?:an? )?(?:decisions?|"
+    r"questions?|choices?|yes.or.no|steps?|actions?|start|end|the flow|process(?:es)?|inputs?|outputs?)\b|"
+    r"\barrows? (?:show|shows|give|gives|mark|marks|point|points) (?:the )?(?:flow|direction|order|next step)\b",
+    re.I)
+
+
+def is_reading(sentence):
+    """A sentence about how to read the picture, not about the subject."""
+    return bool(READING.search(sentence))
+
+
+def without_reading(beats):
+    """The beats without sentences that say how to read the picture; a step that started
+    with one starts with the next sentence instead (or its own sentence stays, when it is
+    the step's only one: a step is never left unsaid)."""
+    beats, out = list(beats), []
+    for k, beat in enumerate(beats):
+        if not is_reading(beat.sentence):
+            out.append(beat)
+            continue
+        nxt = beats[k + 1] if k + 1 < len(beats) else None
+        if beat.step >= 0 and not (nxt is not None and nxt.step < 0 and not is_reading(nxt.sentence)):
+            out.append(beat)                          # the step's only sentence: kept
+        elif beat.step >= 0:
+            beats[k + 1] = nxt.model_copy(update={"step": beat.step, "effect": nxt.effect or beat.effect})
+    return out
 
 
 def is_filler(sentence):

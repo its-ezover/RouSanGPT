@@ -181,6 +181,13 @@ def draw_sequence_diagram(title: str, participants: list[str],
     name: short file name without spaces, for example 'tcp_handshake'.
     The picture is saved and shown to the student. If the result contains an
     'error', fix the input and call this tool again."""
+    return sequence_picture(title, participants, messages, name)
+
+
+def sequence_picture(title, participants, messages, name, big=False):
+    """draw_sequence_diagram's picture. big: for a video card (no title, shaped like the
+    card, the parties spread across it and the arrows over its whole height, labels big
+    enough to read at 720p), so it fills the card instead of sitting small in it."""
     xs = {p: i for i, p in enumerate(participants)}
     steps = []
     for msg in messages:
@@ -198,25 +205,27 @@ def draw_sequence_diagram(title: str, participants: list[str],
 
     n = len(steps)
     c = looks.diagram()                                  # the colours of the chosen look
-    fig, ax = plt.subplots(figsize=(3 + 2.5 * len(participants), 1.8 + 0.8 * n))
+    fig, ax = plt.subplots(figsize=(11, 5.3) if big else (3 + 2.5 * len(participants), 1.8 + 0.8 * n))
     fig.set_facecolor(c["bg"])
-    bottom = -(n + 1)
+    bottom = -(n + 0.6) if big else -(n + 1)
+    names, labels, zoom, lw = (17, 15, 0.62, 2.2) if big else (12, 10, 0.5, 1.5)
     from matplotlib.offsetbox import AnnotationBbox, OffsetImage
     for p, x in xs.items():
-        ax.text(x, 0.15, p, ha="center", va="bottom", fontsize=12, fontweight="bold", color=c["text"])
+        ax.text(x, 0.15, p, ha="center", va="bottom", fontsize=names, fontweight="bold", color=c["text"])
         icon = device_icons.icon_image(device_icons.icon_kind(p), 96, c["icons"])
-        ax.add_artist(AnnotationBbox(OffsetImage(icon, zoom=0.5), (x, 0.95), frameon=False))
+        ax.add_artist(AnnotationBbox(OffsetImage(icon, zoom=zoom), (x, 1.3 if big else 0.95), frameon=False))
         ax.plot([x, x], [0, bottom], color=c["line"], linestyle="--", linewidth=1)
     for i, (x1, x2, label) in enumerate(steps, start=1):
         y = -i
         ax.annotate("", xy=(x2, y), xytext=(x1, y),
-                    arrowprops=dict(arrowstyle="->", lw=1.5, color=c["arrow"]))
+                    arrowprops=dict(arrowstyle="->", lw=lw, color=c["arrow"]))
         ax.text((x1 + x2) / 2, y + 0.12, f"{i}. {label}", ha="center",
-                va="bottom", fontsize=10, color=c["text"])
-    ax.set_title(title, color=c["text"])
+                va="bottom", fontsize=labels, color=c["text"])
+    if not big:                              # in a video the scene shows the title
+        ax.set_title(title, color=c["text"])
     ax.axis("off")
-    ax.set_xlim(-0.6, len(participants) - 0.4)
-    ax.set_ylim(bottom - 0.3, 1.5)
+    ax.set_xlim(-0.35, len(participants) - 0.65) if big else ax.set_xlim(-0.6, len(participants) - 0.4)
+    ax.set_ylim(bottom - 0.1, 2.0 if big else 1.5)
     boxes = {p: (x - 0.35, 0.1, x + 0.35, 1.35) for p, x in xs.items()}
     boxes.update({f"message {i}": (min(x1, x2), -i - 0.15, max(x1, x2), -i + 0.45)
                   for i, (x1, x2, _) in enumerate(steps, start=1)})

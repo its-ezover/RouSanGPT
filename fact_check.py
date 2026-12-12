@@ -48,8 +48,28 @@ MISTAKES = [
      "pure ALOHA's is 1/(2e) = 0.18."),
     (r"\bpure aloha\b[^.\n]{0,60}\b(?:0\.37|37\s*%|1/e\b)", "Pure ALOHA's best efficiency is 1/(2e) = 0.18; "
      "slotted ALOHA's is 1/e = 0.37."),
+    (r"\brdt\s*2\.0\b[^.\n]{0,60}\b(?:adds?|introduces?|uses|has|includes?)\b[^.\n]{0,20}\bsequence numbers?",
+     "rdt2.0 has no sequence numbers; rdt2.1 adds them, so the receiver can spot a duplicate after a garbled ACK."),
+    (r"\bqueu\w*\s+delay[^.\n]{0,80}\b(?:only\b[^.\n]{0,25}\b(?:when|if|once|after)|(?:starts?|begins?)\s+(?:to\s+grow|growing|"
+     r"to\s+increase|increasing|to\s+rise|rising)\s+(?:only\s+)?(?:when|once|if|after))\b[^.\n]{0,40}"
+     r"\b(?:above|exceeds?|greater than|more than|over|bigger than)\s+1\b",
+     "Queueing delay grows large as the traffic intensity La/R approaches 1 (not only above 1); above 1 it grows "
+     "without limit."),
+    (r"\bgf\s*\(?\s*2\s*\^\s*8\s*\)?[^.\n]{0,40}\b(?:has|contains|with|of)\s+(?:only\s+|exactly\s+)?"
+     r"(?:8|16|128|255|512)\s+elements",
+     "GF(2^8) has 256 elements (0 to 255), and each one fits in 8 bits, one byte."),
+    (r"\bgf\s*\(?\s*2\s*\^\s*8\s*\)?[^.\n]{0,80}\belements?\b[^.\n]{0,40}\b(?:256|16|255)[\s-]*bits?\b",
+     "GF(2^8) has 256 elements, and each one fits in 8 bits, one byte."),
 ]
 _MISTAKES = [(re.compile(p, re.I), fact) for p, fact in MISTAKES]
+
+_GOES_INTO = re.compile(r"\b(\d+)\s+goes\s+into\s+(\d+)\b", re.I)
+REVERSED = "In Euclid's division the smaller number goes into the bigger one: \"550 goes into 1759 3 times\"."
+
+
+def _reversed_division(sentence):
+    """"1759 goes into 550": a bigger number never goes into a smaller one."""
+    return any(int(a) > int(b) for a, b in _GOES_INTO.findall(sentence))
 
 
 def _sentences(text):
@@ -82,6 +102,8 @@ def mistakes(text):
         for pattern, fact in _MISTAKES:
             if pattern.search(clean) and fact not in (f for _, f in found):
                 found.append((sentence.strip(), fact))
+        if _reversed_division(clean) and REVERSED not in (f for _, f in found):
+            found.append((sentence.strip(), REVERSED))
     return found
 
 

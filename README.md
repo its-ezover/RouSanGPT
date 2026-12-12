@@ -55,7 +55,7 @@ internet. It runs on **Windows**, **Linux** and **Android**.
 | **Exact calculators** | Subnetting (CIDR), transmission and propagation delay, bandwidth-delay product, CRC, Internet checksum, Dijkstra, a safe calculator. |
 | **Cryptography solvers** | Euclid and extended Euclid, modular inverse and powers, Euler's totient, Miller-Rabin, CRT, primitive roots, discrete logs, GF(p) and GF(2^n) polynomials (AES), and the classical ciphers (Caesar, affine, Vigenère, Playfair, Hill, Vernam, rail fence, transposition). Each one shows its working the way the slides do. |
 | **Diagrams** | Message sequences (TCP handshake, DNS…), network layouts, flowcharts and packet headers, with 34 device icons. |
-| **The slides' figures** | 31 figures from the lectures (Go-Back-N, congestion window, CRC division, fragmentation, extended Euclid, Playfair…), with every number calculated. Each one is a picture or an animation that builds step by step. |
+| **The slides' figures** | 40 figures from the lectures (Go-Back-N, congestion window, CRC division, fragmentation, a router's queues and HOL blocking, switching fabrics, output port scheduling, IPv6 tunneling, NAT, extended Euclid, Playfair…), with every number calculated. Each one is a picture or an animation that builds step by step. |
 | **Narrated videos** | 1–3 minute lessons with a voice, slides, animations, your own lecture slides, captions, a talking mascot, a "pause and think" question, and buttons to jump to each scene. You approve the plan first, and you can redo one scene. |
 | **Quizzes** | Multiple choice, fill in the blank and Wireshark-style packet questions from your materials, graded by the app, not the AI. |
 | **Hint mode** | Homework gets hints and similar practice problems, never the final answer. Answer keys are hidden from the tutor. |
@@ -348,6 +348,25 @@ things leave your computer:
 A video is made from scenes. Each scene is a slide, a diagram, an animation or one
 of your lecture slides, with a narration.
 
+**What the videos do now:**
+- **Chapter series:** "explain chapter 4" makes Part 1 of a series of videos of about
+  5 minutes each. Each part opens with its own title ("Part 3: Switching and
+  scheduling") and ends with what the next part covers.
+- **Step highlights in sync with the voice:** each table row, header field, message
+  arrow or part of a figure is lit while its sentence is spoken. A box or an
+  arrow, never both.
+- **The picture from the first second:** a scene with a picture opens on it (a table's
+  headers and empty rows, a diagram's parties), never on a lone bullet slide.
+- **A talking mascot** in the corner, whose mouth follows the voice.
+- **Captions** of at most two lines, always in the strip kept for them at the bottom
+  (a long sentence is cut into short ones, and a long caption into pieces).
+- **Transitions** between scenes, chosen by the look.
+- **New drawings:** router architecture, HOL blocking, IPv6 tunneling, NAT, the DHCP
+  message animation, the SDN match-plus-action table, switching fabrics (memory, bus,
+  crossbar), output port scheduling (FIFO, priority, round robin, WFQ), and the IP
+  address figure with its network bits, host bits, mask, network address, broadcast
+  address and host range lit in turn.
+
 1. **The script:** Gemini writes a storyboard with structured JSON (Pydantic
    schemas) from the course excerpts: titles, bullets, narration, a picture for each
    scene, and a question for the end. It is told which of *your* slides match the
@@ -358,14 +377,41 @@ of your lecture slides, with a narration.
      titles, or its notes' headings.
    - Gemini groups them into main sections. Neighbours about the same thing are
      joined, and a section with too many headings is split.
-   - The video gets a short intro, one scene for each main section and a summary
-     (8 scenes, about 5 minutes, 80 to 110 words a scene, 2 or 3 bullets each).
-     A scene whose picture has many parts (a header of 14 fields) gets more words.
-     With Length set to No limit there is no word limit.
-   - Each scene is told which pictures fit its section.
-   - More than 6 main sections: the student is offered a series (Part 1, Part 2...).
+   - **One picture topic per scene.** Each section is split into topics, one for each
+     picture it names (a heading's own words, or the bold labels in its notes: the
+     "IPv6" notes give its datagram format and tunneling). A heading that names no
+     picture goes with the topic before it, as context. Every scene gets its planned
+     picture (if Gemini draws another, the planned one replaces it); the overview of
+     the network layer is forwarding vs routing.
+   - The video gets a short intro, one scene for each topic and a summary
+     (8 scenes, about 5 minutes, 2 or 3 bullets each). The middle scenes share one
+     budget of spoken words (about 440, an address counted as the words the voice
+     says): each gets its share of what its picture needs (a header of 14 fields more),
+     and never less than one short sentence for each step, part and bullet. Steps are
+     never cut; sentences are kept short. With Length set to No limit there is no
+     word limit.
+   - **A series** when there are more topics than 6 scenes hold. Gemini groups the
+     whole topics (in the lecture's order) into the chapter's main areas: "the IP
+     datagram, then fragmentation", "addressing, then DHCP, then NAT". A topic the notes
+     give 3 or more headings is always an area of its own. Part 1 has the first topic of
+     each area (the big subjects first when there are more than 6; never two pictures of
+     the same sort, such as two headers) and is made at once. Its summary ends with
+     "Part 2 covers: ...", and the tutor offers Part 2. "Part 2" in the student's words
+     makes it. The parts are kept (`videos/chapter_series.json`), so Part 2 is always
+     what Part 1 promised. A topic whose picture looks deeper into a device another
+     topic draws (switching fabrics and output port scheduling, inside the router) is
+     planned with the topic before it, so Parts 1 and 2 do not change, and is made in a
+     short last part. Chapter 4 of Networks:
+     Part 1 is forwarding vs routing, the router, input queues (HOL blocking), the IPv4
+     header, IP addressing and IPv6 tunneling. Part 2 is longest prefix matching,
+     fragmentation, DHCP, NAT, the IPv6 header and generalized forwarding (match plus action).
+     Part 3 is switching fabrics (memory, bus, crossbar) and output port scheduling (FIFO,
+     priority, round robin, WFQ).
    - Two chapters fit (both courses have a chapter 4): the student is asked which one.
 2. **The checks** (`video_check.py`) catch:
+   - a sentence that tells how to read the picture ("each arrow is one message", "the
+     parties are the columns", "time goes down") instead of what each step does: sent
+     back once, then left out;
    - message names that are not among the participants;
    - a graph without its start node;
    - header fields that do not fit in 32-bit rows;
@@ -375,15 +421,34 @@ of your lecture slides, with a narration.
    - filler sentences ("the backbone of the internet");
    - two scenes on the same topic;
    - a bullet-only scene about something that can be drawn (a router, a header, a table);
-   - a flowchart or network narration that names a shape or direction the picture does not have;
+   - a flowchart or network narration that names a shape or direction the picture does not have,
+     or says what a flowchart's shapes mean ("diamonds show a decision", "the oval ends the flow");
+   - **the wrong picture or the wrong numbers:** every number the student gives for a scene
+     must be in its figure's inputs (never the slides' example in silence); GF(2^8) values
+     are read as hexadecimal ({57}, 0x57); an inverse in GF(2^8) is `gf2n_inverse` (never an
+     integer inverse modulo 256); RSA encryption and decryption are `modular_power` with the
+     exact exponent (d = 27 for p = 5, q = 11, e = 3), never gcd; polynomial arithmetic is a
+     polynomial example; ARP is a broadcast request to FF-FF-FF-FF-FF-FF and a unicast
+     reply; a title that names another figure. When Gemini cannot fix it, a known fix is
+     made (the right figure with the student's numbers) before falling back to bullets;
    - a picture part never explained (every field of a header, every marked part of a figure);
    - a bullet never taught (see "taught" below): a passing mention is not enough;
      short names count ("NAT");
    - a chapter scene that leaves out most of its section's headings (with Length set
      to No limit: any of them);
+   - a chapter scene sentence about another scene's topic (it names it: "DHCP",
+     "generalized forwarding") that its picture does not show. The beats are checked
+     the same way, and such a sentence (or bullet) is left out at the end;
    - known course mistakes.
 
    Gemini fixes only those scenes. What is still wrong becomes a plain bullet slide.
+   **Every chapter** gets its pictures from its headings: Networks 1 packet vs circuit
+   switching and delay; Networks 2 HTTP response time and a DNS query; Networks 3
+   stop-and-wait, Go-Back-N, Selective Repeat, RTT, the 3-way handshake and congestion
+   control; Networks 6 CRC, ALOHA, ARP and switch learning; Crypto 1 the CIA triad and
+   passive vs active attacks; Crypto 4 a Feistel round and a stream cipher; Crypto 5
+   GF(p), GF(2^n) multiplication and inverses. A section with no planned picture may
+   draw a flowchart, a message exchange or a network.
 3. **The plan** (on by default) is shown as a card first. Changes rewrite it with
    the same rules and checks.
 4. **The voice:** each narration is spoken by edge-tts (`en-US-AvaMultilingualNeural`),
@@ -393,8 +458,30 @@ of your lecture slides, with a narration.
    - each arrow, Dijkstra step or bullet appears when its sentence starts;
    - effects (fade, wipe, typewriter, pulse, count-up) and pointers (an arrow,
      circle, spotlight or magnifier at the part being named) are drawn by
-     `video_fx.py`. The spotlight darkens everything outside the part. On a table
-     built row by row, the arrow points at the row highlighted in that step.
+     `video_fx.py`. The spotlight darkens everything outside the part.
+   - **A box OR an arrow, never both.** A header's field and a figure's part get a box
+     around them (the box hugs a thin part, such as a header row, instead of covering
+     half the rows next to it); a table built row by row highlights its own row. Even at
+     Quick, a short table (6 rows or fewer: longest prefix matching, fragmentation, the
+     match-plus-action rules) is built row by row, each row lit while its sentence is
+     said, then the winning row is outlined; and a short message exchange (DHCP) draws
+     each arrow when its sentence starts, inside the picture card. Arrows are only for
+     pictures without highlights (bullets, message diagrams, networks, slides):
+     at most 2 a scene, only on a sentence that points ("look", "here", "this",
+     "notice"), and only once the target is on screen (a bullet after it appears, a
+     figure's part from the step that draws it). An arrow that would cross another
+     label becomes a circle around the target. An arrow at a bullet ends at the
+     middle of the right side of the whole bullet (all its lines).
+   - every sentence has at most about 20 words: a longer one is sent back once, then
+     cut where it reads well ("X, which Y" becomes "X. This Y"); a box on a header field
+     stays on through both halves. At Quick, a picture built step by step gets at most
+     one sentence before its first step, so its empty table never waits long;
+   - **a long run of steps** (letters, bits, table rows): only the first 3 are told; the
+     rest are shown quickly without words (about 1 second each, at most 12 seconds, with
+     the row as a caption), then the result is told. A scene says at most about 75
+     seconds, and a video about 6 minutes;
+   - GF values are said as hex digits ("hex 8 A"); a caption never starts with a
+     step's number;
    - addresses and bit strings are said in parts ("200 dot 23 dot 16 dot 0 slash
      21"), while the captions show them as written.
    - the beats are checked again: every part of the picture named, every bullet
@@ -418,9 +505,13 @@ of your lecture slides, with a narration.
    - the scenes are made in parallel.
 8. **Joining:**
    - FFmpeg joins the scenes with transitions (the look chooses which), and adds a
-     title card, a "pause and think" question with a 3-2-1 countdown, and an end
-     card;
-   - captions are burned in (libass) and also saved as an `.srt` file;
+     title card, a "pause and think" question with a 3-2-1 countdown (only drawn: a
+     countdown written into the question or its answer is taken out), and an end card;
+   - captions are burned in (libass) and also saved as an `.srt` file. A caption wider
+     than two lines (measured in the caption font) is cut into pieces, after a comma
+     where one is near, each shown for its share of the sentence's time. Two captions are
+     never on screen at once (at a transition the clips overlap): libass would push the
+     new one up over the picture for all its time;
    - a thumbnail (`.poster.jpg`) and each scene's start time are saved for the
      chat's scene buttons.
 9. **Never broken:** if any extra fails (transitions, captions, mascot, a slide, a
@@ -541,6 +632,7 @@ where needed.
 | `tests/test_video.py` | makes real videos with FFmpeg, offline, and checks them: storyboard checks, scene cache, quality, transitions, timing to the words, effects, pointers, captions (including braces and backslashes), the mascot, lecture slides, cards, plans, redoing a scene, scene start times and thumbnails |
 | `tests/test_fixes.py`, `test_checks.py`, `test_chat_map.py`, `test_models.py`, `test_graphs_and_tools.py` | slides and follow-ups, quiz, language and homework checks, the chat map, choosing Gemini models, graphs |
 | `tests/ui_test.py` | the page in a real browser, light and dark: drag and drop, chats, plan cards, a narrow window, refusing other web sites |
+| `tests/test_review_fixes.py` | the right figure with the student's numbers, GF values in hex, RSA's exact exponent, ARP, pictures for every chapter, the new crypto drawings, long step runs shown quickly, captions and summary slides above the caption strip, fact rules |
 | `android/tests/` | the phone app and the files it shares with the PC app |
 | Windows setup (GitHub) | builds the setup, installs it on a fresh Windows, adds a course file, updates the running app, uninstalls it |
 

@@ -27,6 +27,8 @@ import video_beats  # noqa: E402
 import video_check  # noqa: E402
 import video_tools  # noqa: E402
 import visual_kit  # noqa: E402
+import diagram_tools  # noqa: E402
+import net_visuals  # noqa: E402
 
 problems = []
 
@@ -58,7 +60,7 @@ for kind in visual_kit.KINDS:
 check(f"figures: all {len(visual_kit.KINDS)} kinds describe every step {missing}", not missing)
 gcd = visual_kit.build("gcd", ["1970", "1066"])["step_texts"]
 check("figures: a table step is said with its meaning, not as a list of columns",
-      gcd[0].startswith("1970 divided by 1066 is 1, remainder 904, because 1970 = 1 times 1066 plus 904"))
+      gcd[0].startswith("1066 goes into 1970 once, remainder 904, because 1970 = 1 times 1066 plus 904"))
 caesar = visual_kit.build("caesar", ["meet", "3"])["step_texts"]
 check("figures: a Caesar step says the letter's number and the sum", caesar[0] == "m is letter number 12; "
       "(12 + 3) mod 26 = 15, which is P")
@@ -90,7 +92,8 @@ for level, most in (("quick", 6), ("normal", 8), ("detailed", 12)):
           len(info["steps"]) <= most and len(info["frames"]) == len(info["steps"]))
 info = video_beats.scene_steps(fig, "detailed")
 check("steps: the last step is the result, and why it is right (never 'the finished figure')",
-      info["steps"][-1].startswith("the result: PHHWPHDIWHUWKHWRJDSDUWB; shifting back by k undoes it")
+      info["steps"][-1].startswith("the result") and
+      ": PHHWPHDIWHUWKHWRJDSDUWB; shifting back by k undoes it" in info["steps"][-1]
       and info["frames"][-1] == 23)
 gbn_scene = scene(diagram_type="anim_explainer", explainer_kind="go_back_n", explainer_inputs=["4", "10", "3"])
 info = video_beats.scene_steps(gbn_scene, "detailed")
@@ -446,8 +449,8 @@ def red_share(img):
     return sum(1 for px in small.getdata() if px[0] > 200 and px[1] < 60) / (64 * 36)
 
 
-check("board: while the lesson is taught the screen is the board, not the figure",
-      red_share(frame_fn(1.0)) < 0.05 and red_share(frame_fn(13.0)) < 0.05)
+check("first second: a scene with a picture opens on it, never on a lone board of notes",
+      not video_tools.BOARD_FIRST and red_share(frame_fn(1.0)) > 0.9 and red_share(frame_fn(13.0)) > 0.9)
 check("board: from the sentence about the table on, the figure is shown", red_share(frame_fn(15.0 + 1.0)) > 0.9)
 check("board: the board is never a recap checklist", video_tools.draw_slide("t", ["a", "b"], 3, 3, None, board=True)[0]
       .tobytes() != video_tools.draw_slide("t", ["a", "b"], 3, 3, None)[0].tobytes())
@@ -577,8 +580,11 @@ check("general: steps told without their numbers are sent back, in any figure",
       "without their numbers" in video_beats.thin(caesar, vague, "detailed"))
 check("general: the prompt gives the example to say first",
       "EXAMPLE (say it before the first step" in video_beats.beats_prompt("x", [caesar], "detailed"))
-for kind in ("sequence", "topology", "flowchart"):
-    check(f"general: a {kind} picture says how to read it", bool(teaching.TYPE_LESSONS[kind]["terms"]))
+for kind in ("sequence", "topology"):
+    check(f"general: a {kind} picture tells Gemini how it reads, never as something to say",
+          bool(teaching.TYPE_LESSONS[kind]["read"])
+          and not any(video_beats.is_reading(t) for t in teaching.TYPE_LESSONS[kind]["terms"])
+          and "never tell the student how to read it" in teaching.lesson_text(teaching.TYPE_LESSONS[kind]))
 rows = scene(diagram_type="anim_explainer", explainer_kind="gcd", explainer_inputs=["1970", "1066"])
 check("repeat: different numbers are never a repeat ('1066 divided by 904' after '1970 divided by 1066')",
       not video_beats._repeats("1066 divided by 904 leaves quotient 1 and remainder 162.",
@@ -753,8 +759,8 @@ def B(sentence, step=-1, point_at=""):
 
 beats_row = [B("Look at this row.", 0, "picture")]
 items = video_tools._overlay_items(table.model_copy(update={"beats": beats_row}), [("x", 0.0, 2.0)], None, 3.0)
-check("pointers: an arrow at the whole table card is moved to the highlighted row",
-      [i["target"] for i in items if i["kind"] == "pointer"] == ["row"])
+check("pointers: a table built row by row highlights its own row: no arrow, and no second box on it",
+      not [i for i in items if i["kind"] == "pointer"] and not [i for i in items if i["target"] == "row"])
 still = scene(title="Fragments", diagram_type="explainer", explainer_kind="ip_fragmentation",
               beats=[B("Look at the table.", -1, "picture")])
 check("pointers: a still figure gets no arrow at its card's corner",
@@ -987,6 +993,521 @@ check("sections: a scene that leaves out most of its section's topics is sent ba
 all_three = only_mask.model_copy(update={"narration": "Subnets group hosts. CIDR writes a prefix. NAT shares one "
                                                       "address."})
 check("sections: naming each topic (short names count) passes", not video_check.missed_headings(all_three, sec))
+
+# ---------- one picture topic per scene, chapter series, pointer rules ----------
+import teaching  # noqa: E402
+import video_fx  # noqa: E402
+from PIL import Image as PILImage, ImageDraw as PILDraw  # noqa: E402
+
+
+def _raises(fn):
+    try:
+        fn()
+    except Exception as e:
+        return e
+    return None
+
+TOPICS = ["Network layer overview: Two key network-layer functions; Data plane and control plane",
+          "Router architecture: Router architecture overview; Input port functions; Switching fabrics",
+          "IP datagram format (IPv4): IP datagram format (IPv4)",
+          "IP addressing: IP addressing: introduction; Subnets; CIDR: Classless InterDomain Routing",
+          "IPv6 tunneling: IPv6",
+          "Longest prefix matching: Destination-based forwarding and longest prefix matching",
+          "DHCP: how a host gets an IP address: How does a host get an IP address: DHCP",
+          "NAT: network address translation: NAT: network address translation",
+          "Generalized forwarding and SDN (match plus action): Generalized forwarding and SDN (match plus action)"]
+
+
+def others(k):
+    return [t for j, t in enumerate(TOPICS) if j != k]
+
+
+addr = scene(title="IP addressing", diagram_type="explainer", explainer_kind="ip_address", bullets=[])
+said = ("An IP address has a network part and a host part. CIDR writes the prefix length after a slash. "
+        "DHCP gives each host its address. NAT lets a home share one public address.")
+away = video_beats.off_picture(addr, said, TOPICS[3], others(3))
+check(f"one topic: sentences about another scene's topic (DHCP, NAT) are found {away}",
+      [name for _, name in away] == ["DHCP", "NAT"])
+tunnel = scene(title="IPv6 tunneling", diagram_type="explainer", explainer_kind="ipv6_tunneling", bullets=[])
+check("one topic: a named term counts too ('generalized forwarding' in the IPv6 tunneling scene)",
+      [n for _, n in video_beats.off_picture(tunnel, "B wraps the IPv6 datagram in an IPv4 datagram. Generalized "
+                                                     "forwarding matches any field.", TOPICS[4], others(4))]
+      == ["generalized forwarding"])
+v4 = scene(title="IPv4 header", diagram_type="packet_header", bullets=[],
+           header_fields=list(video_check.STANDARD_HEADERS["IPv4"]))
+check("one topic: what the picture shows is never off it (IPv4 and fragments on the IPv4 header)",
+      not video_beats.off_picture(v4, "The version says IPv4. The fragment offset places a fragment. TTL stops "
+                                      "loops.", TOPICS[2], others(2)))
+over = scene(title="Overview", diagram_type="explainer", explainer_kind="forwarding_routing", bullets=[])
+check("one topic: a name in most sections (IP) says nothing",
+      not video_beats.off_picture(over, "IP is the network layer protocol of the Internet.", TOPICS[0], others(0)))
+check("one topic: the check is only for chapter scenes (no other topics: nothing)",
+      not video_beats.off_picture(addr, said, TOPICS[3], []))
+kept = video_beats.drop_off_picture(addr, [beat("An IP address has two parts."),
+                                           beat("DHCP gives hosts addresses.", 0, point_at="picture"),
+                                           beat("The prefix is the network part.")], TOPICS[3], others(3))
+check("one topic: an off-topic sentence is left out, and its step and pointer move to the next one",
+      [b.sentence for b in kept] == ["An IP address has two parts.", "The prefix is the network part."]
+      and kept[1].step == 0 and kept[1].point_at == "picture")
+problem = video_beats.thin(addr, [beat(s) for s in video_beats.split_sentences(said)], "quick", None, None, True,
+                           TOPICS[3], False, others(3))
+check(f"one topic: beats about another topic are sent back ({problem[:60]})", "another" in problem)
+prompt = video_beats.beats_prompt("t", [addr], "quick", None, 100, True, TOPICS[3], False, others(3))
+check("one topic: the beats prompt names the topics other scenes teach", "ONE TOPIC" in prompt and "DHCP" in prompt)
+check("one topic: the section prompt no longer says 'beyond the picture'", "beyond the picture" not in prompt)
+
+# the chapter split: a section becomes one-picture topics; the series
+old_text = video_tools.knowledge.section_text
+notes = {"IPv6": "IPv6 - **IPv6 datagram format:** fields ... **Transition from IPv4 to IPv6:** routers ... "
+                 "**Tunneling:** carried inside IPv4"}
+video_tools.knowledge.section_text = lambda file, heads: " ".join(notes.get(h, h) for h in heads)
+chapter = {"file": "ch4.md", "course": "Networks", "chapter": 4, "title": "Network layer",
+           "headings": ["Network-layer services", "Two key network-layer functions", "Data plane and control plane",
+                        "Router architecture overview", "Destination-based forwarding and longest prefix matching",
+                        "Switching fabrics", "Input port queueing", "Buffer management and packet scheduling",
+                        "IP datagram format (IPv4)", "IP fragmentation and reassembly", "IP addressing: introduction",
+                        "Subnets", "How does a host get an IP address: DHCP", "NAT: network address translation",
+                        "IPv6", "Generalized forwarding and SDN (match plus action)", "Middleboxes"]}
+H = chapter["headings"]
+video_tools._SECTIONS_CACHE[(chapter["file"], tuple(H))] = [
+    {"title": "Overview", "headings": H[0:3]}, {"title": "Router", "headings": H[3:6]},
+    {"title": "Buffers", "headings": H[6:8]}, {"title": "IPv4 datagram", "headings": H[8:10]},
+    {"title": "Addressing: subnets, DHCP, NAT", "headings": H[10:14]},
+    {"title": "IPv6 and SDN", "headings": H[14:17]}]
+real_ask = video_tools._ask_json
+video_tools._ask_json = lambda *a, **k: None          # Gemini cannot answer: the sections give the areas
+try:
+    split = video_tools.picture_topics({"title": "IPv6 and SDN", "headings": H[14:17]}, chapter)
+    check(f"chapter: a heading whose notes label two pictures gives two topics, one picture each "
+          f"{[t['picture'] for t in split]}",
+          [t["picture"] for t in split] == ["packet_header:IPv6", "explainer:ipv6_tunneling", "explainer:flow_table"])
+    check("chapter: a heading without a picture goes with the topic before it, as context only",
+          "Middleboxes" in split[2]["headings"] and "Middleboxes" not in split[2]["shown"])
+    video_tools.SERIES_FILE.unlink(missing_ok=True)
+    series = video_tools.chapter_series(chapter)
+    first = [t["picture"] for t in series[0]]
+    check(f"chapter: part 1 has each section's main picture; the overview is forwarding vs routing {first}",
+          first == ["explainer:forwarding_routing", "explainer:router_architecture", "explainer:hol_blocking",
+                    "packet_header:IPv4", "explainer:ip_address", "explainer:ipv6_tunneling"])
+    check(f"chapter: part 2 has the rest {[t['picture'] for t in series[1]]}",
+          [t["picture"] for t in series[1]] == ["explainer:longest_prefix_match", "explainer:ip_fragmentation",
+                                                 "sequence:dhcp", "explainer:nat", "packet_header:IPv6",
+                                                 "explainer:flow_table"])
+    check(f"chapter: a deeper look at the router (switching fabrics, scheduling) is a short last part "
+          f"{[t['picture'] for t in series[-1]]}",
+          len(series) == 3 and [t["picture"] for t in series[2]] == ["explainer:switching_fabrics",
+                                                                     "explainer:packet_scheduling"])
+    check("chapter: ...planned with the topic before it, so parts 1 and 2 do not change, and given back after",
+          "Switching fabrics" not in series[0][1]["headings"] and "Switching fabrics" in series[2][0]["shown"])
+    text3 = video_tools.next_part_text({"part": 2, "next": series[2]})
+    check(f"chapter: part 2's summary says what part 3 covers ({text3})",
+          text3.startswith("Part 3 covers: ") and "switching fabrics" in text3.lower())
+    same = video_tools.picture_topics({"title": "Router", "headings": ["Router architecture overview",
+                                                                       "Inside a router"]}, chapter)
+    check("chapter: the same picture twice in a section is one topic (two router headings)",
+          len(same) == 1 and same[0]["picture"] == "explainer:router_architecture")
+    areas = [1, 2, 2, 2, 3, 3, 4, 4, 4, 5, 5, 6]        # Gemini's areas: queueing goes with the router
+    video_tools._ask_json = lambda prompt, schema, *a, **k: schema(area_of_topic=areas)
+    check("series: once grouped, a chapter's parts are kept: part 2 is what part 1 promised",
+          video_tools.chapter_series(chapter) == series)
+    video_tools.SERIES_FILE.unlink(missing_ok=True)
+    gem = video_tools.chapter_series(chapter)
+    check(f"chapter: Gemini's areas give part 1: the first topic of each area {[t['picture'] for t in gem[0]]}",
+          [t["picture"] for t in gem[0]] == ["explainer:forwarding_routing", "explainer:router_architecture",
+                                              "packet_header:IPv4", "explainer:ip_address",
+                                              "explainer:ipv6_tunneling", "explainer:flow_table"])
+    video_tools._AREAS_CACHE.clear()
+    video_tools._ask_json = lambda prompt, schema, *a, **k: schema(area_of_topic=[1, 2, 2, 2, 3, 3, 3, 3, 3, 4, 4, 4])
+    video_tools.SERIES_FILE.unlink(missing_ok=True)
+    few = video_tools.chapter_series(chapter)
+    check("chapter: too few areas for part 1: the next topics fill it, a new sort of picture first",
+          len(few[0]) == 6 and len({video_tools._picture_sort(t) for t in few[0]}) == 6)
+    video_tools._AREAS_CACHE.clear()
+    video_tools._ask_json = lambda *a, **k: None
+    video_tools.SERIES_FILE.unlink(missing_ok=True)
+    text = video_tools.next_part_text({"part": 1, "next": series[1]})
+    check(f"chapter: the summary ends with what part 2 covers ({text})",
+          text.startswith("Part 2 covers: ") and "DHCP, NAT" in text and "generalized forwarding" in text)
+    video_tools.REQUEST.set("explain networks chapter 4 part 2")
+    real_find = video_tools.find_chapter
+    video_tools.find_chapter = lambda topic, request="": (chapter, None)
+    plan = video_tools.chapter_plan("networks chapter 4 part 2")
+    check("chapter: 'part 2' in the student's words makes part 2, and part 3 comes next",
+          plan["part"] == 2 and plan["parts"] == 3 and plan["sections"] == series[1] and plan["next"] == series[2])
+    video_tools.REQUEST.set("explain networks chapter 4")
+    plan1 = video_tools.chapter_plan("networks chapter 4")
+    check("chapter: without a part, part 1 is made (not a question), with what comes next",
+          plan1["part"] == 1 and plan1["next"] == series[1] and len(plan1["every"]) == 14)
+    video_tools.find_chapter = real_find
+    video_tools.REQUEST.set("")
+finally:
+    video_tools.knowledge.section_text = old_text
+    video_tools._ask_json = real_ask
+check("chapter: short names in the list ('NAT: network address translation' -> NAT)",
+      video_tools.short_name({"title": "NAT: network address translation"}) == "NAT"
+      and video_tools.short_name({"title": "DHCP: how a host gets an IP address"}) == "DHCP"
+      and video_tools.short_name({"title": "IPv6 datagram format"}) == "the IPv6 datagram format")
+
+# the planned picture replaces another one
+blank = {name: ([] if "list" in str(f.annotation) else 0 if f.annotation is int else "")
+         for name, f in video_tools.Storyboard.model_fields.items() if name != "scenes"}
+wrong = video_tools.Storyboard.model_validate({**blank, "video_title": "Ch4", "pictures": [
+    "explainer:forwarding_routing", "packet_header:IPv6", "sequence:dhcp"], "scenes": [
+    scene(title="Intro").model_dump(), scene(title="Overview", diagram_type="explainer",
+                                             explainer_kind="encapsulation").model_dump(),
+    scene(title="IPv6", diagram_type="topology", topology_dot="digraph{a->b}").model_dump(),
+    scene(title="DHCP").model_dump(), scene(title="Summary").model_dump()]})
+fixed = video_tools.force_pictures(wrong).scenes
+check("pictures: the overview gets forwarding vs routing, not the encapsulation stack",
+      fixed[1].explainer_kind == "forwarding_routing")
+check("pictures: an IPv6 header topic gets the IPv6 header (and the old picture's code is gone)",
+      fixed[2].diagram_type == "packet_header" and "Flow label:20" in fixed[2].header_fields
+      and not fixed[2].topology_dot)
+check("pictures: DHCP gets its discover, offer, request, ACK exchange",
+      fixed[3].diagram_type == "sequence" and len(fixed[3].sequence_messages) == 4)
+check("pictures: the intro and the summary are never changed", fixed[0] == wrong.scenes[0] and fixed[4] == wrong.scenes[4])
+check("pictures: a plan with scenes added or taken away is left alone",
+      video_tools.force_pictures(wrong.model_copy(update={"scenes": wrong.scenes[:4]})).scenes[1].explainer_kind
+      == "encapsulation")
+ends = video_tools.with_next_part([beat("That was part 1."), beat("See you in part 2!")], "Part 2 covers: NAT.")
+check("series: the summary's last sentence is what part 2 covers (no other 'part 2' line)",
+      [b.sentence for b in ends] == ["That was part 1.", "Part 2 covers: NAT."])
+
+# the new pictures
+for kind, n_parts in (("hol_blocking", 4), ("forwarding_routing", 5), ("ipv6_tunneling", 5), ("nat", 4),
+                      ("flow_table", 0)):
+    v = visual_kit.build(kind, [])
+    check(f"pictures: {kind} draws every step, with its parts", len(visual_kit.parts_of(v)) == n_parts
+          and v["steps"] >= 4 and all(v["draw"](PILDraw.Draw(PILImage.new("RGB", (1280, 720))),
+                                                visual_kit.DARK, k) is None for k in [None, *range(v["steps"])]))
+check("pictures: NAT checks its addresses", "private" in str(_raises(lambda: visual_kit.build("nat", ["8.8.8.8:1",
+                                                                                                "1.2.3.4:5", "5.6.7.8:80"]))))
+hol = animation_of("hol_blocking")
+tun = animation_of("ipv6_tunneling")
+check("pointers: an animated figure's part has no box before the step that draws it (the tunnel at step 2)",
+      tun[3]["tunnel"](tun[2][0] + 0.1) is None and tun[3]["tunnel"](tun[2][2] + 0.1) is not None)
+check("pointers: a part drawn in every step has a box in every step",
+      all(hol[3]["switching fabric"](t + 0.1) for t in hol[2]))
+
+# IPv6 header fields
+six = video_check.STANDARD_HEADERS["IPv6"]
+check("IPv6 header: flow label, hop limit and next header have their own meanings",
+      "flow" in teaching.field_meaning("Flow label", six) and "router" in teaching.field_meaning("Hop limit", six)
+      and "TCP or UDP" in teaching.field_meaning("Next header", six))
+check("headers: the size counts the fixed header only (no data, no options)",
+      teaching.header_lesson(six)["because"] == "the header is 320 bits, 40 bytes"
+      and teaching.header_lesson(video_check.STANDARD_HEADERS["IPv4"])["because"]
+      == "the header is 160 bits, 20 bytes without options")
+
+# pointer rules
+tops = [("a", 0.0, 1.0), ("b", 1.0, 2.0), ("c", 2.0, 3.0), ("d", 3.0, 4.0), ("e", 4.0, 5.0)]
+bul = scene(title="B", bullets=["one", "two", "three", "four", "five"], beats=[
+    beat("First comes one.", 0), beat("Look here at two.", 1), beat("This is three.", 2),
+    beat("Notice four.", 3), beat("And five.", 4)])
+ptrs = [i for i in video_tools._overlay_items(bul, tops, None, 6.0) if i["kind"] == "pointer"]
+check(f"pointers: at most 2 a scene, only on sentences that point (look, notice before 'this') "
+      f"{[p['target'] for p in ptrs]}", [p["target"] for p in ptrs] == ["bullet 2", "bullet 4"])
+check("pointers: never before its bullet is on screen",
+      ptrs[0]["start"] >= 1.0 + video_fx.EFFECT and ptrs[1]["start"] >= 3.0 + video_fx.EFFECT)
+hdr = scene(title="H", diagram_type="packet_header", header_fields=["Source port:16", "Destination port:16"],
+            beats=[beat("Look here at the source port.", point_at="Source port", effect="arrow")])
+hi = video_tools._overlay_items(hdr, tops[:1], None, 2.0)
+check("pointers: a header field gets a box and no arrow", [(i["kind"], i["effect"]) for i in hi] == [("emphasis", "box")])
+start, tip = video_fx.bullet_arrow((80, 300, 900, 380))
+check("pointers: a bullet's arrow ends at the middle of the whole bullet's right side",
+      tip == (912, 340.0) and start[1] == 340.0 and start[0] > tip[0])
+check("pointers: no room on the right: the arrow comes from above on the right",
+      video_fx.bullet_arrow((80, 300, 1200, 380))[0][1] < 300)
+check("pointers: an arrow that would cross another label becomes a circle",
+      video_fx.arrow_or_circle((100, 100, 200, 150), (500, 500), [(250, 250, 400, 400)]) == "circle"
+      and video_fx.arrow_or_circle((100, 100, 200, 150), (500, 500), [(600, 100, 700, 150)]) == "arrow")
+check("pointers: a box that holds the target (the picture) is not in the way",
+      video_fx.arrow_or_circle((100, 100, 200, 150), (500, 500), [(0, 0, 1280, 720)]) == "arrow")
+
+bad_patterns = [(kind, m) for kind, lesson in teaching.STATIC.items() for m in lesson.get("must") or []
+                if any(ord(ch) < 32 for ch in m)]
+check(f"lessons: no pattern has a control character (a lost backslash) {bad_patterns[:2]}", not bad_patterns)
+
+blank_b = {name: ([] if "list" in str(f.annotation) else 0 if f.annotation is int else "")
+           for name, f in video_tools.Storyboard.model_fields.items() if name != "scenes"}
+long_words = " ".join(["Routers forward datagrams between links every second."] * 12)
+wordy = video_tools.Storyboard.model_validate({**blank_b, "video_title": "V", "detail": "quick", "scenes": [
+    scene(title="Intro", narration="Hello. Today: routers.").model_dump(),
+    scene(title="Routers", bullets=["Quantum entanglement teleports bits"], narration=long_words).model_dump(),
+    scene(title="End", narration="Routers forward. That is all.").model_dump()]})
+said = video_check.as_text(video_check.check_storyboard(wordy, ""))
+check(f"checks: an untaught bullet does not change the narration's word count ({'1 words' in said})",
+      "untaught" not in said and "never taught" in said and "has 1 words" not in said)
+
+bad_inputs = wrong.model_copy(update={"scenes": [wrong.scenes[0], wrong.scenes[1].model_copy(update={
+    "explainer_kind": "forwarding_routing", "explainer_inputs": ["ports", "input port"]}), *wrong.scenes[2:]]})
+check("pictures: the planned figure with inputs it cannot draw gets the slides' example",
+      video_tools.force_pictures(bad_inputs).scenes[1].explainer_inputs == [])
+
+
+# ---- polish: the IPv4 header's beats, reading sentences, countdown, captions, tables, DHCP, new figures ----
+ipv4 = scene(title="IPv4", diagram_type="packet_header", bullets=["a", "b", "c"], header_fields=[
+    "Version:4", "Head len:4", "Type of service:8", "Datagram length (bytes):16", "16-bit identifier:16", "Flags:3",
+    "Fragment offset:13", "Time to live:8", "Upper-layer protocol:8", "Header checksum:16", "Source IP address:32",
+    "Destination IP address:32", "Options (if any):32", "Data (variable length):32"])
+check(f"header: a 14-field header may have a sentence per field at Quick ({video_beats.most_beats(ipv4, 'quick')})",
+      video_beats.most_beats(ipv4, "quick") >= 17)
+fields = [f.rsplit(":", 1)[0] for f in ipv4.header_fields]
+jobs = ["says which IP version this is", "gives the header's length in 32-bit words", "marks the service class",
+        "counts the whole datagram in bytes", "ties the fragments of one datagram together",
+        "say whether more fragments follow", "places a fragment's bytes in the original", "stops loops: 1 less per router",
+        "names TCP or UDP inside", "catches a damaged header", "is the sender's 32-bit address",
+        "tells every router where the datagram must go", "adds rare extras such as timestamps", "carries the segment itself"]
+fifteen = [beat("This is the IPv4 header, which every datagram carries.")] + \
+    [beat(f"The {f.lower()} field {job}.", point_at=f) for f, job in zip(fields, jobs)]
+kept15 = video_beats.clean_beats(ipv4, fifteen, "quick")
+check("header: its 15 beats are no longer thrown away (the IPv4 header had no highlights)",
+      kept15 is not None and len(kept15) == 15)
+check("header: the beats prompt allows a sentence per field", "at most 4 sentences" not in
+      video_beats.beats_prompt("t", [ipv4], "quick") and f"at most {video_beats.most_beats(ipv4, 'quick')} sentences"
+      in video_beats.beats_prompt("t", [ipv4], "quick"))
+
+for said in ("Each arrow is one message, sent from one side to the other, while time goes down.",
+             "The parties are the columns, so we read the arrows from top to bottom.", "Time goes down the page.",
+             "Each row is one fragment.", "Read the table from top to bottom."):
+    check(f"reading: '{said[:40]}' tells how to read the picture", video_beats.is_reading(said))
+for said in ("The client sends a DHCP discover to find a server.", "Each fragment carries 1480 bytes of data.",
+             "Each router has a forwarding table.", "The time to live goes down by 1 at each router.",
+             "Every host is a device with an address."):
+    check(f"reading: '{said[:40]}' is teaching, not reading", not video_beats.is_reading(said))
+seq4 = scene(title="DHCP", diagram_type="anim_message_exchange", sequence_participants=["Client", "Server"],
+             sequence_messages=["Client -> Server: discover", "Server -> Client: offer",
+                                "Client -> Server: request", "Server -> Client: ACK"])
+steps4 = [beat("Each arrow is one message, and time goes down.", 0), beat("The client asks who can give it an address.")]
+steps4 += [beat(f"Message {k + 1} does its own job.", k) for k in range(1, 4)]
+moved = video_beats.without_reading(steps4)
+check("reading: such a sentence is left out, and its step starts with the next sentence",
+      len(moved) == 4 and moved[0].step == 0 and moved[0].sentence.startswith("The client"))
+check("reading: the beats prompt forbids it", "how to read the picture" in video_beats.beats_prompt("t", [seq4], "quick"))
+check("reading: thin sends it back", "how to read" in video_beats.thin(seq4, steps4, "quick"))
+blank_r = {name: ([] if "list" in str(f.annotation) else 0 if f.annotation is int else "")
+           for name, f in video_tools.Storyboard.model_fields.items() if name != "scenes"}
+reader = video_tools.Storyboard.model_validate({**blank_r, "video_title": "V", "scenes": [
+    scene(title="Intro", narration="Hello. Today: DHCP.").model_dump(),
+    seq4.model_copy(update={"diagram_type": "sequence", "narration": "Each arrow is one message. The client "
+                            "asks for an address. The server offers one."}).model_dump(),
+    scene(title="End", narration="DHCP gives addresses. That is all.").model_dump()]})
+found_r = video_check.check_storyboard(reader, "")
+check("reading: the script check names it", any("how to read the picture" in why for _, _, why in found_r))
+check("reading: what is still there after the fix is left out",
+      "Each arrow" not in video_check.make_safe(reader, found_r).scenes[1].narration)
+check("reading: the script rules forbid it", "how to read the picture" in video_tools._script_rules("t", "quick"))
+check("countdown: the script rules no longer ask for one", "never write one" in video_tools._script_rules("t"))
+
+check("countdown: '3, 2, 1.' is taken out of the answer",
+      video_check.no_countdown("It carries IPv6 inside IPv4 packets. 3, 2, 1.") == "It carries IPv6 inside IPv4 packets.")
+check("countdown: 'Three, two, one!' too", video_check.no_countdown("Three, two, one! NAT shares one address.")
+      == "NAT shares one address.")
+check("countdown: other numbers stay", video_check.no_countdown("IPv4 has 32 bits and IPv6 has 128.")
+      == "IPv4 has 32 bits and IPv6 has 128.")
+q = video_check.safe_question(reader.model_copy(update={"think_question": "What does DHCP give?",
+                                                        "think_answer": "An IP address. 3, 2, 1."}))
+check("countdown: the storyboard's answer is cleaned", q.think_answer == "An IP address.")
+
+import tempfile as _tf
+with _tf.TemporaryDirectory() as tmp_srt:
+    video_tools._write_srt([[("Last of scene 1.", 0.0, 5.2)], [("First of scene 2.", 0.0, 3.0)]], [0.0, 5.0], tmp_srt)
+    srt = (Path(tmp_srt) / "captions.srt").read_text(encoding="utf-8")
+check(f"captions: two captions are never on screen at once (libass would push one up) {srt.splitlines()[1]}",
+      "00:00:04,950" in srt.splitlines()[1])
+
+check("box: around a thin header row the box hugs it", video_fx.hug((0, 0, 200, 24))[0] <= 3
+      and video_fx.hug((0, 0, 400, 200)) == (8, 6))
+
+check("quick: a short table is built row by row at Quick (longest prefix matching)",
+      video_beats.built_in_video(scene(diagram_type="explainer", explainer_kind="longest_prefix_match"), "quick")
+      == "anim_explainer")
+check("quick: the router drawing stays still at Quick",
+      video_beats.built_in_video(scene(diagram_type="explainer", explainer_kind="router_architecture"), "quick")
+      == "explainer")
+check("quick: DHCP's 4 messages are drawn one by one at Quick", video_beats.built_in_video(
+    seq4.model_copy(update={"diagram_type": "sequence"}), "quick") == "anim_message_exchange")
+
+lpm_end = visual_kit.parts_of(visual_kit.build("longest_prefix_match", []))
+check(f"tables: once every row is said, the winning row is outlined (longest prefix match) {lpm_end.get('longest match')}",
+      "longest match" in lpm_end and 100 < lpm_end["longest match"][1] < 300)
+frag_end = visual_kit.parts_of(visual_kit.build("ip_fragmentation", []))
+check("tables: each fragment's data bar is a part (lit with its row)",
+      all(f"fragment {k} data" in frag_end for k in (1, 2, 3)))
+import animation_tools as _at
+_at._CAPTURE = []
+_at.animate_message_exchange("DHCP", ["Client", "Server"], list(seq4.sequence_messages), "test_dhcp_anim")
+fn_m, dur_m, steps_m, anchors_m = _at._CAPTURE[0]
+_at._CAPTURE = None
+with visual_kit.bare():
+    m3_before, m3_after, client_box = anchors_m["message 3"](0.1), anchors_m["message 3"](dur_m), anchors_m["Client"](0)
+    bare_img = fn_m(dur_m)
+plain_m3 = anchors_m["message 3"](dur_m)
+check("dhcp: a message's box exists only once its arrow is drawn (its highlight waits for it)",
+      m3_before is None and m3_after is not None and client_box is not None)
+with visual_kit.bare():
+    m4_bare = anchors_m["message 4"](dur_m)
+check(f"dhcp: in a video card the arrows spread over the whole height (no title of its own) {m4_bare}",
+      m4_bare[1] > 450)
+seq_big = diagram_tools.sequence_picture("DHCP", ["Client", "Server"], list(seq4.sequence_messages), "test_seq_big",
+                                         big=True)
+from PIL import Image as _Img
+w_big, h_big = _Img.open(seq_big["saved_to"]).size
+check(f"dhcp: the still message picture for a video is shaped like the card ({w_big}x{h_big})",
+      w_big / h_big > 1.7 and "message 4" in seq_big["anchors"])
+Path(seq_big["saved_to"]).unlink(missing_ok=True)
+
+check("new figure: the three switching fabrics, one per step",
+      visual_kit.build("switching_fabrics", [])["steps"] == 3
+      and {"switching via memory", "switching via a bus", "crossbar"} <= set(visual_kit.parts_of(
+          visual_kit.build("switching_fabrics", []))))
+waiting = [("1", "A"), ("2", "B"), ("3", "A"), ("4", "A"), ("5", "B")]
+orders = {pol: net_visuals.scheduled(waiting, pol, {"A": 2, "B": 1}) for pol in ("fifo", "priority", "round_robin",
+                                                                                   "wfq")}
+check(f"new figure: scheduling orders are worked out {orders}",
+      orders == {"fifo": list("12345"), "priority": list("13425"), "round_robin": list("12354"),
+                 "wfq": list("13245")})
+check("new figure: the scheduling figure has a step per policy",
+      visual_kit.build("packet_scheduling", [])["steps"] == 4)
+check("new figure: their headings get them (not the router or HOL drawing)",
+      video_tools._pictures_in("Switching fabrics")[0] == "explainer:switching_fabrics"
+      and video_tools._pictures_in("Buffer management and packet scheduling")[0] == "explainer:packet_scheduling")
+
+check("length: an address counts as the words the voice says (200 dot 23 dot 16 dot 0 slash 21)",
+      video_beats.spoken_words("Check 200.23.16.0/21 now.") == 11)
+lpm_s = scene(title="LPM", diagram_type="anim_explainer", explainer_kind="longest_prefix_match")
+wordy_rows = [beat("A router picks the most specific entry for an address.")] + [
+    beat(f"Entry 200.23.{16 + k}.0/2{k} for link {k}: 200.23.24.170 is checked against 200.23.{16 + k}.0/2{k}, "
+         f"and 200.23.24.170 then goes on.", k) for k in range(4)] + [beat("So it leaves by link 1.")]
+check("length: a scene that reads every address in full is sent back as too long to say",
+      "too long" in video_beats.thin(lpm_s, wordy_rows, "quick", None, 60))
+check("length: at Quick a step's sentence is short (the picture shows the rest of the row)",
+      "at most 15 words" in video_beats.DETAILS["quick"]["per_step"])
+check("pointers: 'in this chapter' points at nothing", not video_tools._POINTING_SOFT.search(
+    "Let us summarize what we learned in this chapter.") and video_tools._POINTING_SOFT.search(
+    "This is the switching fabric."))
+
+numbered = video_beats.clean_beats(lpm_s, [beat("A router picks the most specific entry.")] + [
+    beat(f"{k}: the entry for link {k} is checked.", k) for k in range(4)] + [beat("4: so it leaves by link 1.")],
+    "quick")
+check(f"steps: a step number written before a sentence is never read aloud ({numbered[1].sentence})",
+      numbered and not any(b.sentence[0].isdigit() for b in numbered) and numbered[1].sentence.startswith("The entry"))
+
+# ---- final polish: captions, first second, part titles, IP address steps, length
+long_caption = ("With the ID the receiver knows which fragments belong together, with the offsets where each piece "
+                "goes, and the flag 0 tells it which one is last, giving 3 fragments with offset equal to data byte "
+                "position divided by 8.")
+pieces = video_tools.caption_pieces(long_caption, 10.0, 20.0)
+check(f"captions: a long sentence is cut into pieces of at most 2 lines ({len(pieces)} pieces)",
+      len(pieces) >= 2 and all(video_tools.caption_width(p) <= 2 * video_tools.CAPTION_LINE for p, _, _ in pieces)
+      and " ".join(p for p, _, _ in pieces) == long_caption)
+check("captions: the pieces share the sentence's time, in order",
+      pieces[0][1] == 10.0 and abs(pieces[-1][2] - 20.0) < 1e-6 and all(a[2] <= b[1] + 1e-6 for a, b in
+                                                                       zip(pieces, pieces[1:])))
+check("captions: a cut comes after a comma where one is near", pieces[0][0].endswith(","))
+check("captions: a short sentence stays one caption", video_tools.caption_pieces("Short one.", 0, 2) == [("Short one.", 0, 2)])
+cap_dir = pathlib.Path(tempfile.mkdtemp())
+video_tools._write_srt([[(long_caption, 0.0, 6.0)]], [0.0], cap_dir)
+check("captions: the written captions are the 2-line pieces",
+      (cap_dir / "captions.srt").read_text(encoding="utf-8").count(" --> ") == len(pieces))
+check("sentences: a long one is cut in two where it reads well", video_beats.split_long(
+    "The router compares the destination address with every entry in its table, and it picks the entry whose "
+    "prefix is the longest of all matches.") == ["The router compares the destination address with every entry in "
+                                                 "its table.", "It picks the entry whose prefix is the longest of "
+                                                                "all matches."])
+check("sentences: ', which' becomes a new sentence starting 'This'", video_beats.split_long(
+    "The NAT router replaces the source address and port with its own public address and a new port, which lets "
+    "many hosts share one address.")[1] == "This lets many hosts share one address.")
+check("sentences: a list 'A, B, and C' is never cut there", len(video_beats.split_long(
+    "It needs an address, a mask, and a router before it can send anything to the rest of the world outside.")) == 1)
+check("sentences: a short one is left alone", video_beats.split_long("Routers forward packets.") ==
+      ["Routers forward packets."])
+long_beats = [beat("A router picks the most specific entry for an address and then it sends the packet on to the "
+                   "next router along the path to its destination host.")]
+check("sentences: a sentence over 20 words is sent back to be split",
+      "at most 20" in video_beats.thin(lpm_s, long_beats + [beat("Short.", k) for k in range(5)], "quick"))
+cut = video_beats.clean_beats(lpm_s, [beat("Routers pick the most specific entry.")] + [
+    beat(f"The entry for link {k} is checked against the address, and the router keeps it when the first bits "
+         f"are the same as the address bits.", k) for k in range(4)] + [beat("So it leaves by link 1.", 4)], "quick")
+check("sentences: a long sentence becomes two beats, the step on the first",
+      cut and len(cut) > 6 and all(len(b.sentence.split()) <= 22 for b in cut)
+      and [b.step for b in cut].count(0) == 1)
+intro3 = [beat("Routers pick the most specific entry."), beat("A prefix names a group of addresses."),
+          beat("Several entries can match.")] + [beat(f"Entry {k} is checked.", k) for k in range(5)]
+check("first second: at Quick a built picture gets one sentence before its steps (it waits empty meanwhile)",
+      "before the first step" in video_beats.thin(lpm_s, intro3, "quick")
+      and video_beats.before_steps(video_beats.clean_beats(lpm_s, intro3, "quick")) == 1)
+check("first second: the prompt says so at Quick", "at most\n  ONE short sentence before step 0" in
+      video_beats.beats_prompt("t", [lpm_s], "quick") and "ONE short sentence before step 0" not in
+      video_beats.beats_prompt("t", [lpm_s], "detailed"))
+frag_v = visual_kit.build("ip_fragmentation", [])
+with visual_kit.bare():
+    th0 = visual_kit.bare_theme()
+    img0, d0 = visual_kit.canvas(frag_v["title"], th0)
+    frag_v["draw"](d0, th0, -1)
+check("first second: the fragment bars' places are drawn before their rows",
+      len(set(img0.crop((200, 470, 1100, 510)).getdata())) > 1)
+ip_v = visual_kit.build("ip_address", [])
+check("IP address: six steps lit in turn, the whole picture from the start",
+      ip_v["steps"] == 6 and ip_v.get("lit_steps") and "broadcast" in ip_v["step_texts"][4])
+visual_kit._PARTS[0] = {}
+with visual_kit.bare():
+    img1, d1 = visual_kit.canvas(ip_v["title"], th0)
+    ip_v["draw"](d1, th0, -1)
+got_parts = dict(visual_kit._PARTS[0]); visual_kit._PARTS[0] = None
+check(f"IP address: its parts can be pointed at ({sorted(got_parts)})", set(got_parts) == {
+    "network bits", "host bits", "mask", "network address", "broadcast address", "host range"})
+ip_s = scene(title="IP addressing", diagram_type="explainer", explainer_kind="ip_address")
+check("IP address: built step by step at Quick too", video_beats.built_in_video(ip_s, "quick") == "anim_explainer")
+part3 = {"part": 3, "sections": [{"title": "Switching fabrics"}, {"title": "Buffer management and packet scheduling"}]}
+check("part titles: Gemini's 'Part N: ...' is kept", video_tools.part_title(part3, "Part 3: switching and scheduling")
+      == "Part 3: Switching and scheduling")
+check(f"part titles: else made from the part's topics ({video_tools.part_title(part3, 'Network Layer Data Plane')})",
+      video_tools.part_title(part3, "Network Layer Data Plane") == "Part 3: Switching fabrics and packet scheduling")
+import inspect  # noqa: E402
+check("part titles: the chapter prompt asks for it",
+      'Its title is "Part' in inspect.getsource(video_tools.write_chapter_storyboard))
+big = [scene(title="intro")] + [scene(title=f"t{k}", diagram_type="packet_header",
+                                      header_fields=list(video_check.STANDARD_HEADERS["IPv4"])) for k in range(6)] + \
+      [scene(title="summary")]
+fit = video_tools.part_budget(big, "quick", 110, lambda k: "")
+check(f"length: a part's middle scenes share one budget ({sum(fit.values())} words)",
+      set(fit) == set(range(1, 7)) and sum(fit.values()) <= max(video_tools.PART_WORDS + 6, sum(
+          15 + 7 * len(video_beats.shown_parts(big[k])) + 8 for k in fit)))
+mixed = [scene(title="intro")] + [scene(title=f"t{k}", bullets=["a", "b", "c"]) for k in range(5)] + [big[1]] + \
+        [scene(title="summary")]
+fit2 = video_tools.part_budget(mixed, "quick", 110, lambda k: "")
+check(f"length: a usual part fits about 5 minutes ({sum(fit2.values())} words)",
+      sum(fit2.values()) <= video_tools.PART_WORDS + 6 and fit2[6] > fit2[1])
+check("length: never below a short sentence for each part",
+      all(v >= 15 + 7 * len(video_beats.shown_parts(big[k])) for k, v in fit.items()))
+check("length: a fitted budget is never raised again for the picture's parts",
+      video_beats.room_for(big[1], fit[1]) == fit[1])
+small = [scene(title="intro"), scene(title="a"), scene(title="summary")]
+check("length: a short part keeps its scenes' own room", video_tools.part_budget(small, "quick", 110,
+                                                                                 lambda k: "")[1] == 110)
+merged = video_tools._overlay_items(
+    scene(title="h", diagram_type="packet_header", header_fields=list(video_check.STANDARD_HEADERS["IPv4"])).model_copy(
+        update={"beats": [beat("The version field says which IP is used.", -1, point_at="Version"),
+                          beat("It is 4 here.", -1, point_at="Version")]}),
+    [("a", 0.0, 2.0), ("b", 2.0, 3.0)], [], 4.0)
+check("sentences: a sentence cut in two keeps one box on its part", len([i for i in merged if i["kind"] == "emphasis"])
+      == 1)
+
+ip_anim = ip_s.model_copy(update={"diagram_type": "anim_explainer"})
+ip_info = video_beats.scene_steps(ip_anim, "quick")
+check("IP address: at Quick each of its 6 lit parts is its own step (no extra result step)",
+      len(ip_info["steps"]) == 6 and ip_info["frames"] == [0, 1, 2, 3, 4, 5])
+twice = video_beats.clean_beats(ip_anim, [beat("An address has two parts.")] + [
+    beat(f"Part {k} is lit now.", k) for k in range(3)] + [beat("Part 2 goes on here.", 2)] + [
+    beat(f"Part {k} is lit now.", k) for k in range(3, 6)], "quick")
+check("steps: a step number given twice in a row is taken as that step going on, not thrown away",
+      twice is not None and [b.step for b in twice].count(2) == 1 and len(twice) == 8)
+
+check("scenes: the number in the student's words wins ('an 8-scene video', '7 scenes')",
+      video_tools.asked_scenes("Make an 8-scene video comparing ciphers") == 8
+      and video_tools.asked_scenes("Make a 7-scene video. Multiply {57}") == 7
+      and video_tools.asked_scenes("a video in six scenes") == 6 and video_tools.asked_scenes("explain RSA") == 0)
 
 print("\nproblems: " + (", ".join(problems) if problems else "none"))
 sys.exit(1 if problems else 0)

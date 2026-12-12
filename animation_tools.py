@@ -182,38 +182,75 @@ def animate_message_exchange(title: str, participants: list[str],
 
     per_msg = 1.6
     n = len(participants)
-    xs = [int(180 + i * (W - 360) / (n - 1)) for i in range(n)]
-    top, bottom = 250, H - 50
-    step_h = min(90, (bottom - top - 20) / len(steps))
+
+    def layout(bare):
+        """(xs, icon y, icon size, lifeline top, first arrow y, step, bottom, text size). Bare
+        (in a video's picture card, which has the title): no title, bigger, the arrows
+        spread over the whole height so the card is filled."""
+        if bare:
+            xs = [int(170 + i * (W - 340) / (n - 1)) for i in range(n)]
+            bottom = H - 40
+            step_h = min(130, (bottom - 250) / len(steps))
+            return xs, 95, 84, 165, 230, step_h, min(bottom, int(230 + len(steps) * step_h)), 30
+        xs = [int(180 + i * (W - 360) / (n - 1)) for i in range(n)]
+        return xs, 150, 64, 210, 280, min(90, (H - 50 - 250 - 20) / len(steps)), H - 50, 24
 
     def frame(t):
-        img, d = new_frame(title)
-        c = looks.anim()
+        import visual_kit
+        bare = bool(visual_kit._BARE[0])
+        xs, icon_y, icon, line_top, first, step_h, bottom, size = layout(bare)
+        if bare:
+            th = visual_kit.bare_theme()
+            img, d = visual_kit.canvas(title, th)
+            text, line = th["text"], th["line"]
+            packets = [th["accent"], th["second"], th.get("good", th["accent"]), th.get("bad", th["second"])]
+            theme = "light" if th is visual_kit.LIGHT else "dark"
+        else:
+            img, d = new_frame(title)
+            c = looks.anim()
+            text, line, packets, theme = c["text"], c["line"], c["packets"], "dark"
         for pname, x in zip(participants, xs):
-            device_icons.device(d, pname, x, 150, 64, "dark", c["text"], 22)
-            d.line([(x, 210), (x, bottom)], fill=c["line"], width=3)
+            device_icons.device(d, pname, x, icon_y, icon, theme, text, size - 2)
+            d.line([(x, line_top), (x, bottom)], fill=line, width=3)
         for k, (s, r, label) in enumerate(steps):
             start = 0.6 + k * per_msg
             if t < start:
                 break
             p = min(1.0, (t - start) / (per_msg * 0.6))
-            y = int(top + 30 + k * step_h)
+            y = int(first + k * step_h)
             x1, x2 = xs[s], xs[r]
             xe = x1 + (x2 - x1) * ease(p)
-            color = c["packets"][k % len(c["packets"])]
-            d.line([(x1, y), (xe, y)], fill=color, width=5)
+            color = packets[k % len(packets)]
+            d.line([(x1, y), (xe, y)], fill=color, width=6 if bare else 5)
             direction = 1 if x2 >= x1 else -1
             d.polygon([(xe, y), (xe - direction * 18, y - 10), (xe - direction * 18, y + 10)],
                       fill=color)
             if p > 0.25:
-                d.text(((x1 + x2) / 2, y - 12), f"{k + 1}. {label}",
-                       font=font(24), fill=c["text"], anchor="ms")
+                said, fit = f"{k + 1}. {label}", size
+                while fit > 15 and font(fit).getlength(said) > abs(x2 - x1) - 24:   # it fits between the parties
+                    fit -= 1
+                d.text(((x1 + x2) / 2, y - 12), said, font=font(fit), fill=text, anchor="ms")
         return img
 
-    anchors = {p: (x - 70, 112, x + 70, 200) for p, x in zip(participants, xs)}
-    for k, (s, r, _) in enumerate(steps):
-        y = int(top + 30 + k * step_h)
-        anchors[f"message {k + 1}"] = (min(xs[s], xs[r]), y - 38, max(xs[s], xs[r]), y + 12)
+    def anchor(name):
+        """A part's box at time t, in the frame drawn then (bare or not); a message's box
+        only once its arrow is drawn (a highlight waits for it)."""
+        def box(t):
+            import visual_kit
+            xs, icon_y, icon, _, first, step_h, _, size = layout(bool(visual_kit._BARE[0]))
+            if name in participants:
+                x = xs[participants.index(name)]
+                return (x - 70, icon_y - icon / 2 - 6, x + 70, icon_y + icon / 2 + size * 1.2)
+            k = int(name.split()[-1]) - 1
+            if t < 0.6 + k * per_msg:
+                return None
+            s, r, _ = steps[k]
+            y = int(first + k * step_h)
+            return (min(xs[s], xs[r]), y - size - 14, max(xs[s], xs[r]), y + 12)
+        return box
+
+    anchors = {p: anchor(p) for p in participants}
+    anchors.update({f"message {k + 1}": anchor(f"message {k + 1}") for k in range(len(steps))})
     return _finish(name, frame, 0.6 + len(steps) * per_msg + 1.5,
                    [0.6 + k * per_msg for k in range(len(steps))], anchors)
 

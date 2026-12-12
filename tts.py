@@ -53,13 +53,16 @@ _BITS = r"(?<![\w.])[01]{4,}(?: [01]{4,})*(?!\w|\.\d)"      # bytes in a row: on
 _PREFIX = r"(?<![\w./])/\d{1,2}(?!\w|\.\d)"           # "a /24 prefix"
 _BIT_WORDS = re.compile(r"\b(?:bits?|binary|generator|remainder|pattern|string|code|crc|(?-i:[GDR])|xor|mask|"
                         r"checksum|sum|word|key|plaintext|ciphertext|bytes?)\b\W*(?:\w+\W+){0,3}$", re.I)
+_HEX = r"\{[0-9A-Fa-f]{1,4}\}|\b0[xX][0-9A-Fa-f]{1,8}\b"     # a GF(2^8) value: {8A}, 0x57 -> "hex 8 A"
 _SPOKEN = re.compile("|".join(f"(?P<{n}>{p})" for n, p in
-                              (("ip", _IP), ("mac", _MAC), ("bits", _BITS), ("prefix", _PREFIX))))
+                              (("hex", _HEX), ("ip", _IP), ("mac", _MAC), ("bits", _BITS), ("prefix", _PREFIX))))
 
 
 def _spoken_number(m, text):
     """How one matched number is said, or None to leave it to the voice."""
     found = m.group(0)
+    if m.lastgroup == "hex":
+        return "hex " + " ".join(found.strip("{}")[2 if found.lower().startswith("0x") else 0:].upper())
     if m.lastgroup == "ip":
         address, _, prefix = found.partition("/")
         return " dot ".join(address.split(".")) + (f" slash {prefix}" if prefix else "")

@@ -25,8 +25,8 @@ def parse_poly(text, p):
     s = s.replace("**", "^").replace(" ", "")
     if not s:
         raise ValueError("empty polynomial")
-    if p == 2 and s.lower().startswith("0x"):
-        return int_to_poly(int(s, 16))
+    if p == 2 and _HEX.fullmatch(s):
+        return int_to_poly(int(next(g for g in _HEX.fullmatch(s).groups() if g), 16))
     if p == 2 and re.fullmatch(r"[01]+", s) and len(s) > 1:
         return int_to_poly(int(s, 2))
     if "x" not in s:
@@ -51,6 +51,24 @@ def parse_poly(text, p):
     for power, c in coeffs.items():
         poly[power] = _reduce(c, p)
     return _trim(poly)
+
+
+_HEX = re.compile(r"\{([0-9a-fA-F]{1,8})\}|0[xX]([0-9a-fA-F]{1,8})|([0-9a-fA-F]{1,8})[hH]")
+
+
+def parse_gf2(text):
+    """An element of GF(2^n) as an integer (its bits): a polynomial ('x^6 + x^4 + 1'),
+    bits ('01010111'), or hexadecimal written {57}, 0x57 or 57h. A bare number other
+    than 0 or 1 ('57') is refused: read as a polynomial it would be 57 mod 2 = 1, which
+    is never what was meant."""
+    s = str(text).strip().replace(" ", "")
+    m = _HEX.fullmatch(s)
+    if m:
+        return int(next(g for g in m.groups() if g), 16)
+    if re.fullmatch(r"\d+", s) and s not in ("0", "1") and not re.fullmatch(r"[01]+", s):
+        raise ValueError(f"'{text}' is not a GF(2^n) element: write it in hexadecimal as {{{s}}} or 0x{s}, "
+                         "in bits, or as a polynomial")
+    return poly_to_int(parse_poly(s, 2))
 
 
 def _reduce(c, p):
@@ -326,7 +344,7 @@ def gf2n_arithmetic(a: str, b: str, operation: str,
     _, factors = factor_poly(int_to_poly(m), 2) if n <= 24 else (1, [None])
     irreducible = len(factors) == 1
     op = operation.strip().lower()
-    x = poly_to_int(parse_poly(a, 2))
+    x = parse_gf2(a)
     result = {"field": f"GF(2^{n})", "modulus": poly_str(int_to_poly(m)),
               "modulus_bits": _bits(m, n + 1)}
     if not irreducible:
@@ -345,7 +363,7 @@ def gf2n_arithmetic(a: str, b: str, operation: str,
     if op in ("inverse", "inv"):
         return _gf_inverse(x, m, n, result, show)
 
-    y = poly_to_int(parse_poly(b, 2))
+    y = parse_gf2(b)
     if y.bit_length() > n:
         y = gf2_divmod(y, m)[1]
     result["b"] = show(y)

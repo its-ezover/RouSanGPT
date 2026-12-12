@@ -11,10 +11,14 @@ import re
 
 import animation_tools as at
 import cipher_tools as ct
+import device_icons
 import finite_field_tools as ff
 import number_theory_tools as nt
 import visual_kit as vk
 from visual_kit import W
+
+arrow, left = vk.arrow, vk.left
+center, fit_line = vk.center, vk.fit_line
 
 AES_MODULUS = "x^8 + x^4 + x^3 + x + 1"
 _canvas, _box, _center, _fit_line, _visible = vk.canvas, vk.box, vk.center, vk.fit_line, vk.visible
@@ -155,9 +159,11 @@ def _steps_model(kind, numbers):
         if format(total, f"0{width}b") != r["result"]["bits"]:
             raise ValueError("internal check failed")
         return dict(title=f"Multiplying in {r['field']}",
-                    note=f"a = {r['a']['polynomial']},  b = {r['b']['polynomial']},  m(x) = {r['modulus']}",
+                    note=f"a = {_hex(r['a'])} = {r['a']['polynomial']},  b = {_hex(r['b'])} = "
+                         f"{r['b']['polynomial']},  m(x) = {r['modulus']}",
                     columns=["step", "value", "top bit was 1", "used (bit of a)"], rows=rows,
-                    result=f"a * b = XOR of the used rows = {r['result']['bits']} = {r['result']['polynomial']}",
+                    result=f"a * b = XOR of the used rows = {r['result']['bits']} = {_hex(r['result'])} = "
+                           f"{r['result']['polynomial']}",
                     marks={i: "good" for i, row in enumerate(rows) if row[3]})
 
     if k == "gf2n_inverse":
@@ -171,11 +177,18 @@ def _steps_model(kind, numbers):
         return dict(title=f"Inverse in {r['field']}",
                     note=f"m(x) = {r['modulus']}.   Start r1 = m(x), r2 = a, t1 = 0, t2 = 1;  t = t1 - q*t2",
                     columns=["q", "r1", "r2", "r", "t1", "t2", "t"], rows=_short(rows),
-                    result=f"inverse = {r['inverse']['polynomial']} = {r['inverse']['bits']} ({r['inverse']['hex']})",
+                    result=f"inverse of {_hex(r['a'])} = {_hex(r['inverse'])} = {r['inverse']['bits']} = "
+                           f"{r['inverse']['polynomial']}",
                     marks={len(rows) - 1: "good"})
 
     raise ValueError("kind must be one of: gcd, extended_euclid, modular_inverse, modular_power, "
                      "miller_rabin, chinese_remainder, gf2n_multiply, gf2n_inverse")
+
+
+def _hex(element):
+    """A GF(2^n) element as AES writes it: {C1}."""
+    value = element.get("hex") or hex(int(element["bits"], 2))
+    return "{" + value[2:].upper() + "}"
 
 
 def _steps_visual(kind, numbers):
@@ -448,6 +461,207 @@ def _cipher_visual(cipher, text, key):
     return make(text, key)
 
 
+# ---------- 3. ideas with no numbers: security goals, attacks, block and stream ciphers ----------
+
+def _no_inputs(inputs):
+    if inputs and any(str(v).strip() for v in inputs):
+        raise ValueError("this figure takes no inputs")
+
+
+def _icons_theme(th):
+    return "dark" if th is vk.DARK else "light"
+
+
+def _cia_triad(inputs):
+    """The three security objectives (FIPS 199) as a triangle of boxes. inputs: none."""
+    _no_inputs(inputs)
+    goals = [("Confidentiality", "only the right people can read it", "e.g. grades seen only by the student", "lock"),
+             ("Integrity", "nobody can change it unnoticed", "e.g. a bank transfer's amount", "shield"),
+             ("Availability", "it works when it is needed", "e.g. the website is up at exam time", "gear")]
+    steps = [f"{name}: {what}, {example}" for name, what, example, _ in goals]
+    spots = [(W / 2, 250), (W / 2 - 300, 500), (W / 2 + 300, 500)]
+    bw, bh = 420, 150
+
+    def draw(d, th, cur):
+        for a, b in ((0, 1), (1, 2), (2, 0)):
+            d.line([spots[a], spots[b]], fill=th["line"], width=3)
+        center(d, W / 2, 415, "CIA triad", 30, th, th["muted"], True)
+        for k, (name, what, example, icon) in enumerate(goals):
+            if not _visible(cur, k):
+                continue
+            x, y = spots[k]
+            hot = cur == k
+            _box(d, x - bw / 2, y - bh / 2, bw, bh, th, th["mark"] if hot else None,
+                 th["accent"] if hot else None, 4 if hot else 2)
+            vk.part(name.lower(), (x - bw / 2, y - bh / 2, x + bw / 2, y + bh / 2))
+            device_icons.paste_icon(d, icon, x - bw / 2 + 42, y - 30, 46, _icons_theme(th))
+            center(d, x + 20, y - 38, name, 30, th, th["accent"], True)
+            center(d, x, y + 8, what, 21, th)
+            center(d, x, y + 44, example, 19, th, th["muted"])
+    return dict(title="Security objectives: the CIA triad", steps=len(goals), per_step=1.6, draw=draw,
+                result="confidentiality, integrity and availability: the three goals every security service serves",
+                step_texts=steps)
+
+
+def _security_attacks(inputs):
+    """A passive attack (Eve only reads the message) beside an active one (Eve changes it on
+    the way). inputs: none."""
+    _no_inputs(inputs)
+    steps = ["Alice sends Bob the message 'Pay Bob $10'",
+             "passive attack: Eve secretly reads the message; it arrives unchanged, so nobody notices",
+             "active attack: Eve catches the message and changes it to 'Pay Eve $1000'",
+             "Bob receives the changed message and trusts it: the attack changed the data"]
+    panels = [(40, "PASSIVE attack: Eve reads", 1), (660, "ACTIVE attack: Eve changes", 2)]
+
+    def draw(d, th, cur):
+        theme = _icons_theme(th)
+        for x0, name, k in panels:
+            hot = cur == k or (k == 2 and cur == 3)
+            _box(d, x0, 125, 580, 470, th, None, th["accent"] if hot else None, 4 if hot else 2)
+            vk.part("passive" if k == 1 else "active", (x0, 125, x0 + 580, 595))
+            center(d, x0 + 290, 160, name, 26, th, th["accent"], True)
+            device_icons.paste_icon(d, "person", x0 + 70, 300, 70, theme)
+            device_icons.paste_icon(d, "person", x0 + 510, 300, 70, theme)
+            center(d, x0 + 70, 355, "Alice", 22, th, th["text"], True)
+            center(d, x0 + 510, 355, "Bob", 22, th, th["text"], True)
+            device_icons.paste_icon(d, "attacker", x0 + 290, 470, 74, theme)
+            center(d, x0 + 290, 530, "Eve", 22, th, th["bad"], True)
+            vk.part("eve" if k == 1 else "eve changes", (x0 + 240, 425, x0 + 340, 545))
+            if not _visible(cur, 0):
+                continue
+            arrow(d, x0 + 115, 300, x0 + 465, 300, th["line"], 3)
+            if k == 1:
+                center(d, x0 + 290, 272, "Pay Bob $10", 22, th, th["text"], True)
+                if _visible(cur, 1):
+                    d.line([(x0 + 290, 310), (x0 + 290, 428)], fill=th["bad"], width=3)
+                    center(d, x0 + 200, 380, "reads a copy", 19, th, th["bad"])
+                    center(d, x0 + 455, 400, "arrives unchanged", 19, th, th["good"], True)
+            else:
+                changed = _visible(cur, 2)
+                center(d, x0 + 200, 272, "Pay Bob $10", 20, th, th["muted"] if changed else th["text"], True)
+                if changed:
+                    arrow(d, x0 + 250, 312, x0 + 290, 428, th["bad"], 3)
+                    arrow(d, x0 + 300, 428, x0 + 360, 312, th["bad"], 3)
+                    center(d, x0 + 395, 272, "Pay Eve $1000", 20, th, th["bad"], True)
+                if _visible(cur, 3):
+                    center(d, x0 + 470, 400, "Bob trusts it", 19, th, th["bad"], True)
+        line = steps[cur] if cur is not None and cur >= 0 else \
+            "passive attacks only read (hard to detect: prevent them); active attacks change data (detect them)"
+        fit_line(d, W / 2, 640, line, th, 22, th["accent"])
+    return dict(title="Security attacks: passive vs active", steps=len(steps), per_step=1.8, draw=draw,
+                result="a passive attack reads or analyses traffic without changing it; an active attack "
+                       "modifies, replays, fakes or blocks messages", step_texts=steps)
+
+
+def _feistel(inputs):
+    """One round of a Feistel cipher: the block in halves L and R, F(R, K), XOR with L and the
+    swap. inputs: none."""
+    _no_inputs(inputs)
+    steps = ["the block is split into two halves: the left half L and the right half R",
+             "the round function F mixes the right half R with this round's subkey K",
+             "F's output is XORed into the left half: L XOR F(R, K)",
+             "the halves swap: the new left half is the old R, the new right half is L XOR F(R, K)"]
+    lx, rx, top, low = 380, 900, 190, 560
+
+    def draw(d, th, cur):
+        def half(x, y, text, k):
+            hot = cur == k
+            _box(d, x - 135, y - 32, 270, 64, th, th["mark"] if hot else None, th["accent"] if hot else None,
+                 4 if hot else 2)
+            center(d, x, y, text, 26, th, th["text"], True)
+        half(lx, top, "L(i)", 0)
+        half(rx, top, "R(i)", 0)
+        vk.part("left half", (lx - 110, top - 32, lx + 110, top + 32))
+        vk.part("right half", (rx - 110, top - 32, rx + 110, top + 32))
+        center(d, (lx + rx) / 2, top - 62, "64-bit block = L | R", 20, th, th["muted"])
+        fx, fy = rx - 140, 330
+        if _visible(cur, 1):
+            d.line([(rx, top + 32), (rx, 330)], fill=th["line"], width=3)
+            arrow(d, rx, 330, fx + 60, 330, th["line"], 3)
+            hot = cur == 1
+            _box(d, fx - 60, fy - 34, 120, 68, th, th["mark"] if hot else None, th["accent"] if hot else None,
+                 4 if hot else 2)
+            center(d, fx, fy, "F", 30, th, th["accent"], True)
+            vk.part("F", (fx - 60, fy - 34, fx + 60, fy + 34))
+            left(d, fx - 40, fy - 70, "subkey K(i)", 20, th, th["muted"])
+            arrow(d, fx, fy - 54, fx, fy - 34, th["line"], 3, 10)
+        if _visible(cur, 2):
+            d.line([(lx, top + 32), (lx, 330 - 26)], fill=th["line"], width=3)
+            arrow(d, fx - 60, 330, lx + 26, 330, th["line"], 3)
+            hot = cur == 2
+            d.ellipse([lx - 26, 330 - 26, lx + 26, 330 + 26], fill=th["mark"] if hot else th["cell"],
+                      outline=th["accent"], width=3)
+            center(d, lx, 330, "⊕", 30, th, th["accent"], True)
+            vk.part("XOR", (lx - 26, 304, lx + 26, 356))
+            left(d, lx - 250, 330, "XOR", 22, th, th["muted"], True)
+        if _visible(cur, 3):
+            d.line([(lx, 356), (lx, 430)], fill=th["line"], width=3)
+            arrow(d, lx, 430, rx, low - 34, th["accent"], 4)
+            d.line([(rx, 300), (rx, 430)], fill=th["line"], width=3)
+            arrow(d, rx, 430, lx, low - 34, th["accent"], 4)
+            half(lx, low, "L(i+1) = R(i)", 3)
+            half(rx, low, "R(i+1) = L ⊕ F", 3)
+            vk.part("swap", (lx - 110, 420, rx + 110, low + 32))
+        line = steps[cur] if cur is not None and cur >= 0 else \
+            "decryption runs the same rounds with the subkeys in reverse order, even if F cannot be undone"
+        fit_line(d, W / 2, 650, line, th, 22, th["accent"])
+    return dict(title="One round of a Feistel cipher", steps=len(steps), per_step=1.8, draw=draw,
+                result="L(i+1) = R(i) and R(i+1) = L(i) XOR F(R(i), K(i)); DES repeats this 16 times",
+                step_texts=steps)
+
+
+def _stream_cipher(inputs):
+    """A stream cipher: a key makes a keystream, XORed bit by bit with the data. inputs: none,
+    or [plaintext bits, keystream bits]."""
+    plain, stream = (inputs + ["10110010", "01101100"][len(inputs):])[:2] if inputs else ["10110010", "01101100"]
+    if len(inputs) == 1:
+        raise ValueError('give the plaintext bits AND the keystream bits, for example ["10110010", "01101100"]')
+    if not re.fullmatch(r"[01]{2,16}", plain) or not re.fullmatch(r"[01]{2,16}", stream) or len(plain) != len(stream):
+        raise ValueError("give two bit strings of the same length (2 to 16 bits)")
+    out = "".join("1" if a != b else "0" for a, b in zip(plain, stream))
+    n = len(plain)
+    steps = ["the secret key goes into the keystream generator",
+             f"the generator makes a keystream of pseudorandom bits, {stream}, as long as the data",
+             "each plaintext bit is XORed with the keystream bit below it: equal bits give 0, different bits give 1",
+             f"the ciphertext is {out}; XOR with the same keystream gives the plaintext back"]
+    cw = min(70, 800 // n)
+    x0 = W / 2 - cw * n / 2 + 90
+
+    def row(d, th, y, label, bits, color, hot):
+        left(d, x0 - 300, y, label, 22, th, th["accent"] if hot else th["text"], True)
+        for k, bit in enumerate(bits):
+            _box(d, x0 + k * cw, y - 26, cw - 6, 52, th, th["mark"] if hot else None)
+            center(d, x0 + k * cw + (cw - 6) / 2, y, bit, 26, th, color, True)
+
+    def draw(d, th, cur):
+        _box(d, 60, 140, 190, 70, th, th["mark"] if cur == 0 else None)
+        center(d, 155, 175, "key", 26, th, th["accent"], True)
+        vk.part("key", (60, 140, 250, 210))
+        _box(d, 330, 140, 330, 70, th, th["mark"] if cur in (0, 1) else None)
+        center(d, 495, 175, "keystream generator", 22, th, th["text"], True)
+        vk.part("keystream generator", (330, 140, 660, 210))
+        arrow(d, 250, 175, 330, 175, th["line"], 3)
+        row(d, th, 300, "plaintext", plain, th["text"], False)
+        vk.part("plaintext", (x0, 274, x0 + cw * n, 326))
+        if _visible(cur, 1):
+            right = x0 + cw * n + 40                 # around the plaintext row, into the keystream row
+            d.line([(660, 175), (right, 175), (right, 400)], fill=th["line"], width=3)
+            arrow(d, right, 400, x0 + cw * n, 400, th["line"], 3)
+            row(d, th, 400, "keystream", stream, th["second"], cur == 1)
+            vk.part("keystream", (x0, 374, x0 + cw * n, 426))
+        if _visible(cur, 2):
+            center(d, x0 - 40, 350, "⊕", 34, th, th["accent"], True)
+            center(d, x0 - 40, 455, "=", 30, th, th["accent"], True)
+        if _visible(cur, 3):
+            row(d, th, 520, "ciphertext", out, th["accent"], cur == 3)
+            vk.part("ciphertext", (x0, 494, x0 + cw * n, 546))
+        line = steps[cur] if cur is not None and cur >= 0 else \
+            "a stream cipher encrypts bit by bit; it is only as strong as its keystream, never reused"
+        fit_line(d, W / 2, 640, line, th, 22, th["accent"])
+    return dict(title="Stream cipher: keystream XOR data", steps=len(steps), per_step=1.8, draw=draw,
+                result=f"{plain} XOR {stream} = {out}", step_texts=steps)
+
+
 # ---------- the registry (the explainer tools list these kinds) ----------
 
 def _steps(kind, default):
@@ -456,7 +670,9 @@ def _steps(kind, default):
 
 def _cipher(cipher, default):
     def make(inputs):
-        text, key = (inputs + default[len(inputs):])[:2] if len(inputs) < 2 else inputs[:2]
+        if len(inputs) == 1:          # never a default key in silence: the scene says which key it uses
+            raise ValueError(f"give the text AND the key, for example {default}")
+        text, key = (inputs or default)[:2]
         return _cipher_visual(cipher, text, key)
     return make
 
@@ -496,3 +712,11 @@ vk.register("row_transposition", C, "Row (columnar) transposition grid, columns 
             _cipher("row_transposition", ["attack postponed until two am", "4312567"]), icon="lock")
 vk.register("vernam", C, "Vernam / one-time pad: data XOR key, bit by bit.",
             '[data, key] as bits, hex (0x..) or text, e.g. ["HI", "0x1234"]', _cipher("vernam", ["HI", "0x1234"]), icon="lock")
+vk.register("cia_triad", C, "The CIA triad: confidentiality, integrity and availability, with an example each.",
+            "no inputs", _cia_triad, icon="shield")
+vk.register("security_attacks", C, "Passive attack (Eve reads Alice's message) beside an active attack (Eve "
+            "changes it).", "no inputs", _security_attacks, icon="shield")
+vk.register("feistel", C, "One Feistel round: halves L and R, F(R, K), XOR into L, then the swap.", "no inputs",
+            _feistel, icon="lock")
+vk.register("stream_cipher", C, "Stream cipher: key, keystream generator, plaintext XOR keystream = ciphertext.",
+            '[] or [plaintext bits, keystream bits], e.g. ["10110010", "01101100"]', _stream_cipher, icon="key")
