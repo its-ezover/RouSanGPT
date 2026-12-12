@@ -55,6 +55,18 @@ jobs:
       - name: Reading graphs, claims, and choosing tools
         run: python tests/test_graphs_and_tools.py
 
+      - name: What the voice says (abbreviations in full)
+        run: python tests/test_speech.py
+
+      - name: Video fixes (icons, headers, wording, figure size)
+        run: python tests/test_video_fixes.py
+
+      - name: Step-by-step videos (step texts, holding each step, detail levels, relevance)
+        run: python tests/test_detail.py
+
+      - name: Edge cases (bad figure inputs, broken caches, races, bad requests)
+        run: python tests/test_edge.py
+
       - name: The phone app (with the files it shares with the PC app)
         run: |
           python android/copy_tools.py

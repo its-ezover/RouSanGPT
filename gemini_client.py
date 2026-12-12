@@ -89,6 +89,24 @@ def is_busy(e):
     return "unavailable" in text or "timed out" in text or "deadline" in text
 
 
+OFFLINE = "RouSanGPT can't reach Google. Is the internet working? Check the connection and try again."
+
+
+def is_offline(e):
+    """True when this computer cannot reach Google at all (no internet, no DNS, a
+    refused connection), not when Google is busy."""
+    for err in (e, getattr(e, "__cause__", None), getattr(e, "__context__", None)):
+        if isinstance(err, (httpx.ConnectError, ConnectionRefusedError, ConnectionResetError)) \
+                or type(err).__name__ in ("ConnectError", "gaierror"):
+            return True
+        text = str(err or "").lower()
+        if any(s in text for s in ("getaddrinfo", "10061", "11001", "name or service not known",
+                                   "network is unreachable", "no route to host", "failed to resolve",
+                                   "nodename nor servname")):
+            return True
+    return False
+
+
 def is_bad_key(e):
     """True when Google says the key itself is wrong (400 "API key not valid", 401, 403)."""
     code = _code(e)
@@ -117,6 +135,8 @@ def across_models(models, call, start=0, what="Gemini request", on_retry=None):
                 print(f"  ({what}: {models[index]} failed. Details: {e!r})", flush=True)
                 if is_bad_key(e):
                     raise
+                if is_offline(e):                    # every other model is just as unreachable
+                    raise ConnectionError(OFFLINE) from e
                 any_busy = any_busy or is_busy(e)
                 last = e
         if wait is None or not any_busy:

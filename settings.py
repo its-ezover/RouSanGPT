@@ -21,12 +21,20 @@ DEFAULTS = {
     "new_models": "all",              # all, or known: no Gemini families with an unknown name
     "look": "minimal",                # minimal (the default), classic, aero, cybercore or y2k (see looks.py)
     "video_quality": "normal",        # normal, or light for slower laptops (see video_tools.py)
+    "video_resolution": "720p",       # 480p, 720p, or 1080p (the 720p frames scaled up)
+    "video_detail": "detailed",       # quick, normal or detailed: how much a video explains each step
+    "video_length": "fit",            # fit (scenes kept to a time, a chapter about 5 minutes) or full (no limit)
     "captions": True,                 # captions burnt into new videos
     "mascot": True,                   # the talking mascot in new videos (mascot.py)
     "ask_before_video": True,         # show the video's plan first (video_tools.plan_video)
 }
 LOOKS = ("minimal", "classic", "aero", "cybercore", "y2k")
 VIDEO_QUALITIES = ("normal", "light")
+VIDEO_DETAILS = ("quick", "normal", "detailed")
+VIDEO_LENGTHS = ("fit", "full")
+# The frames are drawn at 1280 x 720. 480p is made smaller; 1080p is scaled up (the
+# captions are drawn at 1080p, the rest is no sharper than 720p).
+VIDEO_RESOLUTIONS = {"480p": (854, 480), "720p": (1280, 720), "1080p": (1920, 1080)}
 _lock = threading.Lock()
 
 
@@ -94,6 +102,32 @@ def video_quality():
     laptops: no slow zoom, the mascot only blinks, smaller files)."""
     value = get("video_quality")
     return value if value in VIDEO_QUALITIES else DEFAULTS["video_quality"]
+
+
+def video_resolution():
+    """Settings > Videos > Resolution: "480p", "720p" (the default) or "1080p"."""
+    value = get("video_resolution")
+    return value if value in VIDEO_RESOLUTIONS else DEFAULTS["video_resolution"]
+
+
+def video_detail():
+    """Settings > Videos > Detail: "quick", "normal" or "detailed" (the default): how
+    much a new video explains each step of its pictures (video_beats.DETAILS). The plan
+    card can choose another one for one video."""
+    value = get("video_detail")
+    return value if value in VIDEO_DETAILS else DEFAULTS["video_detail"]
+
+
+def video_length():
+    """Settings > Videos > Length: "fit" (the default: each scene kept to its words, a
+    whole chapter about 5 minutes) or "full" (no limit: every scene says all it needs)."""
+    value = get("video_length")
+    return value if value in VIDEO_LENGTHS else DEFAULTS["video_length"]
+
+
+def video_size():
+    """(width, height) of new videos."""
+    return VIDEO_RESOLUTIONS[video_resolution()]
 
 
 def light_videos():

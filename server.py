@@ -98,6 +98,8 @@ def finish_job(job_id, status, **fields):
 class RenderRequest(BaseModel):
     chat_id: str
     draft_id: str
+    detail: str | None = None          # quick, normal or detailed (the plan card's choice)
+    length: str | None = None          # fit or full (no length limit): the plan card's choice
 
 
 class ChatRequest(BaseModel):
@@ -144,6 +146,9 @@ class SettingsRequest(BaseModel):
     look: str | None = None
     new_models: str | None = None
     video_quality: str | None = None
+    video_resolution: str | None = None
+    video_detail: str | None = None
+    video_length: str | None = None
     captions: bool | None = None
     mascot: bool | None = None
     ask_before_video: bool | None = None
@@ -228,7 +233,9 @@ def run_job(job_id, chat_id, text, language, backend):
         finish_job(job_id, "done", result={**result, "title": title})
     except Exception as e:
         traceback.print_exc()                # the full error, for debugging
-        if gemini_client.is_busy(e):
+        if gemini_client.is_offline(e):
+            reason = gemini_client.OFFLINE
+        elif gemini_client.is_busy(e):
             reason = "Gemini is very busy right now. Please try again in a minute."
         else:
             reason = str(e)[:200]
@@ -248,14 +255,14 @@ def chat(req: ChatRequest):
     return {"job_id": job_id}
 
 
-def run_render(job_id, chat_id, draft_id):
+def run_render(job_id, chat_id, draft_id, detail=None, length=None):
     """Make the video of an approved plan (the storyboard card's Make video button)."""
     def show(message):
         jobs[job_id]["message"] = message
     try:
         session = get_session(chat_id)
         with session.lock:                  # not while the tutor answers in this chat
-            made = video_tools.render_draft(draft_id, on_status=show)
+            made = video_tools.render_draft(draft_id, on_status=show, detail=detail, length=length)
             if "error" in made:
                 finish_job(job_id, "error", error=made["error"])
                 return
@@ -268,6 +275,26 @@ def run_render(job_id, chat_id, draft_id):
         finish_job(job_id, "error", error=f"The video could not be made: {str(e)[:200]}")
 
 
+class PrepareRequest(BaseModel):
+    draft_id: str
+    detail: str | None = None
+    length: str | None = None
+
+
+@app.post("/api/video/prepare")
+def prepare_video(req: PrepareRequest):
+    """The plan card's detail level changed: get the plan ready at that level in the
+    background, so Make video is quicker."""
+    if req.detail is not None and req.detail not in settings.VIDEO_DETAILS:
+        raise HTTPException(400, "Unknown detail level")
+    if req.length is not None and req.length not in settings.VIDEO_LENGTHS:
+        raise HTTPException(400, "Unknown video length")
+    if video_tools.load_draft(req.draft_id) is None:
+        raise HTTPException(404, "That video plan was not found.")
+    video_tools.prepare_draft(req.draft_id, req.detail, req.length)
+    return {"ok": True}
+
+
 @app.post("/api/video/render")
 def render_video(req: RenderRequest):
     """Make the video of a plan the student approved. Answers at once with a job id
@@ -276,8 +303,13 @@ def render_video(req: RenderRequest):
         raise HTTPException(404, "Chat not found")
     if video_tools.load_draft(req.draft_id) is None:
         raise HTTPException(404, "That video plan was not found (it may have been made already).")
+    if req.detail is not None and req.detail not in settings.VIDEO_DETAILS:
+        raise HTTPException(400, "Unknown detail level")
+    if req.length is not None and req.length not in settings.VIDEO_LENGTHS:
+        raise HTTPException(400, "Unknown video length")
     job_id = new_job()
-    threading.Thread(target=run_render, args=(job_id, req.chat_id, req.draft_id), daemon=True).start()
+    threading.Thread(target=run_render, args=(job_id, req.chat_id, req.draft_id, req.detail, req.length),
+                     daemon=True).start()
     return {"job_id": job_id}
 
 
@@ -522,6 +554,8 @@ def get_settings():
             "key_hint": ("..." + key[-4:]) if key else "",
             "default_language": s["default_language"], "default_backend": s["default_backend"],
             "look": s["look"], "new_models": s["new_models"], "video_quality": settings.video_quality(),
+            "video_resolution": settings.video_resolution(), "video_detail": settings.video_detail(),
+            "video_length": settings.video_length(),
             "captions": settings.captions(), "mascot": settings.mascot(),
             "ask_before_video": settings.ask_before_video(),
             "local_model": agent.local_model(), "app_mode": lifecycle.app_mode,
@@ -581,6 +615,18 @@ def change_settings(req: SettingsRequest):
         if req.video_quality not in settings.VIDEO_QUALITIES:
             raise HTTPException(400, "Unknown video quality")
         changes["video_quality"] = req.video_quality
+    if req.video_resolution is not None:
+        if req.video_resolution not in settings.VIDEO_RESOLUTIONS:
+            raise HTTPException(400, "Unknown video resolution")
+        changes["video_resolution"] = req.video_resolution
+    if req.video_detail is not None:
+        if req.video_detail not in settings.VIDEO_DETAILS:
+            raise HTTPException(400, "Unknown detail level")
+        changes["video_detail"] = req.video_detail
+    if req.video_length is not None:
+        if req.video_length not in settings.VIDEO_LENGTHS:
+            raise HTTPException(400, "Unknown video length")
+        changes["video_length"] = req.video_length
     if req.captions is not None:
         changes["captions"] = bool(req.captions)
     if req.mascot is not None:

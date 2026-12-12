@@ -29,6 +29,9 @@ MISTAKES = [
     (r"\bospf\b[^.\n]{0,30}\bis\b[^.\n]{0,20}\bdistance[\s-]*vector\b",
      "OSPF is a link-state protocol (it uses Dijkstra)."),
     (r"\brip\b[^.\n]{0,30}\bis\b[^.\n]{0,20}\blink[\s-]*state\b", "RIP is a distance-vector protocol."),
+    (r"\b(?:head(?:er)?[\s-]*len(?:gth)?|hlen|ihl)\b(?![^.\n]{0,60}\b(?:32[\s-]*bit|4[\s-]*byte|words?)\b)[^.\n]{0,60}"
+     r"\b(?:number of bytes|in bytes|bytes in the header|how many bytes)",
+     "The header length field counts 32-bit words (4 bytes each), not bytes: 5 means a 20-byte header."),
     (r"\bbgp\b[^.\n]{0,30}\bis\b[^.\n]{0,20}\b(?:link[\s-]*state|distance[\s-]*vector)\b",
      "BGP is a path-vector protocol."),
     (r"\barp\s+(?:reply|response)\b[^.\n]{0,40}\b(?:is|are)\s+(?:a\s+)?broadcast", "An ARP reply is unicast; the "

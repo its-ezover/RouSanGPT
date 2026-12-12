@@ -365,8 +365,16 @@ the app shows the plan as a card with Make video and Change buttons. Say in one 
 two sentences what the video will show and ask whether to make it or change
 something. When the student agrees ("yes", "make it", "go"), call
 make_video_from_plan with the draft_id; when they ask for a change, call
-change_video_plan with the draft_id and their words. Making a video takes two to four
-minutes. When a video is made, tell the student it is shown below, and summarise
+change_video_plan with the draft_id and their words. How much a video explains is its
+detail level: Quick, Normal or Detailed (every step explained fully; the default).
+When the student says how much explanation they want ("a quick video", "explain
+every step in detail", "make it shorter"), pass detail="quick", "normal" or
+"detailed" to create_video, change_video_plan or make_video_from_plan. How LONG it
+may be is its length: "fit" keeps each scene to time (a whole chapter in about 5
+minutes); "full" has no limit, so every scene explains everything it shows. Pass
+length="full" when the student wants it all explained however long it takes, or
+asks for a detailed video; length="fit" when they want it short. Making a
+video takes a few minutes (longer at Detailed). When a video is made, tell the student it is shown below, and summarise
 what it covers in two or three sentences.
 To change ONE scene of a video that was already made ("make scene 3 simpler", "redo
 the second scene with an animation"), call redo_scene with the scene number and the
@@ -705,6 +713,7 @@ def _to_contents(messages):
 
 
 LANGUAGE_NAMES = {"english": "English", "arabic": "Arabic (the Jordanian dialect)"}
+VIDEO_IN_ENGLISH = "ملاحظة: الفيديو نفسه (الصوت والكتابة) بالإنجليزي، لأنه الفيديوهات لسا بالإنجليزي بس."
 
 # "change the u-w link to 10", "without node x", "now make C-D 3"
 _CHANGES_GRAPH = re.compile(
@@ -892,6 +901,8 @@ class Session:
             if gemini_client.is_bad_key(e):
                 raise RuntimeError("Google says the API key is not valid. "
                                    "Open Settings and check your key.") from e
+            if gemini_client.is_offline(e):
+                raise RuntimeError(gemini_client.OFFLINE) from e
             raise RuntimeError("Gemini is busy or not answering right now. "
                                "Please try again in a minute.") from e
         self._status("")
@@ -1137,6 +1148,8 @@ class Session:
     def ask(self, question, language="auto", backend="auto", on_status=None):
         self.on_status = on_status
         video_tools.STATUS.set(on_status)      # "Scene 2 of 5 ready" while a video is made
+        video_tools.REQUEST.set(question)      # a video script follows the student's own words
+        video_tools.NEW_PLANS.set(set())       # plans shown in this answer are not made in it
         started = time.time() - 1
         earlier = self._asked()
         if language not in LANGUAGE_NAMES:
@@ -1266,6 +1279,9 @@ class Session:
             if turn.kind == "slide" and turn.slides and turn.slides[1]:
                 text = reply_check.right_slide(text, turn.slides[1])
             text = reply_check.clean(text)
+            if language == "arabic" and (plans or any(Path(f).suffix.lower() in VIDEO_TYPES for f in unique_files)) \
+                    and VIDEO_IN_ENGLISH not in text:
+                text = text.rstrip() + "\n\n" + VIDEO_IN_ENGLISH   # the videos speak only English for now
         if text != answer:
             self.gemini_stale = True             # Gemini must remember what the student saw
 

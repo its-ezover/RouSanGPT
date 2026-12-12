@@ -86,9 +86,14 @@ def icon_kind(name, default="pc"):
     text = re.sub(r"[_\-]+", " ", str(name)).strip()
     text = re.sub(r"(?<=[a-zA-Z])(?=\d)", " ", text)        # R1 -> R 1, PC2 -> PC 2
     text = re.sub(r"\b([a-zA-Z]) (\d+)\b", r"\1\2", text)    # but keep R1, H3, S2 together
-    for icon, pattern in _RULES:
-        if pattern.search(text):
-            return icon
+    # names written together (HomeRouter, ISPRouter1, WebServer) are tried word by word
+    # when they match nothing as written (so iPad and MacBook stay whole)
+    apart = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", text)        # HomeRouter -> Home Router
+    apart = re.sub(r"(?<=[A-Z])(?=[A-Z][a-z]{2})", " ", apart)  # ISPRouter -> ISP Router
+    for candidate in dict.fromkeys([text, apart]):
+        for icon, pattern in _RULES:
+            if pattern.search(candidate):
+                return icon
     return default
 
 

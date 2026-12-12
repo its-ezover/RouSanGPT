@@ -240,15 +240,31 @@ materials. See `android/README.md`. The APK is on the Releases page.
 4. **Under every answer:** which AI answered, the tools it used, the course sources,
    **Listen** and **Copy**.
 5. **Settings:** the look, light and dark, the language, the AI, the local model,
-   and the video options (quality, captions, mascot, ask before making a video).
+   and the video options (detail, quality, resolution, captions, mascot, ask before
+   making a video).
 
 **A video, step by step:**
 1. Ask "make a video about OSPF".
 2. A **plan card** shows each scene and its picture (for example "lecture slide 45"),
-   and the question at the end.
-3. Press **Change** and type "add a scene about areas", or just say it in the chat.
-4. Press **Make video**. After a minute or two the video appears, with a row of
-   scene buttons under it.
+   the question at the end, and the **Detail** level with about how long the video
+   will be:
+   - **Quick:** one sentence per step, the shortest videos.
+   - **Normal:** one or two sentences per step.
+   - **Detailed** (the default): every step explained fully, with what is on screen,
+     the operation and its numbers, and why.
+
+   Next to it, **Length**:
+   - **Keep to time** (the default): short scenes; a whole chapter in about 5 minutes.
+   - **No limit:** every scene explains everything it shows, however long it takes.
+     Choosing Detailed on the card, or asking for a detailed video, picks it.
+
+   Every picture is built step by step, and each step waits on screen until the
+   voice has explained it. The defaults are in **Settings → Videos → Detail** and
+   **Length**.
+3. Press **Change** and type "add a scene about areas", or just say it in the chat
+   ("explain it in more detail" only changes the level).
+4. Press **Make video**. After a few minutes (longer at Detailed) the video appears,
+   with a row of scene buttons under it.
 5. Later, "make scene 3 simpler" redoes only that scene. The old video is kept.
 
 ---
@@ -336,13 +352,35 @@ of your lecture slides, with a narration.
    schemas) from the course excerpts: titles, bullets, narration, a picture for each
    scene, and a question for the end. It is told which of *your* slides match the
    topic and can show one, whole or zoomed in.
+
+   **A whole chapter** ("explain chapter 4", "the transport layer"):
+   - The chapter's section headings come from the course materials: its slide
+     titles, or its notes' headings.
+   - Gemini groups them into main sections. Neighbours about the same thing are
+     joined, and a section with too many headings is split.
+   - The video gets a short intro, one scene for each main section and a summary
+     (8 scenes, about 5 minutes, 80 to 110 words a scene, 2 or 3 bullets each).
+     A scene whose picture has many parts (a header of 14 fields) gets more words.
+     With Length set to No limit there is no word limit.
+   - Each scene is told which pictures fit its section.
+   - More than 6 main sections: the student is offered a series (Part 1, Part 2...).
+   - Two chapters fit (both courses have a chapter 4): the student is asked which one.
 2. **The checks** (`video_check.py`) catch:
    - message names that are not among the participants;
    - a graph without its start node;
    - header fields that do not fit in 32-bit rows;
    - a missing lecture slide, or one out of range;
    - the same picture twice;
-   - narrations of the wrong length;
+   - narrations of the wrong length, and an intro longer than 2 sentences;
+   - filler sentences ("the backbone of the internet");
+   - two scenes on the same topic;
+   - a bullet-only scene about something that can be drawn (a router, a header, a table);
+   - a flowchart or network narration that names a shape or direction the picture does not have;
+   - a picture part never explained (every field of a header, every marked part of a figure);
+   - a bullet never taught (see "taught" below): a passing mention is not enough;
+     short names count ("NAT");
+   - a chapter scene that leaves out most of its section's headings (with Length set
+     to No limit: any of them);
    - known course mistakes.
 
    Gemini fixes only those scenes. What is still wrong becomes a plain bullet slide.
@@ -355,7 +393,20 @@ of your lecture slides, with a narration.
    - each arrow, Dijkstra step or bullet appears when its sentence starts;
    - effects (fade, wipe, typewriter, pulse, count-up) and pointers (an arrow,
      circle, spotlight or magnifier at the part being named) are drawn by
-     `video_fx.py`.
+     `video_fx.py`. The spotlight darkens everything outside the part. On a table
+     built row by row, the arrow points at the row highlighted in that step.
+   - addresses and bit strings are said in parts ("200 dot 23 dot 16 dot 0 slash
+     21"), while the captions show them as written.
+   - the beats are checked again: every part of the picture named, every bullet
+     taught; if not, Gemini is asked once more, and the answer that leaves out the
+     least is kept. Then:
+     - a header field still not explained gets its own sentence from the course's
+       meaning of that field, in its place and pointing at it;
+     - a bullet still not taught is taken off the screen (beside a picture), so the
+       video never shows what it does not explain.
+   - "taught" depends on the detail level: at Quick, one sentence ABOUT the bullet
+     (it is the subject); at Normal and Detailed, at least 2 sentences. A bullet of
+     two topics ("fragmentation and reassembly") needs both.
 6. **The mascot** (`mascot.py`): a robot in the corner whose mouth follows the
    loudness of the voice. It blinks, changes mood, and points at what the narration
    talks about. It is a small 12-frames-a-second strip that FFmpeg lays over the

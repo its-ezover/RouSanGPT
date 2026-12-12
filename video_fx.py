@@ -153,6 +153,12 @@ def emphasis(img, effect, box, p, alpha=1.0):
 def default_source(box):
     """Where an arrow comes from when there is no mascot: from below, away from the edge."""
     cx, cy = _center(box)
+    x1, y1, x2, y2 = box
+    if x2 - x1 > 3 * (y2 - y1):              # a wide, short part (a table row): from the side, crossing no text
+        if x2 < W - 170:
+            return x2 + 150, cy
+        if x1 > 170:
+            return x1 - 150, cy
     sx = cx + 230 if cx < W * 0.6 else cx - 230
     sy = cy + 170 if cy < H * 0.6 else cy - 170
     return max(40, min(W - 40, sx)), max(40, min(H - 40, sy))
@@ -168,7 +174,37 @@ def _edge_point(box, source, gap=10):
     ts = [t for t in ((x2 - cx) / dx if dx > 0 else (x1 - cx) / dx if dx < 0 else math.inf,
                       (y2 - cy) / dy if dy > 0 else (y1 - cy) / dy if dy < 0 else math.inf) if t > 0]
     t = min(ts + [1.0])
-    return cx + dx * t, cy + dy * t
+    x, y = cx + dx * t, cy + dy * t
+    # the middle of the side it comes in by: an arrow never ends at a corner of a big box
+    if abs(x - x1) < 1 or abs(x - x2) < 1:
+        return x, cy
+    if abs(y - y1) < 1 or abs(y - y2) < 1:
+        return cx, y
+    return x, y
+
+
+def _crosses(start, end, boxes, pad=6):
+    """Whether the straight line from start to end goes through one of the boxes."""
+    for k in range(1, 40):
+        x = start[0] + (end[0] - start[0]) * k / 40
+        y = start[1] + (end[1] - start[1]) * k / 40
+        if any(b[0] - pad <= x <= b[2] + pad and b[1] - pad <= y <= b[3] + pad for b in boxes):
+            return True
+    return False
+
+
+def arrow_path(box, start, avoid=()):
+    """The points of an arrow from start to box: straight, or, when that would cross
+    other text (avoid: their boxes), up beside the text first and then in to the end of
+    the box, so no words are crossed out."""
+    end = _edge_point(box, start)
+    others = [_box(b) for b in avoid if b and _box(b) != _box(box)]
+    if not _crosses(start, end, others):
+        return [start, end]
+    cy = (box[1] + box[3]) / 2
+    clear = max([box[2]] + [b[2] for b in others if b[1] < max(start[1], cy) and b[3] > min(start[1], cy)])
+    bend = (min(W - 40, clear + 45), cy)
+    return [start, bend, (box[2] + 12, cy)]
 
 
 def _arrow(d, start, end, width=10, outline=NAVY, fill=ORANGE, alpha=255):
@@ -183,19 +219,30 @@ def _arrow(d, start, end, width=10, outline=NAVY, fill=ORANGE, alpha=255):
     d.polygon(tri, fill=fill + (alpha,))
 
 
-def pointer(img, style, box, seconds, alpha=1.0, source=None, label="", light=False):
+SPOT_SHADE = 0.55         # how dark everything outside the spotlight gets (black, 55 %)
+SPOT_PAD = 10
+
+
+def spotlight(img, box, strength=1.0):
+    """Everything OUTSIDE box darkened (black at SPOT_SHADE), with a sharp rounded hole
+    over box: the part itself is shown exactly as it is (no white, no blur)."""
+    x1, y1, x2, y2 = box
+    shade = Image.new("L", (W, H), int(255 * SPOT_SHADE * max(0.0, min(1.0, strength))))
+    hole = [max(0, x1 - SPOT_PAD), max(0, y1 - SPOT_PAD), min(W - 1, x2 + SPOT_PAD), min(H - 1, y2 + SPOT_PAD)]
+    ImageDraw.Draw(shade).rounded_rectangle(hole, radius=14, fill=0)
+    return Image.composite(Image.new("RGB", (W, H), (0, 0, 0)), img.convert("RGB"), shade)
+
+
+def pointer(img, style, box, seconds, alpha=1.0, source=None, label="", light=False, avoid=()):
     """Point at box. seconds: time since the pointer appeared. source: where an arrow
-    starts (the mascot's hand, plan D2). light: the Light video quality (no magnifier)."""
+    starts (the mascot's hand, plan D2). light: the Light video quality (no magnifier).
+    avoid: boxes of other text the arrow must not cross (it bends around them)."""
     box = _box(box)
     cx, cy = _center(box)
     if style == "magnifier" and light:
         style = "circle"
     if style == "spotlight":
-        shade = Image.new("L", (W, H), int(150 * alpha * ease(seconds / EFFECT)))
-        rx, ry = (box[2] - box[0]) / 2 + 40, (box[3] - box[1]) / 2 + 40
-        ImageDraw.Draw(shade).ellipse([cx - rx, cy - ry, cx + rx, cy + ry], fill=0)
-        shade = shade.filter(ImageFilter.GaussianBlur(14))
-        return Image.composite(Image.new("RGB", (W, H), (0, 0, 0)), img, shade)
+        return spotlight(img, box, alpha * ease(seconds / EFFECT))
     if style == "magnifier":
         r, zoom = 95, 1.7
         q = ease(seconds / EFFECT)
@@ -248,11 +295,21 @@ def pointer(img, style, box, seconds, alpha=1.0, source=None, label="", light=Fa
             d.line([(x - s * 0.5, y + s * 0.5), (x + s * 0.5, y - s * 0.5)], fill=color + (a,), width=9)
     else:                                                    # arrow, the default
         start = source or default_source(box)
-        end = _edge_point(box, start)
-        q = ease(seconds / ARROW)
-        tip = (start[0] + (end[0] - start[0]) * q, start[1] + (end[1] - start[1]) * q)
-        if math.dist(start, tip) > 12:
-            _arrow(d, start, tip, alpha=a)
+        path = arrow_path(box, start, avoid)
+        lengths = [math.dist(p, q) for p, q in zip(path, path[1:])]
+        grown = ease(seconds / ARROW) * sum(lengths)          # the arrow grows along its path
+        for k, (p, q) in enumerate(zip(path, path[1:])):
+            part = min(1.0, grown / lengths[k]) if lengths[k] else 1.0
+            tip = (p[0] + (q[0] - p[0]) * part, p[1] + (q[1] - p[1]) * part)
+            last = k == len(lengths) - 1 or part < 1.0
+            if last:
+                if math.dist(p, tip) > 12:
+                    _arrow(d, p, tip, alpha=a)
+                break
+            d.line([p, q], fill=NAVY + (a,), width=17)       # the bend: same line, no head
+            d.line([p, q], fill=ORANGE + (a,), width=10)
+            d.ellipse([q[0] - 8, q[1] - 8, q[0] + 8, q[1] + 8], fill=ORANGE + (a,))
+            grown -= lengths[k]
     return _put(img, layer)
 
 

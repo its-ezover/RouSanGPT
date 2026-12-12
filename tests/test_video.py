@@ -39,8 +39,8 @@ def scene(title, narration=TALK, **fields):
     return video_tools.Scene.model_validate(data)
 
 
-def board(*scenes):
-    return video_tools.Storyboard(video_title="Test video", scenes=list(scenes))
+def board(*scenes, detail="quick"):     # the fixtures' narrations are of Quick length
+    return video_tools.Storyboard(video_title="Test video", scenes=list(scenes), detail=detail)
 
 
 def silent_voice(text, out_path):
@@ -52,13 +52,15 @@ def silent_voice(text, out_path):
 REAL_VOICE = video_tools.text_to_speech
 video_tools.text_to_speech = silent_voice
 video_tools._open_file = lambda path: None
-video_tools._ask_json = lambda prompt, schema, what: None     # never asks Gemini
+video_tools.PREPARE_EARLY = False            # plans are not prepared in the background here
+video_tools._ask_json = lambda prompt, schema, what, **_: None     # never asks Gemini
 work = Path(tempfile.mkdtemp(prefix="rousangpt-video-"))
 os.chdir(work)                               # make_video saves in ./videos
 
 # ---- A1: progress messages ----
 three = board(scene("Welcome"), scene("The middle part"), scene("Summary"))
-video_tools.write_storyboard = lambda topic, n: three
+REAL_WRITE_STORYBOARD = video_tools.write_storyboard
+video_tools.write_storyboard = lambda topic, n, detail=None, length="fit": three
 said = []
 token = video_tools.STATUS.set(said.append)
 try:
@@ -93,6 +95,7 @@ check("without a progress function it works as before", "saved_to" in video_tool
 
 # ---- A2: the script is checked, fixed once by Gemini, or made safe ----
 LONG = "It's a lovely idea, and we'll see why. " * 6          # 48 words
+INTRO = "Every TCP segment carries a header. It says which program the data is for."   # an intro: 2 sentences
 
 
 def wrong_header(title):
@@ -103,13 +106,13 @@ asked = []
 
 
 def fixer(answer):
-    def ask(prompt, schema, what):
+    def ask(prompt, schema, what, **_):
         asked.append(prompt)
         return answer
     return ask
 
 
-bad = board(scene("Welcome", LONG), wrong_header("Header"), scene("Summary", LONG))
+bad = board(scene("Welcome", INTRO), wrong_header("Header"), scene("Summary", LONG))
 video_tools._ask_json = fixer(video_tools.FixedScenes(scenes=[scene("Header, fixed", LONG)]))
 out = video_tools.check_and_fix("TCP", bad)
 check("check: Gemini is asked once, only about the scene with a problem",
@@ -129,7 +132,7 @@ asked.clear()
 good = board(scene("Welcome", LONG), scene("Summary", LONG))
 check("check: a good script is not sent to Gemini again",
       video_tools.check_and_fix("TCP", good) is good and not asked)
-video_tools.write_storyboard = lambda topic, n: bad
+video_tools.write_storyboard = lambda topic, n, detail=None, length="fit": bad
 result = video_tools.make_video("TCP", 3)
 saved = video_tools.Storyboard.model_validate_json(Path(result["saved_to"]).with_suffix(".json").read_text())
 check("check: make_video uses the checked script, and saves it",
@@ -143,7 +146,7 @@ shutil.rmtree(video_tools._cache_dir(), ignore_errors=True)
 four = board(scene("Cache one"), scene("Cache two", diagram_type="packet_header",
                                        header_fields=["Source port:16", "Destination port:16"]),
              scene("Cache three"), scene("Cache four"))
-video_tools.write_storyboard = lambda topic, n: four
+video_tools.write_storyboard = lambda topic, n, detail=None, length="fit": four
 started = time.time()
 first = video_tools.make_video("cache", 4)
 first_time = time.time() - started
@@ -161,7 +164,7 @@ check("cache: the progress still counts every scene", "Scene 4 of 4 ready" in sa
 check("cache: the second video is as long as the first",
       abs(binaries.media_seconds(first["saved_to"]) - binaries.media_seconds(second["saved_to"])) < 0.2)
 changed = board(*four.scenes[:2], scene("Cache three, changed"), four.scenes[3])
-video_tools.write_storyboard = lambda topic, n: changed
+video_tools.write_storyboard = lambda topic, n, detail=None, length="fit": changed
 voiced.clear()
 video_tools.make_video("cache", 4)
 check(f"cache: changing one scene makes only that scene again ({len(voiced)})", len(voiced) == 1)
@@ -389,9 +392,11 @@ check("beats: a sliding window has one step per ACK", len(win["steps"]) == 5 and
 check("beats: bullets are steps", video_beats.scene_steps(scene("B"))["steps"] == ["one point", "another point"])
 table = video_beats.scene_steps(scene("E", diagram_type="anim_explainer", explainer_kind="extended_euclid"))
 check(f"beats: a table explainer's rows are its steps ({len(table['steps'])})", len(table["steps"]) >= 3)
-check("beats: packets that overlap have no steps",
-      video_beats.scene_steps(scene("F", diagram_type="anim_packet_flow", flow_nodes=["A", "R", "B"],
-                                    flow_packets=3))["steps"] == [])
+flow = video_beats.scene_steps(scene("F", diagram_type="anim_packet_flow", flow_nodes=["A", "R", "B"],
+                                     flow_packets=3), "detailed")
+check(f"beats: a packet flow has a step for each hop, in time order ({len(flow['steps'])})",
+      len(flow["steps"]) == 7 and flow["steps"][0].startswith("packet 1 leaves A")
+      and flow["steps"][-1].startswith("all 3 packets reached B"))
 good_beats = [beat("Let's open a connection.", mood="happy"),
               beat("First the client sends a SYN", 0, point_at="client", on_word="client"),
               beat("Then the server answers with a SYNACK.", 1, effect="pulse"),
@@ -403,10 +408,15 @@ check("beats: an unknown anchor or effect is cleared, not fatal",
       cleaned[3].point_at == "" and cleaned[3].effect == "" and cleaned[2].effect == "pulse")
 bad = {"a step without its sentence": good_beats[:3],
        "steps going back": [good_beats[0], good_beats[2], good_beats[1], good_beats[3]],
-       "two sentences in one beat": good_beats[:3] + [beat("Finally an ACK. Done!", 2)],
-       "a known course mistake": good_beats + [beat("UDP is reliable.")],
        "no beats": []}
 wrong = [name for name, b in bad.items() if video_beats.clean_beats(handshake, b) is not None]
+split = video_beats.clean_beats(handshake, good_beats[:3] + [beat("Finally an ACK. Done!", 2)])
+check("beats: two sentences in one beat become two beats, the step starting with the first",
+      split is not None and [b.sentence for b in split[-2:]] == ["Finally an ACK.", "Done!"]
+      and [b.step for b in split[-2:]] == [2, -1])
+kept = video_beats.clean_beats(handshake, good_beats + [beat("UDP is reliable.")])
+check("beats: a sentence with a known mistake is left out, the rest is kept",
+      kept is not None and len(kept) == len(good_beats) and "UDP is reliable." not in [b.sentence for b in kept])
 check(f"beats: beats that cannot be trusted are refused {wrong}", not wrong)
 at = video_beats.warp([(1.0, 0.6), (4.0, 2.2), (5.0, 3.8)], natural=6.4, end=8.0)
 check("beats: the warp starts each step when its sentence starts",
@@ -416,9 +426,9 @@ check("beats: a step moves at its own speed, then holds until the next sentence"
 check("beats: a step longer than its sentence plays faster", abs(at(4.5) - 3.0) < 1e-6)
 check("beats: after the last step the animation plays to its end", at(9.0) == 6.4)
 
-answer = video_tools.BeatsAnswer(scenes=[video_tools.SceneBeats(number=2, beats=good_beats),
-                                         video_tools.SceneBeats(number=1, beats=good_beats[:2])])
-video_tools._ask_json = lambda prompt, schema, what: answer
+# one request per scene: the handshake gets beats that fit, the intro beats that do not
+video_tools._ask_json = lambda prompt, schema, what, **_: video_tools.BeatsAnswer(scenes=[video_tools.SceneBeats(
+    number=1, beats=good_beats if "Handshake" in prompt.split("THE SCENES:")[1] else good_beats[:2])])
 two = board(scene("Intro"), handshake)
 with_beats = video_tools.add_beats("TCP", two)
 check("beats: add_beats uses the beats that fit and writes the narration from them",
@@ -426,7 +436,7 @@ check("beats: add_beats uses the beats that fit and writes the narration from th
       and len(with_beats.scenes[1].beats) == 4)
 check("beats: a scene whose beats do not fit keeps its narration",
       with_beats.scenes[0].beats == [] and with_beats.scenes[0].narration == TALK)
-video_tools._ask_json = lambda prompt, schema, what: None
+video_tools._ask_json = lambda prompt, schema, what, **_: None
 check("beats: Gemini not answering -> the video is made as before", video_tools.add_beats("TCP", two) == two)
 
 video_tools.text_to_speech = timed_voice
@@ -845,7 +855,7 @@ check("plan: 'Ask before making a video' is on by default", settings.ask_before_
 planned = board(scene("Plan one"), scene("Plan two", diagram_type="course_slide", slide_file="lecture.pdf",
                                          slide_number=2), scene("Plan three")).model_copy(
     update={"video_title": "Planned video", "think_question": "Why plan?", "think_answer": "To approve it first."})
-video_tools.write_storyboard = lambda topic, n: planned
+video_tools.write_storyboard = lambda topic, n, detail=None, length="fit": planned
 before_videos = set(Path("videos").glob("*.mp4"))
 shown_plans = []
 video_tools._show_plan = shown_plans.append
@@ -859,7 +869,7 @@ check(f"plan: each scene says what it shows {[sc['picture'] for sc in plan.get('
       and plan["question"] == "Why plan?")
 changed_board = planned.model_copy(update={"video_title": "Changed plan",
                                            "scenes": planned.scenes + [scene("Plan four")]})
-video_tools._ask_json = lambda prompt, schema, what: (video_tools.StoryboardDraft.model_validate(
+video_tools._ask_json = lambda prompt, schema, what, **_: (video_tools.StoryboardDraft.model_validate(
     changed_board.model_dump()) if "add a fourth scene" in prompt and "Plan three" in prompt else None)
 again = video_tools.change_video_plan(plan["draft_id"], "add a fourth scene")
 check("plan: a change rewrites the plan, keeps its id and shows it again",
@@ -868,7 +878,7 @@ check("plan: a change rewrites the plan, keeps its id and shows it again",
 failed = video_tools.change_video_plan(plan["draft_id"], "something Gemini cannot do")
 check("plan: if the change fails, the plan stays as it was",
       "error" in failed and video_tools.load_draft(plan["draft_id"])[1].video_title == "Changed plan")
-video_tools._ask_json = lambda prompt, schema, what: None
+video_tools._ask_json = lambda prompt, schema, what, **_: None
 forgot = video_tools.make_video_from_plan("abcdef123456")       # an id Gemini made up: the newest plan
 check("plan: 'make it' makes the newest plan's video and the plan is gone",
       forgot.get("saved_to") and Path(forgot["saved_to"]).exists() and forgot["video_title"] == "Changed plan"
@@ -914,17 +924,17 @@ redo_board = board(scene("Redo one", "The first scene stays. It has two sentence
                    scene("Redo two", "The second scene is too hard. It will be redone."),
                    scene("Redo three", "The third scene stays too. That is all.")).model_copy(
     update={"video_title": "Redo test video"})
-video_tools.write_storyboard = lambda topic, n: redo_board
+video_tools.write_storyboard = lambda topic, n, detail=None, length="fit": redo_board
 voiced = []
 video_tools.text_to_speech = lambda text, out: (voiced.append(text), silent_voice(text, out))
 first_video = Path(video_tools.create_video("redo", 3)["saved_to"])
 simpler = scene("Redo two, simpler", "Here is the second scene again. Now it is simple.")
-video_tools._ask_json = lambda prompt, schema, what: (
+video_tools._ask_json = lambda prompt, schema, what, **_: (
     video_tools.OneScene(scene=video_tools.SceneDraft.model_validate(simpler.model_dump(exclude={"beats"})))
     if schema is video_tools.OneScene and "scene 2" in prompt and "make it simpler" in prompt else None)
 voiced.clear()
 redone = video_tools.redo_scene("", 2, "make it simpler")
-video_tools._ask_json = lambda prompt, schema, what: None
+video_tools._ask_json = lambda prompt, schema, what, **_: None
 new_board = video_tools._load_script(Path(redone["saved_to"]).with_suffix(".json"))
 check(f"redo: only the scene asked for is made again (voiced: {voiced})",
       voiced == [simpler.narration] and [s.title for s in new_board.scenes] == ["Redo one", "Redo two, simpler",
@@ -968,11 +978,25 @@ for look_name in ("classic", "aero"):
     check(f"{look_name}: the title's box is the title, not the whole top {lay['title']}", lay["title"][2] < 500)
 settings.save({"look": look_was}); settings._look_cache[0] = 0.0
 
+# the script follows the student's own words, not only the short topic Gemini passes
+seen_prompts = []
+kept_ask_json = video_tools._ask_json
+video_tools._ask_json = lambda prompt, schema, what, **_: seen_prompts.append(prompt) or None
+asked = ("Make an 8-scene video about TCP: the handshake with client ISN = 100 and server ISN = 300, "
+         "then Go-Back-N with a window of 4 sending 10 packets where packet 3 is lost")
+token = video_tools.REQUEST.set(asked)
+REAL_WRITE_STORYBOARD("TCP file transfer", 8)
+video_tools.REQUEST.reset(token)
+check("script: the student's own request reaches the script writer", seen_prompts and asked in seen_prompts[-1])
+REAL_WRITE_STORYBOARD("TCP file transfer", 8)
+check("script: without a request only the topic is used", "STUDENT'S OWN REQUEST" not in seen_prompts[-1])
+video_tools._ask_json = kept_ask_json
+
 # ---- F3: scene buttons and thumbnails ----
 settings.save({"ask_before_video": False, "video_quality": "light", "captions": False})
 three_titles = board(scene("Starts one"), scene("Starts two"), scene("Starts three")).model_copy(
     update={"video_title": "Scene starts"})
-video_tools.write_storyboard = lambda topic, n: three_titles
+video_tools.write_storyboard = lambda topic, n, detail=None, length="fit": three_titles
 since = time.time() - 1
 made = Path(video_tools.create_video("starts", 3)["saved_to"])
 data = json.loads(made.with_suffix(".json").read_text(encoding="utf-8"))

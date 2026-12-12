@@ -131,6 +131,7 @@ Remove-Item Env:\ROUSANGPT_DATA_DIR
 Step "Setup program (Inno Setup)"
 $iscc = (Get-Command iscc -ErrorAction SilentlyContinue).Source
 if (-not $iscc) { $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" }
+if (-not (Test-Path $iscc)) { $iscc = "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe" }   # installed for this user only
 if (-not (Test-Path $iscc)) { throw "Inno Setup 6 is needed (https://jrsoftware.org/isdl.php, or: choco install innosetup)" }
 & $iscc "/DAppVersion=$Version" (Join-Path $PSScriptRoot "RouSanGPT.iss")
 Check-Exit "Inno Setup"

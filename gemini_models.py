@@ -162,6 +162,8 @@ def order(light=False):
 def _pause(error):
     """How many seconds to skip a model after this error, and why."""
     code, text = getattr(error, "code", None), str(error)
+    if re.search(r"Connect(?:Error|Timeout)|getaddrinfo|10061|11001|unreachable", f"{type(error).__name__} {text}"):
+        return 0, ""                             # this computer is offline: not the model's fault
     if code == 429:
         if re.search(r"limit: 0\b", text):
             return 7 * DAY, "not free"

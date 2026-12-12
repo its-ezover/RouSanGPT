@@ -237,7 +237,10 @@ def _caesar(text, key):
         _fit_line(d, W / 2, 520, line, th, 30, th["text"], False)
         shown = out if cur is None else out[:max(0, cur + 1)]
         _fit_line(d, W / 2, 600, "Ciphertext: " + shown, th, 32, th["accent"])
-    return dict(title=f"Caesar cipher, shift {k}", steps=len(letters), per_step=0.9, draw=draw, result=out)
+    texts = [f"{ch} is letter number {ALPHABET.index(ch)}; ({ALPHABET.index(ch)} + {k}) mod 26 = "
+             f"{(ALPHABET.index(ch) + k) % 26}, which is {out[j]}" for j, ch in enumerate(letters)]
+    return dict(title=f"Caesar cipher, shift {k}", steps=len(letters), per_step=0.9, draw=draw, result=out,
+                step_texts=texts)
 
 
 def _vigenere(text, key):
@@ -272,7 +275,13 @@ def _vigenere(text, key):
         _fit_line(d, W / 2, 470, line, th, 30, th["text"], False)
         shown = out if cur is None else out[:max(0, cur + 1)]
         _fit_line(d, W / 2, 570, "Ciphertext: " + shown, th, 32, th["accent"])
-    return dict(title="Vigenere cipher, key " + ct._letters(key).upper(), steps=n, per_step=0.9, draw=draw, result=out)
+    texts = []
+    for j in range(n):
+        p, k, c = (ALPHABET.index(v.lower()) for v in (plain[j], keys[j], out[j]))
+        texts.append(f"plaintext {plain[j]} ({p}) plus key letter {keys[j]} ({k}) is {p + k}, "
+                     f"mod 26 is {c}, which is {out[j]}")
+    return dict(title="Vigenere cipher, key " + ct._letters(key).upper(), steps=n, per_step=0.9, draw=draw,
+                result=out, step_texts=texts)
 
 
 def _playfair(text, key):
@@ -315,7 +324,8 @@ def _playfair(text, key):
         done = [c for k, (_, c, _) in enumerate(pairs) if _visible(cur, k)]
         _fit_line(d, W / 2, 640, "Ciphertext: " + " ".join(done), th, 30, th["accent"])
     return dict(title="Playfair cipher, key " + ct._letters(key).upper(), steps=len(pairs), per_step=1.7,
-                draw=draw, result=" ".join(p[1] for p in pairs))
+                draw=draw, result=" ".join(p[1] for p in pairs),
+                step_texts=[f"the pair {p} becomes {c} ({rule})" for p, c, rule in pairs])
 
 
 def _rail_fence(text, key):
@@ -351,8 +361,10 @@ def _rail_fence(text, key):
             _center(d, x, y, letters[i], min(24, int(cw * 0.6)), th, th["on_accent"] if hit else th["text"], True)
         out = "".join(rows[:read]).upper()
         _fit_line(d, W / 2, gy + rails * rh + 60, f"Read rail by rail: {out}", th, 30, th["accent"])
+    texts = [f"{letters[i]} goes on rail {pattern[i] + 1}" for i in range(n)]
+    texts += [f"read rail {r + 1} from left to right: {rows[r].upper()}" for r in range(rails)]
     return dict(title=f"Rail fence cipher, {rails} rails", steps=n + rails, per_step=0.6, draw=draw,
-                result="".join(rows).upper())
+                result="".join(rows).upper(), step_texts=texts)
 
 
 def _row_transposition(text, key):
@@ -361,6 +373,8 @@ def _row_transposition(text, key):
         raise ValueError(r["error"])
     order = r["column_order"]
     cols = len(order)
+    if cols > 12:
+        raise ValueError(f"the key has {cols} columns: use a key of at most 12 letters or digits")
     grid = [line.split(" ") for line in r["grids"][0][1:]][:8]
     reading = [c for _, c in sorted((rank, c) for c, rank in enumerate(order))]
 
@@ -384,8 +398,10 @@ def _row_transposition(text, key):
         out = "".join("".join(row[c] for row in grid) for c in done).upper()
         _fit_line(d, W / 2, gy + (len(grid) + 1) * rh + 50, "Read the columns 1, 2, 3, ...: " + out,
                   th, 28, th["accent"])
+    texts = [f"the key gives number {order[c]} to column {c + 1}: read it top to bottom, "
+             + "".join(row[c] for row in grid).upper() for c in reading]
     return dict(title="Row transposition, key " + str(key), steps=cols, per_step=1.3, draw=draw,
-                result=r["result"])
+                result=r["result"], step_texts=texts)
 
 
 def _vernam(text, key):
@@ -415,7 +431,10 @@ def _vernam(text, key):
         if cur is None:
             extra = f"   ('{r['result_text']}')" if "result_text" in r else ""
             _fit_line(d, W / 2, 560, f"Result: {r['result_hex']}{extra}", th, 30, th["accent"])
-    return dict(title="Vernam cipher (XOR)", steps=n, per_step=0.3, draw=draw, result=r["result_hex"])
+    texts = [f"bit {j + 1}: data {data[j]} XOR key {keyb[j]} = {out[j]}"
+             + (" (the bits differ)" if data[j] != keyb[j] else " (the bits are the same)") for j in range(n)]
+    return dict(title="Vernam cipher (XOR)", steps=n, per_step=0.3, draw=draw, result=r["result_hex"],
+                step_texts=texts)
 
 
 CIPHERS = {"caesar": _caesar, "vigenere": _vigenere, "playfair": _playfair, "rail_fence": _rail_fence,

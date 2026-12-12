@@ -430,6 +430,80 @@ def chapter_reference(text):
     return (_WORD_NUMBERS.get(m.group(1).lower()) or int(m.group(1))) if m else None
 
 
+_COURSES = {"networks": ("networks", "network", "networking", "computer networks"),
+            "crypto": ("crypto", "cryptography", "security", "network security")}
+_SKIP_HEADING = re.compile(r"^(?:introduction|intro|outline|contents?|chapter (?:\d+ )?(?:outline|goals|summary)|"
+                           r"summary|key facts\b.*|.*\(summary\)|roadmap|questions?|references?|thank you|"
+                           r"review questions?|.*\boutline)$", re.I)
+
+
+def chapter_title(name):
+    """("Networks", "Network Layer Data Plane") from a file name such as 'Networks Ch4 -
+    Network Layer Data Plane (RouSanGPT study notes).md' or 'Ch02-Number Theory.pdf'."""
+    stem = re.sub(r"\.[a-z0-9]+$", "", str(name), flags=re.I)
+    stem = re.sub(r"\s*\([^)]*\)\s*$", "", stem)
+    m = _CHAPTER.search(stem)
+    course = stem[:m.start()].strip(" -_") if m else ""
+    title = stem[m.end():].strip(" -_:.") if m else stem
+    return course, title
+
+
+def _headings(name):
+    """A file's section headings in order: the title (first line) of each slide, or the
+    location of each part of a notes file. Outlines, introductions and summaries are left out."""
+    with _db_lock:
+        rows = _db.execute("SELECT location, text FROM pieces WHERE source = ? ORDER BY id", (name,)).fetchall()
+    out = []
+    for location, text in rows:
+        if re.fullmatch(r"(?:slide|page) \d+", str(location)):
+            lines = [ln.strip() for ln in str(text).splitlines() if ln.strip()]
+            heading = lines[0] if lines else ""
+            if is_toc(text) or len(heading) > 90:
+                continue
+        else:
+            heading = str(location)
+        heading = " ".join(heading.split()).strip(" -:#*")
+        if heading and not _SKIP_HEADING.match(heading) and heading not in out:
+            out.append(heading)
+    return out
+
+
+def section_text(name, headings, most=1600):
+    """The text of these sections of a file, joined (at most `most` letters)."""
+    if not headings:
+        return ""
+    with _db_lock:
+        rows = _db.execute("SELECT location, text FROM pieces WHERE source = ? ORDER BY id", (name,)).fetchall()
+    wanted = set(headings)
+    parts = []
+    for location, text in rows:
+        first = next((ln.strip() for ln in str(text).splitlines() if ln.strip()), "")
+        if str(location) in wanted or " ".join(first.split()).strip(" -:#*") in wanted:
+            parts.append(re.sub(r"^.*? - .*? - ", "", " ".join(str(text).split()), count=1))
+    return " ".join(parts)[:most]
+
+
+def chapters(number=None):
+    """The chapters in the materials: [{"course", "chapter", "title", "file", "headings"}],
+    one per course and chapter (its slides when there are some, else its notes).
+    number: only that chapter number."""
+    found = {}
+    for group in ("slides", "other"):
+        for name in SOURCES.get(group, []):
+            n = chapter_reference(name)
+            if n is None or (number is not None and n != number):
+                continue
+            course, title = chapter_title(name)
+            key = (course.lower() or "?", n)
+            if key in found and found[key]["group"] == "slides":
+                continue
+            heads = _headings(name)
+            if len(heads) >= 3:
+                found[key] = {"course": course, "chapter": n, "title": title, "file": name, "headings": heads,
+                              "group": group}
+    return sorted(found.values(), key=lambda c: (c["course"], c["chapter"]))
+
+
 def slide_reference(text):
     """(chapter or None, [slide numbers]) that a message names, or None without a slide.
     'slide 5-14' is the number printed on the slide (chapter 5, slide 14);

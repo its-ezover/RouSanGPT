@@ -95,15 +95,19 @@ def render_video(frame_fn, duration, out_path, overlay=None):
         proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL,
                                 stderr=errors, **binaries.NO_WINDOW)
         try:
+            previous, data = None, b""
             for i in range(total):
                 if i % 90 == 0:
                     print(f"  (drawing frames {i}/{total}...)", flush=True)
                 frame = frame_fn(i / FPS)
-                if frame.mode != "RGB":
-                    frame = frame.convert("RGB")
-                if frame.size != (W, H):
-                    raise ValueError(f"a frame is {frame.size[0]}x{frame.size[1]}, not {W}x{H}")
-                proc.stdin.write(frame.tobytes())
+                if frame is not previous:      # the same picture as before (a held step): same bytes
+                    previous = frame
+                    if frame.mode != "RGB":
+                        frame = frame.convert("RGB")
+                    if frame.size != (W, H):
+                        raise ValueError(f"a frame is {frame.size[0]}x{frame.size[1]}, not {W}x{H}")
+                    data = frame.tobytes()
+                proc.stdin.write(data)
             proc.stdin.close()
         except BrokenPipeError:
             pass                                       # FFmpeg stopped: its message is below
@@ -122,6 +126,15 @@ def _clean_name(name):
 
 def _open_file(path):
     binaries.open_file(path)
+
+
+def _simplified(result, asked, shown):
+    """Tell the AI when the numbers were made smaller than the student asked (the
+    animation has limits), so it says so instead of claiming the numbers asked for."""
+    if asked != shown and isinstance(result, dict) and "error" not in result:
+        result["simplified"] = (f"The animation can't show {asked}: it shows {shown} instead. Tell the "
+                                "student it was simplified to fit, and that the idea is the same.")
+    return result
 
 
 def _finish(name, frame_fn, duration, step_times=None, anchors=None):
@@ -207,6 +220,30 @@ def animate_message_exchange(title: str, participants: list[str],
 
 # ---------- 2. Packet flow (store-and-forward) ----------
 
+FLOW_HOP, FLOW_PAUSE, FLOW_GAP, FLOW_START = 1.4, 0.3, 0.7, 0.6     # seconds
+
+
+def packet_flow_events(nodes, num_packets):
+    """[(time, text)] of a packet flow, in time order: when each packet starts each hop
+    (it has fully arrived at the device before: store and forward), then the delivery."""
+    n, num_packets = len(nodes), max(1, min(int(num_packets), 6))
+    seg = FLOW_HOP + FLOW_PAUSE
+    events = []
+    for p in range(num_packets):
+        for h in range(n - 1):
+            at = FLOW_START + p * FLOW_GAP + h * seg
+            if h == 0:
+                text = f"packet {p + 1} leaves {nodes[0]} for {nodes[1]}"
+            else:
+                text = (f"packet {p + 1} has fully arrived at {nodes[h]}, which only now sends it on to "
+                        f"{nodes[h + 1]}")
+            events.append((at, text))
+    end = FLOW_START + (num_packets - 1) * FLOW_GAP + (n - 1) * seg
+    events.sort()
+    events.append((end, f"all {num_packets} packet{'s' if num_packets > 1 else ''} reached {nodes[-1]}"))
+    return events
+
+
 def animate_packet_flow(title: str, nodes: list[str], num_packets: int = 4,
                         name: str = "packet_flow") -> dict:
     """Make an ANIMATED video of packets travelling from a source through routers to
@@ -216,12 +253,13 @@ def animate_packet_flow(title: str, nodes: list[str], num_packets: int = 4,
     num_packets: from 1 to 6. name: short file name without spaces. The silent video
     is saved and opened for the student."""
     n = len(nodes)
-    num_packets = max(1, min(int(num_packets), 6))
+    asked = int(num_packets)
+    num_packets = max(1, min(asked, 6))
     if not 2 <= n <= 6:
         return {"error": "Use 2 to 6 nodes."}
     xs = [int(150 + i * (W - 300) / (n - 1)) for i in range(n)]
     y = 360
-    hop_time, pause, gap = 1.4, 0.3, 0.7
+    hop_time, pause, gap = FLOW_HOP, FLOW_PAUSE, FLOW_GAP
     seg = hop_time + pause
 
     def frame(t):
@@ -231,7 +269,7 @@ def animate_packet_flow(title: str, nodes: list[str], num_packets: int = 4,
             d.line([(xs[i], y), (xs[i + 1], y)], fill=c["line"], width=6)
         delivered = 0
         for p in range(num_packets):
-            elapsed = t - (0.6 + p * gap)
+            elapsed = t - (FLOW_START + p * gap)
             if elapsed < 0:
                 continue
             hop = int(elapsed // seg)
@@ -250,8 +288,10 @@ def animate_packet_flow(title: str, nodes: list[str], num_packets: int = 4,
                font=font(22), fill=c["muted"], anchor="mm")
         return img
 
-    return _finish(name, frame, 0.6 + (num_packets - 1) * gap + (n - 1) * seg + 1.5,
-                   anchors={node: (x - 60, y - 58, x + 60, y + 70) for node, x in zip(nodes, xs)})
+    return _simplified(_finish(name, frame, FLOW_START + (num_packets - 1) * gap + (n - 1) * seg + 1.5,
+                   [at for at, _ in packet_flow_events(nodes, num_packets)],
+                   anchors={node: (x - 60, y - 58, x + 60, y + 70) for node, x in zip(nodes, xs)}),
+                       f"{asked} packets", f"{num_packets} packets")
 
 
 # ---------- 3. Sliding window ----------
@@ -265,6 +305,7 @@ def animate_sliding_window(total_packets: int = 10, window_size: int = 4,
     and opened for the student."""
     total = max(3, min(int(total_packets), 12))
     win = max(1, min(int(window_size), 6, total))
+    asked = f"window {int(window_size)} with {int(total_packets)} packets"
     round_len = 1.2
     box_w, gap = 70, 18
     start_x = (W - (total * box_w + (total - 1) * gap)) // 2
@@ -318,8 +359,8 @@ def animate_sliding_window(total_packets: int = 10, window_size: int = 4,
     anchors = {f"packet {i}": (start_x + i * (box_w + gap), y, start_x + i * (box_w + gap) + box_w, y + box_w)
                for i in range(total)}
     anchors["window"] = window_box
-    return _finish(name, frame, 0.8 + total * round_len + 1.5, [0.8 + r * round_len for r in range(total)],
-                   anchors)
+    return _simplified(_finish(name, frame, 0.8 + total * round_len + 1.5, [0.8 + r * round_len for r in range(total)],
+                               anchors), asked, f"window {win} with {total} packets")
 
 
 # ---------- 4. Dijkstra ----------

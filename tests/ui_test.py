@@ -121,6 +121,9 @@ def run_checks(base, shots, work):
             check(f"[{theme}] a video plan shows as a storyboard card with its scenes and buttons",
                   card.locator("li").count() == 3 and "lecture slide 45" in card.inner_text()
                   and card.get_by_role("button", name="Make video").is_visible())
+            detail = card.get_by_role("combobox", name="How much the video explains")
+            check(f"[{theme}] the plan card offers the detail level, with the plan's own level and the minutes",
+                  detail.input_value() == "normal" and "about 7 min" in detail.inner_text())
             card.get_by_role("button", name="Change").click()
             check(f"[{theme}] Change asks what should change",
                   card.get_by_role("textbox", name="Change to the video plan").evaluate("e => e === document.activeElement"))
@@ -230,7 +233,7 @@ def main():
     python = os.environ.get("ROUSANGPT_PYTHON") or sys.executable
     port = free_port()
     base = f"http://127.0.0.1:{port}"
-    with tempfile.TemporaryDirectory() as tmp:
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:   # Windows: the server may still hold a file
         work = Path(tmp)
         log = open(work / "server.log", "w+")
         server = subprocess.Popen([python, str(HERE / "serve_for_test.py"), str(work / "data"), str(port)],

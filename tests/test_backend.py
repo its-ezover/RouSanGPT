@@ -711,13 +711,17 @@ import video_check  # noqa: E402
 TALK = " ".join(["word"] * 40) + "."
 
 
+SUBJECT = {"anim_dijkstra": "Dijkstra", "go_back_n": "Go-Back-N", "crc": "CRC", "anim_sliding_window": "Sliding window"}
+
+
 def vscene(**fields):
-    return scene.model_copy(update={"title": "t", "bullets": ["b"], "narration": TALK,
+    title = SUBJECT.get(fields.get("explainer_kind")) or SUBJECT.get(fields.get("diagram_type")) or "t"
+    return scene.model_copy(update={"title": title, "bullets": ["b"], "narration": TALK,
                                     "diagram_type": "none", "explainer_kind": "", **fields})
 
 
-def vproblems(*scenes):
-    return video_check.check_storyboard(video_tools.Storyboard(video_title="v", scenes=list(scenes)))
+def vproblems(*scenes):     # the Quick limits (35 to 60 words): TALK has 40
+    return video_check.check_storyboard(video_tools.Storyboard(video_title="v", scenes=list(scenes), detail="quick"))
 
 
 good = [vscene(),
@@ -725,7 +729,11 @@ good = [vscene(),
                sequence_messages=["Client -> Server: SYN", "Server -> Client: SYN-ACK"]),
         vscene(diagram_type="packet_header", header_fields=[
             "Source port:16", "Destination port:16", "Sequence number:32", "Hdr len:4", "Unused:6",
-            "Flags:6", "Receive window:16", "Data:64"]),
+            "Flags:6", "Receive window:16", "Data:64"],
+               narration="Source port and destination port name the two programs. Sequence number counts the "
+                         "bytes sent so far. Hdr len gives the header size in words. Unused bits stay zero. "
+                         "Flags mark SYN and ACK. Receive window says how much room is left. Data carries the "
+                         "application bytes."),
         vscene(diagram_type="anim_dijkstra", graph_edges=["u-v:2", "v-w:3"], graph_source="u"),
         vscene(diagram_type="explainer", explainer_kind="go_back_n"),
         vscene(diagram_type="anim_explainer", explainer_kind="crc"),
@@ -757,7 +765,7 @@ twice = vproblems(vscene(diagram_type="explainer", explainer_kind="crc"),
 check(f"storyboard check: the same picture twice is caught, in the second scene only {twice}",
       [(i, kind) for i, kind, _ in twice] == [(2, video_check.PICTURE)])
 board = video_tools.Storyboard(video_title="v", scenes=[broken["a Dijkstra start node that is not in the graph"],
-                                                        broken["a known course mistake"]])
+                                                        broken["a known course mistake"]], detail="quick")
 safe = video_check.make_safe(board, video_check.check_storyboard(board))
 check("storyboard check: a picture that cannot be drawn becomes bullets",
       safe.scenes[0].diagram_type == "none" and safe.scenes[0].graph_edges == []

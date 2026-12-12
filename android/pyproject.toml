@@ -1,6 +1,6 @@
 [project]
 name = "rousangpt"
-version = "1.6.7"
+version = "2.0.0"
 description = "RouSanGPT tutor for Computer Networks and Cryptography (Android version)"
 readme = "README.md"
 requires-python = ">=3.10"

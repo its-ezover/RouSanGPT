@@ -59,11 +59,15 @@ def asked():
 
 _ANIMATIONS = {"animate_explainer", "animate_message_exchange", "animate_packet_flow", "animate_sliding_window",
                "animate_dijkstra", "create_video"}
+_VIDEOS = {"create_video", "make_video_from_plan", "change_video_plan", "redo_scene"}
 _DRAWINGS = {"draw_explainer", "draw_sequence_diagram", "draw_topology", "draw_packet_header"}
 _NEEDED = [(re.compile(pattern, re.I if flags else 0), tools) for pattern, flags, tools in [
     (r"^\W*(?:please |can you |could you |now |ok |and )*animate\b|(?:اعمل|اعملي|اعمللي|بدي)\w*\s+(?:أنيميشن|انيميشن)"
      r"|^\W*(?:حرك|حركلي)\b", True, _ANIMATIONS),
     (r"^\W*(?:please |can you |could you |now |ok |and )*draw\b|^\W*(?:ارسم|ارسملي)\b", True, _DRAWINGS | _ANIMATIONS),
+    # "make a 3-scene video about UDP": a plan written as text has no Make video button
+    (r"\b(?:make|create|generate|produce|render|record)\b[^.?!\n]{0,60}\bvideos?\b"
+     r"|(?:اعمل|اعملي|اعمللي|سوي|سويلي|بدي|ابعتلي)\w*\s+(?:\S+\s+){0,2}(?:فيديو|مقطع)", True, _VIDEOS),
 ]]
 _CIPHERS = [(re.compile(name, re.I), tool) for name, tool in [
     (r"caesar|قيصر", "caesar_cipher"), (r"affine", "affine_cipher"), (r"vigen|فيجنر", "vigenere_cipher"),

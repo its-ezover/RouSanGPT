@@ -98,7 +98,11 @@ def _with_icons(dot_code):
         if re.search(r"\bshape\s*=", a):
             continue                                   # a flowchart box keeps its shape
         m = re.search(r'label\s*=\s*"((?:[^"\\]|\\.)*)"', a)
-        label = (m.group(1) if m else name).replace("\\n", " ")
+        if m:
+            label = m.group(1).replace("\\n", " ")
+        else:                                          # HomeRouter -> Home Router, ISPRouter1 -> ISP Router 1
+            label = re.sub(r"(?<=[a-z])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z]{2})|(?<=[a-z]{2})(?=\d)", " ", name)
+            label = label.replace("_", " ")
         if len(label) > 24:
             continue
         kind = device_icons.icon_kind(label, default=None)
@@ -238,6 +242,12 @@ def draw_packet_header(title: str, fields: list[str], name: str) -> dict:
     materials. name: short file name without spaces, for example 'tcp_header'.
     The picture is saved and shown to the student. If the result contains an
     'error', fix the input and call this tool again."""
+    return header_picture(title, fields, name)
+
+
+def header_picture(title, fields, name, big=False):
+    """draw_packet_header's picture. big: for a video card (no title, shaped like the
+    card, labels big enough to read at 720p: about 19 px once fitted in)."""
     parsed = []
     for f in fields:
         try:
@@ -274,18 +284,20 @@ def draw_packet_header(title: str, fields: list[str], name: str) -> dict:
     from matplotlib.patches import Rectangle
 
     c = looks.diagram()                                  # the colours of the chosen look
-    fig, ax = plt.subplots(figsize=(11, 1.4 + 0.75 * total_rows))
+    size = 16 if big else 8
+    fig, ax = plt.subplots(figsize=(11, 5.3) if big else (11, 1.4 + 0.75 * total_rows))
     fig.set_facecolor(c["bg"])
-    for i in range(32):                      # the bit ruler on top
-        ax.text(i + 0.5, 0.12, str(i), ha="center", va="bottom", fontsize=6, color=c["text"])
+    for i in ((0, 8, 16, 24, 31) if big else range(32)):     # the bit ruler on top
+        ax.text(i + 0.5, 0.12, str(i), ha="center", va="bottom", fontsize=size if big else 6, color=c["text"])
     for label, x, w, r, h in items:
-        ax.add_patch(Rectangle((x, -(r + h)), w, h, fc=c["box"], ec=c["edge"], lw=1.2))
-        ax.text(x + w / 2, -(r + h / 2), textwrap.fill(label, width=max(5, w)),
-                ha="center", va="center", fontsize=8, color=c["text"])
+        ax.add_patch(Rectangle((x, -(r + h)), w, h, fc=c["box"], ec=c["edge"], lw=1.6 if big else 1.2))
+        ax.text(x + w / 2, -(r + h / 2), textwrap.fill(label, width=max(3, int(w * 2.1)) if big else max(5, w)),
+                ha="center", va="center", fontsize=size, color=c["text"], linespacing=1.05)
     ax.set_xlim(-0.2, 32.2)
-    ax.set_ylim(-total_rows - 0.2, 1.0)
+    ax.set_ylim(-total_rows - 0.2, 1.1 if big else 1.0)
     ax.axis("off")
-    ax.set_title(title, color=c["text"])
+    if not big:                              # in a video the scene shows the title
+        ax.set_title(title, color=c["text"])
     anchors = _matplotlib_boxes(fig, ax, {label: (x, -(r + h), x + w, -r) for label, x, w, r, h in items})
 
     Path("diagrams").mkdir(exist_ok=True)

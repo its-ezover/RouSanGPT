@@ -38,7 +38,8 @@ if not history_store.list_chats():
                               {"title": "Link-state flooding", "picture": "lecture slide 45 (Chapter 5)",
                                "bullets": []},
                               {"title": "Recap", "picture": "bullets", "bullets": []}],
-                   "question": "Why does OSPF flood link states?"}]})
+                   "question": "Why does OSPF flood link states?", "detail": "normal",
+                   "minutes": {"quick": 2, "normal": 4, "detailed": 7}}]})
     history_store.rename_chat(plan_chat, "Chat with a video plan")
 
 import uvicorn  # noqa: E402

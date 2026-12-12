@@ -218,6 +218,10 @@
   .plan-card .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
   .plan-card button { display:inline-flex; align-items:center; gap:6px; font-size:.86rem; padding:6px 12px; }
   .plan-card button.secondary { background:var(--surface); border:1px solid var(--border); color:inherit; }
+  .plan-card .detail-row { margin:0 0 10px; font-size:.88rem; color:var(--muted); flex-wrap:wrap; gap:8px 16px; }
+  .plan-card .detail-row label { display:flex; align-items:center; gap:8px; }
+  .plan-card select { padding:5px 8px; border-radius:8px; border:1px solid var(--border);
+    background:var(--surface); color:inherit; font:inherit; }
   .plan-card input { flex:1 1 220px; min-width:0; padding:6px 10px; border-radius:8px;
                      border:1px solid var(--border); background:var(--surface); color:inherit; font:inherit; }
   :root[data-look="cybercore"] .plan-card { border-radius:2px; }
@@ -1106,13 +1110,47 @@ function planCard(plan) {
   });
   card.appendChild(list);
   if (plan.question) card.appendChild(el("p", "q", "Question at the end: " + plan.question));
+  // how much the video explains: chosen here, before it is made
+  const detailRow = el("div", "row detail-row");
+  const detailLabel = el("label", null, "Detail");
+  const detail = el("select");
+  detail.setAttribute("aria-label", "How much the video explains");
+  const minutes = plan.minutes || {};
+  [["quick", "Quick"], ["normal", "Normal"], ["detailed", "Detailed (every step)"]].forEach(function (o) {
+    const opt = el("option", null, o[1] + (minutes[o[0]] ? " \u2014 about " + minutes[o[0]] + " min" : ""));
+    opt.value = o[0];
+    detail.appendChild(opt);
+  });
+  detail.value = plan.detail || "detailed";
+  // how long it may be: kept to time, or no limit (a Detailed choice lifts the limit)
+  const lengthLabel = el("label", null, "Length");
+  const length = el("select");
+  length.setAttribute("aria-label", "How long the video may be");
+  [["fit", "Keep to time"], ["full", "No limit (explain everything)"]].forEach(function (o) {
+    const opt = el("option", null, o[1]); opt.value = o[0]; length.appendChild(opt);
+  });
+  length.value = plan.length || "fit";
+  const prepare = function () {            // get the video ready at this level while you look
+    api("POST", "/api/video/prepare", { draft_id: plan.draft_id, detail: detail.value,
+                                        length: length.value }).catch(function () {});
+  };
+  detail.onchange = function () {
+    if (detail.value === "detailed") length.value = "full";
+    prepare();
+  };
+  length.onchange = prepare;
+  detailLabel.appendChild(detail);
+  lengthLabel.appendChild(length);
+  detailRow.appendChild(detailLabel);
+  detailRow.appendChild(lengthLabel);
+  card.appendChild(detailRow);
   const row = el("div", "row");
   const make = el("button", null);
   make.innerHTML = svgIcon(SG_ICONS.play) + "<span>Make video</span>";
   const change = el("button", "secondary", "Change");
   row.appendChild(make); row.appendChild(change);
   card.appendChild(row);
-  make.onclick = function () { makePlannedVideo(plan, card, make); };
+  make.onclick = function () { makePlannedVideo(plan, card, make, detail.value, length.value); };
   change.onclick = function () {
     if (card.querySelector("input")) { card.querySelector("input").focus(); return; }
     const box = el("div", "row"); box.style.marginTop = "8px";
@@ -1139,7 +1177,7 @@ function svgIcon(path) {
          'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + path + "</svg>";
 }
 
-async function makePlannedVideo(plan, card, button) {
+async function makePlannedVideo(plan, card, button, detail, length) {
   if (busy) { setStatus("Wait for the current answer to finish first.", 4000); return; }
   if (!currentChat) return;
   button.disabled = true;
@@ -1147,7 +1185,9 @@ async function makePlannedVideo(plan, card, button) {
   const waiting = addWaiting();
   waiting.note("Making the video (two to four minutes)...");
   try {
-    const j = await api("POST", "/api/video/render", { chat_id: currentChat, draft_id: plan.draft_id });
+    const j = await api("POST", "/api/video/render", { chat_id: currentChat, draft_id: plan.draft_id,
+                                                        detail: detail || plan.detail || null,
+                                                        length: length || plan.length || null });
     let result = null, failures = 0;
     while (!result) {
       try {
@@ -2327,6 +2367,17 @@ async function openSettings(note) {
   const quality = selectBox(vd, "Video quality", [["normal", "Normal (smooth movement, talking mascot)"],
                                                   ["light", "Light (for slower laptops: faster, smaller files)"]],
                             s.video_quality || "normal");
+  const res = selectBox(vd, "Resolution", [["480p", "480p (smaller files, good for phones)"],
+                                           ["720p", "720p (the default)"],
+                                           ["1080p", "1080p upscaled (a 1080p file, no sharper than 720p)"]],
+                        s.video_resolution || "720p");
+  const det = selectBox(vd, "Detail", [["quick", "Quick (one sentence per step, shortest videos)"],
+                                       ["normal", "Normal (one or two sentences per step)"],
+                                       ["detailed", "Detailed (every step explained fully, longest videos)"]],
+                        s.video_detail || "detailed");
+  const len = selectBox(vd, "Length", [["fit", "Keep to time (short scenes; a whole chapter in about 5 minutes)"],
+                                       ["full", "No limit (every scene explains everything, however long it takes)"]],
+                        s.video_length || "fit");
   const caps = selectBox(vd, "Captions in videos", [["on", "On (the narration as captions)"], ["off", "Off"]],
                          s.captions === false ? "off" : "on");
   const masc = selectBox(vd, "Mascot", [["on", "On (a little teacher robot talks and points)"], ["off", "Off"]],
@@ -2337,12 +2388,12 @@ async function openSettings(note) {
   vd.appendChild(vmsg);
   async function saveVideos() {
     try {
-      await api("POST", "/api/settings", { video_quality: quality.value, captions: caps.value === "on",
+      await api("POST", "/api/settings", { video_quality: quality.value, video_resolution: res.value, video_detail: det.value, video_length: len.value, captions: caps.value === "on",
                                            mascot: masc.value === "on", ask_before_video: ask.value === "on" });
       vmsg.className = "ok"; vmsg.textContent = "Saved.";
     } catch (e) { vmsg.className = "err"; vmsg.textContent = e.message; }
   }
-  quality.onchange = saveVideos; caps.onchange = saveVideos; masc.onchange = saveVideos; ask.onchange = saveVideos;
+  quality.onchange = saveVideos; res.onchange = saveVideos; det.onchange = saveVideos; caps.onchange = saveVideos; masc.onchange = saveVideos; ask.onchange = saveVideos;
 
   // Local model
   const box = section("Local model (Ollama)", "Answers without the internet, on your own computer. Slower than Gemini and needs a few GB of disk space.");

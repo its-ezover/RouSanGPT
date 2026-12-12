@@ -43,6 +43,11 @@ def _get(inputs, defaults):
     return list(inputs) + defaults[len(inputs):]
 
 
+def _short(v):
+    """A small number to 3 significant digits, as the figure rounds it: 0.008, 0.000267."""
+    return f"{float(f'{v:.3g}'):g}" if v else "0"
+
+
 def _fmt(v, digits=2):
     if abs(v - round(v)) < 1e-9:
         return str(int(round(v)))
@@ -97,13 +102,25 @@ def _encapsulation(inputs):
             x = lx + sw + (rx - lx - sw) / 2 - 120
             _pdu(d, th, x, rows[4] + 10, 3, True)
         caption = ("each layer adds its header going down, and removes it going up" if cur is None else
-                   ["the application makes a message M", "transport adds Ht: a segment",
-                    "network adds Hn: a datagram", "link adds Hl: a frame", "the physical layer sends the bits",
-                    "link removes Hl", "network removes Hn", "transport removes Ht", "M reaches the application"]
-                   [max(cur, 0)])
+                   ENCAPSULATION_STEPS[max(cur, 0)])
         fit_line(d, W / 2, H - 50, caption, th, 28, th["accent"])
     return dict(title="Encapsulation", steps=9, per_step=1.3, draw=draw,
-                result="message -> segment (Ht) -> datagram (Hn) -> frame (Hl), and back up")
+                result="message -> segment (Ht) -> datagram (Hn) -> frame (Hl), and back up",
+                step_texts=[
+                    "at the source host, the application layer makes a message M",
+                    "the transport layer adds its header Ht in front of M: now it is a segment",
+                    "the network layer adds its header Hn in front of the segment: now it is a datagram",
+                    "the link layer adds its header Hl in front of the datagram: now it is a frame",
+                    "the physical layer sends the frame's bits over the wire to the destination host",
+                    "at the destination, the link layer reads and removes Hl",
+                    "the network layer reads and removes Hn",
+                    "the transport layer reads and removes Ht",
+                    "only the message M reaches the destination's application"])
+
+
+ENCAPSULATION_STEPS = ["the application makes a message M", "transport adds Ht: a segment",
+                       "network adds Hn: a datagram", "link adds Hl: a frame", "the physical layer sends the bits",
+                       "link removes Hl", "network removes Hn", "transport removes Ht", "M reaches the application"]
 
 
 # ---------- Chapter 1: packet switching vs circuit switching ----------
@@ -129,15 +146,24 @@ def _binomial(inputs):
             x0, y = px(k + 0.15, probs[k])
             x1, yb = px(k + 0.85, 0)
             at.gloss_rect(d, [x0, y, x1, yb], 2, th["bad"] if k > limit else th["accent"], light=th is vk.LIGHT)
-        xl, _ = px(limit + 1, 0)
-        d.line([(xl, 150), (xl, 560)], fill=th["warn"], width=3)
-        left(d, xl + 8, 165, f"more than {limit} active: too many", 20, th, th["warn"], True)
+        if limit < shown:                    # a link that fits every user has no "too many" line
+            xl, _ = px(limit + 1, 0)
+            d.line([(xl, 150), (xl, 560)], fill=th["warn"], width=3)
+            left(d, min(xl + 8, W - 330), 165, f"more than {limit} active: too many", 20, th, th["warn"], True)
         if cur is None or cur >= 2:
             fit_line(d, W / 2, 650, f"Circuit switching: {limit} users.   Packet switching: {n} users, "
                      f"P(more than {limit} active) = {over:.6f}", th, 26, th["accent"])
     return dict(title="Packet vs circuit switching", steps=3, per_step=1.8, draw=draw,
                 result=f"circuit switching supports {limit} users; with {n} users and p = {p}, "
-                       f"P(more than {limit} active) = {over:.6f}")
+                       f"P(more than {limit} active) = {over:.6f}",
+                step_texts=[
+                    f"each bar is the chance that exactly k of the {n} users are active at the same time "
+                    f"(each is active with probability {p:g}); up to {limit} active users fit, because "
+                    f"{_fmt(link)} Mbps / {_fmt(user)} Mbps = {limit}",
+                    f"the red bars are more than {limit} users active at once: only then is the link overloaded"
+                    if limit < n else f"no bar is red: even all {n} users active at once fit on the link",
+                    f"circuit switching reserves {_fmt(user)} Mbps per user, so it supports only {limit} users; "
+                    f"packet switching lets all {n} share the link, and the red bars add up to only {over:.4f}"])
 
 
 # ---------- Chapter 2: HTTP response time ----------
@@ -146,6 +172,8 @@ def _http_timing(inputs):
     rtt, objects, trans, parallel = _get(inputs, ["100", "10", "0", "5"])
     rtt, trans = _num(rtt, "RTT ms"), _num(trans, "transmit ms")
     objects, parallel = _int(objects, "objects"), max(1, _int(parallel, "parallel connections"))
+    if rtt < 0 or trans < 0 or not 0 <= objects <= 1000 or rtt + trans <= 0:
+        raise ValueError("give an RTT and transmit time of 0 or more (not both 0) and 0 to 1000 objects")
     base = 2 * rtt + trans
     cases = [
         ("non-persistent, one at a time", (1 + objects) * (2 * rtt + trans),
@@ -175,6 +203,8 @@ def _http_timing(inputs):
                      th, 24, th["accent"])
     return dict(title="HTTP response time", steps=4, per_step=1.6, draw=draw,
                 result="; ".join(f"{n}: {_fmt(t)} ms" for n, t, _ in cases),
+                step_texts=[f"{name}: {formula} = {_fmt(total)} ms (with RTT = {_fmt(rtt)} ms)"
+                            for name, total, formula in cases],
                 details={"cases": [{"case": n, "ms": round(t, 3), "formula": f} for n, t, f in cases]})
 
 
@@ -224,7 +254,74 @@ def _stop_and_wait(inputs):
             fit_line(d, W / 2, 685, f"L/R = {_fmt(t, 6)} ms,  U = (L/R) / (RTT + L/R),  "
                      f"pipelined U = N (L/R) / (RTT + L/R)", th, 20, th["muted"], False)
     return dict(title="Stop-and-wait vs pipelining", steps=4, per_step=1.8, draw=draw,
-                result=f"L/R = {t:.6f} ms; stop-and-wait U = {u1:.6f}; {n} pipelined U = {un:.6f}")
+                result=f"L/R = {t:.6f} ms; stop-and-wait U = {u1:.6f}; {n} pipelined U = {un:.6f}",
+                step_texts=[
+                    f"stop-and-wait: the sender puts one packet of {_fmt(length)} bits on a "
+                    f"{_fmt(rate / 1e6, 3)} Mbps link; that takes L/R = {_short(t)} ms",
+                    f"then it waits: the ACK comes back one RTT ({_fmt(rtt)} ms) later, and only then "
+                    "is the next packet sent",
+                    f"with pipelining, the sender sends {n} packets one after the other before the first ACK "
+                    "comes back" if n > 1 else "the right side shows the same single packet: with N = 1 there "
+                    "is no pipelining",
+                    f"utilization U = (L/R) / (RTT + L/R) = {_short(u1)} for stop-and-wait" + (
+                        f"; {n} pipelined packets give {n} times as much, {_short(un)}" if n > 1 else "")])
+
+
+# ---------- Chapter 1: end-to-end delay, store and forward ----------
+
+def _end_to_end(inputs):
+    """A packet of L bits over N store-and-forward links of R bps with d ms of propagation
+    each: every router waits for the whole packet, so the delay is N (L/R + d)."""
+    length, rate, prop, links = _get(inputs, ["12000", "1e7", "2", "3"])
+    length, rate, prop, links = (_num(length, "L bits"), _num(rate, "R bps"), _num(prop, "d ms"),
+                                 _int(links, "links"))
+    if length <= 0 or rate <= 0 or prop < 0 or not 1 <= links <= 6:
+        raise ValueError("L and R must be above 0, d 0 or more, and the links from 1 to 6")
+    t = length / rate * 1000                     # transmission time of one link, ms
+    total = links * (t + prop)
+    xs = [250 + k * (800 / links) for k in range(links + 1)]
+    top, bottom = 222, 590
+    scale = (bottom - top) / total
+
+    def draw(d, th, cur):
+        theme = "dark" if th is vk.DARK else "light"
+        for k, x in enumerate(xs):
+            icon = "pc" if k == 0 else "web_server" if k == links else "router"
+            name = "sender" if k == 0 else "receiver" if k == links else f"router {k}"
+            device_icons.paste_icon(d, icon, x, 150, 40, theme)
+            center(d, x, 192, name, 24, th, th["muted"], True)
+            d.line([(x, top), (x, bottom + 8)], fill=th["line"], width=3)
+        shown = links if visible(cur, 2) else 1 if visible(cur, 1) else 0
+        for k in range(shown):
+            start = top + k * (t + prop) * scale
+            x1, x2 = xs[k], xs[k + 1]
+            d.polygon([(x1, start), (x1, start + t * scale), (x2, start + (t + prop) * scale),
+                       (x2, start + prop * scale)], fill=th["accent"] if k == 0 else th["second"])
+            if k == 0:
+                mid = (x1 + x2) / 2
+                d.text((x1 - 10, start + t * scale / 2), f"L/R = {_fmt(t, 3)} ms", font=at.font(24, True),
+                       fill=th["text"], anchor="rm")
+                d.text((mid, start + (t + prop) * scale + 16), f"+ d = {_fmt(prop, 3)} ms",
+                       font=at.font(24), fill=th["muted"], anchor="mm")
+        if visible(cur, 3):
+            end = top + total * scale
+            d.line([(xs[-1] - 60, end), (xs[-1] + 10, end)], fill=th["good"], width=3)
+            d.text((xs[-1] + 16, end), f"{_fmt(total, 3)} ms", font=at.font(26, True), fill=th["good"],
+                   anchor="lm")
+            fit_line(d, W / 2, 650, f"store and forward: {links} x (L/R + d) = {links} x "
+                     f"({_fmt(t, 3)} + {_fmt(prop, 3)}) = {_fmt(total, 3)} ms", th, 26, th["accent"], True)
+            fit_line(d, W / 2, 685, f"L = {_fmt(length)} bits, R = {_fmt(rate / 1e6, 3)} Mbps "
+                     "(no queuing or processing delay)", th, 24, th["muted"], False)
+    return dict(title="End-to-end delay", steps=4, per_step=1.8, draw=draw,
+                result=f"L/R = {t:.3f} ms per link; total = {links} x ({t:.3f} + {prop:g}) = {total:.3f} ms",
+                step_texts=[
+                    f"the packet goes from the sender through {links - 1} router{'s' if links != 2 else ''} "
+                    f"to the receiver: {links} links of {_fmt(rate / 1e6, 3)} Mbps",
+                    f"on the first link: pushing all {_fmt(length)} bits out takes L/R = {_fmt(t, 3)} ms, "
+                    f"then the last bit travels for d = {_fmt(prop, 3)} ms",
+                    "each router waits for the whole packet before it sends it on (store and forward), "
+                    "so every link adds L/R + d again",
+                    f"in total: {links} x ({_fmt(t, 3)} + {_fmt(prop, 3)}) = {_fmt(total, 3)} ms"])
 
 
 # ---------- Chapter 3: Go-Back-N and Selective Repeat in action ----------
@@ -311,6 +408,96 @@ def _simulate(protocol, window, total, lost):
     return sends, acks, rcv_notes, snd_notes, t
 
 
+TEXT = 26          # the text of the window figures: about 19 px once fitted into a video card
+
+
+def _ranges(numbers):
+    """[0, 1, 2, 5] -> "0–2, 5"."""
+    out, run = [], []
+    for n in sorted(set(numbers)):
+        if run and n == run[-1] + 1:
+            run.append(n)
+        else:
+            if run:
+                out.append(f"{run[0]}–{run[-1]}" if len(run) > 1 else str(run[0]))
+            run = [n]
+    if run:
+        out.append(f"{run[0]}–{run[-1]}" if len(run) > 1 else str(run[0]))
+    return ", ".join(out)
+
+
+def _bursts(events):
+    """Events [(tick, text, extra)] of the same kind at following ticks become one label:
+    [(first tick, [(tick, text), ...], extra)]. The kind is the text without its numbers."""
+    groups = []
+    for tick, text, extra in sorted(events, key=lambda e: e[0]):
+        key = (re.sub(r"\d+", "#", text), extra)
+        if groups and groups[-1]["key"] == key and tick - groups[-1]["items"][-1][0] <= 1:
+            groups[-1]["items"].append((tick, text))
+        else:
+            groups.append({"key": key, "items": [(tick, text)], "extra": extra})
+    return [(g["items"][0][0], g["items"], g["extra"]) for g in groups]
+
+
+def _burst_text(items):
+    """The label of a burst: "send pkt0–3", "pkt4–6: discard, ack2", "rcv ack2 (×3)"."""
+    texts = [t for _, t in items]
+    numbers = [list(map(int, re.findall(r"\d+", t))) for t in texts]
+    parts = re.split(r"\d+", texts[0])
+    out = parts[0]
+    for k in range(len(parts) - 1):
+        column = [n[k] for n in numbers if len(n) > k]
+        out += _ranges(column) + parts[k + 1]
+    if len(texts) > 1 and len(set(texts)) == 1:
+        out += f" (×{len(texts)})"
+    return out
+
+
+def _short_note(note):
+    """The receiver's note, short enough for big text."""
+    note = note.replace("rcv pkt", "pkt").replace(", deliver, send ack", ": deliver, ack")
+    note = note.replace(", discard, (re)send ack", ": discard, ack").replace(", buffer, send ack", ": buffer, ack")
+    note = note.replace(" again, send ack", " again: ack").replace(", send ack", ", ack")
+    return re.sub(r", deliver pkt(\d+(?:,\d+)*)",
+                  lambda m: ": deliver " + _ranges(int(n) for n in m.group(1).split(",")), note)
+
+
+def _said_note(note, gbn=True, duplicate=False):
+    """A note of the window simulation as words: "rcv pkt3, discard, (re)send ack1" ->
+    "the receiver gets packet 3, out of order: it discards it and sends ACK 1 again"."""
+    m = re.fullmatch(r"rcv pkt(\d+), deliver, send ack(\d+)", note)
+    if m:
+        return f"the receiver gets packet {m[1]} in order, delivers it and sends ACK {m[2]}"
+    m = re.fullmatch(r"rcv pkt(\d+), discard, \(re\)send ack(-?\d+)", note)
+    if m:
+        return (f"the receiver gets packet {m[1]} out of order: it discards it and sends ACK {m[2]} again"
+                if int(m[2]) >= 0 else f"the receiver gets packet {m[1]} out of order and discards it")
+    m = re.fullmatch(r"rcv pkt(\d+), deliver pkt([\d,]+), send ack(\d+)", note)
+    if m:
+        got = [int(n) for n in m[2].split(",")]
+        if got == [int(m[1])]:
+            return f"the receiver gets packet {m[1]} in order, delivers it and sends ACK {m[3]}"
+        return (f"the receiver gets packet {m[1]}, the one it was missing: it delivers packets {_ranges(got)} "
+                f"from its buffer and sends ACK {m[3]}")
+    m = re.fullmatch(r"rcv pkt(\d+), buffer, send ack(\d+)", note)
+    if m:
+        return f"the receiver gets packet {m[1]} out of order: it keeps it in its buffer and sends ACK {m[2]}"
+    m = re.fullmatch(r"rcv pkt(\d+) again, send ack(\d+)", note)
+    if m:
+        return f"the receiver gets packet {m[1]} again and sends ACK {m[2]} again"
+    m = re.fullmatch(r"rcv ack(\d+)(?:, mark pkt\d+ acked)?", note)
+    if m and duplicate:
+        return f"a duplicate ACK {m[1]} reaches the sender: nothing new is acknowledged, the window stays"
+    if m:
+        return (f"ACK {m[1]} reaches the sender: everything up to packet {m[1]} is acknowledged and the window slides"
+                if gbn else f"ACK {m[1]} reaches the sender: packet {m[1]} is marked as acknowledged")
+    m = re.fullmatch(r"pkt(\d+) timeout", note)
+    if m:
+        return (f"the timer of packet {m[1]} runs out: the sender goes back and resends packet {m[1]} and every "
+                "packet after it" if gbn else f"the timer of packet {m[1]} runs out: the sender resends only packet {m[1]}")
+    return note
+
+
 def _window_protocol(protocol):
     name = {"gbn": "Go-Back-N", "sr": "Selective Repeat"}[protocol]
 
@@ -322,22 +509,44 @@ def _window_protocol(protocol):
             raise ValueError("use a window of 1 to 8 and 2 to 12 packets")
         sends, acks, rnotes, snotes, ticks = _simulate(protocol, window, total, lost_set)
         retrans = sum(1 for s in sends if s[3])
+        # one label per burst (packets sent one after the other, ACKs arriving together),
+        # so the text can be big
+        send_labels = _bursts([(ts, f"send pkt{seq}", again) for ts, seq, _, again in sends])
+        rcv_labels = _bursts([(tn, _short_note(n), False) for tn, n in rnotes])
+        snd_labels = _bursts([(tn, re.sub(r", mark pkt\d+ acked", "", n), "timeout" in n) for tn, n in snotes])
+        # a tick with something happening gets a full row; a quiet one (waiting for the
+        # timeout) a third of one. Lines stay straight between the rows.
+        busy = {ts for ts, *_ in sends} | {tn for tn, _ in rnotes} | {tn for tn, _ in snotes}
+        rows = [0.0]
+        for tick in range(ticks + DELAY + 1):
+            rows.append(rows[-1] + (1.0 if tick in busy else 0.35))
 
         def draw(d, th, cur):
-            sx, rx, top = 470, 860, 135
-            step = min(15.5, (H - top - 40) / (ticks + DELAY))
+            sx, rx, top = 420, 850, 165
+            step = min(30, (H - top - 70) / rows[-1])
             now = ticks + DELAY if cur is None else cur
 
             def y(tick):
-                return top + 12 + tick * step
+                whole = max(0, min(int(tick), len(rows) - 2))
+                return top + 12 + (rows[whole] + (rows[whole + 1] - rows[whole]) * (tick - whole)) * step
+
+            def labels(groups, put):
+                last = -1e9                                  # labels of a column never overlap
+                for first, items, extra in groups:
+                    shown = [(t, text) for t, text in items if t <= now]
+                    if not shown:
+                        continue
+                    at_y = max(y(first), last + TEXT + 6)
+                    put(at_y, _burst_text(shown), extra)
+                    last = at_y
 
             theme = "dark" if th is vk.DARK else "light"
             for x, label in ((sx, "sender"), (rx, "receiver")):
-                device_icons.paste_icon(d, "pc", x - 62, top - 8, 34, theme)
-                center(d, x + 6, top - 8, label, 20, th, th["muted"], True)
-            d.line([(sx, top + 4), (sx, H - 20)], fill=th["line"], width=3)
-            d.line([(rx, top + 4), (rx, H - 20)], fill=th["line"], width=3)
-            left(d, 60, top + 10, f"window size N = {window}", 18, th, th["accent"], True)
+                device_icons.paste_icon(d, "pc", x - 72, top - 42, 38, theme)
+                center(d, x + 14, top - 22, label, TEXT, th, th["muted"], True)
+            d.line([(sx, top + 4), (sx, H - 60)], fill=th["line"], width=3)
+            d.line([(rx, top + 4), (rx, H - 60)], fill=th["line"], width=3)
+            left(d, 30, top - 22, f"window N = {window}", TEXT, th, th["accent"], True)
             for (ts, seq, drop, again) in sends:
                 if ts > now:
                     continue
@@ -348,26 +557,39 @@ def _window_protocol(protocol):
                 color = th["warn"] if again else th["accent"]
                 d.line([(sx, y(ts)), (x2, y2)], fill=color, width=3)
                 if drop and frac >= 1:
-                    cross(d, x2, y2, th["bad"], 9, 4)
-                left(d, sx - 150, y(ts), f"send pkt{seq}", 14, th, color, again)
+                    cross(d, x2, y2, th["bad"], 12, 5)
             for (ta, a) in acks:
                 if ta > now:
                     continue
                 frac = min(1.0, (now - ta) / DELAY)
-                d.line([(rx, y(ta)), (rx - (rx - sx) * frac, y(ta) + DELAY * step * frac)],
+                d.line([(rx, y(ta)), (rx - (rx - sx) * frac, y(ta + DELAY * frac))],
                        fill=th["good"], width=2)
-            for (tn, text) in rnotes:
-                if tn <= now:
-                    left(d, rx + 14, y(tn), text, 14, th, th["text"])
-            for (tn, text) in snotes:
-                if tn <= now:
-                    color = th["bad"] if "timeout" in text else th["muted"]
-                    d.text((sx - 160, y(tn) + 8), text, font=at.font(14, "timeout" in text), fill=color,
-                           anchor="rm")
+            labels(send_labels, lambda yy, text, again: d.text(
+                (sx - 12, yy), text, font=at.font(TEXT, again), fill=th["warn"] if again else th["accent"],
+                anchor="rm"))
+            labels(rcv_labels, lambda yy, text, _: d.text(
+                (rx + 14, yy), text, font=at.font(TEXT), fill=th["text"], anchor="lm"))
+            labels(snd_labels, lambda yy, text, timeout: d.text(
+                (sx - 215, yy + TEXT * 0.6), text, font=at.font(TEXT, timeout),
+                fill=th["bad"] if timeout else th["muted"], anchor="rm"))
             if cur is None:
-                left(d, 60, H - 40, f"{len(sends)} packets sent, {retrans} of them retransmitted", 20, th,
+                left(d, 30, H - 34, f"{len(sends)} packets sent, {retrans} of them retransmitted", TEXT, th,
                      th["accent"], True)
+        texts = [[] for _ in range(ticks + DELAY)]
+        top_ack = -1                       # Go-Back-N: an ACK not above it is a duplicate
+        for tn, note in snotes:            # first what the sender sees (an ACK, a timeout)...
+            m = re.fullmatch(r"rcv ack(\d+)", note)
+            dup = bool(m) and protocol == "gbn" and int(m[1]) <= top_ack
+            if m:
+                top_ack = max(top_ack, int(m[1]))
+            texts[tn].append(_said_note(note, gbn=protocol == "gbn", duplicate=dup))
+        for ts, seq, drop, again in sends:  # ...then what it sends because of it
+            texts[ts].append(f"the sender {'sends packet ' + str(seq) + ' again' if again else 'sends packet ' + str(seq)}"
+                             + (", but it is lost on the way" if drop else ""))
+        for tn, note in rnotes:
+            texts[tn].append(_said_note(note))
         return dict(title=f"{name} in action", steps=ticks + DELAY, per_step=0.32, draw=draw,
+                    step_texts=["; ".join(t) for t in texts],
                     result=f"{name}, window {window}, {total} packets, lost {sorted(lost_set)}: "
                            f"{len(sends)} sends, {retrans} retransmissions",
                     details={"receiver": [n for _, n in rnotes], "sender": [n for _, n in snotes]})
@@ -380,6 +602,9 @@ def _tcp_rtt(inputs):
     samples, est, dev, alpha, beta = _get(inputs, ["106, 120, 140, 90, 115", "100", "5", "0.125", "0.25"])
     xs = [_num(v, "SampleRTT") for v in re.split(r"[,\s]+", samples.strip()) if v]
     est, dev, alpha, beta = _num(est, "EstimatedRTT"), _num(dev, "DevRTT"), _num(alpha, "alpha"), _num(beta, "beta")
+    if not xs or min(xs) <= 0 or est < 0 or dev < 0 or not (0 < alpha <= 1 and 0 < beta <= 1):
+        raise ValueError("give SampleRTTs above 0, EstimatedRTT and DevRTT of 0 or more, "
+                         "and alpha and beta between 0 and 1 (usually 0.125 and 0.25)")
     rows = []
     for i, s in enumerate(xs[:12], start=1):
         dev = (1 - beta) * dev + beta * abs(s - est)        # with the previous EstimatedRTT
@@ -452,9 +677,29 @@ def _tcp_congestion(inputs):
         d.line([(W - 240, 190 + len(names) * 40), (W - 200, 190 + len(names) * 40)], fill=th["warn"], width=2)
         left(d, W - 190, 190 + len(names) * 40, "ssthresh", 20, th, th["warn"], True)
     detail = {v: [f"round {r}: cwnd {_fmt(c)}, ssthresh {_fmt(s)}" for r, c, s in tr] for v, tr in traces.items()}
+    texts = []
+    for k, (r, c, s) in enumerate(traces[names[0]]):
+        text = f"round {r}: cwnd = {_fmt(c)} segment{'' if c == 1 else 's'}, ssthresh = {_fmt(s)}"
+        if len(names) > 1 and traces["tahoe"][k][1] != c:
+            text += f" (Tahoe: {_fmt(traces['tahoe'][k][1])})"
+        ev = events.get(r)
+        if ev == "3dup":
+            text += {"reno": "; three duplicate ACKs: ssthresh becomes half of cwnd, and Reno continues "
+                             "from ssthresh + 3 (fast recovery)",
+                     "tahoe": "; three duplicate ACKs: ssthresh becomes half of cwnd, and Tahoe drops cwnd to 1"
+                     }.get(names[0]) if len(names) == 1 else (
+                "; three duplicate ACKs: ssthresh becomes half of cwnd; Reno continues from ssthresh + 3, "
+                "while Tahoe drops to 1")
+        elif ev == "timeout":
+            text += "; a timeout: ssthresh becomes half of cwnd and cwnd drops back to 1"
+        elif c < s:
+            text += "; slow start: cwnd doubles every round, up to ssthresh"
+        else:
+            text += "; congestion avoidance: cwnd grows by 1 every round"
+        texts.append(text)
     return dict(title="TCP congestion control", steps=rounds, per_step=0.6, draw=draw,
                 result=" | ".join(f"{v}: " + ", ".join(_fmt(c) for _, c, _ in tr) for v, tr in traces.items()),
-                details={"rounds": detail})
+                details={"rounds": detail}, step_texts=texts)
 
 
 # ---------- Chapter 3 and 6: checksum and CRC ----------
@@ -529,8 +774,14 @@ def _crc(inputs):
         if cur is None:
             fit_line(d, W / 2, H - 45, f"remainder R = {remainder},  send D followed by R: {data}{remainder}",
                      th, 28, th["accent"])
+    texts = []
+    for k in range(steps):
+        _, _, pos = lines[2 * k + 1]
+        texts.append(f"the first 1 left is bit {pos + 1}: write G = {gen} under it and XOR, which gives "
+                     f"{lines[2 * k + 2][1]}")
     return dict(title="CRC: dividing by the generator", steps=steps, per_step=1.5, draw=draw,
-                result=f"R = {remainder}; transmitted {data}{remainder}")
+                result=f"R = {remainder}; transmitted {data}{remainder}",
+                step_texts=texts)
 
 
 # ---------- Chapter 4: forwarding and addressing ----------
@@ -547,34 +798,77 @@ def _octets(bits, prefix=None, star=False):
     return " ".join(s[i:i + 8] for i in range(0, 32, 8))
 
 
+def _is_address(text):
+    try:
+        ipaddress.IPv4Address(str(text).strip())
+        return True
+    except ValueError:
+        return False
+
+
 def _longest_prefix(inputs):
+    """One to three destination addresses, then the table entries ("prefix/len:link",
+    "default:link"). Each address gets its own "matches?" column and its own answer."""
     defaults = ["200.23.24.170", "200.23.16.0/21:0", "200.23.24.0/24:1", "200.23.24.0/21:2", "default:3"]
-    if len(inputs) < 2:
-        inputs = ([inputs[0]] if inputs else defaults[:1]) + defaults[1:]
-    addr = ipaddress.IPv4Address(inputs[0])
-    abits = _bits(str(addr))
+    inputs = [str(x).strip() for x in inputs]
+    addresses = []
+    while inputs and _is_address(inputs[0]):
+        addresses.append(ipaddress.IPv4Address(inputs.pop(0)))
+    addresses = addresses or [ipaddress.IPv4Address(defaults[0])]
+    if len(addresses) > 3:
+        raise ValueError("look up at most 3 addresses at once")
+    table = inputs or defaults[1:]
     entries = []
-    for e in inputs[1:]:
+    for e in table:
         prefix, _, link = e.partition(":")
         if prefix.strip().lower() in ("default", "otherwise", "0.0.0.0/0"):
             net = ipaddress.IPv4Network("0.0.0.0/0")
         else:
             net = ipaddress.IPv4Network(prefix.strip(), strict=False)
         entries.append((net, link.strip() or "?"))
-    matches = [(net.prefixlen, k) for k, (net, _) in enumerate(entries) if addr in net]
-    if not matches:
-        raise ValueError("no entry matches; add a default entry, e.g. 'default:3'")
-    best = max(matches)[1]
+    best = []
+    for addr in addresses:
+        matches = [(net.prefixlen, k) for k, (net, _) in enumerate(entries) if addr in net]
+        if not matches:
+            raise ValueError(f"no entry matches {addr}; add a default entry, e.g. 'default:3'")
+        best.append(max(matches)[1])
+    one = len(addresses) == 1
+    names = ["matches?"] if one else [f"{chr(65 + j)} matches?" for j in range(len(addresses))]
     rows = []
     for net, link in entries:
         label = "otherwise" if net.prefixlen == 0 else _octets(_bits(str(net.network_address)), net.prefixlen, True)
-        rows.append([label, f"/{net.prefixlen}", link, "yes" if addr in net else "no"])
-    marks = {k: "good" if k == best else ("muted" if addr in entries[k][0] else None) for k in range(len(rows))}
-    marks = {k: v for k, v in marks.items() if v}
-    return vk.table_visual(
-        "Longest prefix matching", ["destination address range", "length", "link", "matches?"], rows,
-        f"{addr} -> link {entries[best][1]} (longest matching prefix /{entries[best][0].prefixlen})",
-        note=f"destination {addr} = {_octets(abits)}", marks=marks, per_step=1.4)
+        rows.append([label, f"/{net.prefixlen}", link] + ["yes" if addr in net else "no" for addr in addresses])
+    if one:
+        marks = {k: "good" if k == best[0] else ("muted" if addresses[0] in entries[k][0] else None)
+                 for k in range(len(rows))}
+        marks, cell_marks = {k: v for k, v in marks.items() if v}, {}
+    else:                          # each address's own best match, in its own column
+        marks = {}
+        cell_marks = {(k, 3 + j): ("good" if k == best[j] else "muted")
+                      for j, addr in enumerate(addresses) for k, (net, _) in enumerate(entries) if addr in net}
+    label = (lambda j: str(addresses[j])) if one else (lambda j: f"{chr(65 + j)} = {addresses[j]}")
+    result = ",   ".join(f"{addresses[j]} -> link {entries[best[j]][1]} (/{entries[best[j]][0].prefixlen})"
+                         for j in range(len(addresses)))
+    note = "\n".join(f"destination {label(j)} = {_octets(_bits(str(addresses[j])))}" for j in range(len(addresses)))
+    visual = vk.table_visual("Longest prefix matching", ["destination address range", "length", "link"] + names,
+                             rows, result if not one else
+                             f"{addresses[0]} -> link {entries[best[0]][1]} (longest matching prefix "
+                             f"/{entries[best[0]][0].prefixlen})", note=note, marks=marks, per_step=1.6,
+                             cell_marks=cell_marks)
+    texts = []
+    for k, (net, link) in enumerate(entries):
+        where = "the default entry, which every address matches" if net.prefixlen == 0 else \
+            f"the entry {net} (its first {net.prefixlen} bits) for link {link}"
+        said = [f"{addr} {'matches' if addr in net else 'does not match'}" + (
+            "" if net.prefixlen == 0 else f": its first {net.prefixlen} bits are "
+                                          f"{'the same' if addr in net else 'different'}")
+            for addr in addresses]
+        texts.append(f"{where}: " + "; ".join(said))
+    visual["step_texts"] = texts
+    visual["result"] = "; ".join(f"{addresses[j]} matches {sum(addresses[j] in n for n, _ in entries)} entries "
+                                 f"and the longest is /{entries[best[j]][0].prefixlen}, so it goes to link "
+                                 f"{entries[best[j]][1]}" for j in range(len(addresses)))
+    return visual
 
 
 def _fragmentation(inputs):
@@ -655,7 +949,15 @@ def _address_bits(inputs):
                      f"   ({info['usable_hosts']} hosts)"]
             for k, line in enumerate(lines):
                 center(d, W / 2, 450 + k * 50, line, 26, th, th["text"], k == 0)
+    host_bits = 32 - prefix
     return dict(title=f"IP address {cidr}", steps=4, per_step=1.6, draw=draw,
+                step_texts=[
+                    f"the address {addr} written in bits: four octets of 8 bits each",
+                    f"the mask /{prefix} is {prefix} ones followed by {host_bits} zeros: {info['subnet_mask']}",
+                    f"the first {prefix} bits are the network part, the last {host_bits} bits the host part",
+                    f"network address {info['network_address']} (host bits all 0), broadcast "
+                    f"{info['broadcast_address']} (host bits all 1), and 2^{host_bits} - 2 = "
+                    f"{info['usable_hosts']} usable hosts"],
                 result=f"network {info['network_address']}/{prefix}, broadcast {info['broadcast_address']}, "
                        f"{info['usable_hosts']} usable hosts")
 
@@ -818,6 +1120,8 @@ def _switch_learning(inputs):
             fit_line(d, W / 2, 646, f"frame {src} -> {dst}: learn {src} on interface {ports[src]}", th, 26, th["accent"])
             fit_line(d, W / 2, 690, action, th, 24, th["text"], False)
     return dict(title="Switch self-learning", steps=len(events), per_step=2.4, draw=draw,
+                step_texts=[f"frame {s} to {t}: the switch learns that {s} is on interface {ports[s]}; {a}"
+                            for s, t, _, _, a in events],
                 result=" | ".join(f"{s}->{t}: {a}" for s, t, _, _, a in events))
 
 
@@ -852,10 +1156,113 @@ def _aloha(inputs):
             fit_line(d, W / 2, 665, f"N = {n}: best slotted {best_s:.3f} (at p = 1/N),  best pure {best_p:.3f}",
                      th, 26, th["accent"])
     return dict(title="ALOHA efficiency", steps=2, per_step=2.0, draw=draw,
+                step_texts=[
+                    f"slotted ALOHA with {n} nodes: efficiency N p (1 - p)^(N - 1); it is highest at p = 1/N, "
+                    f"{best_s:.3f}, and tends to 1/e = 0.37 as N grows",
+                    f"pure ALOHA: N p (1 - p)^(2 (N - 1)), lower because a frame can collide with frames that "
+                    f"start in a window twice as long; best {best_p:.3f}, tending to 1/(2e) = 0.18"],
                 result=f"N = {n}: max slotted efficiency {best_s:.3f}, max pure {best_p:.3f}; limits 1/e = 0.37 and 1/(2e) = 0.18")
 
 
 # ---------- the registry ----------
+
+
+# ---------- Chapter 4: inside a router ----------
+
+def _router_architecture(inputs):
+    """Inside a router: input ports (with queues) -> switching fabric -> output ports
+    (with queues), and the routing processor above. One datagram is followed from an
+    input port to an output port. inputs: [ports, input port, output port]."""
+    ports = _int(inputs[0], "ports") if len(inputs) > 0 else 3
+    if not 2 <= ports <= 4:
+        raise ValueError("ports must be 2 to 4")
+    src = _int(inputs[1], "input port") if len(inputs) > 1 else 1
+    dst = _int(inputs[2], "output port") if len(inputs) > 2 else ports
+    if not (1 <= src <= ports and 1 <= dst <= ports):
+        raise ValueError(f"the input and output ports must be 1 to {ports}")
+    steps = [                                    # short: the lesson says the why
+        "the routing processor computes the forwarding table (the control plane, in software)",
+        f"a datagram arrives at input port {src}",
+        f"input port {src} looks up its destination in the forwarding table: output port {dst}",
+        f"the switching fabric moves it from input port {src} to output port {dst} (the data plane, in hardware)",
+        f"it waits in the queue of output port {dst}; a full queue drops packets",
+        f"output port {dst} sends it onto the next link",
+    ]
+    top_y, bot_y = 300, 600
+    gap = (bot_y - top_y) / ports
+    rows = [top_y + gap * (k + 0.5) for k in range(ports)]
+    in_x, fab_x, out_x, pw, ph = 70, 470, 830, 340, min(70, gap - 14)
+    fab_w = out_x - fab_x - 60
+
+    def port(d, th, x, y, label, k, active, queue_right, queued=0, ours=-1):
+        box(d, x, y - ph / 2, pw, ph, th, th["mark"] if active else None)
+        center(d, x + pw / 2, y - ph / 2 + 18, f"{label} {k}", 20, th, th["accent"], True)
+        qx = x + (pw - 150 - 16 if queue_right else 16)          # the queue: slots, the next one out first
+        for j in range(5):
+            filled = j >= 5 - queued if queue_right else j < queued
+            d.rectangle([qx + j * 30, y + 2, qx + j * 30 + 24, y + ph / 2 - 8], outline=th["line"], width=2,
+                        fill=th["text"] if j == ours else th["accent"] if filled else None)
+        left(d, x + (16 if queue_right else pw - 120), y + ph / 4 - 3, "queue", 18, th, th["muted"])
+
+    def packet_at(d, th, x, y):
+        d.rounded_rectangle([x - 22, y - 14, x + 22, y + 14], radius=6, fill=th["accent"], outline=th["text"],
+                            width=2)
+
+    def draw(d, th, cur):
+        show = (lambda k: cur is None or cur >= k)
+        # the routing processor, above: the control plane
+        rp = (W / 2 - 250, 130, W / 2 + 250, 210)
+        box(d, rp[0], rp[1], rp[2] - rp[0], rp[3] - rp[1], th, th["mark"] if cur == 0 else None)
+        vk.part("routing processor", rp)
+        vk.part("input ports", (in_x, rows[0] - ph / 2, in_x + pw, rows[-1] + ph / 2))
+        vk.part("switching fabric", (fab_x, top_y, fab_x + fab_w, bot_y))
+        vk.part("output ports", (out_x - 30, rows[0] - ph / 2, out_x - 30 + pw, rows[-1] + ph / 2))
+        center(d, W / 2, 158, "routing processor", 24, th, th["text"], True)
+        center(d, W / 2, 188, "control plane: computes the forwarding table", 18, th, th["muted"])
+        bus = in_x - 35                                          # it gives each input port the table
+        d.line([(rp[0], (rp[1] + rp[3]) / 2), (bus, (rp[1] + rp[3]) / 2), (bus, rows[-1])], fill=th["line"],
+               width=2)
+        for y in rows:
+            arrow(d, bus, y, in_x, y, th["line"], width=2, head=8)
+        center(d, in_x + pw / 2, 250, "input ports", 24, th, th["muted"], True)
+        center(d, out_x + pw / 2 - 30, 250, "output ports", 24, th, th["muted"], True)
+        # the switching fabric: a crossbar
+        box(d, fab_x, top_y, fab_w, bot_y - top_y, th, th["mark"] if cur == 3 else None)
+        center(d, fab_x + fab_w / 2, top_y + 20, "switching fabric", 20, th, th["accent"], True)
+        for y in rows:
+            d.line([(fab_x + 10, y), (fab_x + fab_w - 10, y)], fill=th["line"], width=2)
+        for k in range(ports):
+            x = fab_x + fab_w * (k + 1) / (ports + 1)
+            d.line([(x, top_y + 40), (x, bot_y - 10)], fill=th["line"], width=2)
+        for k, y in enumerate(rows, start=1):
+            port(d, th, in_x, y, "input port", k, cur in (1, 2) and k == src, True)
+            port(d, th, out_x - 30, y, "output port", k, cur in (4, 5) and k == dst, False,
+                 queued=4 if (cur == 4 and k == dst) else 0, ours=3 if (cur == 4 and k == dst) else -1)
+            arrow(d, in_x + pw, y, fab_x, y, th["line"])
+            arrow(d, fab_x + fab_w, y, out_x - 30, y, th["line"])
+            arrow(d, out_x - 30 + pw, y, W - 30, y, th["line"])
+        ys, yd = rows[src - 1], rows[dst - 1]
+        if cur is not None and cur >= 1:                          # the datagram followed through the router
+            if cur in (1, 2):
+                packet_at(d, th, in_x + pw - 40 if cur == 2 else in_x - 10, ys)
+            elif cur == 3:
+                xc = fab_x + fab_w * src / (ports + 1)
+                d.line([(fab_x + 10, ys), (xc, ys), (xc, yd), (fab_x + fab_w - 10, yd)], fill=th["accent"],
+                       width=6)
+                packet_at(d, th, xc, (ys + yd) / 2)
+            elif cur == 5:
+                packet_at(d, th, W - 60, yd)
+        if cur is not None and cur >= 2:
+            fit_line(d, W / 2, H - 45, f"destination looked up: leave by output port {dst}" if cur == 2 else
+                     ["", "", "", "the fabric connects the two ports", "our datagram (white) waits behind 3 others in the output queue",
+                      "it leaves on the outgoing link"][cur], th, 24, th["accent"])
+        elif cur is None:
+            fit_line(d, W / 2, H - 45, f"input port {src} -> switching fabric -> output port {dst}", th, 26,
+                     th["accent"])
+        del show
+    return dict(title="Inside a router", steps=len(steps), per_step=1.6, draw=draw,
+                result=f"the datagram went from input port {src} through the switching fabric to output port {dst}",
+                step_texts=steps)
 
 vk.register("encapsulation", N, "Message going down the protocol stack (headers Ht, Hn, Hl added) and back up.",
             "[] (nothing needed)", _encapsulation, icon="pc")
@@ -864,8 +1271,12 @@ vk.register("packet_vs_circuit", N, "Packet vs circuit switching: binomial chanc
 vk.register("http_response_time", N, "Non-persistent vs persistent HTTP response time, compared as bars.",
             '[RTT ms, objects, transmit ms per object, parallel connections], default ["100", "10", "0", "5"]',
             _http_timing, icon="web_server")
-vk.register("stop_and_wait", N, "rdt3.0 stop-and-wait vs pipelined timing and utilization U.",
+vk.register("stop_and_wait", N, "rdt3.0 stop-and-wait AND N pipelined packets side by side, with both utilizations "
+            "U: one scene shows both (give N the pipelined count, not 1).",
             '[L bits, R bps, RTT ms, N pipelined], default ["8000", "1e9", "30", "3"]', _stop_and_wait, icon="pc")
+vk.register("end_to_end_delay", N, "End-to-end delay of one packet over N store-and-forward links: N (L/R + d).",
+            '[L bits, R bps, propagation ms per link, links], default ["12000", "1e7", "2", "3"]', _end_to_end,
+            icon="router")
 vk.register("go_back_n", N, "Go-Back-N in action: sender/receiver timelines, a lost packet, timeout, resend all.",
             '[window, packets, lost packet numbers], default ["4", "9", "2"]', _window_protocol("gbn"), icon="pc")
 vk.register("selective_repeat", N, "Selective Repeat in action: buffering, per-packet timeout, resend only the lost one.",
@@ -881,10 +1292,14 @@ vk.register("internet_checksum", N, "Internet checksum: one's complement additio
 vk.register("crc", N, "CRC long division with XOR, the remainder R.",
             '[data bits, generator bits], default ["101110", "1001"]', _crc, icon="document")
 vk.register("longest_prefix_match", N, "Forwarding table lookup by longest prefix match, in binary.",
-            '[address, "prefix/len:link", ..., "default:link"], default the slides\' table and 200.23.24.170',
+            '[1 to 3 addresses, then "prefix/len:link", ..., "default:link"], e.g. ["200.23.24.170", '
+            '"200.23.20.1", "200.23.16.0/21:0", "200.23.24.0/24:1", "default:3"]; default the slides\' table and 200.23.24.170',
             _longest_prefix, icon="router")
 vk.register("ip_fragmentation", N, "IP fragmentation: fragments with length, ID, fragflag and offset.",
             '[datagram bytes, MTU, header bytes, ID], default ["4000", "1500", "20", "777"]', _fragmentation, icon="router")
+vk.register("router_architecture", N, "Inside a router: input ports with queues, switching fabric, output ports "
+            "with queues, routing processor; one datagram followed through.",
+            '["ports", "input port", "output port"], default ["3", "1", "3"]', _router_architecture, icon="router")
 vk.register("ip_address", N, "An IPv4 address in bits: network and host part, mask, network, broadcast, hosts.",
             '[CIDR], default ["200.23.16.42/23"]', _address_bits, icon="pc")
 vk.register("dijkstra_table", N, "Dijkstra's table (step, N', D(v),p(v)) as in the slides.",
