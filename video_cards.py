@@ -117,26 +117,46 @@ def end_frames(video_title, look):
 
 # ---------- "Pause and think" ----------
 
-def think_frames(question, answer, question_end, look):
+PICTURE_BOX = (640, 120, 1230, 450)     # a Predict card's picture: top right, clear of the mascot's corner
+
+
+def think_frames(question, answer, question_end, look, heading="Pause and think", picture=None):
     """frame_fn(t) of the question card: the question while it is read, then a 3-2-1
-    countdown, then the answer. Times in seconds from the start of the card."""
+    countdown, then the answer. Times in seconds from the start of the card. heading:
+    "Pause and think" at the end, "Predict" before a worked example's result. picture: the
+    figure the question is about (a PIL image), shown on the right the whole time, so the
+    student can look at it while guessing; the text then takes the left half."""
     base = _background(look)
     d = ImageDraw.Draw(base)
     text_color = looks.slide_text_color(look)
-    looks.title_text(d, (80, 60), "Pause and think", 46, look, False, _font(look))
+    looks.title_text(d, (80, 60), heading, 46, look, False, _font(look))
+    narrow = picture is not None
+    right = 600 if narrow else 1060
+    if narrow:
+        x1, y1, x2, y2 = PICTURE_BOX
+        pic = picture.convert("RGB")
+        scale = min((x2 - x1) / pic.width, (y2 - y1) / pic.height)
+        pic = pic.resize((max(1, int(pic.width * scale)), max(1, int(pic.height * scale))), Image.Resampling.LANCZOS)
+        px, py = x1 + ((x2 - x1) - pic.width) // 2, y1 + ((y2 - y1) - pic.height) // 2
+        d.rounded_rectangle([px - 6, py - 6, px + pic.width + 6, py + pic.height + 6], radius=12,
+                            outline=_accent(look), width=3)
+        base.paste(pic, (px, py))
     y = 170
-    for line in textwrap.wrap(question, width=40)[:3]:
-        rich.draw(d, (80, y), line, 40, text_color, False, "la")
-        y += 54
+    q_size, q_width, q_step = (34, 26, 46) if narrow else (40, 40, 54)
+    for line in textwrap.wrap(question, width=q_width)[:4 if narrow else 3]:
+        rich.draw(d, (80, y), line, q_size, text_color, False, "la")
+        y += q_step
     top = max(y + 30, 360)
     answered = base.copy()
     da = ImageDraw.Draw(answered)
-    da.rounded_rectangle([70, top, 1060, top + 210], radius=18, fill=looks.mix("#0f172a", _accent(look), 0.18),
+    da.rounded_rectangle([70, top, right, top + 210], radius=18, fill=looks.mix("#0f172a", _accent(look), 0.18),
                          outline=_accent(look), width=3)
     check_box(da, 110, top + 40, True, look)
     rich.draw(da, (140, top + 40), "The answer", 30, _accent(look), True, "lm")
     ay = top + 80
-    for size, width, step in ((32, 46, 42), (28, 54, 36), (24, 64, 30), (21, 74, 26)):  # the whole answer fits
+    fits = ((30, 30, 38), (26, 35, 32), (22, 42, 27), (19, 48, 23)) if narrow else \
+        ((32, 46, 42), (28, 54, 36), (24, 64, 30), (21, 74, 26))
+    for size, width, step in fits:                                            # the whole answer fits
         lines = textwrap.wrap(answer, width=width)
         if len(lines) * step <= 125:
             break
@@ -144,12 +164,12 @@ def think_frames(question, answer, question_end, look):
         rich.draw(da, (100, ay), line, size, text_color, False, "la")
         ay += step
     answer_at = question_end + COUNTDOWN
-    centre = (W / 2 - 60, top + 105)
+    centre = ((70 + right) / 2, top + 105) if narrow else (W / 2 - 60, top + 105)
 
     def frame(t):
         if t >= answer_at:
             p = min(1.0, (t - answer_at) / CARD_FADE)
-            return video_fx.reveal(base, answered, (70, top, 1060, top + 210), "fade_in", p)
+            return video_fx.reveal(base, answered, (70, top, right, top + 210), "fade_in", p)
         img = base.copy()
         if t >= question_end:                                 # 3, 2, 1
             left = answer_at - t

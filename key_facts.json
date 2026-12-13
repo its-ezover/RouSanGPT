@@ -1,0 +1,190 @@
+{
+ "_about": "Facts a video about a topic must SAY (checked after the narration is written; see course_facts.py). topic: a regex on the video's topic. Each fact: say (the sentence used when Gemini cannot add it), said (regexes that must ALL match the scene's narration), scene (regexes, tried in order, on a scene's title, bullets and slide text, to find the scene it belongs to). conclusion: the 'what it means' sentence that ends that worked example. prediction: the question asked before the scene of the result (3-2-1 countdown), and its answer.",
+ "web_caching": {
+  "topic": "(?:web\\s*)?cach|proxy",
+  "facts": [
+   {
+    "name": "the traffic without a cache",
+    "say": "The browsers ask for 100K bits 15 times a second, which is 1.50 Mbps of traffic.",
+    "said": [
+     "\\b1\\.5(?:0)?\\s*(?:mbps|megabits)"
+    ],
+    "scene": [
+     "without (?:a |the |local )?cache|no (?:local )?cache|problem|bottleneck|congest|expensive link|97"
+    ]
+   },
+   {
+    "name": "the utilization without a cache (97%)",
+    "say": "On the 1.54 Mbps access link that is a utilization of 1.50 over 1.54, about 97 percent.",
+    "said": [
+     "\\b97(?:\\.4)?\\s*(?:%|percent)|\\b0\\.97\\b"
+    ],
+    "scene": [
+     "without (?:a |the |local )?cache|no (?:local )?cache|problem|bottleneck|congest|expensive link|97"
+    ]
+   },
+   {
+    "name": "what it causes: a delay of minutes",
+    "say": "At 97 percent the queue on the access link keeps growing, so the delay grows to minutes.",
+    "said": [
+     "\\bminutes\\b"
+    ],
+    "scene": [
+     "without (?:a |the |local )?cache|no (?:local )?cache|problem|bottleneck|congest|expensive link|97"
+    ]
+   },
+   {
+    "name": "the faster link: about 2 s, but expensive",
+    "say": "A 154 Mbps link cuts the total delay to about 2 seconds, but it is expensive.",
+    "said": [
+     "(?:about|around|roughly|just over|only)\\s+2\\s*(?:s\\b|sec)",
+     "expensive|costly|not cheap|costs? (?:a lot|more)|pricey"
+    ],
+    "scene": [
+     "\\b154\\b|faster (?:access )?link|upgrad"
+    ]
+   },
+   {
+    "name": "the cache: 0.9 Mbps on the link",
+    "say": "With a hit rate of 0.4, only 0.6 times 1.50, or 0.9 Mbps, still crosses the access link.",
+    "said": [
+     "\\b0?\\.9\\s*(?:mbps|megabits)"
+    ],
+    "scene": [
+     "hit rate|0\\.4\\b|with (?:a |the |local )?cache|install"
+    ]
+   },
+   {
+    "name": "the cache: utilization 0.58",
+    "say": "So the access link utilization drops to 0.58.",
+    "said": [
+     "\\b0?\\.58\\b|\\b58\\s*(?:%|percent)"
+    ],
+    "scene": [
+     "hit rate|0\\.4\\b|with (?:a |the |local )?cache|install"
+    ]
+   },
+   {
+    "name": "the cache: total delay about 1.2 s",
+    "say": "The total delay is 0.6 times 2.01 seconds plus 0.4 times a few milliseconds, about 1.2 seconds.",
+    "said": [
+     "\\b1\\.2\\s*(?:s\\b|sec)"
+    ],
+    "scene": [
+     "hit rate|0\\.4\\b|with (?:a |the |local )?cache|install"
+    ]
+   }
+  ],
+  "conclusion": {
+   "name": "what it means: the cache is faster and cheaper",
+   "say": "So the cache is faster than the 154 Mbps link, about 1.2 seconds versus 2, and much cheaper.",
+   "said": [
+    "faster|quicker",
+    "cheaper|less expensive|costs? less"
+   ],
+   "scene": [
+    "hit rate|0\\.4\\b|with (?:a |the |local )?cache|install"
+   ]
+  },
+  "must_cover": [
+   {
+    "name": "the conditional GET",
+    "about": "how a cache checks that its copy is still up to date: the conditional GET. The cache sends the date of its copy in an If-Modified-Since header; the server answers 304 Not Modified with no object when the copy is up to date (no transmission delay, lower link utilization), or 200 OK with the new object when it changed",
+    "search": "conditional GET If-modified-since 304 Not Modified",
+    "said": [
+     "conditional get|if-modified-since",
+     "\\b304\\b|not modified",
+     "\\b200\\b|\\bOK\\b|new (?:copy|object|version)"
+    ]
+   }
+  ],
+  "prediction": {
+   "question": "Will the cache be faster or slower than the 154 Mbps link?",
+   "answer": "Faster: about 1.2 seconds instead of about 2, and much cheaper.",
+   "scene": [
+    "hit rate|0\\.4\\b|with (?:a |the |local )?cache|install"
+   ]
+  }
+ },
+ "ip_subnetting": {
+  "topic": "subnet|\\bcidr\\b|ip address(?:es|ing)?|network mask|netmask",
+  "facts": [],
+  "must_cover": [
+   {
+    "name": "foundations: an IP address in bits",
+    "place": "start",
+    "about": "the foundations, for a complete beginner: what an IP address is (the number that identifies a host's interface on a network); it is 32 bits, written as 4 octets of 8 bits in dotted decimal, each from 0 to 255 (223.1.1.1); how binary works: the place values 128, 64, 32, 16, 8, 4, 2, 1, and one octet converted step by step (200 = 128 + 64 + 8 = 11001000); what a host, an interface and a network are",
+    "search": "IP addressing introduction interface 32-bit identifier dotted decimal",
+    "said": [
+     "\\b32 bits|\\b32-bit|thirty-two bits",
+     "\\boctets?\\b|\\b4 (?:numbers|bytes|parts)|four (?:numbers|bytes|parts)",
+     "\\b8 bits|eight bits",
+     "\\b255\\b",
+     "\\b128\\b",
+     "\\binterface"
+    ]
+   },
+   {
+    "name": "CIDR a.b.c.d/x and the subnet mask",
+    "about": "CIDR notation a.b.c.d/x: x is the number of bits in the subnet (network) part of the address, the rest are host bits; the subnet mask is x ones followed by zeros (for example /23 is 255.255.254.0)",
+    "search": "CIDR Classless InterDomain Routing a.b.c.d/x subnet portion",
+    "said": [
+     "\\bcidr\\b|a\\.b\\.c\\.d|slash\\s*x|/x\\b",
+     "\\bx\\b[^.]*\\bbits\\b|number of bits|bits (?:in|of) the (?:subnet|network) (?:part|portion)",
+     "\\bmask\\b"
+    ]
+   },
+   {
+    "name": "a worked example: 200.23.16.42/23",
+    "about": "a worked example with the address 200.23.16.42/23: 23 network bits and 9 host bits; the mask 255.255.254.0; the network address 200.23.16.0 (host bits all 0); the broadcast address 200.23.17.255 (host bits all 1); usable hosts 2^9 - 2 = 510 (the network and broadcast addresses are not hosts). Host count = 2^(host bits) - 2",
+    "search": "CIDR 200.23.16.0/23 subnet part host part",
+    "said": [
+     "200\\.23\\.16\\.0\\b",
+     "200\\.23\\.17\\.255",
+     "\\b510\\b",
+     "255\\.255\\.254\\.0",
+     "2\\s*\\^\\s*9|2 to the (?:power of )?9|minus 2|- 2\\b"
+    ],
+    "picture": {
+     "kind": "ip_address",
+     "inputs": [
+      "200.23.16.42/23"
+     ]
+    }
+   },
+   {
+    "name": "finding the subnets of a network",
+    "about": "how to find the subnets of a network (the course's recipe): detach each interface from its host or router, creating islands of isolated networks; each island is a subnet. In the course's figure, 3 subnets: 223.1.1.0/24, 223.1.2.0/24 and 223.1.3.0/24, joined by a router; every interface on one subnet shares the same /24 prefix (223.1.1.1, 223.1.1.2, 223.1.1.3 ...)",
+    "search": "subnets recipe detach each interface islands of isolated networks 223.1.1.0/24",
+    "said": [
+     "223\\.1\\.1\\.0",
+     "223\\.1\\.2\\.0|223\\.1\\.3\\.0",
+     "detach|isolated|island",
+     "\\b3 subnets|three subnets"
+    ]
+   },
+   {
+    "name": "the ISP example: a /20 split into 8 organizations of /23",
+    "about": "how a network gets its subnet part: the ISP's block 200.23.16.0/20 is split into 8 organizations of /23 (Organization 0 200.23.16.0/23, Organization 1 200.23.18.0/23, Organization 2 200.23.20.0/23, ..., Organization 7 200.23.30.0/23), each a slice of the ISP's block; why 3 bits: 3 bits borrowed from the host part (/20 to /23) give 2^3 = 8 organizations",
+    "search": "IP addresses how to get one ISP's block 200.23.16.0/20 Organization Why 3 bits",
+    "said": [
+     "200\\.23\\.16\\.0\\s*/\\s*20",
+     "200\\.23\\.18\\.0",
+     "200\\.23\\.30\\.0",
+     "\\b3 (?:\\w+ )?bits|three (?:\\w+ )?bits",
+     "2\\s*\\^\\s*3|2 to the (?:power of )?3|\\b8 organi|eight organi"
+    ]
+   }
+  ],
+  "think": {
+   "calculator": "subnet_hosts"
+  },
+  "prediction": {
+   "question": "How many subnets does this network have?",
+   "answer": "3 subnets: 223.1.1.0/24, 223.1.2.0/24 and 223.1.3.0/24, one on each side of the router.",
+   "scene": [
+    "223\\.1\\.[123]\\.0\\s*/\\s*24"
+   ]
+  }
+ }
+}

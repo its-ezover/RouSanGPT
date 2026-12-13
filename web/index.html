@@ -748,7 +748,9 @@
         <select id="backend" title="Which AI answers" aria-label="Which AI answers">
           <option value="auto">Auto (Gemini, local if offline)</option>
           <option value="gemini">Gemini (online)</option>
+          <option value="groq">Groq (online)</option>
           <option value="local">Local model</option>
+          <option value="lmstudio">LM Studio</option>
         </select>
         <button class="ico" id="theme" title="Switch light / dark" aria-label="Switch between light and dark theme">
           <svg class="flat-ico moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg><img class="ai moon" data-icon="moon" src="/static/looks/aero/moon.png" alt="">
@@ -1116,7 +1118,8 @@ function planCard(plan) {
   const detail = el("select");
   detail.setAttribute("aria-label", "How much the video explains");
   const minutes = plan.minutes || {};
-  [["quick", "Quick"], ["normal", "Normal"], ["detailed", "Detailed (every step)"]].forEach(function (o) {
+  [["quick", "Quick"], ["normal", "Normal"], ["detailed", "Detailed (every step)"],
+   ["full", "Full details (everything and extras, no limits)"]].forEach(function (o) {
     const opt = el("option", null, o[1] + (minutes[o[0]] ? " \u2014 about " + minutes[o[0]] + " min" : ""));
     opt.value = o[0];
     detail.appendChild(opt);
@@ -1129,13 +1132,15 @@ function planCard(plan) {
   [["fit", "Keep to time"], ["full", "No limit (explain everything)"]].forEach(function (o) {
     const opt = el("option", null, o[1]); opt.value = o[0]; length.appendChild(opt);
   });
-  length.value = plan.length || "fit";
+  length.value = plan.detail === "full" ? "full" : (plan.length || "fit");
+  length.disabled = plan.detail === "full";
   const prepare = function () {            // get the video ready at this level while you look
     api("POST", "/api/video/prepare", { draft_id: plan.draft_id, detail: detail.value,
                                         length: length.value }).catch(function () {});
   };
   detail.onchange = function () {
-    if (detail.value === "detailed") length.value = "full";
+    if (detail.value === "detailed" || detail.value === "full") length.value = "full";
+    length.disabled = detail.value === "full";   // Full details is never kept to time
     prepare();
   };
   length.onchange = prepare;
@@ -1268,7 +1273,8 @@ function addBot(reply, canSpeak) {
         row.appendChild(b);
       });
     }
-    if (reply.model) row.appendChild(el("span", "pill", "Answered by: " + reply.model));
+    if (reply.model && /^Groq/.test(reply.model)) row.appendChild(el("span", "muted small", reply.model));   // the backup answered
+    else if (reply.model) row.appendChild(el("span", "pill", "Answered by: " + reply.model));
     d.appendChild(row);
   }
   if (reply.sources && reply.sources.length) {
@@ -2208,6 +2214,14 @@ async function checkStatus() {
       if (!saved.lang) langEl.value = s.default_language || "auto";
       if (!saved.backend) backendEl.value = s.default_backend || "auto";
     }
+    const groq = backendEl.querySelector('option[value="groq"]');
+    groq.textContent = s.groq_ready ? "Groq (online)" : "Groq (add a key in Settings)";
+    groq.dataset.ready = s.groq_ready ? "1" : "";
+    const studio = backendEl.querySelector('option[value="lmstudio"]');
+    studio.disabled = !s.lmstudio_ready && !s.lmstudio_installed;
+    studio.textContent = s.lmstudio_ready ? "LM Studio (" + s.lmstudio_model + ")"
+                       : s.lmstudio_installed ? "LM Studio (starts its server)" : "LM Studio (not installed)";
+    if (studio.disabled && backendEl.value === "lmstudio") backendEl.value = "auto";
     const local = backendEl.querySelector('option[value="local"]');
     if (s.local_ready) {
       local.disabled = false;
@@ -2275,6 +2289,62 @@ function keyForm(parent, onSaved) {
   return key;
 }
 
+async function groqCard() {
+  const g = section("Groq (optional backup)", "Used only when Gemini is busy or out of quota.");
+  const body = el("div", null); g.appendChild(body);
+  g.appendChild(el("p", "muted", "Free, no credit card. About 1,000 requests per day on most models. Used only when Gemini is busy or out of quota."));
+  let st;
+  try { st = await api("GET", "/api/groq"); }
+  catch (e) { body.appendChild(el("p", "err", "Could not load the Groq settings: " + e.message)); return; }
+  function draw(s) {
+    body.innerHTML = "";
+    const onWrap = el("label", "field");
+    const on = document.createElement("input"); on.type = "checkbox"; on.checked = !!s.enabled;
+    onWrap.appendChild(on); onWrap.appendChild(el("span", null, " Use Groq when Gemini is busy"));
+    body.appendChild(onWrap);
+    const key = field(body, "Groq API key", "input");
+    key.type = "password"; key.autocomplete = "off"; key.spellcheck = false;
+    key.placeholder = s.has_key ? "A key is set (" + s.key_hint + "). Paste a new one to change it." : "Paste your key (it starts with gsk_)";
+    const link = el("a", null, "Get a free key at console.groq.com");
+    link.href = s.key_url || "https://console.groq.com/keys"; link.target = "_blank"; link.rel = "noopener";
+    body.appendChild(link);
+    const models = [["auto", "Auto (best available)"]].concat((s.models || []).map(function (m) { return [m, m]; }));
+    const model = selectBox(body, "Model", models, s.model || "auto");
+    const row = el("div", "btnrow");
+    const save = el("button", "small primary", "Save");
+    const test = el("button", "small", "Test");
+    const refresh = el("button", "small", "Refresh models");
+    row.appendChild(save); row.appendChild(test); row.appendChild(refresh);
+    body.appendChild(row);
+    const state = s.status || {};
+    const msg = el("p", state.state === "invalid" ? "err" : state.state === "working" ? "ok" : "muted", "Status: " + (state.text || ""));
+    body.appendChild(msg);
+    async function call(method, path, data, note) {
+      save.disabled = test.disabled = refresh.disabled = true;
+      msg.className = "muted"; msg.textContent = note;
+      try {
+        const r = await api(method, path, data);
+        draw(r);
+        checkStatus();                       // the Groq choice at the top follows the key
+        if (r.message) { body.lastChild.className = "ok"; body.lastChild.textContent = r.message; }
+      } catch (e) { msg.className = "err"; msg.textContent = e.message; save.disabled = test.disabled = refresh.disabled = false; }
+    }
+    save.onclick = function () {
+      const data = { enabled: on.checked, model: model.value };
+      if (key.value.trim()) data.key = key.value.trim();
+      call("POST", "/api/groq", data, "Saving...");
+    };
+    on.onchange = function () { call("POST", "/api/groq", { enabled: on.checked }, "Saving..."); };
+    model.onchange = function () { call("POST", "/api/groq", { model: model.value }, "Saving..."); };
+    test.onclick = async function () {
+      if (key.value.trim()) await api("POST", "/api/groq", { key: key.value.trim() }).catch(function () {});
+      call("POST", "/api/groq/test", {}, "Asking Groq...");
+    };
+    refresh.onclick = function () { call("POST", "/api/groq/refresh", {}, "Reading Groq's models..."); };
+  }
+  draw(st);
+}
+
 async function openSettings(note) {
   showModal("Settings");
   let s;
@@ -2291,10 +2361,13 @@ async function openSettings(note) {
   k.appendChild(link);
   keyForm(k, function () { checkStatus(); });
 
+  // Groq, the optional backup
+  groqCard();
+
   // Defaults
   const d = section("Defaults", "Used when you open the app. You can still change them at any time.");
   const lang = selectBox(d, "Answer and voice language", [["auto", "Auto (same as the question)"], ["english", "English"], ["arabic", "العربية (Arabic)"]], s.default_language);
-  const back = selectBox(d, "Which AI answers", [["auto", "Auto (Gemini, local if offline)"], ["gemini", "Gemini (online)"], ["local", "Local model"]], s.default_backend);
+  const back = selectBox(d, "Which AI answers", [["auto", "Auto (Gemini, local if offline)"], ["gemini", "Gemini (online)"], ["groq", "Groq (online)"], ["local", "Local model (Ollama)"], ["lmstudio", "LM Studio"]], s.default_backend);
   const newm = selectBox(d, "New Gemini models", [["all", "Test and use them automatically"], ["known", "Only Flash and Hydrogen models"]], s.new_models);
   d.appendChild(el("p", "muted", "With a free key, new models cost nothing. If your key has billing on, every model costs money and a new kind can cost more: then choose the second option."));
   const dmsg = el("p", "muted", "");
@@ -2373,7 +2446,8 @@ async function openSettings(note) {
                         s.video_resolution || "720p");
   const det = selectBox(vd, "Detail", [["quick", "Quick (one sentence per step, shortest videos)"],
                                        ["normal", "Normal (one or two sentences per step)"],
-                                       ["detailed", "Detailed (every step explained fully, longest videos)"]],
+                                       ["detailed", "Detailed (every step explained fully, longest videos)"],
+                                       ["full", "Full details (everything and extras, in depth, no limits: an hour or more is fine)"]],
                         s.video_detail || "detailed");
   const len = selectBox(vd, "Length", [["fit", "Keep to time (short scenes; a whole chapter in about 5 minutes)"],
                                        ["full", "No limit (every scene explains everything, however long it takes)"]],
@@ -2401,6 +2475,12 @@ async function openSettings(note) {
   box.appendChild(localBody);
   renderLocal(localBody);
 
+  // LM Studio
+  const studioBox = section("LM Studio", "Answers with a model from LM Studio, on your own computer. Download models in LM Studio; it loads the one chosen here when it is asked.");
+  const studioBody = el("div");
+  studioBox.appendChild(studioBody);
+  renderStudio(studioBody);
+
   // App
   const a = section("About", "Your data (chats, course files, settings) is stored in: " + s.data_dir);
   if (s.app_mode) {
@@ -2413,6 +2493,45 @@ async function openSettings(note) {
     };
     a.appendChild(quit);
   }
+}
+
+async function renderStudio(box, note) {
+  box.innerHTML = "";
+  box.appendChild(el("p", "muted", "Checking LM Studio..."));
+  let st;
+  try { st = await api("GET", "/api/lmstudio"); }
+  catch (e) { box.innerHTML = ""; box.appendChild(el("p", "err", e.message)); return; }
+  box.innerHTML = "";
+  if (note) box.appendChild(el("p", "ok", note));
+  const row = el("div", "btnrow");
+  if (!st.running) {
+    box.appendChild(el("p", st.installed ? "muted" : "err", st.installed
+      ? "Its server is not running (" + st.url + ")." : "LM Studio is not installed, or its server is not running at " + st.url + "."));
+    if (st.installed) {
+      const go = el("button", "small primary", "Start its server");
+      go.onclick = async function () {
+        go.disabled = true; go.textContent = "Starting...";
+        try { const r = await api("POST", "/api/lmstudio/start"); renderStudio(box, r.message); checkStatus(); }
+        catch (e) { renderStudio(box); alert(e.message); }
+      };
+      row.appendChild(go);
+    }
+  } else if (!st.models.length) {
+    box.appendChild(el("p", "err", "LM Studio has no models. Download one in LM Studio, then press Check again."));
+  } else {
+    const pick = selectBox(box, "Model", st.models.map(function (m) { return [m, m]; }), st.model);
+    pick.onchange = async function () {
+      try {
+        await api("POST", "/api/settings", { lmstudio_model: pick.value });
+        checkStatus();
+        renderStudio(box, "Now using " + pick.value + ". LM Studio loads it on the next question (the first answer can take a little longer).");
+      } catch (e) { alert(e.message); }
+    };
+  }
+  const again = el("button", "small", "Check again");
+  again.onclick = function () { renderStudio(box); };
+  row.appendChild(again);
+  box.appendChild(row);
 }
 
 async function renderLocal(box, note) {
@@ -2455,18 +2574,20 @@ async function renderLocal(box, note) {
   }
   if (st.ram_gb) line("Your computer", st.ram_gb + " GB of memory, recommended model: " + st.recommended);
 
-  if (st.running) {
-    line("Downloaded", st.models.length ? st.models.map(function (m) { return m.name + " (" + m.size_gb + " GB)"; }).join(", ") : "nothing yet");
+  if (st.running) line("Downloaded", st.models.length ? st.models.map(function (m) { return m.name + " (" + m.size_gb + " GB)"; }).join(", ") : "nothing yet");
 
-    // choose a model
+  // choose a model: also while Ollama is not running (the downloaded ones, then the suggested ones)
+  if (st.installed || st.running) {
     const names = st.models.map(function (m) { return m.name; });
     const choose = el("div", "card inner");
     choose.appendChild(el("b", null, "Model used for answers"));
     const pick = document.createElement("select");
     const all = names.slice();
-    if (all.indexOf(st.current) === -1) all.unshift(st.current);
+    (st.choices || []).forEach(function (c) { if (all.indexOf(c.name) === -1) all.push(c.name); });
+    if (st.current && all.indexOf(st.current) === -1) all.unshift(st.current);
     all.forEach(function (n) {
-      const o = el("option", null, n + (names.indexOf(n) === -1 ? " (not downloaded)" : "")); o.value = n; pick.appendChild(o);
+      const later = !st.running ? "" : names.indexOf(n) === -1 ? " (not downloaded)" : "";
+      const o = el("option", null, n + later); o.value = n; pick.appendChild(o);
     });
     pick.value = st.current;
     pick.onchange = async function () {
@@ -2474,8 +2595,12 @@ async function renderLocal(box, note) {
       catch (e) { box.appendChild(el("p", "err", e.message)); }
     };
     choose.appendChild(pick);
-    if (!st.current_ready) choose.appendChild(el("p", "err", st.current + " is not downloaded yet. Download it below or choose another one."));
+    if (!st.running) choose.appendChild(el("p", "muted", "Start Ollama to see which models are downloaded and to download one."));
+    else if (!st.current_ready) choose.appendChild(el("p", "err", st.current + " is not downloaded yet. Download it below or choose another one."));
     box.appendChild(choose);
+  }
+
+  if (st.running) {
 
     // download a model
     const dl = el("div", "card inner");
@@ -2583,7 +2708,21 @@ langEl.value = localStorage.getItem("lang") || "auto";
 langEl.onchange = function () { localStorage.setItem("lang", langEl.value); };
 backendEl.value = localStorage.getItem("backend") || "auto";
 backendEl.onchange = async function () {
+  const groq = backendEl.querySelector('option[value="groq"]');
+  if (backendEl.value === "groq" && !groq.dataset.ready) {   // no Groq key yet: Settings, where it is added
+    backendEl.value = localStorage.getItem("backend") || "auto";
+    openSettings("Add your free Groq key (Groq section below) to use Groq.");
+    return;
+  }
   localStorage.setItem("backend", backendEl.value);
+  const studio = backendEl.querySelector('option[value="lmstudio"]');
+  if (backendEl.value === "lmstudio" && studio.textContent.indexOf("starts its server") >= 0) {
+    studio.textContent = "LM Studio (starting its server...)";
+    try { await api("POST", "/api/lmstudio/start"); }
+    catch (e) { alert("Could not start LM Studio's server: " + e.message); }
+    checkStatus();
+    return;
+  }
   const local = backendEl.querySelector('option[value="local"]');
   if (backendEl.value === "local" && local.textContent.indexOf("starts Ollama") >= 0) {
     local.textContent = "Local model (starting Ollama...)";

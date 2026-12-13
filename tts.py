@@ -47,7 +47,10 @@ def _norm(text):
 # ---------- Numbers said the way a teacher reads them ----------
 # A voice reads "200.23.16.0/23" as one long decimal and "11001000" as eleven million.
 # These are spoken in parts instead; the captions still show them as written.
-_IP = r"(?<![\w.])(?:\d{1,3}\.){3}\d{1,3}(?:/\d{1,2})?(?![\w.]*\d)"
+# an address: two or more dots ("223.1.1.1", "223.1.1", "23.75.3245", "223.1.1.x"), so a
+# decimal ("1.54") never is one; with its prefix ("/24") or port (":80")
+_IP = r"(?<![\w.])(?:\d{1,4}\.){2,3}(?:\d{1,4}|[xX*])(?:\s?/\d{1,2})?(?::\d{1,5})?(?![\w.]*\d)"
+_IP_DASH = r"(?<=\d)[-\u2013](?=(?:\d{1,4}\.){2,3}\d)"       # a range: "10.0.0.0-10.0.0.255"
 _MAC = r"(?<![\w-])[0-9A-Fa-f]{2}(?:[-:][0-9A-Fa-f]{2}){5}(?![\w-])"
 _BITS = r"(?<![\w.])[01]{4,}(?: [01]{4,})*(?!\w|\.\d)"      # bytes in a row: one match
 _PREFIX = r"(?<![\w./])/\d{1,2}(?!\w|\.\d)"           # "a /24 prefix"
@@ -55,17 +58,55 @@ _BIT_WORDS = re.compile(r"\b(?:bits?|binary|generator|remainder|pattern|string|c
                         r"checksum|sum|word|key|plaintext|ciphertext|bytes?)\b\W*(?:\w+\W+){0,3}$", re.I)
 _HEX = r"\{[0-9A-Fa-f]{1,4}\}|\b0[xX][0-9A-Fa-f]{1,8}\b"     # a GF(2^8) value: {8A}, 0x57 -> "hex 8 A"
 _SPOKEN = re.compile("|".join(f"(?P<{n}>{p})" for n, p in
-                              (("hex", _HEX), ("ip", _IP), ("mac", _MAC), ("bits", _BITS), ("prefix", _PREFIX))))
+                              (("hex", _HEX), ("ip", _IP), ("dash", _IP_DASH), ("mac", _MAC), ("bits", _BITS),
+                               ("prefix", _PREFIX))))
+_ENDS_IN_IP = re.compile(r"(?:\d{1,4}\.){2,3}\d{1,4}$")
 
 
-def _spoken_number(m, text):
-    """How one matched number is said, or None to leave it to the voice."""
+def _shared_parts(address, earlier):
+    """How many leading parts the address shares with the closest address said before it
+    (only whole parts, and never all of them: the same address again is said in full)."""
+    parts = address.split(".")
+    best = 0
+    for other in earlier:
+        theirs = other.split(".")
+        n = 0
+        while n < min(len(parts), len(theirs)) and parts[n] == theirs[n]:
+            n += 1
+        if n < len(parts) or address.split("/")[-1] != other.split("/")[-1]:
+            best = max(best, min(n, len(parts) - 1))
+    return best
+
+
+def _spoken_number(m, text, earlier=None):
+    """How one matched number is said, or None to leave it to the voice. earlier: the
+    addresses said before it in the text; one that shares its first 2 or more parts with
+    one of them is said by the part that differs ("223.1.1.1, then 223.1.1.4": "ending in 4")."""
     found = m.group(0)
     if m.lastgroup == "hex":
         return "hex " + " ".join(found.strip("{}")[2 if found.lower().startswith("0x") else 0:].upper())
     if m.lastgroup == "ip":
+        found, _, port = found.partition(":")
         address, _, prefix = found.partition("/")
-        return " dot ".join(address.split(".")) + (f" slash {prefix}" if prefix else "")
+        address = address.strip()
+        parts = ["x" if p in "xX*" else p for p in address.split(".")]
+        shared = _shared_parts(address + (f"/{prefix.strip()}" if prefix else ""), earlier or [])
+        if earlier is not None:
+            earlier.append(address + (f"/{prefix.strip()}" if prefix else ""))
+        if shared >= 2:                        # only the part that differs from the one said before
+            named = re.search(r"\b(?:the|an?|this|that|address(?:es)?|IP|host|router|block|subnet|network)\s*$",
+                              text[:m.start()], re.I)
+            lead = "" if named else "the one "
+            if shared == len(parts) - 1 and any(a.split("/")[0] == address for a in earlier[:-1]):
+                said = (f"the same address, slash {prefix.strip()}" if not named else f"slash {prefix.strip()}")
+            else:
+                said = lead + "ending in " + " dot ".join(parts[shared:]) + \
+                    (f" slash {prefix.strip()}" if prefix else "")
+            return said + (f", port {port}" if port else "")
+        return (" dot ".join(parts) + (f" slash {prefix.strip()}" if prefix else "")
+                + (f", port {port}" if port else ""))
+    if m.lastgroup == "dash":                 # between two addresses: "to"
+        return " to " if _ENDS_IN_IP.search(text[:m.start()]) else None
     if m.lastgroup == "mac":
         return ", ".join(" ".join(pair.upper()) for pair in re.split(r"[-:]", found))
     if m.lastgroup == "prefix":
@@ -83,8 +124,9 @@ def say_in_full(text):
     being [(original, spoken_words)] in text order."""
     text = text or ""
     found = [(m.start(), m.end(), SAY_IN_FULL[m.group(1)] + m.group(2)) for m in _FULL.finditer(text)]
+    addresses = []                            # said so far: a near twin is said by its own part
     for m in _SPOKEN.finditer(text):
-        said = _spoken_number(m, text)
+        said = _spoken_number(m, text, addresses)
         if said and not any(a < m.end() and m.start() < b for a, b, _ in found):
             found.append((m.start(), m.end(), said))
     found.sort()

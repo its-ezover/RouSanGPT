@@ -64,7 +64,28 @@ def transcribe(audio_bytes: bytes, mime_type: str = "audio/wav", language: str =
         except Exception as e:
             gemini_models.failed(model, e)
             print(f"  ({model} failed: {str(e)[:70]})")
-    return ""
+    return _groq_transcribe(audio_bytes, mime_type, language)
+
+
+def _groq_transcribe(audio_bytes, mime_type, language):
+    """Groq's Whisper (speech to text), when Groq is on and has it. '' on failure."""
+    import providers
+    if not providers.groq_on():
+        return ""
+    model = providers.whisper_model()
+    if not model:
+        return ""
+    try:
+        ext = {"audio/wav": "wav", "audio/webm": "webm", "audio/ogg": "ogg", "audio/mpeg": "mp3",
+               "audio/mp4": "m4a"}.get(mime_type.split(";")[0], "wav")
+        kwargs = {"language": {"english": "en", "arabic": "ar"}[language]} if language in ("english", "arabic") else {}
+        result = providers._client().audio.transcriptions.create(model=model, file=(f"speech.{ext}", audio_bytes),
+                                                                 **kwargs)
+        return (getattr(result, "text", "") or "").strip()
+    except Exception as e:
+        providers._note_failure(model, e)
+        print(f"  (Groq {model} failed: {str(e)[:70]})")
+        return ""
 
 
 # Quick self-test: run `python voice.py`

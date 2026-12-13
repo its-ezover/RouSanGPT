@@ -16,21 +16,25 @@ load_dotenv(CODE_DIR / ".env")        # dev mode: the repo's .env, if there is o
 DEFAULTS = {
     "gemini_api_key": "",
     "local_model": "",
+    "lmstudio_url": "",               # LM Studio's server (empty: http://127.0.0.1:1234/v1); see lmstudio.py
+    "lmstudio_model": "",             # empty: the Ollama model's name when LM Studio has it, else its first
     "default_language": "auto",       # auto, english or arabic
-    "default_backend": "auto",        # auto, gemini or local
+    "default_backend": "auto",        # auto, gemini, groq, local (Ollama) or lmstudio
     "new_models": "all",              # all, or known: no Gemini families with an unknown name
     "look": "minimal",                # minimal (the default), classic, aero, cybercore or y2k (see looks.py)
     "video_quality": "normal",        # normal, or light for slower laptops (see video_tools.py)
     "video_resolution": "720p",       # 480p, 720p, or 1080p (the 720p frames scaled up)
-    "video_detail": "detailed",       # quick, normal or detailed: how much a video explains each step
+    "video_detail": "detailed",       # quick, normal, detailed or full (Full details: everything, no time limit)
     "video_length": "fit",            # fit (scenes kept to a time, a chapter about 5 minutes) or full (no limit)
     "captions": True,                 # captions burnt into new videos
     "mascot": True,                   # the talking mascot in new videos (mascot.py)
     "ask_before_video": True,         # show the video's plan first (video_tools.plan_video)
+    "groq_enabled": False,            # Groq as a backup when Gemini is busy or out of quota (providers.py)
+    "groq_model": "auto",             # auto (the best one available) or a Groq model's id
 }
 LOOKS = ("minimal", "classic", "aero", "cybercore", "y2k")
 VIDEO_QUALITIES = ("normal", "light")
-VIDEO_DETAILS = ("quick", "normal", "detailed")
+VIDEO_DETAILS = ("quick", "normal", "detailed", "full")
 VIDEO_LENGTHS = ("fit", "full")
 # The frames are drawn at 1280 x 720. 480p is made smaller; 1080p is scaled up (the
 # captions are drawn at 1080p, the rest is no sharper than 720p).

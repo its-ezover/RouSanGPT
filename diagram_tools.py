@@ -52,10 +52,16 @@ def _graphviz_boxes(plain_file, png_file):
             continue
         name, x, y, w, h = parts[1], *map(float, parts[2:6])
         label = parts[6] if len(parts) > 6 else ""
+        if label.startswith("<<"):                 # an HTML label is written with spaces: put it together
+            end = next((k for k in range(6, len(parts)) if parts[k].endswith(">>")), len(parts) - 1)
+            label = " ".join(parts[6:end + 1])
         box = [round((x - w / 2 + pad) * dpi, 1), round((height - y - h / 2 + pad) * dpi, 1),
                round((x + w / 2 + pad) * dpi, 1), round((height - y + h / 2 + pad) * dpi, 1)]
         boxes[name] = box
-        if label and not label.startswith("<") and label != name:
+        if label.startswith("<"):                  # an icon's table: the text under the icon
+            label = html.unescape(re.sub(r"<[^>]*>", " ", label))
+            label = " ".join(label.split()).strip("<> ")
+        if label and label != name:
             boxes.setdefault(label.replace("\\n", " "), box)
     return boxes
 

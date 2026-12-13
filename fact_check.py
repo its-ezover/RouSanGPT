@@ -63,6 +63,24 @@ MISTAKES = [
 ]
 _MISTAKES = [(re.compile(p, re.I), fact) for p, fact in MISTAKES]
 
+CACHING = ("In the web caching example 1.54 Mbps is the access link's capacity, not its traffic; the "
+           "utilization without a cache is 1.50/1.54 = 0.97 (97%, not 100%), so the access delay grows to minutes; a 154 Mbps link cuts the total delay to about 2 seconds "
+           "(expensive); a cache with hit rate 0.4 gives utilization 0.58 and about 1.2 s (cheaper and faster).")
+# mistakes that are said WITH a "not" ("the delay does not improve"): checked even then
+NEGATED = [(re.compile(p, re.I), fact) for p, fact in [
+    (r"\b(?:154\s*(?:mbps|megabits?)|faster (?:access )?link|link upgrade|upgrad\w+|bigger (?:access )?link|wider pipe)"
+     r"[^.\n]{0,100}\b(?:(?:does|do|did|will|would)(?:\s+not|n't)|won't|never|barely|hardly)\s+(?:really\s+)?"
+     r"(?:improve|help|get better|go down|drop|shrink|change|speed)", CACHING),
+]]
+_MISTAKES += [(re.compile(p, re.I), CACHING) for p in [
+    r"\b(?:access[\s-]*link\s+)?utili[sz]ation\b[^.\n]{0,50}\b(?:hits?|reaches?|is|of|at|becomes?|=)\s+(?:about\s+|nearly\s+)?"
+    r"100\s*(?:%|percent)",
+    r"\b1\.5\d?\b[^.\n]{0,80}\b(?:fills?|saturates?|uses? up|maxes? out|clogs?)\b[^.\n]{0,30}\b(?:entirely|completely|"
+    r"fully|totally|100)",
+    r"\b(?:data rate|traffic|load|demand)\b[^.\n]{0,40}\b(?:over|on|across|through) (?:the )?access link\b[^.\n]{0,15}"
+    r"\b(?:is|=|of|becomes|drops to)\s+1\.54\b",
+]]
+
 _GOES_INTO = re.compile(r"\b(\d+)\s+goes\s+into\s+(\d+)\b", re.I)
 REVERSED = "In Euclid's division the smaller number goes into the bigger one: \"550 goes into 1759 3 times\"."
 
@@ -97,6 +115,9 @@ def mistakes(text):
     found = []
     for sentence in _sentences(text):
         clean = re.sub(r"[*_`#>|]", "", sentence)
+        for pattern, fact in NEGATED:
+            if pattern.search(clean) and fact not in (f for _, f in found):
+                found.append((sentence.strip(), fact))
         if _NOT.search(clean):
             continue
         for pattern, fact in _MISTAKES:

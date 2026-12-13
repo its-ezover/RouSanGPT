@@ -97,7 +97,13 @@ Rules for each question type:
 Every question needs a short "explanation". Do not repeat questions."""
 
     quiz = None
-    for model in gemini_models.order():
+    import providers
+    if providers.groq_first():               # Groq chosen at the top of the window: asked first
+        try:
+            quiz = providers.ask_groq(prompt, Quiz, task="json").value
+        except Exception as e:
+            print(f"  (quiz: Groq problem: {str(e)[:80]}... asking Gemini)")
+    for model in ([] if quiz is not None else gemini_models.order()):
         try:
             response = client.models.generate_content(
                 model=model,
@@ -113,6 +119,12 @@ Every question needs a short "explanation". Do not repeat questions."""
             gemini_models.failed(model, e)
             print(f"  (quiz: {model} problem: {str(e)[:80]})")
             time.sleep(2)
+    if quiz is None and not providers.groq_first():   # Gemini busy or out of quota: Groq, when it is on
+        if providers.groq_on():
+            try:
+                quiz = providers.ask_groq(prompt, Quiz, task="json").value
+            except Exception as e:
+                print(f"  (quiz: Groq problem: {str(e)[:80]})")
     if quiz is None or not quiz.questions:
         return {"error": "Could not create the quiz right now. Please try again."}
 

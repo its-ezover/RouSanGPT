@@ -1,5 +1,6 @@
 # secrets
 .env
+.env.tmp
 
 # rebuilt by commands
 venv/
@@ -44,3 +45,6 @@ formula_tools.json
 # Windows setup build (windows/build.ps1)
 build/
 dist/
+
+# Groq's model list (read again every day)
+groq_models.json

@@ -737,7 +737,8 @@ good = [vscene(),
         vscene(diagram_type="anim_dijkstra", graph_edges=["u-v:2", "v-w:3"], graph_source="u"),
         vscene(diagram_type="explainer", explainer_kind="go_back_n"),
         vscene(diagram_type="anim_explainer", explainer_kind="crc"),
-        vscene(diagram_type="anim_sliding_window", window_total=8, window_size=3)]
+        vscene(diagram_type="anim_sliding_window", window_total=8, window_size=3),
+        vscene()]                     # a video ends with its short summary (bullets)
 check(f"storyboard check: a good script has no problems {vproblems(*good)}", vproblems(*good) == [])
 broken = {
     "a message name that is not a participant": vscene(
@@ -761,7 +762,7 @@ missed = [name for name, s in broken.items() if not vproblems(s)]
 check(f"storyboard check: every broken scene is caught {missed}", not missed)
 twice = vproblems(vscene(diagram_type="explainer", explainer_kind="crc"),
                   vscene(diagram_type="explainer", explainer_kind="crc"),
-                  vscene(diagram_type="explainer", explainer_kind="go_back_n"))
+                  vscene(diagram_type="explainer", explainer_kind="go_back_n"), vscene())
 check(f"storyboard check: the same picture twice is caught, in the second scene only {twice}",
       [(i, kind) for i, kind, _ in twice] == [(2, video_check.PICTURE)])
 board = video_tools.Storyboard(video_title="v", scenes=[broken["a Dijkstra start node that is not in the graph"],

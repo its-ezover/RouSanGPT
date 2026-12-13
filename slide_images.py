@@ -150,7 +150,7 @@ def _full(path, background=False):
         return target
 
 
-def _one_slide(path, number):
+def _one_slide(path, number, width=WIDTH):
     """The picture of one slide without converting the whole file, or None when that
     is not safe (files with hidden slides need the page check of _convert)."""
     from pptx import Presentation
@@ -158,7 +158,7 @@ def _one_slide(path, number):
     if not 1 <= number <= len(slides) or any(s._element.get("show") in ("0", "false") for s in slides):
         return None
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
-        return _draw(_export(path, tmp, page=number), 1, pages=1)
+        return _draw(_export(path, tmp, page=number), 1, pages=1, width=width)
 
 
 # ---------------------------------------------------------------- in the background
@@ -193,7 +193,7 @@ def _work():
 
 # ---------------------------------------------------------------- drawing
 
-def _draw(pdf, number, pages=None):
+def _draw(pdf, number, pages=None, width=WIDTH):
     import pypdfium2
     with _draw_lock:
         doc = pypdfium2.PdfDocument(str(pdf))
@@ -201,7 +201,7 @@ def _draw(pdf, number, pages=None):
             if not 1 <= number <= len(doc) or (pages is not None and len(doc) != pages):
                 return None
             page = doc[number - 1]
-            image = page.render(scale=WIDTH / page.get_width()).to_pil()
+            image = page.render(scale=width / page.get_width()).to_pil()
             out = io.BytesIO()
             image.convert("RGB").save(out, "PNG")
             return out.getvalue()
@@ -268,27 +268,41 @@ def is_blank(name, number):
     return _blank[key]
 
 
-def slide_png(name, number, on_convert=None):
+def slide_pdf(name):
+    """(PDF file, page number offset 0) of a lecture file whose slides are ready as PDF
+    pages: a PDF itself, or a PowerPoint's converted copy. None when it is not ready."""
+    path = MATERIALS / Path(name).name
+    if path.suffix.lower() == ".pdf" and path.is_file():
+        return path
+    if path.suffix.lower() == ".pptx" and path.is_file():
+        target = _target(path)
+        return target if target.is_file() else None
+    return None
+
+
+def slide_png(name, number, on_convert=None, width=WIDTH):
     """The picture of one slide (PNG bytes), or None. on_convert() is called before a
-    slow conversion, to tell the student."""
+    slow conversion, to tell the student. width: in pixels (a video that zooms into the
+    slide asks for a bigger one, so its text stays sharp)."""
     path = MATERIALS / Path(name).name
     if path.suffix.lower() not in (".pptx", ".pdf") or not path.is_file():
         return None
     try:
+        sized = {} if width == WIDTH else {"width": width}          # (the usual size: called as before)
         if path.suffix.lower() == ".pdf":
-            return _draw(path, number)
+            return _draw(path, number, **sized)
         target = _target(path)
         if not target.is_file():
             if target in _failed:
                 return None
             if on_convert:
                 on_convert()
-            png = _one_slide(path, number)
+            png = _one_slide(path, number, **sized)
             if png:
                 prepare([name])                  # the next slide of this file is then quick
                 return png
             target = _full(path)
-        return _draw(target, number) if target else None
+        return _draw(target, number, **sized) if target else None
     except Exception as e:                       # the slide's text still works
         print(f"  (no picture of {name}, slide {number}: {str(e)[:150]})", flush=True)
         return None

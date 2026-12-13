@@ -210,8 +210,15 @@ Rules:
 
     config = types.GenerateContentConfig(response_mime_type="application/json",
                                          response_schema=_Draft)
-    last_error = None
-    for model in models:
+    last_error, draft = None, None
+    import providers
+    if providers.groq_first():               # Groq chosen at the top of the window: asked first
+        try:
+            draft = providers.ask_groq(prompt, _Draft, task="json").value.model_dump()
+        except Exception as e:
+            last_error = e
+            print(f"  (draft with Groq failed: {str(e)[:80]}... asking Gemini)")
+    for model in (models if draft is None else []):
         try:
             response = client.models.generate_content(model=model, contents=prompt,
                                                       config=config)
@@ -223,8 +230,13 @@ Rules:
         except Exception as e:
             last_error = e
             print(f"  (draft with {model} failed: {str(e)[:80]})")
-    else:
-        raise ValueError(f"The AI could not make a draft right now: {str(last_error)[:150]}")
+    if draft is None:
+        try:                                 # Gemini busy or out of quota: Groq, when it is on
+            if providers.groq_first() or not providers.groq_on():
+                raise last_error or RuntimeError("no model")
+            draft = providers.ask_groq(prompt, _Draft, task="json").value.model_dump()
+        except Exception as e:
+            raise ValueError(f"The AI could not make a draft right now: {str(last_error or e)[:150]}")
 
     draft["name"] = re.sub(r"[^A-Za-z0-9_]", "_", draft["name"].strip())[:41]
     try:

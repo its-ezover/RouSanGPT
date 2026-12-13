@@ -252,6 +252,12 @@ materials. See `android/README.md`. The APK is on the Releases page.
    - **Normal:** one or two sentences per step.
    - **Detailed** (the default): every step explained fully, with what is on screen,
      the operation and its numbers, and why.
+   - **Full details:** everything and extras, with no limits of any kind: every
+     sub-topic of the course material, at least two worked examples, common mistakes,
+     real uses and comparisons; as many scenes as it needs (a whole chapter is one
+     video), no word limit, steps never grouped. An hour or more is fine. Choose it in
+     **Settings → Videos → Detail** before asking (or ask for "full details"): it
+     plans more scenes than the other levels.
 
    Next to it, **Length**:
    - **Keep to time** (the default): short scenes; a whole chapter in about 5 minutes.
@@ -355,6 +361,36 @@ of your lecture slides, with a narration.
 - **Step highlights in sync with the voice:** each table row, header field, message
   arrow or part of a figure is lit while its sentence is spoken. A box or an
   arrow, never both.
+- **Lecture slides, zoomed in line by line:** the slide's text lines and where they are
+  come from its PDF page (`slide_lines.py`; text that is only a picture on the slide is
+  read by Gemini once and kept). Each sentence names the line it explains; the camera
+  zooms smoothly to that line (its text about 24 px at 720p), a box goes
+  around that line only, and the camera zooms back out at the end of the scene. No
+  arrows, and never a tint or a box over the whole slide. The narration says only
+  numbers written on the slide (rounded the same way: 97.4% as 97 percent), or worked
+  out by code.
+- **Numbers from code:** `course_facts.py` works out the course's examples (web caching:
+  utilization 0.97 without a cache, about 2 s with a 154 Mbps link, 0.58 and about 1.2 s
+  with a cache) and the script is told to use them exactly, never to compute or round
+  numbers itself.
+- **Key facts are said, not only left uncontradicted:** `key_facts.json` lists, per topic,
+  the facts a video must SAY and the scene each belongs to (web caching: 1.50 Mbps, 97%,
+  a delay of minutes; about 2 s with a 154 Mbps link, but expensive; 0.9 Mbps, 0.58 and
+  about 1.2 s with a cache). They are checked in the script and again in the narration;
+  a missing one is asked from Gemini (once more if needed), and if it still is not said
+  the app puts in the fact's own sentence.
+- **What it means:** every worked example ends with a sentence that starts with "So"
+  ("So the cache is faster than the 154 Mbps link, about 1.2 seconds versus 2, and much
+  cheaper").
+- **Predict:** a video that works out a result asks the student to guess it first: a
+  "Predict" card with a 3-2-1 countdown, then the reveal, just before that scene.
+- **Never how the video is made:** no "line 4", "row 9", "the box" or "zooming in" is said.
+- **Zoom only inside the card:** the title, the captions and the mascot's corner never
+  move; a line is shown whole with about 40 px around it, its text 18 to 28 px tall.
+- **One opening question, a short summary:** the first scene asks one question, then
+  explains each of its bullets in one sentence; no later scene asks it again or repeats
+  an earlier sentence. The summary is one sentence per bullet and one closing sentence
+  (about 20 to 25 seconds).
 - **The picture from the first second:** a scene with a picture opens on it (a table's
   headers and empty rows, a diagram's parties), never on a lone bullet slide.
 - **A talking mascot** in the corner, whose mouth follows the voice.
@@ -517,6 +553,24 @@ of your lecture slides, with a narration.
 9. **Never broken:** if any extra fails (transitions, captions, mascot, a slide, a
    card), the video is made without it.
 
+### Groq backup (optional)
+Gemini stays the main AI. Groq is a free backup that answers only when Gemini is busy,
+out of quota or failing (429, timeouts, a wrong Gemini key):
+1. Get a free key at [console.groq.com/keys](https://console.groq.com/keys) (no credit card).
+2. **Settings → Groq (optional backup)**: paste the key, press **Test**, switch it on. The
+   key is kept in `.env` as `GROQ_API_KEY` (in the data folder), never in the repo.
+3. **Model**: *Auto (best available)* uses Groq's best model first
+   (`openai/gpt-oss-120b`, then `llama-3.3-70b-versatile`, then other big models, small
+   ones last), from Groq's own list (read once a day, or with **Refresh models**).
+
+Limits: about 1,000 requests a day on most models. A model that hits its limit rests
+until Groq's reset time (or midnight UTC for a daily limit) and the next one is used; the
+card shows the status. A wrong key turns Groq off ("Groq key is not valid"). Pictures of
+slides go only to Groq models that can see them; voice input uses Groq's Whisper when
+Gemini cannot. An answer from Groq shows a small grey label ("Groq · gpt-oss-120b"), and
+a video's `.json` lists the providers and models that wrote it. The Android app uses
+Gemini only.
+
 ### Gemini or a local model
 - **Gemini** (online, the default). Once a day the app asks Google which models the
   key can use, tests new ones, and puts newer models first. A model that is busy or
@@ -605,6 +659,8 @@ voice are free services.
 | `device_icons.py`, `looks.py`, `rich_text.py`, `ui_icons.py` | icons, the five looks, math in pictures |
 | `video_tools.py` | the video maker: script, plan, scenes, joining, redoing a scene |
 | `video_beats.py`, `video_fx.py` | pictures that follow the voice; effects and pointers |
+| `providers.py` | Gemini first, Groq as the optional backup: model ranking, rests after 429, JSON and pictures |
+| `slide_lines.py`, `course_facts.py` | a lecture slide's text lines and their boxes (for zooming in); numbers worked out by code |
 | `video_cards.py`, `mascot.py` | intro, question and end cards; the talking mascot (`assets/mascot/`) |
 | `video_check.py` | checks a storyboard before it is made |
 | `quiz.py`, `quiz_rules.py` | quizzes and grading |

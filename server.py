@@ -23,6 +23,7 @@ import ingest_lib
 import recipes
 import knowledge
 import local_ai
+import providers
 import settings
 import slide_images
 import tts
@@ -106,7 +107,7 @@ class ChatRequest(BaseModel):
     chat_id: str
     message: str
     language: str = "auto"
-    backend: str = "auto"          # "auto", "gemini" or "local"
+    backend: str = "auto"          # "auto", "gemini", "groq", "local" (Ollama) or "lmstudio"
 
 
 class FormulaToolRequest(BaseModel):
@@ -143,6 +144,7 @@ class SettingsRequest(BaseModel):
     default_language: str | None = None
     default_backend: str | None = None
     local_model: str | None = None
+    lmstudio_model: str | None = None
     look: str | None = None
     new_models: str | None = None
     video_quality: str | None = None
@@ -156,6 +158,12 @@ class SettingsRequest(BaseModel):
 
 class ModelRequest(BaseModel):
     model: str
+
+
+class GroqRequest(BaseModel):
+    enabled: bool | None = None
+    key: str | None = None
+    model: str | None = None
 
 
 class UrlRequest(BaseModel):
@@ -180,7 +188,16 @@ def status():
             "look": s["look"],
             "local_running": running, "local_ready": running and local_ai.has_model(models, wanted),
             "local_installed": running or local_ai.is_installed(),
-            "local_model": wanted}
+            "local_model": wanted,
+            "groq_ready": bool(providers.groq_key()) and providers.status().get("state") != "invalid",
+            **_lmstudio_brief()}
+
+
+def _lmstudio_brief():
+    import lmstudio
+    found = lmstudio.models(timeout=0.8)
+    return {"lmstudio_ready": bool(found), "lmstudio_model": lmstudio.model(found) if found else "",
+            "lmstudio_installed": bool(found) or lmstudio.installed()}
 
 
 # ---------- Saved chats ----------
@@ -221,6 +238,7 @@ def remove_chat(chat_id: str):
 def run_job(job_id, chat_id, text, language, backend):
     """Runs in the background so that long jobs (videos) cannot time out the page."""
     print(f"  (question received: {text[:60]!r}, language={language}, backend={backend})", flush=True)
+    providers.use_first(backend)          # Groq chosen at the top: Groq first for all this question's work
     try:
         session = get_session(chat_id)
         def show(message):                  # for example "Gemini is busy, retrying..."
@@ -490,7 +508,7 @@ def delete_tool(name: str):
 def transcribe_audio(audio: UploadFile = File(...), language: str = Form("auto")):
     """Turn a voice recording from the browser into text."""
     data = audio.file.read()
-    if not settings.api_key():
+    if not settings.api_key() and not providers.groq_on():
         raise HTTPException(400, str(gemini_client.NoApiKey()))
     with tempfile.TemporaryDirectory() as tmp:
         src, dst = Path(tmp) / "recording", Path(tmp) / "recording.wav"
@@ -543,7 +561,7 @@ def speak(req: SpeakRequest):
 # ---------- Settings ----------
 
 LANGUAGES = ("auto", "english", "arabic")
-BACKENDS = ("auto", "gemini", "local")
+BACKENDS = ("auto", "gemini", "groq", "local", "lmstudio")
 
 
 @app.get("/api/settings")
@@ -603,6 +621,11 @@ def change_settings(req: SettingsRequest):
         if not re.fullmatch(r"[A-Za-z0-9._:/-]{1,80}", model):
             raise HTTPException(400, "That is not a valid model name.")
         changes["local_model"] = model
+    if req.lmstudio_model is not None:
+        model = req.lmstudio_model.strip()
+        if model and not re.fullmatch(r"[A-Za-z0-9._:/@-]{1,120}", model):
+            raise HTTPException(400, "That is not a valid model name.")
+        changes["lmstudio_model"] = model
     if req.look is not None:
         if req.look not in settings.LOOKS:
             raise HTTPException(400, "Unknown look")
@@ -638,11 +661,90 @@ def change_settings(req: SettingsRequest):
     return get_settings()
 
 
+# ---------- Groq, the optional backup (providers.py) ----------
+
+def _groq_state():
+    key = providers.groq_key()
+    return {"enabled": bool(settings.get("groq_enabled")), "has_key": bool(key),
+            "key_hint": ("..." + key[-4:]) if key else "", "model": settings.get("groq_model") or "auto",
+            "models": [m["id"] for m in providers.list_models()] if key else [],
+            "status": providers.status(), "key_url": providers.GROQ_KEY_URL}
+
+
+if providers.groq_key():                            # Groq's model list, read again when a day old
+    threading.Thread(target=providers.list_models, daemon=True, name="groq-models").start()
+
+
+@app.get("/api/groq")
+def groq_settings():
+    return _groq_state()
+
+
+@app.post("/api/groq")
+def change_groq(req: GroqRequest):
+    if req.key is not None:
+        key = req.key.strip()
+        if key and not re.fullmatch(r"[A-Za-z0-9_\-]{20,200}", key):
+            raise HTTPException(400, "That does not look like a Groq key (it starts with gsk_).")
+        providers.save_groq_key(key)
+        if key:
+            threading.Thread(target=providers.list_models, kwargs={"force": True}, daemon=True).start()
+    if req.model is not None:
+        if req.model != "auto" and not re.fullmatch(r"[A-Za-z0-9._:/-]{1,100}", req.model):
+            raise HTTPException(400, "That is not a valid model name.")
+        settings.save({"groq_model": req.model})
+    if req.enabled is not None:
+        settings.save({"groq_enabled": bool(req.enabled)})
+    return _groq_state()
+
+
+@app.post("/api/groq/refresh")
+def refresh_groq_models():
+    providers.list_models(force=True)
+    return _groq_state()
+
+
+@app.post("/api/groq/test")
+def test_groq():
+    """One tiny request to Groq's best model."""
+    if not providers.groq_key():
+        raise HTTPException(400, "Add a Groq key first.")
+    was = settings.get("groq_enabled")
+    providers._state["error"] = ""                  # a key marked wrong is tested again
+    try:
+        settings.save({"groq_enabled": True})        # a test works even while the switch is off
+        answer = providers.ask_groq("Answer with one word: ready")
+        message = f"Groq works: {answer.model} answered."
+    except Exception as e:
+        message = ("Groq key is not valid." if providers.status()["state"] == "invalid" else
+                   f"Groq did not answer: {str(e)[:150]}")
+        settings.save({"groq_enabled": was})
+        raise HTTPException(400, message)
+    settings.save({"groq_enabled": was})
+    return {"ok": True, "message": message, **_groq_state()}
+
+
 # ---------- Local model (Ollama) ----------
 
 @app.get("/api/local")
 def local_status():
     return local_ai.status(agent.local_model())
+
+
+@app.get("/api/lmstudio")
+def lmstudio_state():
+    import lmstudio
+    return lmstudio.status()
+
+
+@app.post("/api/lmstudio/start")
+def start_lmstudio():
+    import lmstudio
+    try:
+        message = lmstudio.start()
+    except Exception as e:
+        raise HTTPException(503, str(e)[:300])
+    return {"message": message, **lmstudio.status()}
 
 
 @app.post("/api/local/start")

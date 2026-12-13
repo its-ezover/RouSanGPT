@@ -171,7 +171,8 @@ calls.clear()
 video_tools._ask_json = fake_ask([taught])
 two_scenes = video_tools.Storyboard(video_title="v", scenes=[three, three], detail="detailed")
 out = video_tools.add_beats("TCP", two_scenes)
-check("beats: every scene is asked for on its own", len(calls) == 2 and all(len(s.beats) == len(taught) for s in out.scenes)
+check("beats: every scene is asked for on its own (a second scene never says the first one's sentences again)",
+      len(calls) == 2 and len(out.scenes[0].beats) == len(taught) and 0 < len(out.scenes[1].beats) < len(taught)
       and all(s.step_frames == [0, 1, 2] for s in out.scenes))
 video_tools._ask_json = real_ask
 

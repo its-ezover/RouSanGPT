@@ -21,3 +21,4 @@ uvicorn<1
 python-multipart<1
 psutil<8
 truststore<1
+openai>=1.40,<3          # Groq, the optional backup (its API is OpenAI-compatible)

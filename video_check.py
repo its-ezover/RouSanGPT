@@ -565,6 +565,12 @@ def _course_slide(scene):
         return [f"slide {scene.slide_number} of {name} is empty"]
     if scene.slide_zoom and not zoom_box(scene.slide_zoom):
         return ["slide_zoom must be [] or [left, top, right, bottom] from 0 to 1, not too small"]
+    import video_beats
+    off = sorted({n for sentence in video_beats.split_sentences(scene.narration)
+                  for n in video_beats.off_slide_numbers(scene, sentence)})
+    if off:
+        return [f"the narration says {', '.join(off[:6])}, which slide {scene.slide_number} does not show: say only "
+                "the numbers written on the slide, or choose the slide that shows them"]
     return []
 
 
@@ -721,6 +727,10 @@ def check_storyboard(board, request=""):
         filler = [s for s in video_beats.split_sentences(scene.narration) if video_beats.is_filler(s)]
         if filler:
             found.append((i, WORDS, f"'{filler[0][:70]}' is filler: it says nothing to learn; leave it out"))
+        internal = [s for s in video_beats.split_sentences(scene.narration) if video_beats.internal_talk(s)]
+        if internal:
+            found.append((i, WORDS, f"'{internal[0][:70]}' talks about how the video is made (line or row numbers, "
+                                    "boxes, zooming): leave that out and say the idea itself"))
         reading = [s for s in video_beats.split_sentences(scene.narration) if video_beats.is_reading(s)]
         if reading:
             found.append((i, WORDS, f"'{reading[0][:70]}' tells how to read the picture: leave it out and say "
@@ -746,8 +756,10 @@ def check_storyboard(board, request=""):
             found.append((i, WORDS, "the narration never explains these parts of its picture: "
                                     + "; ".join(missed[:8]) + ". Explain every part, one short sentence each"))
         if intro:
-            if len(video_beats.split_sentences(scene.narration)) > video_beats.INTRO_SENTENCES:
-                found.append((i, WORDS, "the introduction must be at most 2 sentences"))
+            most = 1 + len(scene.bullets) if scene.bullets else video_beats.INTRO_SENTENCES
+            if len(video_beats.split_sentences(scene.narration)) > most:
+                found.append((i, WORDS, f"the introduction must be at most {most} sentences: one opening question, "
+                                        "then one sentence that explains each bullet"))
         elif getattr(board, "chapter", "") and i == len(board.scenes):
             if n > most:                      # a chapter's summary: one line a section, shorter is fine
                 found.append((i, WORDS, f"the narration has {n} words, more than {most}"))
@@ -776,6 +788,31 @@ def check_storyboard(board, request=""):
         for sentence, fact in fact_check.mistakes(scene.narration + "\n" + "\n".join(scene.bullets)):
             found.append((i, MISTAKE, f"'{sentence}' is wrong: {fact}"))
     found += [(i, REQUEST, problem) for i, problem in missing_pictures(board, request)]
+    found += _key_fact_problems(board, request)
+    last = board.scenes[-1] if board.scenes else None
+    if last is not None and len(board.scenes) > 2 and last.diagram_type != "none" and \
+            not getattr(board, "next_part", ""):
+        found.append((len(board.scenes), PICTURE, "the last scene must be the short SUMMARY: diagram_type none, one "
+                                                   "bullet for each main idea of the video, one sentence for each "
+                                                   "bullet and one closing sentence"))
+    return found
+
+
+def _key_fact_problems(board, request):
+    """The topic's key facts (key_facts.json) that the script does not say, in the scene
+    they belong to, and a missing prediction question when the video works out a result."""
+    import course_facts
+    import video_beats
+    topic = f"{request} {board.video_title}"
+    found = []
+    for fact, k in course_facts.missing_facts(topic, board.scenes):
+        if k is not None:
+            found.append((k + 1, WORDS, f"it must SAY {fact.get('name', 'this')}: \"{fact['say']}\""))
+    worked = [i for i, sc in enumerate(board.scenes[1:-1], start=2) if video_beats.worked_example(sc)]
+    if worked and not (getattr(board, "predict_question", "") or "").strip() and \
+            not course_facts.prediction(topic, board.scenes):
+        found.append((worked[0], WORDS, "this scene works out a result: set predict_question (the student guesses "
+                                        f"the result first), predict_answer and predict_before = {worked[0]}"))
     return found
 
 

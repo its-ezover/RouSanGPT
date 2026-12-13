@@ -70,6 +70,18 @@ jobs:
       - name: Fixes from reviewing 16 videos (right figures and numbers, chapter pictures, quick steps)
         run: python tests/test_review_fixes.py
 
+      - name: Lecture slides in videos (zoom on each line, the slide's numbers, intro and summary, facts by code)
+        run: python tests/test_slide_videos.py
+
+      - name: Groq, the optional backup (fake Gemini and Groq)
+        run: python tests/test_groq.py
+
+      - name: LM Studio, a local model (fake LM Studio server)
+        run: python tests/test_lmstudio.py
+
+      - name: Explanations a beginner can follow (reading level, simpler answers)
+        run: python tests/test_plain.py
+
       - name: The phone app (with the files it shares with the PC app)
         run: |
           python android/copy_tools.py

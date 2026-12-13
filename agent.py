@@ -17,9 +17,11 @@ from google.genai import types
 import gemini_client
 import gemini_models
 import knowledge
+import providers
 import quiz
 import recipes
 import reply_check
+import teaching_style
 import settings
 import slide_images
 import tool_choice
@@ -179,6 +181,7 @@ for two courses: Computer Networks, and Cryptography and Network Security (numbe
 theory, classical ciphers, block ciphers, finite fields). Explain things simply,
 with small examples.
 
+""" + teaching_style.BEGINNER + """
 FORMATTING: your answers are shown in a chat app that understands simple Markdown:
 **bold**, bullet lists starting with "- ", numbered lists, code blocks for packet
 captures, and tables (a header row, then a |---|---| line, then one row per line).
@@ -971,11 +974,18 @@ class Session:
             print("  (could not shorten the chat memory:", str(e)[:100], ")")
 
     # ---- Local model (Ollama) ----
-    def _ask_local(self, prompt):
+    def _ask_local(self, prompt, studio=False):
+        """The local model's answer, with the tutor's tools: Ollama's, or LM Studio's (studio)."""
         import ollama
         import local_ai
-        model = local_model()
-        think_args, think_lines = local_ai.fast_thinking(model)   # never think at high effort
+        import lmstudio
+        model = lmstudio.model() if studio else local_model()
+        if studio and not model:
+            raise RuntimeError("LM Studio has no model. Download one in LM Studio first.")
+        if studio:                               # never think at high effort
+            think_args, think_lines = {}, ([local_ai.INKLING_EFFORT] if "inkling" in model.lower() else [])
+        else:
+            think_args, think_lines = local_ai.fast_thinking(model)
         messages = [{"role": "system", "content": TUTOR_PERSONALITY}]
         messages += [{"role": "system", "content": line} for line in think_lines]
         for m in self.transcript[-20:]:
@@ -984,13 +994,16 @@ class Session:
         messages.append({"role": "user", "content": prompt})
         tools = {f.__name__: f for f in HINT_TOOLS} if self.hint else TOOL_MAP
         names, paths = [], []
-        label = f"local: {model}"
+        label = f"LM Studio: {model}" if studio else f"local: {model}"
         self.gemini_stale = True                 # Gemini's memory misses this turn
         for _ in range(6):                       # at most 6 rounds of tool use
             try:
-                response = ollama.chat(model=model, messages=messages,
-                                       tools=list(tools.values()),
-                                       keep_alive=LOCAL_KEEP_ALIVE, **think_args)
+                if studio:
+                    response = lmstudio.chat(model, messages, list(tools.values()))
+                else:
+                    response = ollama.chat(model=model, messages=messages,
+                                           tools=list(tools.values()),
+                                           keep_alive=LOCAL_KEEP_ALIVE, **think_args)
             except ollama.ResponseError as e:
                 if not think_args or "think" not in str(e).lower():
                     raise
@@ -1019,6 +1032,77 @@ class Session:
         return ("Sorry, the local model could not finish this request.",
                 list(dict.fromkeys(names)), paths, label)
 
+    # ---- Groq, the optional backup (see providers.py) ----
+    def _ask_groq(self, prompt):
+        """The answer from Groq's best model that works, with the tutor's tools (the same
+        loop as the local model's). Groq sees the recent chat as text."""
+        from ollama._utils import convert_function_to_tool
+        messages = [{"role": "system", "content": TUTOR_PERSONALITY}]
+        for m in self.transcript[-12:]:
+            messages.append({"role": "user" if m["role"] == "user" else "assistant", "content": m["text"]})
+        messages.append({"role": "user", "content": prompt})
+        if self.hint:
+            tools = {f.__name__: f for f in HINT_TOOLS}
+        elif self.subject in ("networks", "crypto"):           # fewer tools: a smaller request
+            tools = {f.__name__: f for f in subject_tools(self.subject, list(TOOL_MAP.values()))}
+        else:
+            tools = TOOL_MAP
+        specs = []
+        for f in tools.values():
+            try:
+                specs.append(convert_function_to_tool(f).model_dump(exclude_none=True))
+            except Exception:
+                pass
+        self.gemini_stale = True                 # Gemini's memory misses this turn
+        models = providers.groq_models_for("chat", json.dumps(messages) + json.dumps(specs))
+        if not models:
+            models = providers.groq_models_for("chat", json.dumps(messages))
+            specs = []                           # too big with the tools: an answer in words
+        if not models:
+            raise RuntimeError("Groq has no model that can answer now")
+        client, last = providers._client(), None
+        for m in models:
+            name = m["id"]
+            self._status(f"Gemini is busy: asking Groq ({name})...")
+            names, paths, talk = [], [], list(messages)
+            try:
+                for _ in range(6):                   # at most 6 rounds of tool use
+                    reply = client.chat.completions.create(model=name, messages=talk,
+                                                           **({"tools": specs} if specs else {}))
+                    message = reply.choices[0].message
+                    if not message.tool_calls:
+                        self._status("")
+                        return (message.content or "", list(dict.fromkeys(names)), paths,
+                                providers.Answer("", "groq", name).label)
+                    talk.append(message.model_dump(exclude_none=True))
+                    for call in message.tool_calls:
+                        tool = call.function.name
+                        try:
+                            args = json.loads(call.function.arguments or "{}")
+                        except ValueError:
+                            args = {}
+                        func = tools.get(tool)
+                        try:
+                            result = func(**args) if func else {"error": f"There is no tool called {tool}."}
+                        except Exception as e:
+                            result = {"error": str(e)}
+                        names.append(tool)
+                        if not _find_values(result, "error"):
+                            self._remember([(tool, args)])
+                        paths.extend(_find_values(result, "saved_to"))
+                        talk.append({"role": "tool", "tool_call_id": call.id,
+                                     "content": json.dumps(result, default=str)[:6000]})
+                return ("Sorry, Groq could not finish this request.", list(dict.fromkeys(names)), paths,
+                        providers.Answer("", "groq", name).label)
+            except Exception as e:
+                last = e
+                providers._note_failure(name, e)
+                print(f"  (Groq: {name} failed: {str(e)[:120]})", flush=True)
+                if not providers.groq_on():
+                    break                            # the key is wrong: no other model will take it
+        self._status("")
+        raise last or RuntimeError("Groq did not answer")
+
     def _start_ollama(self):
         """Start Ollama when the local model is needed and it is not running yet."""
         import local_ai
@@ -1034,19 +1118,61 @@ class Session:
         return True
 
     def _answer(self, prompt, backend, slides=()):
+        if backend == "lmstudio":
+            import lmstudio
+            if not lmstudio.running():
+                self._status("Starting LM Studio's server...")
+                try:
+                    lmstudio.start()
+                finally:
+                    self._status("")
+            return self._ask_local(prompt, studio=True)
         if backend == "local":
             if not self._start_ollama():
                 raise RuntimeError("Ollama is not installed. Install it from https://ollama.com/download")
             return self._ask_local(prompt)
+        if backend == "groq" and providers.groq_first():   # Groq chosen at the top: Gemini is its backup
+            try:
+                return self._ask_groq(prompt)
+            except Exception as g:
+                print(f"  (Groq failed: {str(g)[:80]}... asking Gemini instead)", flush=True)
+                return self._ask_gemini(prompt, slides)
         try:
             return self._ask_gemini(prompt, slides)
         except Exception as e:
+            if providers.groq_on():                  # the backup: Gemini is busy, out of quota or failing
+                print(f"  (Gemini failed: {str(e)[:60]}... asking Groq instead)", flush=True)
+                try:
+                    return self._ask_groq(prompt)
+                except Exception as g:
+                    print(f"  (Groq failed too: {str(g)[:80]})", flush=True)
             if backend == "gemini" or not local_available()[0]:
                 raise
             print(f"  (Gemini failed: {str(e)[:60]}... using the local model instead)")
             return self._ask_local(prompt)
 
     # ---- Checks by the app ----
+    def _check_plain(self, text, language, online):
+        """An English answer too hard for a beginner (plain_words.too_hard: its reading
+        grade or its long sentences) is rewritten once in simpler words. The rewrite is used
+        only when it keeps every number of the answer and is easier to read."""
+        import plain_words
+        why = plain_words.too_hard(text) if language != "arabic" and online else ""
+        if not why:
+            return text
+        print(f"  (answer too hard for a beginner: {why[:90]}; made simpler)", flush=True)
+        simpler = self._rewrite(
+            "Rewrite this tutor answer for a complete beginner (a child of about 12 who knows nothing about the "
+            f"subject). The problem: {why}. Keep EVERY fact, number, formula, code block, table and emoji exactly; "
+            "keep its order and Markdown. Explain each technical word in plain words the first time, use an everyday "
+            "comparison, short sentences (at most 20 words), one idea each. Answer with the rewritten answer "
+            "only.\n\nTHE ANSWER:\n" + text)
+        if not simpler:
+            return text
+        kept = set(reply_check.numbers(text)) <= set(reply_check.numbers(simpler))
+        easier = plain_words.grade(simpler) < plain_words.grade(text) or not plain_words.too_hard(simpler)
+        return simpler if kept and easier else text
+
     def _rewrite(self, instruction):
         """One short request without tools or history, on at most two models and without
         waiting. None when it fails."""
@@ -1056,6 +1182,11 @@ class Session:
             except Exception as e:
                 gemini_models.failed(model, e)
                 print(f"  (check: {model} failed: {str(e)[:100]})", flush=True)
+        if providers.groq_on():                      # the backup
+            try:
+                return (providers.ask_groq(instruction).value or "").strip() or None
+            except Exception as e:
+                print(f"  (check: Groq failed: {str(e)[:100]})", flush=True)
         return None
 
     def _check_hint(self, text, question, problem, attempts, language, online):
@@ -1149,6 +1280,8 @@ class Session:
         self.on_status = on_status
         video_tools.STATUS.set(on_status)      # "Scene 2 of 5 ready" while a video is made
         video_tools.REQUEST.set(question)      # a video script follows the student's own words
+        last = next((m["text"] for m in reversed(self.transcript) if m["role"] == "model"), "")
+        video_tools.LESSON.set(last)           # "make a video of this": the video teaches the tutor's own answer
         video_tools.NEW_PLANS.set(set())       # plans shown in this answer are not made in it
         started = time.time() - 1
         earlier = self._asked()
@@ -1226,7 +1359,8 @@ class Session:
 
         def again(request):
             # Gemini's chat still has the question; the local model only sees what is sent now
-            return self._answer(f"{prompt}\n\n{request}" if model_used.startswith("local") else request, backend)
+            stateless = model_used.startswith(("local", "Groq"))         # they keep no chat of their own
+            return self._answer(f"{prompt}\n\n{request}" if stateless else request, backend)
         try:
             text, names, paths, model_used = self._answer(prompt, backend, slides)
             if tool_choice.asked() and self.subject != "both":
@@ -1276,6 +1410,7 @@ class Session:
             if not names and not _ran.get():
                 text = reply_check.without_tool_claims(text)
             text = self._check_facts(text, language, online)
+            text = self._check_plain(text, language, online)
             if turn.kind == "slide" and turn.slides and turn.slides[1]:
                 text = reply_check.right_slide(text, turn.slides[1])
             text = reply_check.clean(text)
