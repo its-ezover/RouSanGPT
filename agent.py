@@ -194,7 +194,8 @@ names as a multiplication dot, and -> as an arrow. Use a table for step
 tables (extended Euclidean algorithm, GF(2^n) inverse, Hill cipher blocks) and short
 comparisons (TCP vs UDP); keep tables small. Put letter grids (Playfair matrix,
 rail fence, transposition) in a code block so the letters line up. Keep answers
-clear and not too long.
+clear: a simple question gets a short answer, and an explanation is as long as a
+beginner needs to understand it from zero.
 
 EMOJIS: use a few fitting emojis to make answers friendly and easy to scan, for
 example at the start of a heading or a key line: 📡 networks, 🌐 the Internet, 🔐 🔑
@@ -550,6 +551,29 @@ def tools_used(reply):
             if part.function_call:
                 names.append(part.function_call.name)
     return list(dict.fromkeys(names))
+
+
+def said_before_tools(history, final):
+    """What the tutor wrote in this answer BEFORE it called its tools (the lesson's start:
+    why it matters, the basics, the new words), which reply.text leaves out: the model's
+    text parts after the student's last message, in order, without the final text itself.
+    "" when there is none."""
+    contents = list(history or [])
+    start = 0
+    for i, c in enumerate(contents):                 # the student's last message (not a tool's answer)
+        parts = getattr(c, "parts", None) or []
+        if getattr(c, "role", "") == "user" and any(getattr(p, "text", None) for p in parts) and \
+                not any(getattr(p, "function_response", None) for p in parts):
+            start = i + 1
+    earlier = []
+    for c in contents[start:]:
+        if getattr(c, "role", "") != "model":
+            continue
+        for p in getattr(c, "parts", None) or []:
+            t = (getattr(p, "text", None) or "").strip()
+            if t and not getattr(p, "thought", False) and t not in (final or "") and t not in earlier:
+                earlier.append(t)
+    return "\n\n".join(earlier) + "\n\n" if earlier else ""
 
 
 def calls_made(reply):
@@ -947,6 +971,7 @@ class Session:
             text = reply.text or ""
             if not reply.automatic_function_calling_history:
                 reply.automatic_function_calling_history = self.chat.get_history()
+        text = said_before_tools(reply.automatic_function_calling_history, text) + text   # the whole answer
         self._drop_old_excerpts()
         if not text.strip() and not tools_used(reply):
             text = EMPTY_ANSWER
@@ -1162,11 +1187,11 @@ class Session:
             return text
         print(f"  (answer too hard for a beginner: {why[:90]}; made simpler)", flush=True)
         simpler = self._rewrite(
-            "Rewrite this tutor answer for a complete beginner (a child of about 12 who knows nothing about the "
-            f"subject). The problem: {why}. Keep EVERY fact, number, formula, code block, table and emoji exactly; "
-            "keep its order and Markdown. Explain each technical word in plain words the first time, use an everyday "
-            "comparison, short sentences (at most 20 words), one idea each. Answer with the rewritten answer "
-            "only.\n\nTHE ANSWER:\n" + text)
+            "Rewrite this tutor answer so a child of about 12 can read it. The problem: "
+            f"{why}. Above all, make the sentences SHORT (8 to 15 words each, never more than 20): split every long "
+            "sentence into two or three. Swap long words for short everyday ones. Keep EVERY fact, number, formula, "
+            "code block, table, heading and emoji exactly, in the same order, with the same Markdown. Do not add new "
+            "content. Answer with the rewritten answer only.\n\nTHE ANSWER:\n" + text)
         if not simpler:
             return text
         kept = set(reply_check.numbers(text)) <= set(reply_check.numbers(simpler))

@@ -93,5 +93,19 @@ check("lesson: the video script is written from the tutor's lesson",
 video_tools._ask_json = real_ask
 video_tools.LESSON.set("")
 
+
+# the whole answer is shown: what the tutor wrote before it called a tool is kept
+P = lambda **k: SimpleNamespace(**{"text": None, "function_call": None, "function_response": None, "thought": False, **k})
+C = lambda role, *parts: SimpleNamespace(role=role, parts=list(parts))
+history = [C("user", P(text="an old question")), C("model", P(text="An old answer.")),
+           C("user", P(text="what is CRC")),
+           C("model", P(text="## Why it matters\nBits can flip on a wire."), P(function_call="draw_explainer")),
+           C("user", P(function_response={"saved_to": "crc.png"})),
+           C("model", P(text="Here is the example."))]
+check("whole answer: the lesson written before the tool call is kept, an old answer is not",
+      agent.said_before_tools(history, "Here is the example.") == "## Why it matters\nBits can flip on a wire.\n\n")
+check("whole answer: nothing added when no tool was called",
+      agent.said_before_tools([C("user", P(text="hi")), C("model", P(text="Hello."))], "Hello.") == "")
+
 print("all passed" if not failed else f"{failed} failed")
 sys.exit(1 if failed else 0)
