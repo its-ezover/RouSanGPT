@@ -193,11 +193,29 @@ def status():
             **_lmstudio_brief()}
 
 
-def _lmstudio_brief():
+_studio = {"state": {"lmstudio_ready": False, "lmstudio_model": "", "lmstudio_installed": False}, "at": 0.0,
+           "busy": False}
+STUDIO_EVERY = 10          # seconds between two looks at LM Studio
+
+
+def _look_at_studio():
     import lmstudio
-    found = lmstudio.models(timeout=0.8)
-    return {"lmstudio_ready": bool(found), "lmstudio_model": lmstudio.model(found) if found else "",
-            "lmstudio_installed": bool(found) or lmstudio.installed()}
+    try:
+        found = lmstudio.models(timeout=1.5)
+        _studio["state"] = {"lmstudio_ready": bool(found), "lmstudio_model": lmstudio.model(found) if found else "",
+                            "lmstudio_installed": bool(found) or lmstudio.lms() is not None}
+    finally:
+        _studio["at"], _studio["busy"] = time.time(), False
+
+
+def _lmstudio_brief():
+    """LM Studio's state as last seen, at once: /api/status never waits for it (on Windows a
+    refused local connection takes seconds). It is looked at again in the background, at
+    most every STUDIO_EVERY seconds."""
+    if not _studio["busy"] and time.time() - _studio["at"] > STUDIO_EVERY:
+        _studio["busy"] = True
+        threading.Thread(target=_look_at_studio, daemon=True, name="lmstudio-status").start()
+    return dict(_studio["state"])
 
 
 # ---------- Saved chats ----------

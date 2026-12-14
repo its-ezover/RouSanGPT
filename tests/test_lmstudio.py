@@ -116,5 +116,18 @@ check("tools: the tool's result carries its call's id", sent[-1] == {"role": "to
 server.shutdown()
 check("not running: no models, not running", lmstudio.models() == [] and not lmstudio.running())
 
+
+# the window's status never waits for LM Studio (on Windows a refused connection takes seconds)
+import time as _time  # noqa: E402
+import server  # noqa: E402
+_slow = lmstudio.models
+lmstudio.models = lambda timeout=1.5: (_time.sleep(5), [])[1]
+server._studio["at"] = 0.0
+_t = _time.time()
+_brief = server._lmstudio_brief()
+check(f"status: answers at once while LM Studio is slow ({_time.time() - _t:.2f} s)",
+      _time.time() - _t < 0.5 and "lmstudio_ready" in _brief)
+lmstudio.models = _slow
+
 print("all passed" if not failed else f"{failed} failed")
 sys.exit(1 if failed else 0)
