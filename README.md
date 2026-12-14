@@ -647,7 +647,9 @@ voice are free services.
 | `server.py` | the web server (FastAPI): chats, answers, materials, voice, settings, video plans |
 | `web/index.html` | the whole interface |
 | `chat.py` | the terminal app |
-| `agent.py` | the tutor: prompts, Gemini and Ollama, tools, media, checks |
+| `agent.py` | the tutor: prompts, Gemini, Ollama and LM Studio, tools, media, checks |
+| `teaching_style.py` | how RouSanGPT explains, in one place: for a complete beginner, every term explained, a topic taught as a small lesson (chat and videos) |
+| `plain_words.py` | how easy a text is to read (reading grade, long sentences): a too-hard answer is made simpler |
 | `knowledge.py`, `ingest_lib.py`, `ingest.py` | course materials: reading files, hybrid search |
 | `followups.py`, `slide_images.py` | the chat map, follow-ups, pictures of slides for Gemini |
 | `gemini_models.py`, `gemini_client.py`, `local_ai.py` | choosing Gemini models, the connection, Ollama |
@@ -658,9 +660,11 @@ voice are free services.
 | `explainers.py`, `net_visuals.py`, `crypto_visuals.py`, `visual_kit.py` | the slides' figures, as pictures and animations |
 | `device_icons.py`, `looks.py`, `rich_text.py`, `ui_icons.py` | icons, the five looks, math in pictures |
 | `video_tools.py` | the video maker: script, plan, scenes, joining, redoing a scene |
+| `video_script.py` | the script made better after it is written, pass by pass in a fixed order (`polish`): must-cover scenes, slides, terms, repeats, the numeric question |
 | `video_beats.py`, `video_fx.py` | pictures that follow the voice; effects and pointers |
-| `providers.py` | Gemini first, Groq as the optional backup: model ranking, rests after 429, JSON and pictures |
-| `slide_lines.py`, `course_facts.py` | a lecture slide's text lines and their boxes (for zooming in); numbers worked out by code |
+| `providers.py` | Gemini first, Groq as the optional backup (or first, chosen at the top): model ranking, rests after 429, JSON and pictures |
+| `lmstudio.py` | LM Studio as a local model, chosen at the top of the window |
+| `slide_lines.py`, `course_facts.py`, `key_facts.json` | a lecture slide's text lines and their boxes (for zooming in); numbers worked out by code; what a topic's video must say and cover |
 | `video_cards.py`, `mascot.py` | intro, question and end cards; the talking mascot (`assets/mascot/`) |
 | `video_check.py` | checks a storyboard before it is made |
 | `quiz.py`, `quiz_rules.py` | quizzes and grading |

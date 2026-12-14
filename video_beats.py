@@ -1608,7 +1608,12 @@ FILLER = re.compile(
     r"\b(?:are you|get) ready\b|\bbuckle up\b|\bin today'?s (?:digital |connected |modern )?world\b|"
     r"\bisn'?t (?:that|it) (?:amazing|cool|fascinating|neat|incredible)\b|\bpretty (?:amazing|cool|neat)\b|"
     r"\bthe magic (?:of|behind|happens)\b|\bstay tuned\b|\bwithout (?:it|them|this), the internet would\b|"
-    r"\b(?:let'?s|we'?ll) (?:wrap up|recap) (?:what we'?ve|everything)\b(?=[^.!?]*[.!?]?$)",
+    r"\b(?:let'?s|we'?ll) (?:wrap up|recap) (?:what we'?ve|everything)\b(?=[^.!?]*[.!?]?$)|"
+    r"\byou(?:'ve| have)? now (?:understand|know|see|learned|mastered)\b|\bnow you (?:understand|know)\b|"
+    r"\bacross the (?:entire |whole )?(?:globe|world|planet)\b|\b(?:the )?(?:entire|whole) "
+    r"(?:globe|planet)\b|\bin today's (?:\w+ )?world\b|\bthe digital age\b|\bbackbone of (?:the )?"
+    r"(?:modern )?(?:internet|communication|the web)|\bmagic of\b|\bpower of (?:the )?internet\b|"
+    r"\bseamless(?:ly)?\b|\bincredible journey\b|\bfascinating world\b",
     re.I)
 
 
@@ -1809,11 +1814,6 @@ def misplaced(scenes):
 IDEA_MOST = 2              # times one idea is said in a video at most (the summary not counted)
 # closing filler: grand words that teach nothing ("you now understand how IP organizes
 # communication across the entire globe")
-GRAND_FILLER = re.compile(r"\byou(?:'ve| have)? now (?:understand|know|see|learned|mastered)\b|\bnow you (?:understand|know)\b|"
-                    r"\bacross the (?:entire |whole )?(?:globe|world|planet)\b|\b(?:the )?(?:entire|whole) "
-                    r"(?:globe|planet)\b|\bin today's (?:\w+ )?world\b|\bthe digital age\b|\bbackbone of (?:the )?"
-                    r"(?:modern )?(?:internet|communication|the web)|\bmagic of\b|\bpower of (?:the )?internet\b|"
-                    r"\bseamless(?:ly)?\b|\bincredible journey\b|\bfascinating world\b", re.I)
 
 
 def said_too_often(sentence, earlier):
@@ -1851,6 +1851,25 @@ def without_empty_talk(scene, beats):
     return out or list(beats)
 
 
+def keep_said(beats, narration, patterns):
+    """The beats still saying what the scene's script said for each pattern (a must-cover
+    sub-topic's "said" patterns, key_facts.json): a script sentence that matched a pattern
+    the beats no longer match is put back, before the closing "So ..." sentence (or at the
+    end). Nothing changes when the beats say them all."""
+    out = list(beats)
+    said = " ".join(b.sentence for b in out)
+    for pattern in patterns:
+        if re.search(pattern, said, re.I) or not re.search(pattern, narration, re.I):
+            continue
+        sentence = next((x for x in split_sentences(narration) if re.search(pattern, x, re.I)), None)
+        if not sentence:
+            continue
+        at = len(out) - 1 if out and re.match(r"\s*So\b", out[-1].sentence) else len(out)
+        out.insert(at, _Beat()(sentence=sentence, step=-1, mood="calm", point_at="", on_word="", effect=""))
+        said += " " + sentence
+    return out
+
+
 def keep_terms(beats, terms):
     """The beats with each [term, explanation] of the scene still said: when the rewrite
     into beats dropped an explanation, it is put back right after the first sentence that
@@ -1868,14 +1887,14 @@ def keep_terms(beats, terms):
 def not_said_before(beats, earlier, first=False, summary=False):
     """A scene's beats without what an earlier scene already said (earlier: their
     sentences) or an idea already said IDEA_MOST times (not in the summary), without
-    closing filler (GRAND_FILLER), and, after the first scene, without a second opening
+    filler (is_filler), and, after the first scene, without a second opening
     question ("Have you ever wondered...": the video asks it once, at its start). A
     step's first sentence is kept (a step is never left unsaid)."""
     out, carry = [], None
     for k, b in enumerate(beats):
         again = _repeats(b.sentence, earlier) or (not summary and said_too_often(b.sentence, earlier))
         opener = not first and bool(OPENING_QUESTION.search(b.sentence))
-        if again or opener or GRAND_FILLER.search(b.sentence):
+        if again or opener or is_filler(b.sentence):
             if b.step < 0:
                 continue
             nxt = beats[k + 1] if k + 1 < len(beats) else None
@@ -2224,15 +2243,27 @@ def covers(longer, shorter):
             and len(_idea_words(longer)) > len(_idea_words(shorter)))
 
 
+# The same idea twice. Four places, one rule (same_idea), two stages and two scopes:
+#   the script (sentences): once_each in a scene; video_script.without_repeats across the
+#   video (also: an idea at most IDEA_MOST times, no filler);
+#   the beats (sentences with steps): ideas_once in a scene; not_said_before across the
+#   scenes before it. A step's first sentence and a closing "So ..." are always kept.
+
+def _twin(sentence, earlier, last=False):
+    """The index of the earlier sentence a sentence repeats, or None (a closing "So ..."
+    sentence, last=True, repeats nothing: it says what the result means)."""
+    if last and re.match(r"\s*So\b", sentence):
+        return None
+    return next((k for k, e in enumerate(earlier) if same_idea(sentence, e)), None)
+
+
 def once_each(sentences):
     """The sentences without one that repeats an earlier one's idea: the first is kept,
     in its place, but said with the later words when they say all it says and more
-    ("about 2 seconds" then "about 2 seconds, but it is expensive": the key fact stays).
-    The closing "So ..." sentence (what the result means) is always kept."""
+    ("about 2 seconds" then "about 2 seconds, but it is expensive": the key fact stays)."""
     kept = []
     for n, sentence in enumerate(sentences):
-        closing = n == len(sentences) - 1 and re.match(r"\s*So\b", sentence)   # what it means: always said
-        twin = None if closing else next((k for k, e in enumerate(kept) if same_idea(sentence, e)), None)
+        twin = _twin(sentence, kept, last=n == len(sentences) - 1)
         if twin is None:
             kept.append(sentence)
         elif covers(sentence, kept[twin]):
@@ -2241,15 +2272,15 @@ def once_each(sentences):
 
 
 def ideas_once(beats):
-    """A scene's beats without a sentence that repeats an earlier one's idea; a step's
-    first sentence is always kept (a step is never left unsaid), and a pointer of a
-    sentence left out moves to the one it repeats when that has none."""
+    """once_each for a scene's beats: a step's first sentence is always kept (a step is
+    never left unsaid); a repeat that says more gives its words to the first one."""
     kept = []
-    for b in beats:
-        twin = next((k for k, e in enumerate(kept) if same_idea(b.sentence, e.sentence)), None)
-        if twin is not None and b.step < 0:
-            continue
-        kept.append(b)
+    for n, b in enumerate(beats):
+        twin = _twin(b.sentence, [e.sentence for e in kept], last=n == len(beats) - 1)
+        if twin is None or b.step >= 0:
+            kept.append(b)
+        elif covers(b.sentence, kept[twin].sentence):
+            kept[twin] = kept[twin].model_copy(update={"sentence": b.sentence})
     return kept
 
 

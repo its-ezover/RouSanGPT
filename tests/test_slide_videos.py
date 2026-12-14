@@ -140,9 +140,9 @@ summary = video_beats.short_summary(
      B("Hits cut traffic.", 1), B("Fewer packets cross the link."), B("Caches are cheap.", 2),
      B("They help busy websites."), B("Now you know why caching matters for every user.")],
     ["Proxies keep copies", "Hits cut traffic", "Caches are cheap"])
-check("summary: a sentence a bullet and one closing sentence",
+check("summary: a sentence a bullet and one closing sentence (never closing filler like 'Now you know why...')",
       [b.sentence for b in summary] == ["Proxies keep copies.", "Hits cut traffic.", "Caches are cheap.",
-                                        "Now you know why caching matters for every user."])
+                                        "They help busy websites."])
 later = video_beats.not_said_before(
     [B("Have you ever wondered why some sites load instantly while others crawl?"),
      B("Web caching stores popular content closer to you for faster access."), B("The cache sits near the user.", 0)],
@@ -470,9 +470,9 @@ _said = ["The ISP owns the address block 200.23.16.0/20.", "The ISP holds the ad
          "The ISP owns one big address block, 200.23.16.0/20."]
 check("ideas: a third time is too often", video_beats.said_too_often(_said[2], _said[:2]))
 check("ideas: a second time is fine", not video_beats.said_too_often(_said[1], _said[:1]))
-check("filler: grand closing words are caught", bool(video_beats.GRAND_FILLER.search(
-    "You now understand how IP organizes communication across the entire globe.")))
-check("filler: a real fact is not", not video_beats.GRAND_FILLER.search("So 3 borrowed bits give 8 organizations."))
+check("filler: grand closing words are caught", video_beats.is_filler(
+    "You now understand how IP organizes communication across the entire globe."))
+check("filler: a real fact is not", not video_beats.is_filler("So 3 borrowed bits give 8 organizations."))
 _rep = video_tools.Storyboard(video_title="v", scenes=[
     scene(title="a", narration="The ISP owns the address block 200.23.16.0/20. It is split in 8."),
     scene(title="b", narration="The ISP holds the address block 200.23.16.0/20. Each piece is a /23."),
@@ -627,14 +627,15 @@ check("footer: a sentence about the network layer itself is fine",
 video_beats.slide_text_lines = _saved_lines
 
 # a required subject whose slide a scene already shows: that scene teaches it (never the same slide twice)
+import video_script  # noqa: E402
 _saved = (video_tools._ask_json, video_tools.check_and_fix, video_tools.course_slides, video_tools._course_excerpts,
-          video_tools.slide_about, video_tools.REQUEST.get())
+          video_script.slide_about, video_tools.REQUEST.get())
 video_tools.course_slides = lambda topic, n=8: []
 video_tools._course_excerpts = lambda topic: ""
 video_tools.REQUEST.set("explain IP subnetting")
 video_tools._ask_json = _one_scene
 video_tools.check_and_fix = lambda topic, board, on_status=None: board
-video_tools.slide_about = lambda sc, need: sc.slide_number == 64 and "ISP" in need["name"]
+video_script.slide_about = lambda sc, need: sc.slide_number == 64 and "ISP" in need["name"]
 _with64 = video_tools.Storyboard(video_title="v", scenes=[scene(title="s0"), scene(title="s1"),
     scene(title="Getting addresses", diagram_type="course_slide", slide_file="c4", slide_number=64), scene(title="s3")])
 _g = video_tools.with_must_cover("IP subnetting", _with64)
@@ -642,7 +643,7 @@ check("must cover: the ISP example is taught on the scene that already shows sli
       sum(1 for sc in _g.scenes if sc.slide_number == 64) == 1
       and any(sc.slide_number == 64 and "200.23.18.0/23" in sc.narration for sc in _g.scenes))
 (video_tools._ask_json, video_tools.check_and_fix, video_tools.course_slides, video_tools._course_excerpts,
- video_tools.slide_about) = _saved[:5]
+ video_script.slide_about) = _saved[:5]
 video_tools.REQUEST.set(_saved[5])
 
 # when every rewrite failed: never a footer read aloud or an empty "Look at host."
@@ -742,7 +743,35 @@ check("terms: none added twice", len(video_beats.keep_terms(_kept, [["prefix", _
 check("plain: a scene in dense jargon is sent back", "too hard for a beginner" in video_beats.thin(scene(), [
     B("Classless Inter-Domain Routing facilitates hierarchical aggregation of contiguous address blocks."),
     B("Utilization of variable-length subnet masking enables administrators to allocate commensurate space.")]))
-check("plain: the script rules speak to a child", "A CHILD" in video_tools._script_rules("IP subnetting"))
+import teaching_style  # noqa: E402
+check("plain: the script rules start with the shared teaching style",
+      video_tools._script_rules("IP subnetting").startswith(teaching_style.BEGINNER))
+
+# a must-cover sub-topic's content survives the rewrite into beats
+_isp_said = ["200\\.23\\.16\\.0\\s*/\\s*20", "200\\.23\\.18\\.0"]
+_kb = video_beats.keep_said([B("The ISP owns 200.23.16.0/20.", 0), B("So each organization gets a slice.")],
+                            "The ISP owns 200.23.16.0/20. Organization 1 gets 200.23.18.0/23. So each gets a slice.",
+                            _isp_said)
+check("must cover in beats: Organization 1's block, dropped by the rewrite, is put back before 'So'",
+      [b.sentence for b in _kb] == ["The ISP owns 200.23.16.0/20.", "Organization 1 gets 200.23.18.0/23.",
+                                    "So each organization gets a slice."])
+check("must cover in beats: nothing added when the beats say it",
+      len(video_beats.keep_said(_kb, "Organization 1 gets 200.23.18.0/23.", _isp_said)) == 3)
+
+# a must-cover part dropped by a later pass is put back where the rest of its sub-topic is
+_ml = video_tools.Storyboard(video_title="v", must_lines=[
+    "the ISP example\t200\\.23\\.16\\.0\\s*/\\s*20\tThe ISP owns 200.23.16.0/20.",
+    "the ISP example\t200\\.23\\.18\\.0\tOrganization 1 gets 200.23.18.0/23."], scenes=[
+    scene(title="Intro", narration="Hi."),
+    scene(title="Other", narration="Bits are 0 or 1."),
+    scene(title="ISP", narration="The ISP owns 200.23.16.0/20. Organization 0 gets 200.23.16.0/23. So each gets a slice."),
+    scene(title="Sum", narration="Done.")])
+_back = video_tools.keep_must_lines(_ml)
+check("must cover: a part a later pass dropped comes back, in its sub-topic's scene, before 'So'",
+      _back.scenes[2].narration == "The ISP owns 200.23.16.0/20. Organization 0 gets 200.23.16.0/23. "
+                                   "Organization 1 gets 200.23.18.0/23. So each gets a slice."
+      and _back.scenes[1].narration == "Bits are 0 or 1.")
+check("must cover: nothing changes when every part is said", video_tools.keep_must_lines(_back) == _back)
 
 print("all passed" if not failed else f"{failed} failed")
 sys.exit(1 if failed else 0)
