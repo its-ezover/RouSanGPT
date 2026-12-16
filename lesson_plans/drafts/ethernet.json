@@ -61,6 +61,54 @@
       "narration": "With a bus topology, popular through the mid 90s, all nodes are in the same collision domain, so they can collide with each other; the bus was a coaxial cable. The star topology prevails today: an active switch sits in the center, each spoke runs a separate Ethernet protocol, and the nodes do not collide with each other."
     },
     {
+      "title": "Bus Ethernet: 10Base5 and 10Base2",
+      "slides": [
+        "Chapter_6_V7.01-DrRousan-July2020.pptx#57"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "10 Mbps, baseband, 500 m",
+          "said": [
+            "vampire tap",
+            "500 m"
+          ]
+        }
+      ],
+      "bullets": [
+        "10Base5: thick coax, 500 m",
+        "Vampire tap, transceiver, AUI",
+        "10Base2: thin coax"
+      ],
+      "narration": "The old bus Ethernets used coax. In 10Base5, thick coax of maximum length 500 m ran past the machines; each one clamped on with a vampire tap and a transceiver, and a transceiver cable with an AUI connector went to the PC's NIC card. The name says it all: 10 Mbps, baseband, 500 m. 10Base2 used thinner coax, daisy-chained from machine to machine. A cable end terminated each end of the bus."
+    },
+    {
+      "title": "Star Ethernet",
+      "slides": [
+        "Chapter_6_V7.01-DrRousan-July2020.pptx#58"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "star around a switch",
+          "said": [
+            "10BaseT",
+            "switch"
+          ]
+        }
+      ],
+      "bullets": [
+        "10BaseT, 100BaseFX",
+        "One cable per host to the switch",
+        "1000 Mb/s, PoE"
+      ],
+      "narration": "Today's Ethernet is a star. 10BaseT, 100BaseFX and their successors run a separate cable from each host to a switch, such as the slide's 10-port Gigabit PoE managed switch, whose ports run at 1000 Mb/s and can also power the devices plugged into them."
+    },
+    {
       "title": "The Ethernet frame",
       "slides": [
         "Chapter_6_V7.01-DrRousan-July2020.pptx#59"

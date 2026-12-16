@@ -1,0 +1,164 @@
+{
+  "topic": "Binomial users problem (P8)",
+  "video_title": "Binomial users problem (P8)",
+  "aliases": [
+    "P8",
+    "120 users",
+    "21 or more users",
+    "central limit theorem users"
+  ],
+  "chapter": 1,
+  "course": "Computer Networks",
+  "map_id": "p8_problem",
+  "calculator": "packet_vs_circuit",
+  "inputs": {
+    "link_mbps": 3,
+    "user_mbps": 0.15,
+    "users": 120,
+    "p": 0.1
+  },
+  "scenes": [
+    {
+      "title": "The problem: P8",
+      "slides": [
+        "Chapter_1_V7.01-DrRousan-July2026.pptx#69"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "3 Mbps, 150 kbps, 10 percent, 120 users",
+          "said": [
+            "\\b3 Mbps",
+            "150 kbps",
+            "\\b120\\b"
+          ]
+        }
+      ],
+      "bullets": [
+        "3 Mbps link, 150 kbps per user",
+        "Active 10 percent of the time",
+        "120 users: exactly n? 21 or more?"
+      ],
+      "narration": "Problem P8 is a larger version. Users share a 3 Mbps link, and each user requires 150 kbps when transmitting, but transmits only 10 percent of the time. It asks how many users circuit switching supports, the probability that a given user is transmitting, then, with 120 users, the probability that exactly n users transmit at once, using the binomial distribution, and the probability that 21 or more users transmit at once."
+    },
+    {
+      "title": "(a) and (b)",
+      "slides": [
+        "Chapter_1_V7.01-DrRousan-July2026.pptx#74"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "(a) 20 users",
+          "said": [
+            "\\b20 users"
+          ]
+        },
+        {
+          "say": "(b) p = 0.1",
+          "said": [
+            "\\b0\\.1\\b"
+          ]
+        }
+      ],
+      "bullets": [
+        "(a) 3 Mbps / 150 kbps = 20 users",
+        "(b) p = 0.1"
+      ],
+      "narration": "For part a, circuit switching reserves 150 kbps per user, so the 3 Mbps link supports 3 Mbps over 150 kbps, which is 20 users. For part b, a user transmits 10 percent of the time, so the probability that a given user is transmitting is p equal to 0.1."
+    },
+    {
+      "title": "(c) Exactly n of 120",
+      "slides": [
+        "Chapter_1_V7.01-DrRousan-July2026.pptx#72"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "C(120, n) p^n (1-p)^(120-n)",
+          "said": [
+            "\\b120\\b",
+            "1 minus 0\\.1"
+          ]
+        }
+      ],
+      "bullets": [
+        "Binomial: n of 120",
+        "C(120, n) 0.1^n (1 - 0.1)^(120-n)"
+      ],
+      "narration": "For part c, each of the 120 users transmits independently with probability 0.1, so the number transmitting is binomial. The probability that exactly n of the 120 users transmit at the same time is C of 120 and n, times 0.1 to the n, times 1 minus 0.1 to the 120 minus n."
+    },
+    {
+      "title": "(d) 21 or more users",
+      "slides": [],
+      "picture": "explainer:packet_vs_circuit",
+      "inputs": [
+        "{link}",
+        "{user}",
+        "{users}",
+        "{p}"
+      ],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "exact binomial {over}",
+          "said": [
+            "\\b{over}\\b"
+          ]
+        },
+        {
+          "say": "CLT: z = {z}, about {clt}",
+          "said": [
+            "\\b{z}\\b",
+            "\\b{clt}\\b"
+          ]
+        }
+      ],
+      "bullets": [
+        "Exact: sum of the red bars = {over}",
+        "Mean {mean}, deviation {sd}",
+        "CLT: 1 - Phi({z}) = {clt}"
+      ],
+      "narration": "Part d asks for {limit1} or more. With packet switching, the link is overloaded only when more than {limit} users transmit. The exact answer adds the binomial terms from {limit1} to {users}, the red bars of the figure: {over}. The slide's solution approximates the sum with the central limit theorem instead. The number of active users has a mean of n p, {mean}, and a standard deviation of the square root of n p times 1 minus p, {sd}. So {limit1} users lie {z} standard deviations above the mean, the normal table gives Phi of {z} as {phi}, and the probability is 1 minus {phi}, about {clt}. Both say that the link is overloaded less than one percent of the time."
+    },
+    {
+      "title": "Summary: P8",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "Circuit switching supports {limit} users of this link. With packet switching, {users} users share it, and more than {limit} are active at once with probability {over}, or about {clt} by the central limit theorem: almost never."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [
+    {
+      "slide": "Chapter_1_V7.01-DrRousan-July2026.pptx#74",
+      "shows": "Max users if Crt-switching is used?? R/ind. Bw=3Mbps/150 kbpos",
+      "correct": "circuit switching; 150 kbps"
+    },
+    {
+      "slide": "Chapter_1_V7.01-DrRousan-July2026.pptx#74",
+      "shows": "we read the value Phi(0.997)",
+      "correct": "we read Phi(2.74) = 0.997, so P is about 1 - 0.997 = 0.003"
+    }
+  ],
+  "notes": "Kurose problem P8 (slides 1-69 to 1-74; 70, 71 and 73 repeat the question one part at a time). The slide's central limit theorem answer (0.003) is an approximation; the exact binomial sum is 0.0079.",
+  "prediction": {
+    "before_scene": 4,
+    "question": "With 120 users active 10 percent of the time, about how many are active on average?",
+    "answer": "n p = {mean} users, well below the {limit} the link can carry."
+  },
+  "pause_question": {
+    "question": "How many users does circuit switching support on the 3 Mbps link?",
+    "answer": "{limit} users: 3 Mbps / 150 kbps."
+  }
+}

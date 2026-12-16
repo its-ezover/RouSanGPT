@@ -311,6 +311,112 @@
    "status": "draft"
   },
   {
+   "course": "networks",
+   "chapter": 1,
+   "chapter_title": "Introduction",
+   "status": "draft",
+   "order": 14,
+   "id": "r13_problem",
+   "title": "Packet vs circuit switching problem (R13)",
+   "section": "1.3",
+   "sources": [
+    {
+     "file": "Chapter_1_V7.01-DrRousan-July2026.pptx",
+     "slides": "64-68"
+    }
+   ],
+   "aliases": [
+    "R13",
+    "2 Mbps link 1 Mbps users",
+    "three users transmitting"
+   ],
+   "tools": [
+    "packet_vs_circuit"
+   ]
+  },
+  {
+   "course": "networks",
+   "chapter": 1,
+   "chapter_title": "Introduction",
+   "status": "draft",
+   "order": 15,
+   "id": "p8_problem",
+   "title": "Binomial users problem (P8)",
+   "section": "1.3",
+   "sources": [
+    {
+     "file": "Chapter_1_V7.01-DrRousan-July2026.pptx",
+     "slides": "69-74"
+    }
+   ],
+   "aliases": [
+    "P8",
+    "120 users",
+    "21 or more users",
+    "central limit theorem users"
+   ],
+   "tools": [
+    "packet_vs_circuit"
+   ]
+  },
+  {
+   "course": "networks",
+   "chapter": 1,
+   "chapter_title": "Introduction",
+   "status": "draft",
+   "order": 16,
+   "id": "ch1_hw_delay",
+   "title": "Chapter 1 suggested questions: delays",
+   "section": "1.4",
+   "sources": [
+    {
+     "file": "Ch1_suggested-questions.pdf",
+     "pages": "1-2"
+    },
+    {
+     "file": "Ch1_suggested_solution.pdf",
+     "pages": "1"
+    },
+    {
+     "file": "Chapter_1_V7.01-DrRousan-July2026.pptx",
+     "slides": "75"
+    }
+   ],
+   "aliases": [
+    "chapter 1 homework delays",
+    "bandwidth-delay product problem",
+    "voice packets problem",
+    "stop and wait file transfer"
+   ],
+   "tools": []
+  },
+  {
+   "course": "networks",
+   "chapter": 1,
+   "chapter_title": "Introduction",
+   "status": "draft",
+   "order": 17,
+   "id": "ch1_hw_switching",
+   "title": "Chapter 1 suggested questions: switching",
+   "section": "1.3",
+   "sources": [
+    {
+     "file": "Ch1_suggested-questions.pdf",
+     "pages": "1-2"
+    },
+    {
+     "file": "Ch1_suggested_solution.pdf",
+     "pages": "1"
+    }
+   ],
+   "aliases": [
+    "chapter 1 homework switching",
+    "message segmentation problem",
+    "virtual circuit datagram problem"
+   ],
+   "tools": []
+  },
+  {
    "id": "app_architectures",
    "title": "Network application architectures",
    "course": "networks",
@@ -329,7 +435,7 @@
     "peer-to-peer architecture"
    ],
    "tools": [],
-   "order": 14,
+   "order": 18,
    "status": "draft"
   },
   {
@@ -352,7 +458,7 @@
     "addressing processes"
    ],
    "tools": [],
-   "order": 15,
+   "order": 19,
    "status": "draft"
   },
   {
@@ -376,7 +482,7 @@
     "SSL"
    ],
    "tools": [],
-   "order": 16,
+   "order": 20,
    "status": "draft"
   },
   {
@@ -398,7 +504,7 @@
     "stateless"
    ],
    "tools": [],
-   "order": 17,
+   "order": 21,
    "status": "draft"
   },
   {
@@ -424,7 +530,7 @@
    "tools": [
     "http_response_time"
    ],
-   "order": 18,
+   "order": 22,
    "status": "draft"
   },
   {
@@ -447,7 +553,7 @@
     "GET POST"
    ],
    "tools": [],
-   "order": 19,
+   "order": 23,
    "status": "draft"
   },
   {
@@ -468,7 +574,7 @@
     "user-server state"
    ],
    "tools": [],
-   "order": 20,
+   "order": 24,
    "status": "draft"
   },
   {
@@ -491,7 +597,7 @@
     "caching example"
    ],
    "tools": [],
-   "order": 21,
+   "order": 25,
    "status": "reviewed"
   },
   {
@@ -517,7 +623,7 @@
     "IMAP"
    ],
    "tools": [],
-   "order": 22,
+   "order": 26,
    "status": "draft"
   },
   {
@@ -542,7 +648,7 @@
     "name resolution"
    ],
    "tools": [],
-   "order": 23,
+   "order": 27,
    "status": "reviewed"
   },
   {
@@ -565,7 +671,7 @@
     "distribution time"
    ],
    "tools": [],
-   "order": 24,
+   "order": 28,
    "status": "draft"
   },
   {
@@ -589,7 +695,7 @@
     "CDN"
    ],
    "tools": [],
-   "order": 25,
+   "order": 29,
    "status": "draft"
   },
   {
@@ -616,8 +722,95 @@
     "TCP socket"
    ],
    "tools": [],
-   "order": 26,
+   "order": 30,
    "status": "draft"
+  },
+  {
+   "course": "networks",
+   "chapter": 2,
+   "chapter_title": "Application Layer",
+   "status": "draft",
+   "order": 31,
+   "id": "web_caching_problem",
+   "title": "Web caching delay problem (P9)",
+   "section": "2.2",
+   "sources": [
+    {
+     "file": "Chapter_2_V7.01-DrRousan-July2023.pptx",
+     "slides": "60-63"
+    },
+    {
+     "file": "CH2-suggested-Solution.pdf",
+     "pages": "3-4"
+    }
+   ],
+   "aliases": [
+    "P9",
+    "access delay problem",
+    "average access delay",
+    "figure 2.12 problem",
+    "web caching problem"
+   ],
+   "tools": [
+    "access_delay"
+   ]
+  },
+  {
+   "course": "networks",
+   "chapter": 2,
+   "chapter_title": "Application Layer",
+   "status": "draft",
+   "order": 32,
+   "id": "http_timing_problem",
+   "title": "Web page download time problem (P10)",
+   "section": "2.2",
+   "sources": [
+    {
+     "file": "Chapter_2_V7.01-DrRousan-July2023.pptx",
+     "slides": "35-37,65-69"
+    },
+    {
+     "file": "CH2-suggested-Solution.pdf",
+     "pages": "4-5"
+    }
+   ],
+   "aliases": [
+    "P10",
+    "webpage download time",
+    "page download time problem",
+    "one document and five images",
+    "HTTP timing problem"
+   ],
+   "tools": [
+    "http_response_time"
+   ]
+  },
+  {
+   "course": "networks",
+   "chapter": 2,
+   "chapter_title": "Application Layer",
+   "status": "draft",
+   "order": 33,
+   "id": "ch2_suggested_questions",
+   "title": "Chapter 2 suggested questions",
+   "section": "2.2",
+   "sources": [
+    {
+     "file": "CH2-HW-suggested questions.pdf",
+     "pages": "1-3"
+    },
+    {
+     "file": "CH2-suggested-Solution.pdf",
+     "pages": "1-3"
+    }
+   ],
+   "aliases": [
+    "chapter 2 homework",
+    "ch2 suggested questions",
+    "HTTP true or false",
+    "reading an HTTP response"
+   ],
+   "tools": []
   },
   {
    "id": "transport_services",
@@ -637,7 +830,7 @@
     "transport layer services"
    ],
    "tools": [],
-   "order": 27,
+   "order": 34,
    "status": "draft"
   },
   {
@@ -659,7 +852,7 @@
     "connection-oriented demux"
    ],
    "tools": [],
-   "order": 28,
+   "order": 35,
    "status": "draft"
   },
   {
@@ -672,7 +865,7 @@
    "sources": [
     {
      "file": "Chapter_3_V7.01-DRRousan-July2023.pptx",
-     "slides": "19-21"
+     "slides": "19-22"
     }
    ],
    "aliases": [
@@ -683,7 +876,7 @@
    "tools": [
     "internet_checksum"
    ],
-   "order": 29,
+   "order": 36,
    "status": "draft"
   },
   {
@@ -708,7 +901,7 @@
     "ACK NAK"
    ],
    "tools": [],
-   "order": 30,
+   "order": 37,
    "status": "draft"
   },
   {
@@ -732,7 +925,7 @@
    "tools": [
     "stop_and_wait"
    ],
-   "order": 31,
+   "order": 38,
    "status": "draft"
   },
   {
@@ -756,7 +949,7 @@
    "tools": [
     "go_back_n"
    ],
-   "order": 32,
+   "order": 39,
    "status": "draft"
   },
   {
@@ -780,7 +973,7 @@
    "tools": [
     "selective_repeat"
    ],
-   "order": 33,
+   "order": 40,
    "status": "draft"
   },
   {
@@ -793,7 +986,7 @@
    "sources": [
     {
      "file": "Chapter_3_V7.01-DRRousan-July2023.pptx",
-     "slides": "60-68"
+     "slides": "60-66"
     }
    ],
    "aliases": [
@@ -803,7 +996,7 @@
     "TCP header"
    ],
    "tools": [],
-   "order": 34,
+   "order": 41,
    "status": "draft"
   },
   {
@@ -816,7 +1009,7 @@
    "sources": [
     {
      "file": "Chapter_3_V7.01-DRRousan-July2023.pptx",
-     "slides": "69-72"
+     "slides": "70-72"
     }
    ],
    "aliases": [
@@ -828,7 +1021,7 @@
    "tools": [
     "tcp_rtt"
    ],
-   "order": 35,
+   "order": 42,
    "status": "draft"
   },
   {
@@ -841,7 +1034,7 @@
    "sources": [
     {
      "file": "Chapter_3_V7.01-DRRousan-July2023.pptx",
-     "slides": "74-80"
+     "slides": "67-69,74-80,85"
     }
    ],
    "aliases": [
@@ -851,7 +1044,7 @@
     "cumulative ACK"
    ],
    "tools": [],
-   "order": 36,
+   "order": 43,
    "status": "draft"
   },
   {
@@ -874,7 +1067,7 @@
     "rwnd"
    ],
    "tools": [],
-   "order": 37,
+   "order": 44,
    "status": "draft"
   },
   {
@@ -896,7 +1089,7 @@
     "SYN SYNACK"
    ],
    "tools": [],
-   "order": 38,
+   "order": 45,
    "status": "reviewed"
   },
   {
@@ -918,7 +1111,7 @@
     "closing a connection"
    ],
    "tools": [],
-   "order": 39,
+   "order": 46,
    "status": "draft"
   },
   {
@@ -940,7 +1133,7 @@
     "costs of congestion"
    ],
    "tools": [],
-   "order": 40,
+   "order": 47,
    "status": "draft"
   },
   {
@@ -969,8 +1162,93 @@
    "tools": [
     "tcp_congestion"
    ],
-   "order": 41,
+   "order": 48,
    "status": "draft"
+  },
+  {
+   "course": "networks",
+   "chapter": 3,
+   "chapter_title": "Transport Layer",
+   "status": "draft",
+   "order": 49,
+   "id": "ch3_hw_throughput",
+   "title": "Chapter 3 exercises: utilization and file transfer",
+   "section": "3.4",
+   "sources": [
+    {
+     "file": "Ch3 HW.pdf",
+     "pages": "1"
+    },
+    {
+     "file": "Ch3 HW new Final Answers.pdf",
+     "pages": "1"
+    }
+   ],
+   "aliases": [
+    "chapter 3 homework utilization",
+    "window for 95% utilization",
+    "50 MB file MSS 1460"
+   ],
+   "tools": [
+    "utilization"
+   ]
+  },
+  {
+   "course": "networks",
+   "chapter": 3,
+   "chapter_title": "Transport Layer",
+   "status": "draft",
+   "order": 50,
+   "id": "ch3_hw_rtt",
+   "title": "Chapter 3 exercises: RTT estimation (P31)",
+   "section": "3.5.3",
+   "sources": [
+    {
+     "file": "Ch3 HW.pdf",
+     "pages": "1"
+    },
+    {
+     "file": "Ch3 HW new Final Answers.pdf",
+     "pages": "1"
+    }
+   ],
+   "aliases": [
+    "chapter 3 homework RTT",
+    "problem 31",
+    "P31 DevRTT"
+   ],
+   "tools": [
+    "tcp_rtt"
+   ]
+  },
+  {
+   "course": "networks",
+   "chapter": 3,
+   "chapter_title": "Transport Layer",
+   "status": "draft",
+   "order": 51,
+   "id": "ch3_hw_windows",
+   "title": "Chapter 3 exercises: GBN, SR and a TCP timeline",
+   "section": "3.5.4",
+   "sources": [
+    {
+     "file": "Ch3 HW.pdf",
+     "pages": "1"
+    },
+    {
+     "file": "Ch3 HW new Final Answers.pdf",
+     "pages": "1"
+    }
+   ],
+   "aliases": [
+    "chapter 3 homework GBN SR",
+    "seven packets TCP timeline",
+    "3-bit sequence number GBN"
+   ],
+   "tools": [
+    "go_back_n",
+    "selective_repeat"
+   ]
   },
   {
    "id": "network_layer_overview",
@@ -994,7 +1272,7 @@
    "tools": [
     "forwarding_routing"
    ],
-   "order": 42,
+   "order": 52,
    "status": "draft"
   },
   {
@@ -1015,7 +1293,7 @@
     "service model"
    ],
    "tools": [],
-   "order": 43,
+   "order": 53,
    "status": "draft"
   },
   {
@@ -1039,7 +1317,7 @@
    "tools": [
     "router_architecture"
    ],
-   "order": 44,
+   "order": 54,
    "status": "draft"
   },
   {
@@ -1063,7 +1341,7 @@
    "tools": [
     "longest_prefix_match"
    ],
-   "order": 45,
+   "order": 55,
    "status": "draft"
   },
   {
@@ -1087,7 +1365,7 @@
    "tools": [
     "switching_fabrics"
    ],
-   "order": 46,
+   "order": 56,
    "status": "draft"
   },
   {
@@ -1112,7 +1390,7 @@
    "tools": [
     "hol_blocking"
    ],
-   "order": 47,
+   "order": 57,
    "status": "draft"
   },
   {
@@ -1125,7 +1403,7 @@
    "sources": [
     {
      "file": "Chapter_4_V7.01-DRRousan-July2023.pptx",
-     "slides": "31-34"
+     "slides": "31-35"
     }
    ],
    "aliases": [
@@ -1137,7 +1415,7 @@
    "tools": [
     "packet_scheduling"
    ],
-   "order": 48,
+   "order": 58,
    "status": "draft"
   },
   {
@@ -1159,7 +1437,7 @@
     "TTL"
    ],
    "tools": [],
-   "order": 49,
+   "order": 59,
    "status": "draft"
   },
   {
@@ -1183,7 +1461,7 @@
    "tools": [
     "ip_fragmentation"
    ],
-   "order": 50,
+   "order": 60,
    "status": "draft"
   },
   {
@@ -1211,7 +1489,7 @@
    "tools": [
     "ip_address"
    ],
-   "order": 51,
+   "order": 61,
    "status": "reviewed"
   },
   {
@@ -1232,7 +1510,7 @@
     "DHCP discover"
    ],
    "tools": [],
-   "order": 52,
+   "order": 62,
    "status": "draft"
   },
   {
@@ -1255,8 +1533,34 @@
     "how an ISP gets addresses"
    ],
    "tools": [],
-   "order": 53,
+   "order": 63,
    "status": "draft"
+  },
+  {
+   "course": "networks",
+   "chapter": 4,
+   "chapter_title": "Network Layer: Data Plane",
+   "status": "draft",
+   "order": 64,
+   "id": "subnet_examples",
+   "title": "Subnetting examples and exercises",
+   "section": "4.3.3",
+   "sources": [
+    {
+     "file": "Chapter_4_V7.01-DRRousan-July2023.pptx",
+     "slides": "68-72,98"
+    }
+   ],
+   "aliases": [
+    "subnetting exercise",
+    "borrowing bits for subnets",
+    "192.168.20.0/27",
+    "128.42.0.0/21",
+    "subnet increment"
+   ],
+   "tools": [
+    "ip_address"
+   ]
   },
   {
    "id": "nat",
@@ -1278,7 +1582,7 @@
    "tools": [
     "nat"
    ],
-   "order": 54,
+   "order": 65,
    "status": "draft"
   },
   {
@@ -1303,7 +1607,7 @@
    "tools": [
     "ipv6_tunneling"
    ],
-   "order": 55,
+   "order": 66,
    "status": "draft"
   },
   {
@@ -1328,7 +1632,7 @@
    "tools": [
     "flow_table"
    ],
-   "order": 56,
+   "order": 67,
    "status": "draft"
   },
   {
@@ -1350,7 +1654,7 @@
     "control plane"
    ],
    "tools": [],
-   "order": 57,
+   "order": 68,
    "status": "draft"
   },
   {
@@ -1372,7 +1676,7 @@
     "link costs"
    ],
    "tools": [],
-   "order": 58,
+   "order": 69,
    "status": "draft"
   },
   {
@@ -1385,7 +1689,7 @@
    "sources": [
     {
      "file": "Chapter_5_V7.01-DrRousan-July2023.pptx",
-     "slides": "12-18"
+     "slides": "12-18,56-57"
     }
    ],
    "aliases": [
@@ -1397,7 +1701,7 @@
    "tools": [
     "dijkstra_table"
    ],
-   "order": 59,
+   "order": 70,
    "status": "draft"
   },
   {
@@ -1421,7 +1725,7 @@
    "tools": [
     "distance_vector"
    ],
-   "order": 60,
+   "order": 71,
    "status": "draft"
   },
   {
@@ -1444,7 +1748,7 @@
     "comparison of LS and DV"
    ],
    "tools": [],
-   "order": 61,
+   "order": 72,
    "status": "draft"
   },
   {
@@ -1468,7 +1772,7 @@
     "AS"
    ],
    "tools": [],
-   "order": 62,
+   "order": 73,
    "status": "draft"
   },
   {
@@ -1481,7 +1785,7 @@
    "sources": [
     {
      "file": "Chapter_5_V7.01-DrRousan-July2023.pptx",
-     "slides": "39-48"
+     "slides": "36-48"
     }
    ],
    "aliases": [
@@ -1490,7 +1794,7 @@
     "routing information protocol"
    ],
    "tools": [],
-   "order": 63,
+   "order": 74,
    "status": "draft"
   },
   {
@@ -1514,7 +1818,7 @@
     "hot potato"
    ],
    "tools": [],
-   "order": 64,
+   "order": 75,
    "status": "draft"
   },
   {
@@ -1538,7 +1842,7 @@
     "OpenFlow protocol"
    ],
    "tools": [],
-   "order": 65,
+   "order": 76,
    "status": "draft"
   },
   {
@@ -1560,7 +1864,7 @@
     "ping"
    ],
    "tools": [],
-   "order": 66,
+   "order": 77,
    "status": "draft"
   },
   {
@@ -1583,7 +1887,7 @@
     "network management"
    ],
    "tools": [],
-   "order": 67,
+   "order": 78,
    "status": "draft"
   },
   {
@@ -1606,7 +1910,7 @@
     "framing"
    ],
    "tools": [],
-   "order": 68,
+   "order": 79,
    "status": "draft"
   },
   {
@@ -1633,7 +1937,7 @@
    "tools": [
     "crc"
    ],
-   "order": 69,
+   "order": 80,
    "status": "draft"
   },
   {
@@ -1656,7 +1960,7 @@
     "MAC protocols taxonomy"
    ],
    "tools": [],
-   "order": 70,
+   "order": 81,
    "status": "draft"
   },
   {
@@ -1680,7 +1984,7 @@
    "tools": [
     "aloha"
    ],
-   "order": 71,
+   "order": 82,
    "status": "draft"
   },
   {
@@ -1704,7 +2008,7 @@
     "binary backoff"
    ],
    "tools": [],
-   "order": 72,
+   "order": 83,
    "status": "draft"
   },
   {
@@ -1728,7 +2032,7 @@
     "DOCSIS"
    ],
    "tools": [],
-   "order": 73,
+   "order": 84,
    "status": "draft"
   },
   {
@@ -1751,7 +2055,7 @@
     "LAN address"
    ],
    "tools": [],
-   "order": 74,
+   "order": 85,
    "status": "draft"
   },
   {
@@ -1772,7 +2076,7 @@
     "addressing routing to another LAN"
    ],
    "tools": [],
-   "order": 75,
+   "order": 86,
    "status": "draft"
   },
   {
@@ -1794,7 +2098,7 @@
     "Ethernet frame structure"
    ],
    "tools": [],
-   "order": 76,
+   "order": 87,
    "status": "draft"
   },
   {
@@ -1819,7 +2123,7 @@
    "tools": [
     "switch_learning"
    ],
-   "order": 77,
+   "order": 88,
    "status": "draft"
   },
   {
@@ -1832,7 +2136,7 @@
    "sources": [
     {
      "file": "Chapter_6_V7.01-DrRousan-July2020.pptx",
-     "slides": "77-82"
+     "slides": "77-83"
     }
    ],
    "aliases": [
@@ -1842,7 +2146,7 @@
     "trunk port"
    ],
    "tools": [],
-   "order": 78,
+   "order": 89,
    "status": "draft"
   },
   {
@@ -1863,7 +2167,7 @@
     "label switched router"
    ],
    "tools": [],
-   "order": 79,
+   "order": 90,
    "status": "draft"
   },
   {
@@ -1883,7 +2187,7 @@
     "data center"
    ],
    "tools": [],
-   "order": 80,
+   "order": 91,
    "status": "draft"
   },
   {
@@ -1905,7 +2209,7 @@
     "web request"
    ],
    "tools": [],
-   "order": 81,
+   "order": 92,
    "status": "draft"
   },
   {
@@ -1927,7 +2231,7 @@
     "network security"
    ],
    "tools": [],
-   "order": 82,
+   "order": 93,
    "status": "draft"
   },
   {
@@ -1951,7 +2255,7 @@
    "tools": [
     "cia_triad"
    ],
-   "order": 83,
+   "order": 94,
    "status": "draft"
   },
   {
@@ -1978,7 +2282,7 @@
    "tools": [
     "security_attacks"
    ],
-   "order": 84,
+   "order": 95,
    "status": "draft"
   },
   {
@@ -2002,7 +2306,7 @@
     "X.800"
    ],
    "tools": [],
-   "order": 85,
+   "order": 96,
    "status": "draft"
   },
   {
@@ -2023,7 +2327,7 @@
     "network security model"
    ],
    "tools": [],
-   "order": 86,
+   "order": 97,
    "status": "draft"
   },
   {
@@ -2048,7 +2352,7 @@
    "tools": [
     "gcd"
    ],
-   "order": 87,
+   "order": 98,
    "status": "draft"
   },
   {
@@ -2071,7 +2375,7 @@
     "modular arithmetic"
    ],
    "tools": [],
-   "order": 88,
+   "order": 99,
    "status": "draft"
   },
   {
@@ -2097,7 +2401,7 @@
     "extended_euclid",
     "modular_inverse"
    ],
-   "order": 89,
+   "order": 100,
    "status": "draft"
   },
   {
@@ -2120,7 +2424,7 @@
     "relatively prime"
    ],
    "tools": [],
-   "order": 90,
+   "order": 101,
    "status": "draft"
   },
   {
@@ -2146,7 +2450,7 @@
    "tools": [
     "modular_power"
    ],
-   "order": 91,
+   "order": 102,
    "status": "draft"
   },
   {
@@ -2170,7 +2474,7 @@
    "tools": [
     "miller_rabin"
    ],
-   "order": 92,
+   "order": 103,
    "status": "draft"
   },
   {
@@ -2194,7 +2498,7 @@
    "tools": [
     "chinese_remainder"
    ],
-   "order": 93,
+   "order": 104,
    "status": "draft"
   },
   {
@@ -2216,7 +2520,7 @@
     "primitive root"
    ],
    "tools": [],
-   "order": 94,
+   "order": 105,
    "status": "draft"
   },
   {
@@ -2240,7 +2544,7 @@
     "plaintext ciphertext key"
    ],
    "tools": [],
-   "order": 95,
+   "order": 106,
    "status": "draft"
   },
   {
@@ -2264,7 +2568,7 @@
    "tools": [
     "caesar"
    ],
-   "order": 96,
+   "order": 107,
    "status": "draft"
   },
   {
@@ -2287,7 +2591,7 @@
     "letter frequency"
    ],
    "tools": [],
-   "order": 97,
+   "order": 108,
    "status": "draft"
   },
   {
@@ -2310,7 +2614,7 @@
    "tools": [
     "playfair"
    ],
-   "order": 98,
+   "order": 109,
    "status": "draft"
   },
   {
@@ -2332,7 +2636,7 @@
     "matrix cipher"
    ],
    "tools": [],
-   "order": 99,
+   "order": 110,
    "status": "draft"
   },
   {
@@ -2357,7 +2661,7 @@
    "tools": [
     "vigenere"
    ],
-   "order": 100,
+   "order": 111,
    "status": "draft"
   },
   {
@@ -2381,7 +2685,7 @@
    "tools": [
     "vernam"
    ],
-   "order": 101,
+   "order": 112,
    "status": "draft"
   },
   {
@@ -2408,7 +2712,7 @@
     "rail_fence",
     "row_transposition"
    ],
-   "order": 102,
+   "order": 113,
    "status": "draft"
   },
   {
@@ -2430,7 +2734,7 @@
     "stream vs block"
    ],
    "tools": [],
-   "order": 103,
+   "order": 114,
    "status": "draft"
   },
   {
@@ -2454,7 +2758,7 @@
    "tools": [
     "feistel"
    ],
-   "order": 104,
+   "order": 115,
    "status": "draft"
   },
   {
@@ -2476,7 +2780,7 @@
     "data encryption standard"
    ],
    "tools": [],
-   "order": 105,
+   "order": 116,
    "status": "draft"
   },
   {
@@ -2499,7 +2803,7 @@
     "block cipher design principles"
    ],
    "tools": [],
-   "order": 106,
+   "order": 117,
    "status": "draft"
   },
   {
@@ -2523,7 +2827,7 @@
     "abelian group"
    ],
    "tools": [],
-   "order": 107,
+   "order": 118,
    "status": "draft"
   },
   {
@@ -2547,7 +2851,7 @@
    "tools": [
     "modular_inverse"
    ],
-   "order": 108,
+   "order": 119,
    "status": "draft"
   },
   {
@@ -2571,7 +2875,7 @@
    "tools": [
     "gf2n_multiply"
    ],
-   "order": 109,
+   "order": 120,
    "status": "draft"
   },
   {
@@ -2597,7 +2901,7 @@
     "gf2n_multiply",
     "gf2n_inverse"
    ],
-   "order": 110,
+   "order": 121,
    "status": "draft"
   },
   {
@@ -2622,7 +2926,7 @@
     "state array"
    ],
    "tools": [],
-   "order": 111,
+   "order": 122,
    "status": "draft"
   },
   {
@@ -2646,7 +2950,7 @@
    "tools": [
     "aes_subbytes"
    ],
-   "order": 112,
+   "order": 123,
    "status": "draft"
   },
   {
@@ -2669,7 +2973,7 @@
    "tools": [
     "aes_shiftrows"
    ],
-   "order": 113,
+   "order": 124,
    "status": "draft"
   },
   {
@@ -2692,7 +2996,7 @@
    "tools": [
     "aes_mixcolumns"
    ],
-   "order": 114,
+   "order": 125,
    "status": "draft"
   },
   {
@@ -2717,7 +3021,7 @@
    "tools": [
     "aes_key_expansion"
    ],
-   "order": 115,
+   "order": 126,
    "status": "draft"
   },
   {
@@ -2744,7 +3048,7 @@
    "tools": [
     "block_modes"
    ],
-   "order": 116,
+   "order": 127,
    "status": "draft"
   },
   {
@@ -2770,7 +3074,7 @@
    "tools": [
     "block_modes"
    ],
-   "order": 117,
+   "order": 128,
    "status": "draft"
   },
   {
@@ -2793,7 +3097,7 @@
    "tools": [
     "block_modes"
    ],
-   "order": 118,
+   "order": 129,
    "status": "draft"
   },
   {
@@ -2817,7 +3121,7 @@
     "PRNG requirements"
    ],
    "tools": [],
-   "order": 119,
+   "order": 130,
    "status": "draft"
   },
   {
@@ -2848,7 +3152,7 @@
     "lcg",
     "bbs"
    ],
-   "order": 120,
+   "order": 131,
    "status": "draft"
   },
   {
@@ -2872,7 +3176,7 @@
    "tools": [
     "stream_cipher"
    ],
-   "order": 121,
+   "order": 132,
    "status": "draft"
   },
   {
@@ -2896,7 +3200,7 @@
    "tools": [
     "lfsr"
    ],
-   "order": 122,
+   "order": 133,
    "status": "draft"
   },
   {
@@ -2923,7 +3227,7 @@
     "rc4_init",
     "rc4_stream"
    ],
-   "order": 123,
+   "order": 134,
    "status": "draft"
   },
   {
@@ -2947,7 +3251,7 @@
     "public-key requirements"
    ],
    "tools": [],
-   "order": 124,
+   "order": 135,
    "status": "draft"
   },
   {
@@ -2973,7 +3277,7 @@
     "modular_power",
     "modular_inverse"
    ],
-   "order": 125,
+   "order": 136,
    "status": "reviewed"
   },
   {
@@ -2999,7 +3303,7 @@
     "modular_power",
     "miller_rabin"
    ],
-   "order": 126,
+   "order": 137,
    "status": "draft"
   },
   {
@@ -3022,7 +3326,7 @@
     "RSA security"
    ],
    "tools": [],
-   "order": 127,
+   "order": 138,
    "status": "draft"
   }
  ]

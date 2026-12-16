@@ -255,6 +255,8 @@ def lfsr(taps: str = "b1 b0", seed: str = "0001", shifts: int = 20) -> dict:
     20 shifts). taps: the cells XORed into the new bit, like "b1 b0" (or the
     characteristic polynomial "x^4 + x + 1"). Each shift outputs b0, moves every bit
     right and puts the new bit in b(m-1). Returns the key stream and its period."""
+    if not str(seed).strip() or set(str(seed).strip()) - {"0", "1"}:
+        raise ValueError("the seed must be bits, like 0001")
     cells = [int(c) for c in str(seed).strip()]          # written b(m-1) ... b0
     m = len(cells)
     t = str(taps).lower()
@@ -265,7 +267,7 @@ def lfsr(taps: str = "b1 b0", seed: str = "0001", shifts: int = 20) -> dict:
         idx = sorted({p for p in powers if p < m})
     else:
         idx = sorted({int(x) for x in t.replace("b", " ").replace(",", " ").split()})
-    if not idx or max(idx) >= m:
+    if not idx or max(idx) >= m or min(idx) < 0:
         raise ValueError(f"the taps must be cells b0 to b{m - 1}")
     state = {m - 1 - k: v for k, v in enumerate(cells)}   # state[i] = b_i
     rows, stream, seen, period = [], [], {}, None

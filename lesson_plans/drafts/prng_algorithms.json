@@ -121,10 +121,58 @@
       ],
       "bullets": [
         "CTR: key and counter are the seed",
-        "OFB also works",
-        "One block at a time"
+        "Output: the XOR pad",
+        "Secure if AES-CTR is"
       ],
-      "narration": "A fast, widely used PRNG uses a block cipher in CTR mode: the key and the initial counter are the seed, and the output is the XOR pad from CTR mode, ignoring the plaintext. If AES-CTR mode is a secure encryption scheme, then this is a secure PRNG. OFB mode can also be used, where the value of V is updated to equal the preceding PRNG block. In both cases, the bits are produced one block at a time."
+      "narration": "A fast, widely used PRNG uses a block cipher in CTR mode: the key and the initial counter are the seed, and the output is the XOR pad from CTR mode, ignoring the plaintext. If AES-CTR mode is a secure encryption scheme, then this is a secure PRNG."
+    },
+    {
+      "title": "Or OFB",
+      "slides": [
+        "Ch08-Stream Ciphers and PRNGs.pdf#10"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "128 bits at a time",
+          "said": [
+            "128 bits at a time"
+          ]
+        }
+      ],
+      "bullets": [
+        "V = the preceding PRNG block",
+        "One block at a time",
+        "AES: 128 bits at a time"
+      ],
+      "narration": "OFB mode can also be used, where the value of V is updated to equal the value of the preceding PRNG block. In both the CTR and OFB cases, pseudorandom bits are produced one block at a time: for AES, 128 bits at a time."
+    },
+    {
+      "title": "PRNGs versus TRNGs",
+      "slides": [
+        "Ch08-Stream Ciphers and PRNGs.pdf#11"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "efficient, deterministic, periodic",
+          "said": [
+            "efficient",
+            "deterministic",
+            "periodic"
+          ]
+        }
+      ],
+      "bullets": [
+        "Efficient",
+        "Deterministic: reproducible",
+        "Periodic: eventually repeats"
+      ],
+      "narration": "Compared with TRNGs, PRNGs have three characteristics. They are efficient, meaning they can produce many numbers in a short time. They are deterministic, meaning a given sequence of numbers can be reproduced at a later date if the starting point in the sequence is known. And they are periodic, which means the sequence will eventually repeat itself."
     },
     {
       "title": "Summary: PRNG algorithms",

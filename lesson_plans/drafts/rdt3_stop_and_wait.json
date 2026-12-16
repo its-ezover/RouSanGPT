@@ -42,6 +42,32 @@
       "narration": "In rdt3.0 the underlying channel can also lose packets, both data and ACKs. Checksums, sequence numbers, ACKs and retransmissions help, but they are not enough. The approach: the sender waits a reasonable amount of time for an ACK, and retransmits if no ACK is received in that time. This needs a countdown timer. If a packet or ACK was just delayed, not lost, the retransmission is a duplicate, but sequence numbers already handle that. The receiver must give the sequence number of the packet being ACKed."
     },
     {
+      "title": "The rdt3.0 sender",
+      "slides": [
+        "Chapter_3_V7.01-DRRousan-July2023.pptx#42"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "start, stop and timeout of the timer",
+          "said": [
+            "starts the timer",
+            "stops the timer",
+            "timeout"
+          ]
+        }
+      ],
+      "bullets": [
+        "Send, start timer",
+        "Wrong or corrupt ACK: ignore",
+        "Timeout: resend, restart",
+        "Good ACK: stop timer"
+      ],
+      "narration": "The version 3.0 sender adds a timer to the NAK-free sender. Waiting for call 0 from above, it makes a packet with sequence number 0, sends it, and starts the timer. Waiting for ACK0, a corrupt reply or an ACK for sequence number 1 is simply ignored; on a timeout it sends the packet again and restarts the timer. A good ACK0 stops the timer, and the sender moves on to wait for call 1, where the same steps repeat with sequence number 1. It retransmits only on a timeout."
+    },
+    {
       "title": "rdt3.0 in action: loss",
       "slides": [
         "Chapter_3_V7.01-DRRousan-July2023.pptx#43"
@@ -96,24 +122,53 @@
       "calculator": "",
       "must_say": [
         {
+          "say": "8 microseconds",
+          "said": [
+            "8 microseconds"
+          ]
+        },
+        {
+          "say": "33 kB/s",
+          "said": [
+            "\\b33 kilobytes"
+          ]
+        }
+      ],
+      "bullets": [
+        "L/R = 8000 / 10^9 = 8 microsec",
+        "One 1 KB packet per 30 msec",
+        "33 kB/sec over 1 Gbps"
+      ],
+      "narration": "rdt3.0 is correct, but its performance stinks. The slide's example has a 1 Gbps link, 15 milliseconds of propagation delay, and an 8000-bit packet. The transmission delay is L over R, 8000 bits divided by 10 to the 9 bits per second, which is 8 microseconds. With an RTT of 30 milliseconds, the sender sends one 1 kilobyte packet every 30 milliseconds, a throughput of 33 kilobytes per second over a 1 Gbps link. The protocol limits the use of the physical resources."
+    },
+    {
+      "title": "Stop and wait on a timeline",
+      "slides": [
+        "Chapter_3_V7.01-DRRousan-July2023.pptx#46"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
           "say": "utilization 0.00027",
           "said": [
             "0\\.00027"
           ]
         },
         {
-          "say": "8 microseconds",
+          "say": "RTT plus L over R",
           "said": [
-            "8 microseconds"
+            "RTT plus L over R"
           ]
         }
       ],
       "bullets": [
-        "L/R = 8000 / 10^9 = 8 microsec",
-        "U = 0.008 / 30.008 = 0.00027",
-        "33 kB/sec over 1 Gbps"
+        "Send: t = 0 to L/R",
+        "Next packet: t = RTT + L/R",
+        "U = 0.008 / 30.008 = 0.00027"
       ],
-      "narration": "rdt3.0 is correct, but its performance stinks. The slide's example has a 1 Gbps link, 15 milliseconds of propagation delay, and an 8000-bit packet. The transmission delay is L over R, 8000 bits divided by 10 to the 9 bits per second, which is 8 microseconds. The utilization, the fraction of time the sender is busy sending, is L over R divided by RTT plus L over R, with an RTT of 30 milliseconds: 0.00027. The sender sends one 1 kilobyte packet every 30 milliseconds, a throughput of 33 kilobytes per second over a 1 Gbps link. The protocol limits the use of the physical resources."
+      "narration": "The timeline shows where the time goes. The first packet bit is transmitted at t = 0 and the last at t = L over R. The last bit arrives, the receiver sends the ACK, and the ACK arrives one RTT later, at t = RTT plus L over R; only then is the next packet sent. So the utilization, the fraction of time the sender is busy sending, is L over R divided by RTT plus L over R: 0.008 divided by 30.008, which is 0.00027."
     },
     {
       "title": "Stop and wait versus pipelining",
@@ -139,7 +194,7 @@
         "Stop and wait: U = {u1}",
         "{N} pipelined: U = {un}"
       ],
-      "narration": "The figure puts stop and wait beside pipelining. With stop and wait, the first packet bit leaves at t = 0 and the last at t = L over R, {t} milliseconds for {L} bits at {R_gbps} Gbps. The ACK comes back one RTT, {rtt} milliseconds, later, and only then can the next packet leave, at t = RTT plus L over R. So the utilization is {u1}. Pipelining {N} packets sends {N} times as much in the same cycle, and the utilization rises to {un}."
+      "narration": "The figure puts stop and wait beside pipelining. Sending {L} bits at {R_gbps} Gbps takes {t} milliseconds, and then the sender sits idle for the {rtt} millisecond round trip, so stop and wait reaches a utilization of only {u1}. Pipelining {N} packets sends {N} times as much in the same cycle, and the utilization rises to {un}."
     },
     {
       "title": "Summary: rdt3.0",
@@ -162,7 +217,7 @@
   ],
   "notes": "",
   "prediction": {
-    "before_scene": 5,
+    "before_scene": 7,
     "question": "If the sender pipelines {N} packets instead of one, what happens to the rdt3.0 utilization?",
     "answer": "The utilization is {N} times larger: {un}."
   },

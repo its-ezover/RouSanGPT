@@ -74,9 +74,9 @@
       "narration": "Priority scheduling sends the highest priority queued packet. Arriving packets are classified into multiple classes with different priorities. The class may depend on marking or other header information, such as the IP source or destination addresses and the port numbers. The slide's real world example: VoIP packets get high priority, and SMTP email gets low priority."
     },
     {
-      "title": "Round robin and WFQ",
+      "title": "Round robin",
       "slides": [
-        "Chapter_4_V7.01-DRRousan-July2023.pptx#34"
+        "Chapter_4_V7.01-DRRousan-July2023.pptx#33"
       ],
       "picture": "course_slide",
       "inputs": [],
@@ -85,9 +85,26 @@
         {
           "say": "round robin scans the classes",
           "said": [
-            "round robin"
+            "round robin",
+            "in turn"
           ]
-        },
+        }
+      ],
+      "bullets": [
+        "Multiple classes",
+        "One packet per class, in turn"
+      ],
+      "narration": "Round robin, RR, scheduling has multiple classes too. It cyclically scans the class queues, sending one complete packet from each class, if one is available. The slide asks for a real world example: a bank teller who serves one customer from each queue in turn, so no queue waits forever."
+    },
+    {
+      "title": "Weighted fair queuing",
+      "slides": [
+        "Chapter_4_V7.01-DRRousan-July2023.pptx#34"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
         {
           "say": "WFQ by weight",
           "said": [
@@ -97,10 +114,41 @@
         }
       ],
       "bullets": [
-        "RR: one packet per class in turn",
-        "WFQ: by weight Wi"
+        "Generalized round robin",
+        "Service by weight Wi"
       ],
-      "narration": "Round robin, RR, scheduling has multiple classes too. It cyclically scans the class queues, sending one complete packet from each class, if one is available. Weighted fair queuing, WFQ, is a generalized round robin: each class gets a weighted amount of service in each cycle, according to its weight, Wi."
+      "narration": "Weighted fair queuing, WFQ, is a generalized round robin: each class gets a weighted amount of service in each cycle, according to its weight, Wi. A class with twice the weight gets twice the share of the link."
+    },
+    {
+      "title": "WFQ in a wireless link",
+      "slides": [
+        "Chapter_4_V7.01-DRRousan-July2023.pptx#35"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "weights 20, 30, 50",
+          "said": [
+            "\\b20\\b",
+            "\\b30\\b",
+            "\\b50\\b"
+          ]
+        },
+        {
+          "say": "never starved",
+          "said": [
+            "starved"
+          ]
+        }
+      ],
+      "bullets": [
+        "Classes: low, high, voice",
+        "Weights 20, 30, 50",
+        "Voice gets half; low never starved"
+      ],
+      "narration": "The slide shows WFQ in a real product, the QoS scheduler of a wireless access point and subscriber module. Packets are sorted into three classes: low priority, high priority and voice. The weights are Low 20, High 30 and Voice 50, so voice packets get half of the wireless link, while low priority traffic still gets its 20 percent and is never starved. The same mechanism works on the uplink and the downlink."
     },
     {
       "title": "Five packets, four policies",
@@ -141,7 +189,7 @@
   "slide_typos": [],
   "notes": "",
   "prediction": {
-    "before_scene": 4,
+    "before_scene": 6,
     "question": "Class A has priority over class B. In what order does priority scheduling send the five packets?",
     "answer": "1, 3, 4, 2, 5."
   },

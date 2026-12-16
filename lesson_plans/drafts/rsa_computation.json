@@ -87,6 +87,35 @@
       "narration": "The figure computes {base}^{e} mod {n}. The exponent {e} is {bits} in binary, {nbits} bits. The table squares once per bit and multiplies on the 1 bits, {squares} squarings and {mults} multiplications in all, reducing mod {n} after each, and the result is {result}."
     },
     {
+      "title": "The course example",
+      "slides": [
+        "Ch09-Public-Key Cryptography and RSA.pdf#27"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "the table's f values",
+          "said": [
+            "157, 526, 160"
+          ]
+        },
+        {
+          "say": "result 1",
+          "said": [
+            "mod 561 = 1"
+          ]
+        }
+      ],
+      "bullets": [
+        "c: the exponent so far",
+        "f: the result so far",
+        "7^560 mod 561 = 1"
+      ],
+      "narration": "The algorithm keeps c, which ends as the value of the exponent, and f, the result: c starts at 0 and f at 1, and for each bit from the left, c doubles and f is squared mod n; on a 1 bit, c increases by 1 and f is multiplied by a. With a = 7, b = 560 = 1000110000 and n = 561, c runs 1, 2, 4, 8, 17, 35, 70, 140, 280, 560, and f runs 7, 49, 157, 526, 160, 241, 298, 166, 67, 1. So 7^560 mod 561 = 1."
+    },
+    {
       "title": "Key generation",
       "slides": [
         "Ch09-Public-Key Cryptography and RSA.pdf#28"

@@ -59,6 +59,29 @@
       "narration": "As with the OFB mode, the initial counter value, T_1, must be a nonce: it must be different for all messages encrypted using the same key, and all T_i values across all messages must be unique. If any plaintext block that is encrypted using a given counter value is known, the output of the encryption function can be determined easily from the associated ciphertext block, and that output reveals any other plaintext block encrypted with the same counter value."
     },
     {
+      "title": "CTR, drawn",
+      "slides": [
+        "Ch07-Modes of Operation.pdf#25"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "the CTR formula",
+          "said": [
+            "C_j = P_j XOR E\\(K, T_j\\)"
+          ]
+        }
+      ],
+      "bullets": [
+        "T_i: a sequence of counters",
+        "C_j = P_j XOR E(K, T_j)",
+        "Decrypt with Encrypt too"
+      ],
+      "narration": "In the CTR figure, the T_i are a sequence of counters, Counter 1 to Counter N, each encrypted under K. Encryption is C_j = P_j XOR E(K, T_j) for j = 1 to N minus 1, and a partial last block uses only MSB_u of E(K, T_N). Decryption runs the same Encrypt boxes, P_j = C_j XOR E(K, T_j). No box feeds another."
+    },
+    {
       "title": "CTR, block by block",
       "slides": [],
       "picture": "anim_explainer:block_modes",
@@ -108,6 +131,29 @@
         "Provable security"
       ],
       "narration": "CTR has several advantages. Hardware efficiency: it can be done in parallel, unlike the chaining modes. Software efficiency: parallelism can be used on processors with parallel features. Preprocessing: it does not depend on the plaintext or ciphertext, so the output of the encryption box can be prepared earlier. Random access: a block does not depend on previous blocks. And provable security: it is at least as secure as the other modes."
+    },
+    {
+      "title": "Feedback in the four modes",
+      "slides": [
+        "Ch07-Modes of Operation.pdf#28"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "OFB and CTR independent of the data",
+          "said": [
+            "independent of both the plaintext and the ciphertext"
+          ]
+        }
+      ],
+      "bullets": [
+        "All but ECB use feedback",
+        "CBC, CFB: ciphertext fed back",
+        "OFB, CTR: independent of the data"
+      ],
+      "narration": "Figure 7.8 compares the feedback. With the exception of ECB, all of the NIST-approved block cipher modes of operation involve feedback: the input register is updated one block at a time by the feedback mechanism. CBC feeds back the ciphertext, XORed with the next plaintext block; CFB feeds the ciphertext into the input register; OFB feeds back the output register; and CTR loads a counter. Both OFB and CTR produce output that is independent of both the plaintext and the ciphertext."
     },
     {
       "title": "Summary: counter mode",

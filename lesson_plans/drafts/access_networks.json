@@ -15,6 +15,31 @@
   "inputs": {},
   "scenes": [
     {
+      "title": "A closer look at network structure",
+      "slides": [
+        "Chapter_1_V7.01-DrRousan-July2026.pptx#12"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "edge, access networks, core",
+          "said": [
+            "edge",
+            "access networks",
+            "core"
+          ]
+        }
+      ],
+      "bullets": [
+        "Edge: hosts, clients and servers",
+        "Access networks, physical media",
+        "Core: interconnected routers"
+      ],
+      "narration": "The slide splits the network into three parts. The network edge holds the hosts, clients and servers, with servers often in data centers. The access networks and physical media are the wired and wireless communication links that connect the hosts. The network core is the interconnected routers: a network of networks. This video is about the middle part, the access networks."
+    },
+    {
       "title": "Access networks: reaching the edge router",
       "slides": [
         "Chapter_1_V7.01-DrRousan-July2026.pptx#13"
@@ -76,7 +101,7 @@
       "narration": "Digital subscriber line, DSL, uses the existing telephone line, dedicated to one home, to the central office. Voice and data are transmitted at different frequencies over the same line. At the home, a splitter separates them, and a DSL modem handles the data. At the central office, the DSL access multiplexer, the DSLAM, sends the data to the Internet and the voice to the telephone network. The slide gives rates below 2.5 Mbps upstream and below 24 Mbps downstream."
     },
     {
-      "title": "Cable and fiber to the home",
+      "title": "Cable access",
       "slides": [],
       "picture": "none",
       "inputs": [],
@@ -91,14 +116,99 @@
         }
       ],
       "bullets": [
-        "Cable: hybrid fiber coax (HFC)",
-        "Shared among homes",
-        "FTTH: fiber to the home"
+        "Hybrid fiber coax (HFC)",
+        "Cable modem termination system",
+        "Shared among homes"
       ],
-      "narration": "Cable access uses the cable television company's network. Fiber and coaxial cable together form a hybrid fiber coax network, HFC, and the cable modem termination system at the cable headend connects the homes to the Internet. Unlike DSL, cable is a shared medium: many homes share the same cable to the headend, so the rate each home gets depends on how many are sending at the same time. A third option, fiber to the home, FTTH, brings an optical fiber all the way to the house."
+      "narration": "Cable access uses the cable television company's network. Fiber and coaxial cable together form a hybrid fiber coax network, HFC, and the cable modem termination system at the cable headend connects the homes to the Internet. Unlike DSL, cable is a shared medium: many homes share the same cable to the headend, so the rate each home gets depends on how many are sending at the same time."
     },
     {
-      "title": "Home and enterprise networks",
+      "title": "Fiber to the home: the splitter",
+      "slides": [
+        "Chapter_1_V7.01-DrRousan-July2026.pptx#15"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "FTTH: fiber to the home",
+          "said": [
+            "fiber to the home|\\bFTTH\\b"
+          ]
+        },
+        {
+          "say": "a passive splitter shares one fiber",
+          "said": [
+            "split"
+          ]
+        }
+      ],
+      "bullets": [
+        "FTTH: fiber all the way",
+        "CO to splitter: the ODN",
+        "PLC chip: 1 fiber into 4"
+      ],
+      "narration": "A third option, fiber to the home, FTTH, brings optical fiber all the way to the house. The slide shows how one fiber serves several homes: in the optical distribution network, the ODN, a fiber from the central office, the CO, reaches a splitter. Its planar lightwave circuit chip, the PLC, splits the light of the input fiber into 4 output fibers, each ending in an LC connector, which run on to multi-dwelling units and houses."
+    },
+    {
+      "title": "A splitter box for FTTH",
+      "slides": [
+        "Chapter_1_V7.01-DrRousan-July2026.pptx#16"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "one fiber split to many homes",
+          "said": [
+            "\\b64\\b",
+            "share"
+          ]
+        }
+      ],
+      "bullets": [
+        "Wall or pole mounted box",
+        "1 fiber into 8, 16, 32 or 64",
+        "Homes share the fiber"
+      ],
+      "narration": "In the street, the splitters sit in a distribution terminal box, such as the wall or pole mounted box on the slide. One incoming fiber is split into 8, 16, 32 or 64 fibers, one for each home, so many homes share the fiber back to the central office, as cable homes share their cable."
+    },
+    {
+      "title": "Access network: home network",
+      "slides": [
+        "Chapter_1_V7.01-DrRousan-July2026.pptx#17"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "modem, router, access point in one box",
+          "said": [
+            "modem",
+            "access point"
+          ]
+        },
+        {
+          "say": "54 Mbps and 1 Gbps",
+          "said": [
+            "\\b54 Mbps",
+            "1 Gbps"
+          ]
+        }
+      ],
+      "bullets": [
+        "Modem: to the headend or central office",
+        "Router, firewall, NAT",
+        "WiFi access point: 54 Mbps",
+        "Wired Ethernet: 1 Gbps"
+      ],
+      "narration": "Inside the home, the slide's devices are often combined in a single box. The cable or DSL modem is the home's link to the access ISP. A router with a firewall and NAT connects the home's devices. A wireless access point, here at 54 Mbps, serves laptops and phones, and wired Ethernet, at 1 Gbps, serves the desktop computers."
+    },
+    {
+      "title": "Enterprise access networks",
       "slides": [
         "Chapter_1_V7.01-DrRousan-July2026.pptx#18"
       ],
@@ -114,11 +224,11 @@
         }
       ],
       "bullets": [
-        "Home: modem, router, access point",
-        "Enterprise: Ethernet switch, router",
+        "End systems into an Ethernet switch",
+        "Switch to the institutional router",
         "10 Mbps to 10 Gbps"
       ],
-      "narration": "Inside a home, one box often combines the cable or DSL modem, a router with a firewall and NAT, and a wireless access point; devices connect by WiFi or by wired Ethernet. Companies and universities use enterprise access networks based on Ethernet. End systems connect into an Ethernet switch, the switch connects to the institutional router, and that router links to the ISP. Ethernet rates are 10 Mbps, 100 Mbps, 1 Gbps and 10 Gbps."
+      "narration": "Companies and universities use enterprise access networks based on Ethernet. End systems connect into an Ethernet switch, the switch connects to the institutional router, and that router links to the ISP. Ethernet rates are 10 Mbps, 100 Mbps, 1 Gbps and 10 Gbps."
     },
     {
       "title": "Wireless access networks",
@@ -195,7 +305,7 @@
   ],
   "notes": "",
   "prediction": {
-    "before_scene": 3,
+    "before_scene": 4,
     "question": "DSL gives each home its own line to the central office. Do you think cable access is shared or dedicated?",
     "answer": "Shared: many homes share the cable to the headend."
   },

@@ -54,23 +54,65 @@
             "udt.send",
             "deliver.data"
           ]
-        },
-        {
-          "say": "finite state machines",
-          "said": [
-            "finite state machine|\\bFSM"
-          ]
         }
       ],
       "bullets": [
         "rdt_send, udt_send",
-        "rdt_rcv, deliver_data",
-        "Finite state machines"
+        "rdt_rcv, deliver_data"
       ],
-      "narration": "The protocol has four interfaces. rdt send is called from above, by the app, with the data to send. udt send is called by rdt to transfer a packet over the unreliable channel to the receiver. rdt rcv is called when a packet arrives on the receive side of the channel. deliver data is called by rdt to deliver data to the upper layer. We develop the sender and receiver step by step, for one-way data transfer, and describe each with a finite state machine, FSM: in each state, the next state is uniquely set by the next event."
+      "narration": "The protocol has four interfaces. rdt send is called from above, by the app, with the data to send. udt send is called by rdt to push a packet across to the receiver. rdt rcv is called when a packet arrives on the receive side of the channel. deliver data is called by rdt to deliver data to the upper layer."
     },
     {
-      "title": "rdt1.0 and rdt2.0",
+      "title": "Getting started: finite state machines",
+      "slides": [
+        "Chapter_3_V7.01-DRRousan-July2023.pptx#28"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "finite state machines: event and actions",
+          "said": [
+            "finite state machine|\\bFSM\\b",
+            "event",
+            "actions"
+          ]
+        }
+      ],
+      "bullets": [
+        "One-way data, control both ways",
+        "Finite state machines",
+        "Arrow: event over actions"
+      ],
+      "narration": "We develop the sender and receiver sides step by step. We consider only one-way data transfer, although control information flows in both directions. Each side is described by a finite state machine, an FSM. In each state, the next state is uniquely determined by the next event. An arrow between two states is labelled with the event that causes the transition, written above a line, and the actions taken on the transition, written below it."
+    },
+    {
+      "title": "rdt1.0: a perfectly reliable channel",
+      "slides": [
+        "Chapter_3_V7.01-DRRousan-July2023.pptx#29"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "one state each: make_pkt and deliver",
+          "said": [
+            "make.pkt",
+            "extract"
+          ]
+        }
+      ],
+      "bullets": [
+        "No bit errors, no loss",
+        "Sender: make_pkt, udt_send",
+        "Receiver: extract, deliver_data"
+      ],
+      "narration": "Version 1.0 assumes the underlying channel is perfectly reliable: no bit errors and no loss of packets. On rdt send of the data, the sender makes a packet with make pkt and sends it with udt send. The receiver waits for a call from below; on rdt rcv of a packet, it extracts the data and delivers it up. Nothing can go wrong, so there is nothing more to do."
+    },
+    {
+      "title": "rdt2.0: a channel with bit errors",
       "slides": [
         "Chapter_3_V7.01-DRRousan-July2023.pptx#31"
       ],
@@ -88,12 +130,85 @@
         }
       ],
       "bullets": [
-        "rdt1.0: perfect channel",
-        "rdt2.0: bit errors",
-        "Checksum + ACK/NAK",
-        "Retransmit on NAK"
+        "Checksum detects bit errors",
+        "ACK: received OK",
+        "NAK: had errors, resend",
+        "New: error detection, feedback"
       ],
-      "narration": "In rdt1.0, the channel is perfectly reliable: no bit errors and no loss. The sender just sends data into the channel, and the receiver reads it. In rdt2.0, the channel may flip bits in a packet, and a checksum detects the bit errors. How do we recover from errors? Acknowledgements, ACKs: the receiver explicitly tells the sender that a packet was received OK. Negative acknowledgements, NAKs: the receiver explicitly tells the sender that a packet had errors, and the sender retransmits it. So rdt2.0 adds error detection and feedback."
+      "narration": "In version 2.0, the channel may flip bits in a packet, and a checksum detects the bit errors. How do we recover from errors? Think of how people recover from errors during a conversation. Acknowledgements, ACKs: the receiver explicitly tells the sender that a packet was received OK. Negative acknowledgements, NAKs: the receiver explicitly tells the sender that a packet had errors, and the sender retransmits it. So rdt2.0 adds two new mechanisms: error detection, and feedback from the receiver to the sender in control messages."
+    },
+    {
+      "title": "The rdt2.0 state machines",
+      "slides": [
+        "Chapter_3_V7.01-DRRousan-July2023.pptx#32"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "NAK means resend, ACK means next",
+          "said": [
+            "\\bNAK\\b",
+            "\\bACK\\b",
+            "corrupt"
+          ]
+        }
+      ],
+      "bullets": [
+        "Sender: wait for call, wait for ACK or NAK",
+        "NAK: resend; ACK: next call",
+        "Receiver: corrupt → NAK, else ACK"
+      ],
+      "narration": "The rdt2.0 sender has two states. In the first, a new message becomes a packet with a checksum, goes out, and the sender moves to the second state, wait for ACK or NAK. There, if the packet that arrives is a NAK, it sends the same packet again and keeps waiting; if it is an ACK, it goes back to waiting for the next call. The receiver has one state. If an arriving packet is corrupt, it sends a NAK. If it is not corrupt, it extracts and delivers the data and sends an ACK."
+    },
+    {
+      "title": "rdt2.0 with no errors",
+      "slides": [
+        "Chapter_3_V7.01-DRRousan-July2023.pptx#33"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "no errors: deliver, ACK",
+          "said": [
+            "not corrupt",
+            "\\bACK\\b"
+          ]
+        }
+      ],
+      "bullets": [
+        "Packet not corrupt",
+        "Deliver, send ACK",
+        "Sender: back to wait for call"
+      ],
+      "narration": "Follow a packet with no errors. The sender sends it and waits. The receiver finds it not corrupt, so it delivers the data and sends an ACK. With that ACK in hand, the sender is free to take the next message."
+    },
+    {
+      "title": "rdt2.0 with an error",
+      "slides": [
+        "Chapter_3_V7.01-DRRousan-July2023.pptx#34"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "error: NAK, then resend",
+          "said": [
+            "\\bNAK\\b",
+            "same packet again"
+          ]
+        }
+      ],
+      "bullets": [
+        "Corrupt packet: NAK",
+        "Sender resends the same packet",
+        "Next try succeeds: ACK"
+      ],
+      "narration": "Now the packet's bits are flipped on the way. The receiver finds it corrupt and sends a NAK, without delivering anything. The sender, still waiting for an ACK or NAK, gets the NAK and sends the same packet again. This time it arrives intact, the receiver delivers it and sends an ACK, and the sender moves on."
     },
     {
       "title": "rdt2.0's fatal flaw",
@@ -121,7 +236,84 @@
       "narration": "rdt2.0 has a fatal flaw: what happens if the ACK or NAK itself is corrupted? The sender doesn't know what happened at the receiver, and it can't just retransmit: the packet may be a duplicate. The fix is a sequence number. The sender retransmits the current packet if the ACK or NAK is garbled, it adds a sequence number to each packet, and the receiver discards, which means doesn't deliver up, a duplicate packet. This is a stop and wait protocol: the sender sends one packet, then waits for the receiver's response."
     },
     {
-      "title": "rdt2.1 and rdt2.2",
+      "title": "rdt2.1: the sender",
+      "slides": [
+        "Chapter_3_V7.01-DRRousan-July2023.pptx#36"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "corrupt reply or NAK: resend",
+          "said": [
+            "corrupt or a NAK",
+            "resend"
+          ]
+        }
+      ],
+      "bullets": [
+        "Two sequence numbers: 0 and 1",
+        "Four states",
+        "Corrupt or NAK: resend"
+      ],
+      "narration": "Version 2.1's sender uses only two sequence numbers, 0 and 1, for pkt0 and pkt1, and so it has twice as many states. Each packet now carries its number: pkt0 first, then pkt1, then pkt0 again. While waiting for ACK or NAK 0, a reply that is corrupt or a NAK makes it resend the packet; a good ACK lets it move on to wait for call 1, where everything repeats with number 1."
+    },
+    {
+      "title": "rdt2.1: the receiver",
+      "slides": [
+        "Chapter_3_V7.01-DRRousan-July2023.pptx#37"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "a duplicate is ACKed but not delivered",
+          "said": [
+            "duplicate",
+            "ACK again"
+          ]
+        }
+      ],
+      "bullets": [
+        "Wait for 0, wait for 1",
+        "Corrupt: NAK",
+        "Wrong number: duplicate, ACK again"
+      ],
+      "narration": "The receiver has two states: wait for 0 from below, and wait for 1 from below. Waiting for 0, a good packet with sequence number 0 is delivered and ACKed, and the receiver moves on to wait for 1. A corrupt packet gets a NAK. A good packet with sequence number 1, while it is waiting for 0, is a duplicate: its ACK was garbled, so the receiver sends an ACK again but does not deliver the data twice."
+    },
+    {
+      "title": "rdt2.1: discussion",
+      "slides": [
+        "Chapter_3_V7.01-DRRousan-July2023.pptx#38"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "two sequence numbers suffice",
+          "said": [
+            "two sequence numbers suffice"
+          ]
+        },
+        {
+          "say": "receiver checks for duplicates",
+          "said": [
+            "duplicate"
+          ]
+        }
+      ],
+      "bullets": [
+        "Two numbers suffice: one packet outstanding",
+        "Sender: is the ACK/NAK corrupted?",
+        "Receiver: is it a duplicate?"
+      ],
+      "narration": "Why do two sequence numbers suffice? Because with stop and wait only one packet is outstanding: the receiver only has to tell the next packet from a repeat of the last one. The sender must check whether the received ACK or NAK is corrupted, and its state must remember whether the expected packet should have sequence number 0 or 1. On its side, the receiver has to spot a duplicate. Note that the receiver cannot know whether its last ACK or NAK was received OK at the sender."
+    },
+    {
+      "title": "rdt2.2: a NAK-free protocol",
       "slides": [
         "Chapter_3_V7.01-DRRousan-July2023.pptx#39"
       ],
@@ -130,24 +322,48 @@
       "calculator": "",
       "must_say": [
         {
-          "say": "two sequence numbers, 0 and 1",
+          "say": "ACK with the sequence number",
           "said": [
-            "\\b0 and 1\\b"
+            "sequence number of the packet"
           ]
         },
         {
           "say": "duplicate ACK acts like a NAK",
           "said": [
-            "duplicate ACK"
+            "same ACK twice"
           ]
         }
       ],
       "bullets": [
-        "rdt2.1: seq # 0 and 1",
-        "rdt2.2: NAK-free",
+        "Same function, ACKs only",
+        "ACK carries the sequence number",
         "Duplicate ACK = NAK"
       ],
-      "narration": "rdt2.1 uses two sequence numbers, 0 and 1, which are enough for stop and wait, because only one packet is outstanding at a time. rdt2.2 has the same function using ACKs only. Instead of a NAK, the receiver sends an ACK for the last packet received OK, and it must include the sequence number of the packet being ACKed. A duplicate ACK at the sender then has the same effect as a NAK: the sender retransmits the current packet."
+      "narration": "rdt2.2 has the same function as rdt2.1, using ACKs only. Instead of a NAK, the receiver sends an ACK for the last packet received OK, and it must include the sequence number of the packet being ACKed. So when the sender gets the same ACK twice, it reacts as it would to a NAK and sends the current packet again."
+    },
+    {
+      "title": "rdt2.2 in the state machines",
+      "slides": [
+        "Chapter_3_V7.01-DRRousan-July2023.pptx#40"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "ACK for the wrong number means resend",
+          "said": [
+            "\\bACK0\\b",
+            "wrong one|like a NAK"
+          ]
+        }
+      ],
+      "bullets": [
+        "Sender: corrupt or ACK1 → resend",
+        "Receiver: good 0 → deliver, ACK0",
+        "Otherwise: resend last ACK"
+      ],
+      "narration": "The fragments show the change. An ACK for sequence number 1 while the sender waits for ACK0 is the wrong one, so the sender treats it like a NAK. The receiver, waiting for 0 from below, delivers a good packet with sequence number 0 and answers with ACK0. A corrupt packet, or one with sequence number 1, is answered by resending its last ACK, so the sender sees a duplicate ACK."
     },
     {
       "title": "Summary: reliable data transfer",
@@ -157,19 +373,19 @@
       "calculator": "",
       "must_say": [],
       "bullets": [],
-      "narration": "Reliable data transfer is built step by step. With bit errors, checksums and ACKs or NAKs let the receiver ask for a retransmission. Sequence numbers 0 and 1 catch duplicates when an ACK is garbled, and rdt2.2 replaces NAKs with duplicate ACKs. Loss comes next, in rdt3.0."
+      "narration": "Reliable data transfer is built step by step. Over a perfect channel, rdt1.0 just sends and delivers. With bit errors, checksums and ACKs or NAKs let the receiver ask for a retransmission. Sequence numbers 0 and 1 catch duplicates when an ACK is garbled, and rdt2.2 replaces NAKs with ACKs that carry the sequence number. Loss comes next, in rdt3.0."
     }
   ],
   "never_say": [],
   "slide_typos": [],
-  "notes": "",
+  "notes": "Slides 25 and 26 are animation builds of slide 24, and slide 30 a build of slide 31, so they are not shown.",
   "prediction": {
-    "before_scene": 4,
+    "before_scene": 9,
     "question": "In rdt2.0, what goes wrong if the receiver's ACK or NAK is itself corrupted?",
     "answer": "The sender cannot tell what happened, and a retransmission may be a duplicate."
   },
   "pause_question": {
     "question": "In rdt2.2, which receiver message replaces the NAK?",
-    "answer": "A duplicate ACK for the last packet received OK."
+    "answer": "An ACK for the last packet received OK, with its sequence number."
   }
 }

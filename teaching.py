@@ -695,6 +695,21 @@ STATIC = {
                               read="each bar is one number of active users; red bars overload the link",
                               because="the red bars are tiny, so packet switching serves many more users safely",
                               must=[r"circuit", r"active"]),
+    "access_delay": dict(why="a busy access link adds a queueing delay that grows sharply as it fills; a local "
+                             "cache takes requests off the link", terms=["D = L/R is the time to send one object on "
+                             "the access link", "beta is the request rate, so D beta is the traffic intensity",
+                             "the miss rate is the share of requests the cache cannot answer"],
+                         formula="access delay = D / (1 minus D beta), plus the Internet delay",
+                         read="each bar is one total delay: no cache, a cache miss, and the average with the cache",
+                         because="the cache lowers the traffic on the link, so even a miss waits far less",
+                         must=[r"cache", r"access"]),
+    "file_distribution": dict(why="sending one file to many peers: a server alone gets slower with every peer, but "
+                                  "peers that upload share the work", terms=["F is the file size", "us is the "
+                                  "server's upload rate, u each peer's", "dmin is the slowest peer's download rate"],
+                              formula="client-server: max(N F/us, F/dmin); P2P: max(F/us, F/dmin, N F/(us + N u))",
+                              read="each curve is the minimum time to give every peer the file, against N",
+                              because="every new peer brings its own upload capacity, so the P2P curve levels off",
+                              must=[r"peer", r"client.server|server"]),
     "http_response_time": dict(why="loading a page with many objects can be slow; persistent connections and "
                                    "pipelining save round trips", terms=["RTT is a round trip", "a TCP connection "
                                    "costs 1 RTT to open, and each request-response another RTT", "PERSISTENT means "
@@ -1120,6 +1135,10 @@ BOARD = {
               "Efficiency: only one sender in a slot", "Slotted ALOHA: at most 1/e ≈ 0.37"],
     "packet_vs_circuit": ["Circuit: a fixed share for each user", "Packet: share the link on demand",
                           "p: chance a user is active", "P(k active) = C(N, k) p^k (1 − p)^(N − k)"],
+    "access_delay": ["D = L/R: one object on the link", "Traffic intensity: D beta",
+                     "Delay = D / (1 − D beta)", "A cache lowers the load"],
+    "file_distribution": ["Client-server: N F/us grows with N", "P2P: peers also upload",
+                          "P2P: max(F/us, F/dmin, N F/(us + N u))", "P2P levels off as N grows"],
     "http_response_time": ["RTT: one round trip", "TCP connection: 1 RTT to open",
                            "Each request: 1 RTT + transfer time", "Persistent: reuse one connection"],
     "forwarding_routing": ["Forwarding: one router, table lookup", "Routing: the whole path",

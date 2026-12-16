@@ -130,6 +130,45 @@
       "narration": "An application-layer protocol defines four things. First, the types of messages exchanged, such as request and response. Second, the message syntax: what fields are in the messages, and how the fields are delineated. Third, the message semantics: the meaning of the information in the fields. Fourth, the rules for when and how processes send and respond to messages. Open protocols, such as HTTP and SMTP, are defined in RFCs and allow interoperability. Proprietary protocols, such as Skype's, are not."
     },
     {
+      "title": "Well-known port numbers",
+      "slides": [
+        "Chapter_2_V7.01-DrRousan-July2023.pptx#14"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "well-known ports: HTTP 80, DNS 53, HTTPS 443",
+          "said": [
+            "\\b80\\b",
+            "\\b53\\b",
+            "\\b443\\b"
+          ]
+        },
+        {
+          "say": "source and destination port in the TCP and UDP headers",
+          "said": [
+            "source port",
+            "destination port"
+          ]
+        },
+        {
+          "say": "netstat lists the ports in use",
+          "said": [
+            "netstat"
+          ]
+        }
+      ],
+      "bullets": [
+        "FTP 20, 21 · SSH 22 · SMTP 25",
+        "DNS 53 (UDP) · HTTP 80 · HTTPS 443",
+        "Header: source and destination ports",
+        "netstat: ports in use"
+      ],
+      "narration": "Servers of common protocols wait on well-known port numbers. In the slide's table, FTP uses ports 20 and 21, SSH 22, Telnet 23 and SMTP 25, all over TCP. DNS uses port 53 and TFTP port 69, over UDP. HTTP uses 80, POP3 110, IMAP4 143 and HTTPS 443, over TCP. The port numbers travel in every segment: the TCP header and the UDP header both start with a 16-bit source port and a 16-bit destination port. The command netstat lists the ports in use on a computer, with each connection's local and foreign address and its state, such as LISTENING or ESTABLISHED."
+    },
+    {
       "title": "Summary: processes and sockets",
       "slides": [],
       "picture": "none",
@@ -137,7 +176,7 @@
       "calculator": "",
       "must_say": [],
       "bullets": [],
-      "narration": "Processes on different hosts communicate through sockets, the doors between the application and the transport layer. A process is identified by its host's IP address plus a port number. The application-layer protocol fixes the message types, their syntax and meaning, and the rules for sending them."
+      "narration": "Processes on different hosts communicate through sockets, the doors between the application and the transport layer. A process is identified by its host's IP address plus a port number, and common servers wait on well-known ports, such as 80 for HTTP. The application-layer protocol fixes the message types, their syntax and meaning, and the rules for sending them."
     }
   ],
   "never_say": [],

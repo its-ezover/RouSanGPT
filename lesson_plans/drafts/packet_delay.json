@@ -120,7 +120,92 @@
         "d_trans = {trans} ms",
         "d_prop = {prop} ms"
       ],
-      "narration": "Take a packet of {L} bits on a {R_mbps} Mbps link that is {dist} kilometers long, with a propagation speed of {speed} meters per second. The transmission delay is L over R: {L} divided by {R}, which is {trans} milliseconds. The propagation delay is d over s: {dist} kilometers divided by the speed, which is {prop} milliseconds. So here the bits travel for longer than it takes to push them onto the link. If {a} packets per second arrive at this link, the traffic intensity, L times a over R, is {rho}."
+      "narration": "Take a packet of {L} bits on a {R_mbps} Mbps link that is {dist} kilometers long, with a propagation speed of {speed} meters per second. The transmission delay is L over R: {L} divided by {R}, which is {trans} milliseconds. The propagation delay is d over s: {dist} kilometers divided by the speed, which is {prop} milliseconds. So here the bits travel for longer than it takes to push them onto the link."
+    },
+    {
+      "title": "Multiplexing: sharing resources",
+      "slides": [
+        "Chapter_1_V7.01-DrRousan-July2026.pptx#46"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "multiplexing trades time and space for money",
+          "said": [
+            "sharing resources",
+            "money|cost"
+          ]
+        }
+      ],
+      "bullets": [
+        "Multiplexing = sharing resources",
+        "Cost: waiting, buffers, loss",
+        "Gain: lower system cost"
+      ],
+      "narration": "Why do packets queue at all? Because the links are shared. Multiplexing means sharing resources: it trades off time and space for money. The cost is waiting time, buffer space and packet loss; the gain is money, a lower overall system cost. On the slide, three users each have their own server on the left, while on the right they share one server."
+    },
+    {
+      "title": "Statistical multiplexing",
+      "slides": [
+        "Chapter_1_V7.01-DrRousan-July2026.pptx#47"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "average <= service rate <= peak",
+          "said": [
+            "average rate",
+            "peak rate"
+          ]
+        },
+        {
+          "say": "gain = peak over service rate",
+          "said": [
+            "gain"
+          ]
+        }
+      ],
+      "bullets": [
+        "Average <= service rate <= peak",
+        "Service < average: unstable",
+        "Gain = peak / service rate",
+        "Cost: buffering, delay, loss"
+      ],
+      "narration": "Statistical multiplexing reduces the resource requirements by exploiting statistical knowledge of the system: the service rate is set between the average rate and the peak rate. If the service rate is below the average rate, the system becomes unstable, so the first design goal is stability. For a stable multiplexed system, the gain is the peak rate over the service rate, and the cost is buffering, queueing delays and data loss."
+    },
+    {
+      "title": "Stability of a multiplexed system",
+      "slides": [
+        "Chapter_1_V7.01-DrRousan-July2026.pptx#48"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "average input > average output: unstable",
+          "said": [
+            "unstable"
+          ]
+        },
+        {
+          "say": "reserve capacity or adapt",
+          "said": [
+            "reserve",
+            "adapt"
+          ]
+        }
+      ],
+      "bullets": [
+        "Input rate > output rate: unstable",
+        "Reserve enough capacity",
+        "Or detect overload and adapt"
+      ],
+      "narration": "When the average input rate is greater than the average output rate, the system becomes unstable: in the slide's drawing, arriving packets wait in the buffer of the queue faster than the transmitter, the server, can send them, and the queue grows without end. Stability is ensured in two ways: reserve enough capacity so that the average demand is less than the reserved capacity, or dynamically detect overload and adapt either the demand or the capacity."
     },
     {
       "title": "Traffic intensity",
@@ -151,6 +236,36 @@
       "narration": "How large is the queueing delay? With a the average packet arrival rate in packets per second, the traffic intensity is L times a divided by R. When La over R is close to 0, the average queueing delay is small. When it approaches 1, the average queueing delay becomes large. When it is greater than 1, more work arrives than can be served, and the average delay is infinite."
     },
     {
+      "title": "The performance tradeoff",
+      "slides": [
+        "Chapter_1_V7.01-DrRousan-July2026.pptx#50"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "best tradeoff at La/R about 0.8",
+          "said": [
+            "\\b0\\.8\\b"
+          ]
+        },
+        {
+          "say": "near 0 is wasteful",
+          "said": [
+            "wasteful"
+          ]
+        }
+      ],
+      "bullets": [
+        "~0: small delay, wasteful",
+        "-> 1: large delay",
+        "> 1: instability",
+        "Best: La/R ~ 0.8"
+      ],
+      "narration": "So what traffic intensity should a designer aim for? Near 0, the average queueing delay is small, but the design is wasteful: the link is mostly idle. As La over R approaches 1, the delay becomes large, and above 1 the average delay is infinite and the service degrades without bound, which is instability. Statistics suggest that the best tradeoff is when La over R is about 0.8."
+    },
+    {
       "title": "Summary: the four delays",
       "slides": [],
       "picture": "none",
@@ -158,7 +273,7 @@
       "calculator": "",
       "must_say": [],
       "bullets": [],
-      "narration": "A packet's nodal delay is the sum of processing, queueing, transmission and propagation delay. Transmission is L over R, propagation is d over s, and queueing depends on the traffic intensity La over R, growing without bound as it passes 1."
+      "narration": "A packet's nodal delay is the sum of processing, queueing, transmission and propagation delay. Transmission is L over R, propagation is d over s, and queueing depends on the traffic intensity La over R, growing without bound as it passes 1. Shared links make queueing the price of statistical multiplexing, and a traffic intensity of about 0.8 balances delay against cost."
     }
   ],
   "never_say": [],

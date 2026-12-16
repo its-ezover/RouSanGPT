@@ -115,7 +115,23 @@
             "AS.PATH",
             "hot potato"
           ]
-        },
+        }
+      ],
+      "bullets": [
+        "Local preference, AS-PATH, NEXT-HOP",
+        "Hot potato routing"
+      ],
+      "narration": "A router may learn about more than one route to a destination AS. It selects a route by, in order: the local preference value attribute, a policy decision; the shortest AS-PATH; the closest NEXT-HOP router, which is hot potato routing; and additional criteria."
+    },
+    {
+      "title": "BGP messages",
+      "slides": [
+        "Chapter_5_V7.01-DrRousan-July2023.pptx#53"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
         {
           "say": "the four BGP messages",
           "said": [
@@ -127,11 +143,36 @@
         }
       ],
       "bullets": [
-        "Local preference, AS-PATH, NEXT-HOP",
-        "Hot potato routing",
-        "OPEN, UPDATE, KEEPALIVE, NOTIFICATION"
+        "OPEN: connect, authenticate",
+        "UPDATE: new or withdrawn path",
+        "KEEPALIVE: alive, ACKs OPEN",
+        "NOTIFICATION: errors, close"
       ],
-      "narration": "A router may learn about more than one route to a destination AS. It selects a route by, in order: the local preference value attribute, a policy decision; the shortest AS-PATH; the closest NEXT-HOP router, which is hot potato routing; and additional criteria. There are four BGP messages. OPEN opens the TCP connection to the peer and authenticates the sender. UPDATE advertises a new path, or withdraws an old one. KEEPALIVE keeps the connection alive in the absence of UPDATES, and also ACKs an OPEN request. NOTIFICATION reports errors in a previous message, and is also used to close the connection."
+      "narration": "BGP messages are exchanged between peers over a TCP connection, and there are four of them. OPEN opens the TCP connection to the peer and authenticates the sender. UPDATE advertises a new path, or withdraws an old one. KEEPALIVE keeps the connection alive in the absence of UPDATES, and also ACKs an OPEN request. NOTIFICATION reports errors in a previous message, and is also used to close the connection."
+    },
+    {
+      "title": "A dual-homed customer",
+      "slides": [
+        "Chapter_5_V7.01-DrRousan-July2023.pptx#54"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "dual-homed X does not advertise",
+          "said": [
+            "dual.homed",
+            "will not advertise"
+          ]
+        }
+      ],
+      "bullets": [
+        "Providers A, B, C; customers W, X, Y",
+        "X is dual-homed",
+        "X hides C from B"
+      ],
+      "narration": "Policy shapes what is advertised. In the slide's legend, A, B and C are provider networks, and W, X and Y are customers of the providers. X is dual-homed: attached to two networks, B and C. X does not want traffic from B to C to pass through it, so X will not advertise to B a route to C."
     },
     {
       "title": "BGP routing policy",
@@ -143,12 +184,6 @@
       "calculator": "",
       "must_say": [
         {
-          "say": "dual-homed X does not advertise",
-          "said": [
-            "dual.homed"
-          ]
-        },
-        {
           "say": "no revenue: B routes only for its customers",
           "said": [
             "revenue|customers"
@@ -156,11 +191,11 @@
         }
       ],
       "bullets": [
-        "X is dual-homed",
-        "X won't carry B to C traffic",
+        "A: AW to B; B: BAW to X",
+        "Not BAW to C: no revenue",
         "B routes only for its customers"
       ],
-      "narration": "Policy shapes what is advertised. A, B and C are provider networks, and W, X and Y are customers. X is dual-homed: attached to two networks, B and C. X does not want to route traffic from B to C via X, so X will not advertise to B a route to C. Similarly, A advertises the path A W to B, and B advertises B A W to X. Should B advertise B A W to C? No way: B gets no revenue for routing C B A W, since neither W nor C is B's customer. B wants to route only to and from its own customers."
+      "narration": "Providers follow the same logic. A advertises the path A W to B, and B advertises B A W to X. Should B advertise B A W to C? No way: B gets no revenue for routing C B A W, since neither W nor C is B's customer. B wants to route only to and from its own customers."
     },
     {
       "title": "Summary: BGP",
@@ -183,7 +218,7 @@
   ],
   "notes": "The course marks slides 38 to the end of chapter 5 as reading, not included in the final exam.",
   "prediction": {
-    "before_scene": 5,
+    "before_scene": 7,
     "question": "Should provider B advertise to provider C a BGP path to W through A, when neither W nor C is B's customer?",
     "answer": "No: B earns nothing for carrying that traffic, so its policy keeps the route to itself."
   },

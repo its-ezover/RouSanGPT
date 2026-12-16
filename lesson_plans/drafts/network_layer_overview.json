@@ -43,6 +43,30 @@
       "narration": "The network layer transports segments from the sending host to the receiving host. On the sending side it encapsulates segments into datagrams, and on the receiving side it delivers the segments to the transport layer. Unlike the transport layer, network-layer protocols, IP, run in every host and in every router. A router examines the header fields of every IP datagram that passes through it."
     },
     {
+      "title": "A packet crossing the routers",
+      "slides": [
+        "Chapter_4_V7.01-DRRousan-July2023.pptx#5"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "hop by hop by the destination address",
+          "said": [
+            "161\\.73\\.206\\.11",
+            "destination address"
+          ]
+        }
+      ],
+      "bullets": [
+        "Packet for 161.73.206.11",
+        "Router to router, hop by hop",
+        "Ethernet at both ends"
+      ],
+      "narration": "The slide's picture follows one packet. A client wants to reach a server at 161.73.206.11. Its IP layer puts the data in a packet addressed to 161.73.206.11 and hands it to the Ethernet interface. The packet then crosses a mesh of routers; each one reads only the destination address and passes the packet one hop closer, until the last router hands it to the server's Ethernet. The link on the slide plays this as an animation."
+    },
+    {
       "title": "Forwarding and routing",
       "slides": [
         "Chapter_4_V7.01-DRRousan-July2023.pptx#6"
@@ -98,6 +122,35 @@
       "narration": "The data plane is a local, per-router function: it decides how a datagram arriving on a router input port is forwarded to a router output port, using values in the arriving packet header. The control plane is network-wide logic: it decides how a datagram is routed among routers along the end-end path from the source host to the destination host. There are two control-plane approaches: traditional routing algorithms, implemented in the routers, and software-defined networking, SDN, implemented in remote servers."
     },
     {
+      "title": "Approach 1: a per-router control plane",
+      "slides": [
+        "Chapter_4_V7.01-DRRousan-July2023.pptx#8"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "routing algorithm in every router",
+          "said": [
+            "each and every router"
+          ]
+        },
+        {
+          "say": "RIP",
+          "said": [
+            "\\bRIP\\b"
+          ]
+        }
+      ],
+      "bullets": [
+        "Routing in each router",
+        "Traditional routing, such as RIP",
+        "Fills the local forwarding table"
+      ],
+      "narration": "In the first approach, the routing algorithm runs as a component inside each and every router, and the components talk to each other in the control plane. This is called traditional routing; for example, RIP running on one router exchanges routes with RIP on the others. Each router's routing algorithm then fills in its own forwarding table, which the data plane uses on the values in each arriving packet header, such as 0111 on the slide."
+    },
+    {
       "title": "Per-router versus centralized control",
       "slides": [
         "Chapter_4_V7.01-DRRousan-July2023.pptx#9"
@@ -118,7 +171,7 @@
         "Traditional: routing in every router",
         "SDN: remote controller, local agents"
       ],
-      "narration": "In the traditional approach, individual routing algorithm components in each and every router interact in the control plane; for example, RIP runs on each router and talks with RIP on the other routers. In the second approach, a logically centralized control plane, a distinct and typically remote controller interacts with local control agents, CAs, in the routers. This is SDN. Either way, the data plane in each router forwards using the values in the packet header."
+      "narration": "In the second approach, a logically centralized control plane, a distinct and typically remote controller interacts with local control agents, CAs, in the routers. This is SDN. Either way, the data plane in each router forwards using the values in the packet header."
     },
     {
       "title": "Summary: the network layer",
@@ -141,7 +194,7 @@
   ],
   "notes": "",
   "prediction": {
-    "before_scene": 2,
+    "before_scene": 3,
     "question": "In the network layer's trip analogy, is getting through one interchange forwarding or routing?",
     "answer": "Forwarding."
   },

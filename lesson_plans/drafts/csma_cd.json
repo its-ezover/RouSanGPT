@@ -91,6 +91,30 @@
       "narration": "CSMA/CD adds collision detection: carrier sensing and deferral work as in CSMA, but collisions are detected within a short time, and the colliding transmissions are aborted, reducing channel wastage. Collision detection is easy in wired LANs: measure the signal strengths, and compare the transmitted and received signals. It is difficult in wireless LANs, because the received signal strength is overwhelmed by the local transmission strength."
     },
     {
+      "title": "A collision, detected",
+      "slides": [
+        "Chapter_6_V7.01-DrRousan-July2020.pptx#31"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "detect and abort early",
+          "said": [
+            "t0",
+            "aborts"
+          ]
+        }
+      ],
+      "bullets": [
+        "Start at t0 and t1",
+        "Signals meet: collision",
+        "Detect and abort: little waste"
+      ],
+      "narration": "The space-time drawing shows it. One node starts at t0, and another, which has not heard it yet, starts at t1. Their signals spread along the cable and meet: a collision. With CSMA/CD, each node notices the collision as soon as the other signal reaches it and aborts, so only the short collision detect and abort time is wasted, not the whole frames."
+    },
+    {
       "title": "The Ethernet CSMA/CD algorithm",
       "slides": [
         "Chapter_6_V7.01-DrRousan-July2020.pptx#32"
@@ -164,7 +188,7 @@
   "slide_typos": [],
   "notes": "",
   "prediction": {
-    "before_scene": 4,
+    "before_scene": 5,
     "question": "After the second collision, from which range does an Ethernet NIC using CSMA/CD choose K?",
     "answer": "From 0 to 3: 0 to 2^2 - 1."
   },

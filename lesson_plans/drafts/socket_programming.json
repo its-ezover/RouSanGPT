@@ -87,11 +87,40 @@
         }
       ],
       "bullets": [
-        "bind, listen, accept",
-        "connect",
-        "recv / sendall"
+        "Server: bind, listen, accept",
+        "Loop: recv, then sendall",
+        "Client: connect, sendall, recv"
       ],
-      "narration": "With TCP, the client and server first set up a connection. The slide's server, written in Python, creates a socket with AF INET and SOCK STREAM, binds it to host 127.0.0.1 and port 65432, and calls listen. Then accept waits for a client and returns a new connection socket for it. The client creates its own socket and calls connect with the same host and port. After that, the server receives data with recv, up to 1024 bytes at a time, and sends it back with sendall, until the client closes the connection."
+      "narration": "With TCP, the client and server first set up a connection. The slide's server, written in Python, creates a socket with AF INET and SOCK STREAM, binds it to host 127.0.0.1 and port 65432, and calls listen. Then accept waits for a client. In its loop, the server receives data with recv, up to 1024 bytes at a time, and sends it back with sendall; when recv returns no data, the loop ends. The client creates its own socket, calls connect with the same host and port, reads a message typed by the user, sends it with sendall, and prints what recv brings back."
+    },
+    {
+      "title": "The echo on the network",
+      "slides": [],
+      "picture": "anim_message_exchange:tcp_echo",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "connect starts the TCP handshake",
+          "said": [
+            "\\bSYN\\b",
+            "\\bconnect\\b"
+          ]
+        },
+        {
+          "say": "the server echoes the bytes back",
+          "said": [
+            "same bytes"
+          ]
+        }
+      ],
+      "bullets": [
+        "connect: SYN, SYNACK, ACK",
+        "Message to the server",
+        "Same bytes back",
+        "close"
+      ],
+      "narration": "On the network, the client's connect call starts the TCP handshake with a SYN to port 65432. The server's TCP answers with SYNACK, and accept hands the program a socket for this client. The client's ACK completes the connection. The client's sendall carries the typed message to the server. The server's sendall carries the same bytes back. Finally the client closes the connection, so the server's next recv returns nothing."
     },
     {
       "title": "Welcoming socket and connection socket",

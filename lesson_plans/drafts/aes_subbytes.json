@@ -46,6 +46,30 @@
       "narration": "Substitute bytes, SubBytes, is a lookup table, or a mathematical computation. Each byte is mapped to a different byte: the leftmost 4 bits of the byte are used as a row value and the rightmost 4 bits as a column value, which index into the S-box. The transformation is non-linear, because it uses the multiplicative inverse, and has low correlation between input and output bits."
     },
     {
+      "title": "A State through the S-box",
+      "slides": [
+        "Ch06-AES.pdf#18"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "EA becomes 87",
+          "said": [
+            "EA",
+            "87"
+          ]
+        }
+      ],
+      "bullets": [
+        "Row e, column a holds 87",
+        "EA becomes 87",
+        "First row: 87 F2 4D 97"
+      ],
+      "narration": "The table lookup in action. The State's first byte, EA, has row e and column a, where the S-box holds 87; 04 becomes F2, 65 becomes 4D, and 85 becomes 97. Every one of the 16 bytes is substituted the same way, giving the new State whose first row is 87 F2 4D 97."
+    },
+    {
       "title": "How the S-box is built",
       "slides": [
         "Ch06-AES.pdf#19"

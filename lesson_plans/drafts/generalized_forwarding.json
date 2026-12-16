@@ -69,6 +69,146 @@
       "narration": "OpenFlow 1.0, from 2009, is a standard for forwarding packets. A flow is defined by header fields, such as IP addresses, MAC addresses and port numbers. Generalized forwarding uses simple packet-handling rules. The pattern matches values in the packet header fields. The actions, for a matched packet, are to drop it, forward it, modify it, or send it to the controller. A priority disambiguates overlapping patterns, and counters keep the number of bytes and packets."
     },
     {
+      "title": "Rules with wildcards",
+      "slides": [
+        "Chapter_4_V7.01-DRRousan-July2023.pptx#91"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "the three rules",
+          "said": [
+            "3\\.4\\.5",
+            "forward",
+            "controller"
+          ]
+        },
+        {
+          "say": "priority for overlaps",
+          "said": [
+            "priority"
+          ]
+        }
+      ],
+      "bullets": [
+        "1: 1.2.*.* to 3.4.5.*: drop",
+        "2: to 3.4.*.*: forward(2)",
+        "3: from 10.1.2.3: controller"
+      ],
+      "narration": "The slide's three rules use wildcards, written as stars. Rule 1: source 1.2.*.*, destination 3.4.5.*: drop. Rule 2: any source, destination 3.4.*.*: forward on port 2. Rule 3: source 10.1.2.3, any destination: send to the controller. A packet from 1.2.0.1 to 3.4.5.6 matches both rule 1 and rule 2, and this is where the priority decides: the higher-priority rule 1 drops it."
+    },
+    {
+      "title": "A flow table in a real switch",
+      "slides": [
+        "Chapter_4_V7.01-DRRousan-July2023.pptx#92"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "dport 25 dropped",
+          "said": [
+            "\\b25\\b",
+            "dropped"
+          ]
+        },
+        {
+          "say": "the counters",
+          "said": [
+            "count"
+          ]
+        }
+      ],
+      "bullets": [
+        "MAC src 10:20: port 1",
+        "IP dst 5.6.7.8: port 2",
+        "TCP dport 25: drop",
+        "Counts per rule"
+      ],
+      "narration": "High-performance SDN switches use OpenFlow 1.3, and their flow table works like an instruction set. In the slide's table, traffic with MAC source 10:20 goes to port 1, counted 250 times; IP destination 5.6.7.8 goes to port 2, counted 300 times; TCP destination port 25, email, is dropped, 892 times; IP source 192.* is handled locally, 120 times; and other traffic goes to the controller, 11 times. The count column is the counter of each rule."
+    },
+    {
+      "title": "OpenFlow 1.0 flow table entries",
+      "slides": [
+        "Chapter_4_V7.01-DRRousan-July2023.pptx#93"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "rule, action, stats",
+          "said": [
+            "\\brule\\b",
+            "action",
+            "counters"
+          ]
+        }
+      ],
+      "bullets": [
+        "Rule: link, network, transport fields",
+        "Action: forward, controller, drop, normal, modify",
+        "Stats: packet and byte counters"
+      ],
+      "narration": "Each OpenFlow 1.0 entry has three parts. The rule matches header fields from three layers: the switch port, the VLAN ID and the MAC source, destination and type from the link layer; the IP source, destination and protocol from the network layer; and the TCP source and destination ports from the transport layer. The action is one of five: forward the packet to ports, encapsulate and forward it to the controller, drop it, send it to the normal processing pipeline, or modify fields. The stats are packet and byte counters."
+    },
+    {
+      "title": "Examples of entries",
+      "slides": [
+        "Chapter_4_V7.01-DRRousan-July2023.pptx#94"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "51.6.0.8 to port 6",
+          "said": [
+            "51\\.6\\.0\\.8"
+          ]
+        },
+        {
+          "say": "port 22 dropped",
+          "said": [
+            "\\b22\\b"
+          ]
+        }
+      ],
+      "bullets": [
+        "IP dst 51.6.0.8: port 6",
+        "TCP dport 22: drop",
+        "IP src 128.119.1.1: drop"
+      ],
+      "narration": "The examples fill in one field each, and the rest are wildcards. Destination-based forwarding: IP datagrams destined to 51.6.0.8 are forwarded to router output port 6. A firewall: all datagrams destined to TCP port 22 are dropped. Another firewall rule: all datagrams sent by host 128.119.1.1 are dropped."
+    },
+    {
+      "title": "A layer 2 entry",
+      "slides": [
+        "Chapter_4_V7.01-DRRousan-July2023.pptx#95"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "MAC rule to port 3",
+          "said": [
+            "22:A7:23:11:E1:02",
+            "port 3|port3"
+          ]
+        }
+      ],
+      "bullets": [
+        "MAC dst 22:A7:23:11:E1:02",
+        "Action: port3",
+        "Caption's port 6 is a slip"
+      ],
+      "narration": "A switch-like entry matches only the MAC destination: layer 2 frames to 22:A7:23:11:E1:02 go out on port 3. The slide's caption says output port 6, but the table's action is port3; port 6 belongs to the IP example before it."
+    },
+    {
       "title": "Rules that make different devices",
       "slides": [],
       "picture": "explainer:flow_table",
@@ -76,10 +216,10 @@
       "calculator": "",
       "must_say": [
         {
-          "say": "port 22 is dropped",
+          "say": "one table, several jobs",
           "said": [
-            "\\b22\\b",
-            "drop"
+            "destination forwarding",
+            "firewall"
           ]
         }
       ],
@@ -88,7 +228,7 @@
         "TCP port 22: firewall",
         "Dest MAC: switch"
       ],
-      "narration": "The figure lists four rules. Rule 1 matches destination IP 51.6.0.8 and forwards to port 6: destination-based forwarding. Rule 2 matches TCP destination port 22 and drops it, so SSH is blocked. Rule 3 matches source IP 128.119.1.1 and drops it, so that host is blocked. Rule 4 matches destination MAC 22:A7:23:11:E1:02 and forwards to port 3: forwarding by MAC address."
+      "narration": "The figure stacks those four rules in one flow table. One device holding all of them does destination forwarding, firewall filtering and MAC forwarding at once: its job is set only by its rules."
     },
     {
       "title": "One abstraction, many devices",
@@ -162,7 +302,7 @@
   ],
   "notes": "",
   "prediction": {
-    "before_scene": 3,
+    "before_scene": 6,
     "question": "An OpenFlow flow table rule matches TCP destination port 22 with the action drop. Which device does that rule act like?",
     "answer": "It blocks SSH, as a firewall does."
   },

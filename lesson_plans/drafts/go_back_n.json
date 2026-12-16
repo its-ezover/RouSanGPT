@@ -48,6 +48,30 @@
       "narration": "Pipelining lets the sender have multiple in-flight, yet-to-be-acknowledged packets. So the range of sequence numbers must be increased, and the sender, the receiver, or both, need buffering. There are two generic forms of pipelined protocols: Go-Back-N and selective repeat."
     },
     {
+      "title": "Pipelining increases utilization",
+      "slides": [
+        "Chapter_3_V7.01-DRRousan-July2023.pptx#48"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "factor of 3, 0.00081",
+          "said": [
+            "factor of 3",
+            "0\\.00081"
+          ]
+        }
+      ],
+      "bullets": [
+        "3 packets: busy for 3L/R",
+        "U = 3L/R / (RTT + L/R) = 0.00081",
+        "3 times higher"
+      ],
+      "narration": "With 3-packet pipelining, the sender transmits three packets back to back, and the last bit of the third packet arrives after 3L over R. The first ACK still comes back at t = RTT plus L over R. So the sender is busy for 3L over R out of each RTT plus L over R: utilization increases by a factor of 3, to 0.00081."
+    },
+    {
       "title": "Go-Back-N compared with selective repeat",
       "slides": [
         "Chapter_3_V7.01-DRRousan-July2023.pptx#49"
@@ -103,6 +127,30 @@
       "narration": "The Go-Back-N sender puts a k-bit sequence number in the packet header. It allows a window of up to N consecutive unacked packets. ACK n acknowledges all packets up to and including sequence number n: a cumulative ACK. The sender may receive duplicate ACKs. It keeps a timer for the oldest in-flight packet, and on timeout n it retransmits packet n and all higher sequence number packets in the window."
     },
     {
+      "title": "GBN in action on the slide",
+      "slides": [
+        "Chapter_3_V7.01-DRRousan-July2023.pptx#51"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "duplicates of ack1, then resend 2 to 5",
+          "said": [
+            "ack1",
+            "2, 3, 4 and 5"
+          ]
+        }
+      ],
+      "bullets": [
+        "N = 4, pkt2 lost",
+        "pkt3, 4, 5 discarded: ack1 again",
+        "pkt2 timeout: send 2, 3, 4, 5"
+      ],
+      "narration": "On the slide, the sender window is N = 4. Packets 0 to 3 go out, and packet 2 is lost. The receiver delivers packets 0 and 1 and sends ack0 and ack1. When packet 3 arrives, it discards it and resends ack1. Each ACK slides the sender's window, so packets 4 and 5 go out, and the receiver discards them too, resending ack1 each time; the sender ignores the duplicate ACKs. Then packet 2's timer runs out, and the sender sends packets 2, 3, 4 and 5 again, which are now delivered in order."
+    },
+    {
       "title": "Go-Back-N in action",
       "slides": [],
       "picture": "anim_explainer:go_back_n",
@@ -125,7 +173,7 @@
         "Receiver discards, re-ACKs {before}",
         "Timeout: resend {gbn_resend}"
       ],
-      "narration": "In the figure, the window is {window}, and packets 0 to {last} are sent; packet {lost} is lost. The receiver gets packets after it out of order. Go-Back-N's receiver discards them and sends again the ACK of the last in-order packet, ACK {before}, a duplicate. The sender ignores the duplicate ACKs. When the timer of packet {lost} expires, the sender goes back and resends packets {gbn_resend}, the whole window."
+      "narration": "The animation plays the same case with {packets} packets, so you can watch the window move. Every packet after the lost one is thrown away at the receiver, and only ACK {before} keeps coming back. When the timer expires, the sender goes back to packet {lost}: {gbn_count} packets, {gbn_resend}, cross the link a second time."
     },
     {
       "title": "The maximum window size",
@@ -167,10 +215,16 @@
     }
   ],
   "never_say": [],
-  "slide_typos": [],
-  "notes": "",
+  "slide_typos": [
+    {
+      "slide": "Chapter_3_V7.01-DRRousan-July2023.pptx#48",
+      "shows": ".0024",
+      "correct": ".024 (3 x 0.008 ms)"
+    }
+  ],
+  "notes": "Slide 52 only links to online GBN animations; the go_back_n animation shows the same.",
   "prediction": {
-    "before_scene": 4,
+    "before_scene": 5,
     "question": "Go-Back-N with a window of {window}: packet {lost} is lost. Which packets do you think the sender resends after the timeout?",
     "answer": "Packets {gbn_resend}: the whole window."
   },

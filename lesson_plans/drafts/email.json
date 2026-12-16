@@ -68,30 +68,52 @@
       "narration": "SMTP transfers messages from the sender's mail server to the recipient's mail server. It uses TCP, on port 25, for reliable transfer. The mail server that sends acts as the SMTP client, and the receiving one acts as the SMTP server. SMTP normally sends a message directly, without intermediate mail servers. If the recipient's server is down, the message stays in the sender's message queue and is tried again later. SMTP is old: it requires message bodies in 7-bit ASCII."
     },
     {
-      "title": "An SMTP dialogue",
+      "title": "An SMTP dialogue: greeting and addresses",
       "slides": [],
-      "picture": "none",
+      "picture": "anim_message_exchange:smtp",
       "inputs": [],
       "calculator": "",
       "must_say": [
         {
-          "say": "HELO, MAIL FROM, RCPT TO, DATA, QUIT",
+          "say": "HELO, MAIL FROM, RCPT TO",
           "said": [
             "\\bHELO\\b",
             "MAIL FROM",
-            "RCPT TO",
+            "RCPT TO"
+          ]
+        }
+      ],
+      "bullets": [
+        "220, then HELO",
+        "MAIL FROM: the sender",
+        "RCPT TO: the recipient",
+        "Each answered with 250"
+      ],
+      "narration": "The textbook's dialogue runs between the SMTP client crepes.fr and the SMTP server hamburger.edu, once the TCP connection is set up. The server opens with 220 hamburger.edu. The client says HELO crepes.fr. The server answers 250 Hello crepes.fr, pleased to meet you. The client gives the sender with MAIL FROM alice at crepes.fr. The server answers 250, Sender ok. The client gives the recipient with RCPT TO bob at hamburger.edu. The server answers 250, Recipient ok."
+    },
+    {
+      "title": "An SMTP dialogue: the message",
+      "slides": [],
+      "picture": "anim_message_exchange:smtp_data",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "DATA, the period, QUIT",
+          "said": [
             "\\bDATA\\b",
+            "period",
             "\\bQUIT\\b"
           ]
         }
       ],
       "bullets": [
-        "HELO",
-        "MAIL FROM and RCPT TO addresses",
-        "DATA ... .",
-        "QUIT"
+        "DATA, then 354",
+        "The message",
+        "A line with only a period",
+        "QUIT, then 221"
       ],
-      "narration": "The textbook shows a dialogue between the SMTP client, crepes.fr, and the SMTP server, hamburger.edu. After the TCP connection is set up, the server says 220. The client says HELO, then MAIL FROM with the sender's address, then RCPT TO with the recipient's address. The server answers each with 250, OK. The client says DATA, sends the message, and ends it with a line containing only a period. Finally the client says QUIT, and the server answers 221 and closes the connection."
+      "narration": "Then comes the message itself. The client says DATA. The server answers 354: enter the mail, and end it with a period on a line by itself. The client sends the message, Do you like ketchup? How about pickles? Then it sends a line with only a period. The server answers 250, message accepted for delivery. The client says QUIT. The server answers 221 and closes the connection."
     },
     {
       "title": "SMTP compared with HTTP",
@@ -151,7 +173,7 @@
   "slide_typos": [],
   "notes": "Textbook section 2.3 (Kurose 7th ed. pp. 146-155); the slides skip it.",
   "prediction": {
-    "before_scene": 4,
+    "before_scene": 6,
     "question": "When you read your email in a browser, which protocol do you think brings the messages to you: SMTP or HTTP?",
     "answer": "HTTP: SMTP only pushes mail between servers."
   },

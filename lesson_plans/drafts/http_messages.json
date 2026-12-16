@@ -180,6 +180,61 @@
       "narration": "The server's response begins with the status code. 200 OK means the request succeeded and the requested object is later in the message. 301 Moved Permanently means the object moved, and the new location is given by the Location header. 400 Bad Request means the server did not understand the request. 404 Not Found means the requested document is not on this server. 505 means the HTTP version is not supported."
     },
     {
+      "title": "HEAD, then GET, on one connection",
+      "slides": [
+        "Chapter_2_V7.01-DrRousan-July2023.pptx#58"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "HEAD returns only the header lines",
+          "said": [
+            "\\bHEAD\\b",
+            "header lines"
+          ]
+        },
+        {
+          "say": "max counts down from 100 to 99",
+          "said": [
+            "max=100",
+            "max=99"
+          ]
+        }
+      ],
+      "bullets": [
+        "HEAD: header lines only",
+        "GET: header lines and the HTML",
+        "Keep-Alive: timeout=5, max=100, then max=99"
+      ],
+      "narration": "The slide shows two real requests on one connection to host.test, both with Connection: keep-alive. The first is HEAD / HTTP/1.1. Its response, HTTP/1.1 200 OK, has only header lines, such as the Date, the Server and Keep-Alive: timeout=5, max=100, and no body. The second request is GET / HTTP/1.1. Its response carries Content-Length: 271 and the HTML itself. Its Keep-Alive line now says max=99: the server counts down the requests still allowed on this connection, and closes it after 5 idle seconds."
+    },
+    {
+      "title": "A 401 Unauthorized response",
+      "slides": [
+        "Chapter_2_V7.01-DrRousan-July2023.pptx#59"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "401 Unauthorized asks for authentication",
+          "said": [
+            "\\b401\\b",
+            "WWW-Authenticate"
+          ]
+        }
+      ],
+      "bullets": [
+        "401 Unauthorized",
+        "WWW-Authenticate: NTLM",
+        "Keep-Alive: timeout=300, max=99"
+      ],
+      "narration": "Not every response carries the object. The slide's response starts with HTTP/1.1 401 Unauthorized: the server needs the client to authenticate first. The header line WWW-Authenticate: NTLM names the authentication method. The connection still stays open, with Keep-Alive: timeout=300, max=99, and the marked line, Proxy-Support: Session-Based-Authentication, says the authentication holds for the whole connection."
+    },
+    {
       "title": "Summary: HTTP messages",
       "slides": [],
       "picture": "none",
@@ -187,7 +242,7 @@
       "calculator": "",
       "must_say": [],
       "bullets": [],
-      "narration": "HTTP messages are human-readable ASCII. A request has a request line with method, URL and version, header lines and an optional body. A response has a status line with a status code, header lines and the data. GET, POST, HEAD, PUT and DELETE are the methods, and codes like 200 and 404 report the outcome."
+      "narration": "HTTP messages are human-readable ASCII. A request has a request line with method, URL and version, header lines and an optional body. A response has a status line with a status code, header lines and the data. GET, POST, HEAD, PUT and DELETE are the methods, codes like 200, 401 and 404 report the outcome, and the Keep-Alive header says how long and for how many requests the connection stays open."
     }
   ],
   "never_say": [],

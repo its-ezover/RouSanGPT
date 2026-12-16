@@ -73,9 +73,74 @@ def packet_vs_circuit(link_mbps=1, user_mbps=0.1, users=35, p=0.1, **_):
         raise ValueError("give link and user rates above 0, users from 1 to 200 and p between 0 and 1")
     limit = int(link / user + 1e-9)
     over = sum(math.comb(n, k) * q ** k * (1 - q) ** (n - k) for k in range(limit + 1, n + 1))
+    mean, sd = n * q, math.sqrt(n * q * (1 - q))
+    z = (limit + 1 - mean) / sd                                   # "limit + 1 or more" by the central limit theorem
+    clt = 0.5 * math.erfc(z / math.sqrt(2))
     values = {"link": num(link), "user": num(user), "users": str(n), "p": num(q), "p_pct": num(q * 100),
-              "limit": str(limit), "over": f"{over:.4f}", "over6": f"{over:.6f}"}
+              "limit": str(limit), "limit1": str(limit + 1), "over": f"{over:.4f}", "over6": f"{over:.6f}",
+              "all": f"{q ** n:.3g}", "mean": num(mean), "sd": num(sd), "z": f"{z:.2f}", "phi": f"{1 - clt:.3f}",
+              "clt": f"{clt:.3f}", "below": f"{1 - over:.5f}"}
     return {"circuit": f"{limit} users", "packet": f"P(more than {limit} active) = {over:.4f}"}, values
+
+
+def ch1_homework(**_):
+    """Every answer of the chapter 1 suggested questions (Ch1_suggested-questions.pdf), from the
+    sheet's own numbers: Q2 file transfer, Q3 propagation vs transmission, Q4 voice packets, Q5
+    binomial users, Q6 bandwidth-delay product, Q7 message segmentation."""
+    v = {}
+    # Q2: 100,000 bits over 5 Mbps, 45 ms propagation, 500-bit packets, 10 packets per 45 ms
+    F, R, prop, L, burst = 100_000, 5e6, 45.0, 500, 10
+    n = F // L
+    v.update(q2_trans=num(F / R * 1000), q2a=num(F / R * 1000 + prop), q2_n=str(n), q2_pkt=num(L / R * 1000),
+             q2_wait=num((n - 1) * 2 * prop / 1000, 3), q2b=num((n * L / R * 1000 + (n - 1) * 2 * prop + prop) / 1000, 3),
+             q2_bursts=str(n // burst), q2c=num(n // burst * prop))
+    # Q3 (e): s = 2.5e8 m/s, L = 1000 bits, R = 10 Mbps: d_prop = d_trans
+    s, L3, R3 = 2.5e8, 1000, 10e6
+    v.update(q3_trans=num(L3 / R3 * 1000, 3), q3_m=num(s * L3 / R3), q3_km=num(s * L3 / R3 / 1000))
+    # Q4: 56 kbps voice, 100-byte packets, 1.54 Mbps link, 1 ms propagation
+    pack, trans = 800 / 56e3 * 1000, 800 / 1.54e6 * 1000
+    v.update(q4_pack=f"{pack:.2f}", q4_trans=f"{trans:.2f}", q4=f"{pack + trans + 1:.1f}", q4_exact=f"{pack + trans + 1:.3f}",
+             q4_3km=f"{pack + trans + 3e3 / 3e8 * 1000:.2f}")
+    # Q5: 3 Mbps link, 100 kbps per user, active 30% of the time, 40 users
+    users, q, need = 40, 0.3, 30
+    exactly = math.comb(users, need) * q ** need * (1 - q) ** (users - need)
+    more = sum(math.comb(users, k) * q ** k * (1 - q) ** (users - k) for k in range(need + 1, users + 1))
+    v.update(q5a=str(int(3e6 / 100e3 + 1e-9)), q5b=num(q), q5c=f"{exactly:.3g}", q5d=f"{more:.3g}")
+    # Q6: 20 Mbps, 375,000 km at 3e8 m/s; a 900,000-bit file; 20 packets of 45,000 bits
+    R6, d6, c = 20e6, 375_000e3, 3e8
+    tprop = d6 / c
+    v.update(q6_prop=num(tprop, 3), q6a=num(R6 * tprop / 1e6), q6c=num(c / R6), q6e=num(900_000 / R6 + tprop, 3),
+             q6_pkt=num(45_000 / R6 * 1000, 3), q6f=num(20 * 45_000 / R6 + 19 * 2 * tprop + tprop, 3))
+    # Q7: a 7.5 Mbit message over links of 3, 2.5 and 3 Mbps; packets of 3000 bits
+    M, rates, P = 7.5e6, (3e6, 2.5e6, 3e6), 3000
+    v.update(q7_first=num(M / rates[0]), q7a=num(sum(M / r for r in rates)), q7_pkt=num(P / rates[0] * 1000),
+             q7_second=num(2 * P / rates[0] * 1000), q7_slow=num(P / rates[1] * 1000),
+             q7c=num((P / rates[0] + 3000 * P / rates[1] + P / rates[2]), 3),
+             q7c_2500=num((P / rates[0] + int(M / P) * P / rates[1] + P / rates[2]), 3), q7_count=str(int(M / P)),
+             q7_first_end=num((P / rates[0] + P / rates[1] + P / rates[2]) * 1000))
+    facts = {"Q2": f"{v['q2a']} ms; {v['q2b']} s; {v['q2c']} ms", "Q3": f"{v['q3_km']} km", "Q4": f"{v['q4']} ms",
+             "Q5": f"{v['q5a']} users; p = {v['q5b']}; {v['q5c']}; {v['q5d']}",
+             "Q6": f"{v['q6a']} Mb; {v['q6c']} m; {v['q6e']} s; {v['q6f']} s", "Q7": f"{v['q7a']} s; {v['q7c']} s"}
+    return facts, v
+
+
+def ch3_homework(**_):
+    """The numeric answers of the chapter 3 exercises (Ch3 HW.pdf): Q1 stop-and-wait utilization
+    and the window for 95%, Q2 segments and transfer time of a 50 MB file."""
+    v = {}
+    L, R, rtt = 1500 * 8, 10e6, 10.0                      # Q1: 1500-byte packets, 10 Mbps, RTT 10 ms
+    t = L / R * 1000
+    u = t / (rtt + t)
+    n95 = math.ceil(0.95 * (rtt + t) / t)
+    v.update(q1_bits=str(L), q1_t=num(t), q1_cycle=num(rtt + t), q1_u=f"{u * 100:.2f}", q1_n_exact=f"{0.95 * (rtt + t) / t:.2f}",
+             q1_n=str(n95), q1_un=f"{min(1, n95 * u) * 100:.1f}", q1_u8=f"{8 * u * 100:.1f}")
+    F, mss, hdr, R2 = 50e6, 1460, 75, 10e6                 # Q2: 50 MB, MSS 1460 bytes, 75 header bytes, 10 Mbps
+    segs = math.ceil(F / mss)
+    total = F + segs * hdr
+    v.update(q2_exact=f"{F / mss:.1f}", q2_segs=str(segs), q2_hdr=num(segs * hdr), q2_total=num(total),
+             q2_mb=f"{total / 1e6:.2f}", q2_s=f"{total * 8 / R2:.2f}", q2_bare=num(F * 8 / R2))
+    facts = {"Q1": f"U = {v['q1_u']}%; N = {v['q1_n']}", "Q2": f"{segs} segments; {v['q2_mb']} MB; {v['q2_s']} s"}
+    return facts, v
 
 
 def throughput(Rs_mbps=2, Rc_mbps=1, R_mbps=10, connections=10, **_):
@@ -90,17 +155,52 @@ def throughput(Rs_mbps=2, Rc_mbps=1, R_mbps=10, connections=10, **_):
     return {"throughput": f"min({num(rs)}, {num(rc)}, {num(r)}/{n}) = {num(best)} Mbps"}, values
 
 
-def http_response_time(rtt_ms=100, objects=10, transmit_ms=0, parallel=5, **_):
+def http_response_time(rtt_ms=100, objects=10, transmit_ms=0, parallel=5, base_ms=None, **_):
+    """The four HTTP cases of the slides (2-29 to 2-37) and the course's P10: the base file takes
+    base_ms to transmit (default: transmit_ms, as each object), each object transmit_ms. Parallel
+    connections each get the full rate (the slides' "no window limit" assumption)."""
     rtt, k, t, par = _f(rtt_ms), _i(objects), _f(transmit_ms), max(1, _i(parallel))
-    if rtt < 0 or t < 0 or not 0 <= k <= 1000 or rtt + t <= 0:
-        raise ValueError("give an RTT and transmit time of 0 or more (not both 0) and 0 to 1000 objects")
-    base = 2 * rtt + t
-    values = {"rtt": num(rtt), "objects": str(k), "t": num(t), "parallel": str(par), "one": num(base),
-              "np_serial": num((1 + k) * base), "rounds": str(math.ceil(k / par)),
-              "np_parallel": num(base + math.ceil(k / par) * base),
-              "p_serial": num(base + k * (rtt + t)), "p_pipe": num(base + rtt + k * t), "k1": str(k + 1)}
-    return {"non-persistent": f"(1 + {k}) x (2 RTT + t) = {values['np_serial']} ms",
+    tb = t if base_ms in (None, "") else _f(base_ms)
+    if rtt < 0 or t < 0 or tb < 0 or not 0 <= k <= 1000 or rtt + t <= 0:
+        raise ValueError("give an RTT and transmit times of 0 or more (not both 0) and 0 to 1000 objects")
+    base = 2 * rtt + tb
+    rounds = math.ceil(k / par)
+    values = {"rtt": num(rtt), "objects": str(k), "t": num(t), "tb": num(tb), "parallel": str(par),
+              "one": num(base), "obj_one": num(2 * rtt + t), "obj_p": num(rtt + t),
+              "np_serial": num(base + k * (2 * rtt + t)), "rounds": str(rounds),
+              "np_parallel": num(base + rounds * (2 * rtt + t)),
+              "p_serial": num(base + k * (rtt + t)), "p_pipe": num(base + rtt + k * t), "k1": str(k + 1),
+              "kt": num(k * t), "np_all": num(base + min(k, 1) * (2 * rtt + t))}    # every object in parallel
+    for key in ("np_serial", "np_parallel", "np_all", "p_serial", "p_pipe", "one"):
+        values[key + "_s"] = num(float(values[key]) / 1000, 3)
+    return {"non-persistent": f"(2 RTT + tb) + {k} x (2 RTT + t) = {values['np_serial']} ms",
+            "parallel": f"(2 RTT + tb) + {rounds} x (2 RTT + t) = {values['np_parallel']} ms",
             "persistent": f"{values['p_serial']} ms; pipelined {values['p_pipe']} ms"}, values
+
+
+def access_delay(L_bits=850000, R_bps=15e6, beta=16, internet_s=3, miss=0.4, **_):
+    """The course's P9 (Kurose P2.9, Figure 2.12): access delay D/(1 - D beta), D = L/R, plus the
+    Internet delay; with a cache, only the misses cross the access link (a hit takes about 0 s)."""
+    L, R, b, net, m = _f(L_bits), _f(R_bps), _f(beta), _f(internet_s), _f(miss)
+    if min(L, R) <= 0 or b < 0 or net < 0 or not 0 <= m <= 1:
+        raise ValueError("L and R must be above 0, beta and the Internet delay 0 or more, the miss rate 0 to 1")
+    D = L / R
+    rho = D * b
+    if rho >= 1:
+        raise ValueError(f"the traffic intensity D beta = {rho:.3f} is 1 or more: the queue grows without end")
+    access = D / (1 - rho)
+    rho_c = m * rho
+    access_c = D / (1 - rho_c)
+    miss_total = access_c + net
+    values = {"L": num(L), "R_mbps": num(R / 1e6), "beta": num(b), "net": num(net), "miss": num(m),
+              "hit": num(1 - m), "hit_pct": num((1 - m) * 100), "miss_pct": num(m * 100),
+              "D": f"{D:.4f}", "rho": f"{rho:.3f}", "access": f"{access:.2f}", "total": f"{access + net:.2f}",
+              "rho_c": f"{rho_c:.3f}", "access_c": f"{access_c:.3f}", "miss_total": f"{miss_total:.3f}",
+              "avg_c": f"{m * miss_total:.2f}", "access1": f"{access:.1f}", "total1": f"{access + net:.1f}"}
+    return {"no cache": f"D = {values['D']} s, D beta = {values['rho']}, access delay = {values['access']} s, "
+                        f"total = {values['total']} s",
+            "with cache": f"{m:g} x (D/(1 - {m:g} D beta) + {net:g}) = {m:g} x {values['miss_total']} = "
+                          f"{values['avg_c']} s"}, values
 
 
 def file_distribution(F_gbits=15, us_mbps=30, d_mbps=2, u_mbps=1, N=100, **_):
@@ -129,16 +229,23 @@ def utilization(L_bits=8000, R_bps=1e9, rtt_ms=30, N=3, **_):
     return {"L/R": f"{_short(t)} ms", "U": f"{_short(u1)}; {n} pipelined: {_short(un)}"}, values
 
 
-def tcp_rtt(samples="106, 120, 140, 90, 115", est=100, dev=5, alpha=0.125, beta=0.25, **_):
+def tcp_rtt(samples="106, 120, 140, 90, 115", est=100, dev=5, alpha=0.125, beta=0.25, est_first=False, **_):
+    """est_first=False is the solutions manual's order (DevRTT from the old EstimatedRTT, as RFC 6298);
+    True updates EstimatedRTT first, as the course's chapter 3 answer sheet does."""
     xs = [_f(v) for v in re.split(r"[,\s]+", str(samples).strip()) if v]
     e, dv, a, b = _f(est), _f(dev), _f(alpha), _f(beta)
     if not xs or min(xs) <= 0 or e < 0 or dv < 0 or not (0 < a <= 1 and 0 < b <= 1):
         raise ValueError("give SampleRTTs above 0 and alpha and beta between 0 and 1")
     first_s, e0, d0 = xs[0], e, dv
     rows = []
+    first = str(est_first).strip().lower() in ("1", "true", "yes")
     for s in xs[:12]:
-        dv = (1 - b) * dv + b * abs(s - e)
-        e = (1 - a) * e + a * s
+        if first:
+            e = (1 - a) * e + a * s
+            dv = (1 - b) * dv + b * abs(s - e)
+        else:
+            dv = (1 - b) * dv + b * abs(s - e)
+            e = (1 - a) * e + a * s
         rows.append((s, dv, e, e + 4 * dv))
     def f2(v):
         return num(v, 2) if abs(v - round(v)) < 1e-9 else f"{v:.2f}"
@@ -147,6 +254,8 @@ def tcp_rtt(samples="106, 120, 140, 90, 115", est=100, dev=5, alpha=0.125, beta=
               "beta": num(b), "s1": num(s1), "diff1": num(abs(s1 - e0)), "dev1": f2(dv1), "est1": f2(e1),
               "to1": f2(t1), "estN": f2(rows[-1][2]), "devN": f2(rows[-1][1]), "toN": f2(rows[-1][3]),
               "n": str(len(rows)), "a_keep": num(1 - a), "b_keep": num(1 - b)}
+    for i, (_s, d_, e_, t_) in enumerate(rows[:5], 1):
+        values.update({f"dev{i}_3": f"{d_:.3f}", f"est{i}_3": f"{e_:.3f}", f"to{i}_3": f"{t_:.3f}"})
     return {"first": f"Est = {f2(e1)}, Dev = {f2(dv1)}, Timeout = {f2(t1)}"}, values
 
 
@@ -497,7 +606,7 @@ def aes_byte(byte="95", column="87 6e 46 a6", **_):
 
 CALCULATORS = {
     "store_forward": store_forward, "packet_delay": packet_delay, "packet_vs_circuit": packet_vs_circuit,
-    "throughput": throughput, "http_response_time": http_response_time, "file_distribution": file_distribution,
+    "throughput": throughput, "ch1_homework": ch1_homework, "ch3_homework": ch3_homework, "http_response_time": http_response_time, "access_delay": access_delay, "file_distribution": file_distribution,
     "utilization": utilization, "tcp_rtt": tcp_rtt, "internet_checksum": internet_checksum, "crc": crc,
     "ip_fragmentation": ip_fragmentation, "tcp_congestion": tcp_congestion, "window_protocols": window_protocols, "aloha": aloha, "nat": nat,
     "euclid": euclid, "extended_euclid": extended_euclid, "modular_inverse": modular_inverse,

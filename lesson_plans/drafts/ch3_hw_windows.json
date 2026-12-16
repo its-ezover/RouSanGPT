@@ -1,0 +1,208 @@
+{
+  "topic": "Chapter 3 exercises: GBN, SR and a TCP timeline",
+  "video_title": "Chapter 3 exercises: GBN, SR and a TCP timeline",
+  "aliases": [
+    "chapter 3 homework GBN SR",
+    "seven packets TCP timeline",
+    "3-bit sequence number GBN"
+  ],
+  "chapter": 3,
+  "course": "Computer Networks",
+  "map_id": "ch3_hw_windows",
+  "calculator": "window_protocols",
+  "inputs": {
+    "window": 4,
+    "packets": 6,
+    "lost": 0,
+    "seq_bits": 3
+  },
+  "scenes": [
+    {
+      "title": "Exercise 4: GBN with a lost packet and a lost ACK",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "N = 4, 3-bit, packet 0 and ACK 2 lost",
+          "said": [
+            "N = {window}",
+            "ACK of packet 2"
+          ]
+        }
+      ],
+      "bullets": [
+        "GBN, N = {window}, {m}-bit seq #",
+        "6 packets",
+        "Packet 0 lost, ACK 2 lost"
+      ],
+      "narration": "Exercise 4 uses Go-Back-N with a sender window of N = {window} and a {m}-bit sequence number, so the numbers run from 0 to {gbn_max}. Six packets are sent; the first packet and the third ACK are lost. Take the third ACK to be the ACK of packet 2."
+    },
+    {
+      "title": "GBN: the lost first packet",
+      "slides": [],
+      "picture": "anim_explainer:go_back_n",
+      "inputs": [
+        "{window}",
+        "{packets}",
+        "{lost}"
+      ],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "resend the window",
+          "said": [
+            "{gbn_resend}"
+          ]
+        }
+      ],
+      "bullets": [
+        "Packet 0 lost",
+        "1, 2, 3 discarded",
+        "Timeout: resend {gbn_resend}"
+      ],
+      "narration": "Packets 0 to 3 fill the window, and packet 0 is lost. The receiver expects packet 0, so it discards packets 1, 2 and 3. When packet 0's timer expires, the sender goes back and resends packets {gbn_resend}."
+    },
+    {
+      "title": "GBN: the lost ACK does no harm",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "ACK 3 covers ACK 2",
+          "said": [
+            "ACK 3 is cumulative"
+          ]
+        }
+      ],
+      "bullets": [
+        "ACK 2 lost",
+        "ACK 3 is cumulative",
+        "No resend"
+      ],
+      "narration": "This time all four arrive, and the receiver sends ACK 0, ACK 1, ACK 2 and ACK 3. Each of ACK 0 and ACK 1 slides the window, so packets 4 and 5 are sent. ACK 2 is lost, but ACK 3 is cumulative: it says every packet up to 3 arrived, so the sender does not resend packet 2. Packets 4 and 5 are ACKed, and the transfer ends. So in Go-Back-N a lost ACK is covered by the next one."
+    },
+    {
+      "title": "SR: the same losses",
+      "slides": [],
+      "picture": "anim_explainer:selective_repeat",
+      "inputs": [
+        "{window}",
+        "{packets}",
+        "{lost}"
+      ],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "only packet 0 resent",
+          "said": [
+            "only packet 0"
+          ]
+        }
+      ],
+      "bullets": [
+        "Window {window} <= {sr_max}",
+        "1, 2, 3 buffered",
+        "Resend only 0"
+      ],
+      "narration": "With selective repeat, the window must be at most half of the {seq} sequence numbers, {sr_max}, so N = {window} is allowed. Packet 0 is lost; packets 1, 2 and 3 are buffered and ACKed one by one. When packet 0's timer expires, the sender resends only packet 0, and the receiver delivers packets 0 to 3."
+    },
+    {
+      "title": "SR: the lost ACK costs a resend",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "packet 2 is resent and re-ACKed",
+          "said": [
+            "resends it",
+            "ACK 2 again"
+          ]
+        }
+      ],
+      "bullets": [
+        "ACK 2 lost",
+        "Packet 2 times out, resent",
+        "Receiver re-sends ACK 2"
+      ],
+      "narration": "In selective repeat each ACK covers one packet. If ACK 2 is lost, nothing else tells the sender that packet 2 arrived, so packet 2's own timer expires and the sender resends it. The receiver already delivered packet 2, so it simply sends ACK 2 again. Meanwhile packets 4 and 5 go out and are ACKed. So in selective repeat a lost ACK costs one extra packet."
+    },
+    {
+      "title": "Exercise 5: seven TCP packets",
+      "slides": [],
+      "picture": "anim_message_exchange:tcp_seven_send",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "P300 and ACK300 lost",
+          "said": [
+            "P300",
+            "ACK300"
+          ]
+        }
+      ],
+      "bullets": [
+        "P100 to P700, 0.1 s apart",
+        "One way: 1 s; timeout 3 s",
+        "P300 lost, ACK300 lost"
+      ],
+      "narration": "Exercise 5 is a TCP timeline. Host A sends 7 packets of 100 bytes back to back, 0.1 seconds apart, starting with sequence number 100, so the packets are P100 to P700. The RTT is 2 seconds, so each packet arrives one second after it leaves, and the timeout is 3 seconds. P300 is lost. B delivers P100, delays its ACK, then delivers P200 at 1.1 seconds and sends ACK300 for both, and that ACK is lost too."
+    },
+    {
+      "title": "Exercise 5: duplicate ACKs and fast retransmit",
+      "slides": [],
+      "picture": "anim_message_exchange:tcp_seven_acks",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "fast retransmit at 2.6 s",
+          "said": [
+            "2\\.6 seconds",
+            "fast retransmits P300"
+          ]
+        },
+        {
+          "say": "ACK800",
+          "said": [
+            "ACK800"
+          ]
+        }
+      ],
+      "bullets": [
+        "B buffers P400-P700: ACK300 x4",
+        "2.6 s: third duplicate, resend P300",
+        "3.6 s: ACK800, done at 4.6 s"
+      ],
+      "narration": "P400 to P700 arrive at B between 1.3 and 1.6 seconds, after the hole at 300, so B buffers each one and sends ACK300 again. At 2.3 seconds the first ACK300 reaches A, the send base moves to 300, and A restarts the timer for P300. ACK300 arrives again at 2.4, 2.5 and 2.6 seconds; at 2.6 this is the third duplicate, so A fast retransmits P300. It reaches B at 3.6 seconds, B delivers P300 to P700 and sends ACK800, which arrives at 4.6 seconds and stops the timer. The answer sheet's last line says P400 to P700, but P300 is delivered too."
+    },
+    {
+      "title": "Summary: the window exercises",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "Go-Back-N resends the whole window after a lost packet, but a lost ACK is covered by the next cumulative ACK. Selective repeat resends only the lost packet, but a lost ACK costs a resend. TCP mixes both: cumulative ACKs, buffering, and a fast retransmit after three duplicate ACKs, done at 4.6 seconds in exercise 5 instead of waiting for the 3 second timeout."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "Ch3 HW.pdf questions 4 and 5. The answer sheet has no answer for question 4; 'the third ACK' is taken as the ACK of packet 2. Its answer to 5 ends 'deliver P400 to P700', which should be P300 to P700.",
+  "prediction": {
+    "before_scene": 3,
+    "question": "In Go-Back-N, the ACK of packet 2 is lost but ACK 3 arrives. Does the sender resend packet 2?",
+    "answer": "No: ACK 3 is cumulative and covers packet 2."
+  },
+  "pause_question": {
+    "question": "In exercise 5, when does host A retransmit P300, and why not at the timeout?",
+    "answer": "At 2.6 s, on the third duplicate ACK300: fast retransmit, before the 3 s timer runs out."
+  }
+}

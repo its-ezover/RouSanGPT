@@ -1,0 +1,149 @@
+{
+  "topic": "Chapter 2 suggested questions",
+  "video_title": "Chapter 2 suggested questions",
+  "aliases": [
+    "chapter 2 homework",
+    "ch2 suggested questions",
+    "HTTP true or false",
+    "reading an HTTP response"
+  ],
+  "chapter": 2,
+  "course": "Computer Networks",
+  "map_id": "ch2_suggested_questions",
+  "calculator": "",
+  "inputs": {},
+  "scenes": [
+    {
+      "title": "Question 1: what a web cache saves",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "caching helps even uncached objects: less traffic",
+          "said": [
+            "not cached",
+            "traffic"
+          ]
+        }
+      ],
+      "bullets": [
+        "Content closer to the user",
+        "Cached objects: no access link",
+        "All objects: less traffic on links"
+      ],
+      "narration": "The first suggested question asks how web caching reduces the delay of a requested object, and whether it helps all objects or only some. A web cache brings the content closer to the user, possibly onto the same LAN as the user's host, so a cached object arrives without crossing the access link. And caching reduces the delay for all objects, even the objects that are not cached, because it reduces the traffic on the links they share."
+    },
+    {
+      "title": "Question 2: true or false",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "only (b) is true",
+          "said": [
+            "\\btrue\\b",
+            "persistent connection"
+          ]
+        },
+        {
+          "say": "Date: vs Last-Modified:",
+          "said": [
+            "Last-Modified"
+          ]
+        }
+      ],
+      "bullets": [
+        "a) One request, four responses: false",
+        "b) Two pages, one persistent connection: true",
+        "c) Two requests in one segment: false",
+        "d) Date: = last modified: false",
+        "e) Never an empty body: false"
+      ],
+      "narration": "The second question has five statements, and all but one are false. A page of text and three images takes four requests and four responses, not one request: false. Two distinct web pages from the same server can be sent over the same persistent connection: true. With non-persistent connections, one TCP segment cannot carry two distinct HTTP requests, since each connection carries only one request: false. The Date: header gives when the response was created, not when the object was last modified; that is the Last-Modified: header: false. And a response can have an empty body, as the response to a HEAD request does: false."
+    },
+    {
+      "title": "Question 3: reading a response, (a) to (c)",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "200 OK, and 3874 bytes",
+          "said": [
+            "200 OK",
+            "\\b3874\\b"
+          ]
+        },
+        {
+          "say": "the Last-Modified date",
+          "said": [
+            "2005"
+          ]
+        }
+      ],
+      "bullets": [
+        "200 OK: found",
+        "Date: Tue, 07 Mar 2008 12:39:45 GMT",
+        "Last-Modified: Sat, 10 Dec 2005",
+        "Content-Length: 3874 bytes"
+      ],
+      "narration": "The third question gives a server's reply and asks what it tells. The status line, HTTP/1.1 200 OK, says that the server found the document. The Date: line says the reply was provided on Tuesday, 7 March 2008, at 12:39:45 GMT. The Last-Modified: line says the document was last modified on Saturday, 10 December 2005, at 18:27:46 GMT. And the Content-Length: line says the document returned is 3874 bytes long."
+    },
+    {
+      "title": "Question 3: reading a response, (d) to (f)",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "first 5 bytes <!doc",
+          "said": [
+            "doctype|<!doc"
+          ]
+        },
+        {
+          "say": "persistent: Connection: Keep-Alive, max=100",
+          "said": [
+            "Keep-Alive",
+            "\\b100\\b"
+          ]
+        }
+      ],
+      "bullets": [
+        "First 5 bytes: <!doc",
+        "Connection: Keep-Alive: persistent",
+        "max = 100 objects",
+        "timeout: 100 s idle"
+      ],
+      "narration": "The document starts right after the blank line that ends the header lines, so its first 5 bytes are the characters less-than, exclamation mark, d, o, c: the start of <!doctype. The server agreed to a persistent connection, as its Connection: Keep-Alive line shows. Its Keep-Alive line sets max=100: the client can obtain at most 100 objects over this connection. And the timeout, also 100 here, is how many seconds the client can stay idle before the server closes the connection."
+    },
+    {
+      "title": "Summary: the chapter 2 suggested questions",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "A cache speeds up every object, cached or not, by taking traffic off the shared links. Each object of a page needs its own request and response, persistent connections can carry many pages, and Date: is not Last-Modified:. A response's status line, header lines and Keep-Alive parameters tell whether the object was found, how long it is, and how long the connection stays open. Questions 4 and 5 are the problems P9 and P10."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "CH2-HW-suggested questions.pdf and CH2-suggested-Solution.pdf (questions 1 to 3; 4 and 5 are P9 and P10). The solution gives only T/F letters for question 2; the reasons are the textbook's.",
+  "prediction": {
+    "before_scene": 2,
+    "question": "A page has some text and three images. How many HTTP requests does the browser send?",
+    "answer": "Four: one for the base file and one for each image."
+  },
+  "pause_question": {
+    "question": "Which header line tells when the object was last modified?",
+    "answer": "Last-Modified:, not Date:."
+  }
+}

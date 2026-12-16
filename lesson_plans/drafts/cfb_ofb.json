@@ -61,6 +61,30 @@
       "narration": "In cipher feedback, CFB, mode, as with CBC, the units of plaintext are chained together, so the ciphertext of any plaintext unit is a function of all the preceding plaintext. Rather than blocks of b bits, the plaintext is divided into segments of s bits, and a common value is s = 8. The ciphertext segment is fed back into a shift register that forms the next input to the encryption function."
     },
     {
+      "title": "CFB, drawn",
+      "slides": [
+        "Ch07-Modes of Operation.pdf#15"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "MSB_s of the encryption output",
+          "said": [
+            "MSB_s\\(O_j\\)"
+          ]
+        }
+      ],
+      "bullets": [
+        "I_1 = IV",
+        "C_j = P_j XOR MSB_s(O_j)",
+        "Ciphertext shifted into the register",
+        "Decrypt: also Encrypt"
+      ],
+      "narration": "In the s-bit CFB figure, the shift register starts as I_1 = IV. Each step encrypts it, O_j = E(K, I_j), selects the most significant s bits and discards the other b minus s bits, and XORs them with the plaintext segment: C_j = P_j XOR MSB_s(O_j). Then the register shifts, I_j = LSB_(b-s)(I_(j-1)) followed by C_(j-1), so the ciphertext segment enters it. Decryption runs the same encryption function, P_j = C_j XOR MSB_s(O_j), for j = 2 to N."
+    },
+    {
       "title": "CFB is not a typical stream cipher",
       "slides": [
         "Ch07-Modes of Operation.pdf#16"
@@ -81,6 +105,29 @@
         "CFB: stream depends on plaintext"
       ],
       "narration": "Although CFB can be viewed as a stream cipher, it does not conform to the typical construction of a stream cipher. In a typical stream cipher, the cipher takes an initial value and a key and generates a stream of bits, which is XORed with the plaintext bits. In CFB, the stream of bits that is XORed with the plaintext also depends on the plaintext."
+    },
+    {
+      "title": "CFB error propagation",
+      "slides": [
+        "Ch07-Modes of Operation.pdf#17"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "then it recovers",
+          "said": [
+            "recovers"
+          ]
+        }
+      ],
+      "bullets": [
+        "Error copied into P_i",
+        "Next segments garbled",
+        "Then it recovers"
+      ],
+      "narration": "In CFB, errors in the i-th ciphertext block are copied into the corresponding i-th plaintext block. Subsequent plaintext units or segments are also completely garbled, since the error stays in the state register for that many steps. From then on, the decryption recovers."
     },
     {
       "title": "Output feedback",
@@ -112,6 +159,31 @@
       "narration": "The output feedback, OFB, mode is similar in structure to CFB, but the output of the encryption function is fed back to become the input for encrypting the next block. The generation of the key stream is independent of the message being encrypted, so it can be computed in advance. OFB typically operates on full blocks of plaintext and ciphertext, whereas CFB operates on an s-bit subset."
     },
     {
+      "title": "OFB, drawn",
+      "slides": [
+        "Ch07-Modes of Operation.pdf#19"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "output fed back, calculated beforehand",
+          "said": [
+            "I_j = O_\\(j-1\\)",
+            "beforehand"
+          ]
+        }
+      ],
+      "bullets": [
+        "I_j = O_(j-1)",
+        "C_j = P_j XOR O_j",
+        "Last block: MSB_u",
+        "Calculated beforehand"
+      ],
+      "narration": "In the OFB figure, I_1 is a nonce, and I_j = O_(j-1). O_j = E(K, I_j), and C_j = P_j XOR O_j, for j = 1 to N minus 1; the last, partial block uses only the most significant u bits, C*_N = P*_N XOR MSB_u(O_N). Decryption XORs the same O_j with C_j. The chain of Encrypt boxes never sees the plaintext, so it can be calculated beforehand."
+    },
+    {
       "title": "Nonces",
       "slides": [
         "Ch07-Modes of Operation.pdf#20"
@@ -135,6 +207,31 @@
       "narration": "OFB's initialization vector must be a nonce, a number used once. It must be unique, never used before in the lifetime of the system, and, depending on the use, unpredictable. If it is not unique, and two different messages had an identical block of plaintext in the identical position, an attacker could determine that portion of the output stream."
     },
     {
+      "title": "Where nonces come from",
+      "slides": [
+        "Ch07-Modes of Operation.pdf#21"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "counter, clock, random",
+          "said": [
+            "counter",
+            "clock",
+            "random number generator"
+          ]
+        }
+      ],
+      "bullets": [
+        "Counter: easy, predictable, can overflow",
+        "Clock: just a counter",
+        "Random: large space, strong generator"
+      ],
+      "narration": "There are three nonce sources. A counter requires state, is easy to implement, can overflow, and is highly predictable. A clock is just a counter. A random number generator might not be unique, unless the nonce is drawn from a large space, and it might or might not be unpredictable: standard library generators often are not cryptographically strong, that is, unpredictable by attackers."
+    },
+    {
       "title": "Errors in CFB and OFB",
       "slides": [
         "Ch07-Modes of Operation.pdf#22"
@@ -156,6 +253,29 @@
         "OFB: stream modification risk"
       ],
       "narration": "One advantage of OFB is that bit errors in transmission do not propagate: if a bit error occurs in C_1, only the recovered value of P_1 is affected. With CFB, C_1 also serves as input to the shift register, and therefore causes additional corruption downstream. The disadvantage of OFB is that it is more vulnerable to a message stream modification attack than CFB."
+    },
+    {
+      "title": "OFB as a stream cipher",
+      "slides": [
+        "Ch07-Modes of Operation.pdf#23"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "a full block at a time",
+          "said": [
+            "full block"
+          ]
+        }
+      ],
+      "bullets": [
+        "Stream independent of the plaintext",
+        "Full blocks: 64 or 128 bits",
+        "Many stream ciphers: one byte"
+      ],
+      "narration": "OFB has the structure of a typical stream cipher: the generated stream that is XORed with the plaintext is itself independent of the plaintext. One distinction from the stream ciphers is that OFB encrypts plaintext a full block at a time, where typically a block is 64 or 128 bits, while many stream ciphers encrypt one byte at a time."
     },
     {
       "title": "Summary: CFB and OFB",

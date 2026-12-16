@@ -63,6 +63,52 @@
       "narration": "An FSR is linear if the feedback function only involves modulo-2, exclusive-OR, addition of bits in the register: b_m = c_(m minus 1) b_(m minus 1) XOR and so on down to c_0 b_0, where each c_i is 1 or 0, and c_0 should be 1 to get feedback from the output."
     },
     {
+      "title": "A 5-cell design",
+      "slides": [
+        "Ch08-Stream Ciphers and PRNGs.pdf#22"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "three connections",
+          "said": [
+            "three connections"
+          ]
+        }
+      ],
+      "bullets": [
+        "b_5 = b_4 XOR b_2 XOR b_0",
+        "c_1 = c_3 = 0",
+        "Three connections"
+      ],
+      "narration": "Example: create a linear feedback shift register with 5 cells in which b_5 = b_4 XOR b_2 XOR b_0. Here c_1 and c_3 are 0, which means there are only three connections, from b_4, b_2 and b_0, into the feedback function, and the output k_i comes from b_0."
+    },
+    {
+      "title": "A 4-cell example",
+      "slides": [
+        "Ch08-Stream Ciphers and PRNGs.pdf#23"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "b4 = b1 XOR b0",
+          "said": [
+            "b_4 = b_1 XOR b_0"
+          ]
+        }
+      ],
+      "bullets": [
+        "b_4 = b_1 XOR b_0",
+        "Seed 0001, 20 shifts",
+        "k_i XOR plaintext"
+      ],
+      "narration": "The second example: a linear feedback shift register with 4 cells, in which b_4 = b_1 XOR b_0, shows the output for 20 transitions if the seed is 0001. The key stream generator feeds the XOR of b_1 and b_0 back into b_4 and outputs k_i from b_0, which is XORed with the plaintext to encrypt it."
+    },
+    {
       "title": "The LFSR with taps {taps}",
       "slides": [],
       "picture": "anim_explainer:lfsr",
@@ -88,6 +134,52 @@
       "narration": "The figure runs a {cells}-cell LFSR whose new bit is the XOR of {taps}, from the seed {seed}, for {shifts} shifts. Each row shows the cells, the feedback bit and the output bit. The key stream begins {first8}, and in full it is {stream}. The sequence repeats every {period} bits."
     },
     {
+      "title": "The table, first half",
+      "slides": [
+        "Ch08-Stream Ciphers and PRNGs.pdf#24"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "first ten key bits",
+          "said": [
+            "1, 0, 0, 0, 1, 0, 0, 1, 1, 0"
+          ]
+        }
+      ],
+      "bullets": [
+        "Initial: b_4 = 1, then 0001",
+        "First output: 1",
+        "First ten: 1000100110"
+      ],
+      "narration": "The table lists the cell values and the key sequence. The initial state has b_3 to b_0 = 0001, so b_4 = 1. The key bits for the first ten states are 1, 0, 0, 0, 1, 0, 0, 1, 1, 0."
+    },
+    {
+      "title": "The table, second half",
+      "slides": [
+        "Ch08-Stream Ciphers and PRNGs.pdf#25"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "repeats after fifteen",
+          "said": [
+            "fifteenth"
+          ]
+        }
+      ],
+      "bullets": [
+        "Next ten: 1011110001",
+        "Fifteenth state: back to the start",
+        "Then it repeats"
+      ],
+      "narration": "The next ten give 1, 0, 1, 1, 1, 1, 0, 0, 0, 1. The fifteenth state returns to the initial cells, so from then on the key bits repeat: the last five match the first five."
+    },
+    {
       "title": "The maximum period",
       "slides": [
         "Ch08-Stream Ciphers and PRNGs.pdf#26"
@@ -108,6 +200,30 @@
         "Maximum period: 2^m - 1"
       ],
       "narration": "The key stream looks random at first glance, but the sequence is periodic: the key stream of an LFSR is a pseudorandom sequence repeated after N bits. The maximum period of an LFSR is 2^m minus 1, and it is reached when the characteristic polynomial is primitive."
+    },
+    {
+      "title": "Getting the maximum period",
+      "slides": [
+        "Ch08-Stream Ciphers and PRNGs.pdf#27"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "x^4 + x + 1 gives 15",
+          "said": [
+            "x\\^4 \\+ x \\+ 1",
+            "15"
+          ]
+        }
+      ],
+      "bullets": [
+        "Characteristic polynomial, degree m",
+        "Primitive: period 2^m - 1",
+        "x^4 + x + 1: period 15"
+      ],
+      "narration": "The characteristic polynomial of an LFSR is a polynomial of degree m representing it, with binary coefficients. From b_m = c_(m-1) b_(m-1) XOR down to c_0 b_0, write x^m = c_(m-1) x^(m-1) + up to c_0 x^0, and, because addition and subtraction are the same in this field, move all terms to one side. The example's polynomial, x^4 + x + 1, is primitive, so its period reaches the maximum, 2^4 minus 1 = 15."
     },
     {
       "title": "Nonlinear feedback",
@@ -144,7 +260,7 @@
   ],
   "never_say": [],
   "slide_typos": [],
-  "notes": "",
+  "notes": "Slide 27 also lists 'the LFSR has an even number of cells' as a condition for the maximum period; that is not a condition (a primitive characteristic polynomial suffices, for any number of cells), so the plan leaves it out.",
   "prediction": {
     "before_scene": 3,
     "question": "A {cells}-cell LFSR can have at most how long a period before its key stream repeats?",

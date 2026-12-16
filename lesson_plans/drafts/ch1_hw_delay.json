@@ -1,0 +1,191 @@
+{
+  "topic": "Chapter 1 suggested questions: delays",
+  "video_title": "Chapter 1 suggested questions: delays",
+  "aliases": [
+    "chapter 1 homework delays",
+    "bandwidth-delay product problem",
+    "voice packets problem",
+    "stop and wait file transfer"
+  ],
+  "chapter": 1,
+  "course": "Computer Networks",
+  "map_id": "ch1_hw_delay",
+  "calculator": "ch1_homework",
+  "inputs": {},
+  "scenes": [
+    {
+      "title": "Question 2: a file over a 5 Mbps link",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "(a) {q2a} ms; (b) {q2b} s",
+          "said": [
+            "\\b{q2a} milliseconds",
+            "\\b{q2b} seconds"
+          ]
+        }
+      ],
+      "bullets": [
+        "Continuous: {q2_trans} + 45 = {q2a} ms",
+        "{q2_n} packets of 500 bits",
+        "Wait for each ACK: {q2b} s"
+      ],
+      "narration": "The suggested questions start with delays. Question 2 sends a file of 100,000 bits over a direct 5 Mbps link with a propagation delay of 45 milliseconds, in packets of 500 bits. Sent continuously, the file takes 100,000 over 5 million, {q2_trans} milliseconds, to transmit, plus 45 to propagate: {q2a} milliseconds. If the sender must wait for each packet's acknowledgement, each of the {q2_n} packets takes {q2_pkt} milliseconds to send, and there are 199 waits of a full round trip, 90 milliseconds: {q2_wait} seconds. So the total is about {q2b} seconds."
+    },
+    {
+      "title": "Question 2 (c): 10 packets every 45 ms",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "(c) {q2c} ms",
+          "said": [
+            "\\b{q2c} milliseconds"
+          ]
+        }
+      ],
+      "bullets": [
+        "{q2_bursts} bursts of 10 packets",
+        "One burst per 45 ms",
+        "Total: {q2c} ms"
+      ],
+      "narration": "In part c, the link transfers data at an infinite rate, but only 10 packets can be sent every 45 milliseconds. The {q2_n} packets then go in {q2_bursts} bursts of 10, one burst every 45 milliseconds, and the last burst still needs 45 milliseconds to arrive: {q2_bursts} times 45 is {q2c} milliseconds."
+    },
+    {
+      "title": "Question 3: where is the bit?",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "end-to-end delay L/R + m/s",
+          "said": [
+            "L over R plus m over s"
+          ]
+        },
+        {
+          "say": "(e) {q3_km} km",
+          "said": [
+            "\\b{q3_km} kilometers"
+          ]
+        }
+      ],
+      "bullets": [
+        "Delay = L/R + m/s",
+        "Last bit leaves A at d_trans",
+        "d_prop = d_trans: m = {q3_km} km"
+      ],
+      "narration": "Question 3 compares the two delays on one link of rate R, m meters long, with propagation speed s. The end-to-end delay is L over R plus m over s. At time t equal to d trans, the last bit is just leaving host A. If d prop is greater than d trans, at time d trans the first bit is still on the link; if d prop is less than d trans, it has already reached host B. In part e, with s equal to 2.5 times 10 to the 8 meters per second, L equal to 1000 bits and R equal to 10 Mbps, d trans is {q3_trans} milliseconds, so d prop equals d trans when m is s times L over R: {q3_m} meters, {q3_km} kilometers."
+    },
+    {
+      "title": "Question 4: voice in packets",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "packetization, transmission, propagation: {q4} ms",
+          "said": [
+            "\\b{q4_pack}\\b",
+            "\\b{q4} milliseconds"
+          ]
+        }
+      ],
+      "bullets": [
+        "Gather 800 bits: {q4_pack} ms",
+        "Transmit: {q4_trans} ms",
+        "Propagate: 1 ms",
+        "Total: {q4} ms"
+      ],
+      "narration": "Question 4 sends voice. Host A turns analog voice into a 56 kbps bit stream and groups the bits into 100-byte packets, so the first bit of a packet waits until 800 bits are gathered: 800 over 56,000, {q4_pack} milliseconds. Transmitting the packet on the 1.54 Mbps link takes 800 over 1.54 million, {q4_trans} milliseconds, and the propagation delay is 1 millisecond. So a bit is decoded about {q4_pack} plus {q4_trans} plus 1, which is {q4} milliseconds, after it was created."
+    },
+    {
+      "title": "The same problem on the slide",
+      "slides": [
+        "Chapter_1_V7.01-DrRousan-July2026.pptx#75"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "the slide's 15.8 ms",
+          "said": [
+            "15\\.8"
+          ]
+        }
+      ],
+      "bullets": [
+        "100B x 8 / 56k",
+        "+ 100B x 8 / 1.54M",
+        "+ 1 ms = 15.8 ms"
+      ],
+      "narration": "The slide's version adds the three terms the same way: 100 bytes times 8 over 56 kbps, plus 100 bytes times 8 over 1.54 Mbps, plus 1 millisecond, which is about 15.8 milliseconds. Its link is 3 km long, with a signal speed of 3 times 10 to the 8 meters per second."
+    },
+    {
+      "title": "Question 6: the bandwidth-delay product",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "bandwidth-delay product {q6a} Mb",
+          "said": [
+            "bandwidth-delay product",
+            "\\b{q6a}\\b"
+          ]
+        },
+        {
+          "say": "(e) {q6e} s, (f) {q6f} s",
+          "said": [
+            "\\b{q6e} seconds",
+            "\\b{q6f} seconds"
+          ]
+        }
+      ],
+      "bullets": [
+        "R x t_prop = {q6a} Mb",
+        "Bit width s/R = {q6c} m",
+        "Continuous: {q6e} s",
+        "Stop and wait: {q6f} s"
+      ],
+      "narration": "Question 6 has a 20 Mbps link between hosts 375,000 kilometers apart, at the speed of light. The propagation delay is {q6_prop} seconds, so the bandwidth-delay product, R times t prop, is {q6a} megabits: that many bits fit on the link. A file of 900,000 bits is smaller, so at most all 900,000 bits are on the link at once. The width of a bit is s over R: 3 times 10 to the 8 over 20 million, {q6c} meters. Sent continuously, the file takes {q6e} seconds. Split into 20 packets of 45,000 bits, each acknowledged before the next is sent, it takes {q6f} seconds."
+    },
+    {
+      "title": "Summary: the chapter 1 delay questions",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "A file sent continuously costs its transmission time plus one propagation delay; waiting for every acknowledgement adds a full round trip per packet, {q2b} seconds instead of {q2a} milliseconds. Voice packets add the time to gather their bits, {q4} milliseconds in all. And the bandwidth-delay product tells how many bits fit on a long link: {q6a} megabits here."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [
+    {
+      "slide": "Chapter_1_V7.01-DrRousan-July2026.pptx#75",
+      "shows": "d_Km={3}; s_mps={3x108} ... + 1ms",
+      "correct": "with a 3 km link at 3 x 10^8 m/s the propagation delay is 0.01 ms (total about 14.82 ms); the 1 ms and 15.8 ms belong to the suggested question 4, whose propagation delay is given as 1 ms"
+    }
+  ],
+  "notes": "Ch1_suggested-questions.pdf questions 2, 3, 4 and 6, with Ch1_suggested_solution.pdf (65 ms, 17.97 s, 900 ms; 25 km; 15.8 ms; 25 Mb, 15 m, 1.29 s, 48.795 s). Slide 1-75 is question 4.",
+  "prediction": {
+    "before_scene": 2,
+    "question": "If the sender must wait for an acknowledgement after every 500-bit packet, will the 100,000-bit file take milliseconds or seconds?",
+    "answer": "Seconds: {q2b} s, because every packet waits a full 90 ms round trip."
+  },
+  "pause_question": {
+    "question": "In question 4, which part of the {q4} ms is the largest?",
+    "answer": "Gathering the 800 bits of a packet: {q4_pack} ms."
+  }
+}

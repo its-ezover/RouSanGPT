@@ -86,7 +86,31 @@
         "Then v, then y: w 3, z 4",
         "Final: v 2, w 3, x 1, y 2, z 4"
       ],
-      "narration": "The table runs the slide's second example from u. At the start only u's direct links are known: v costs 2, w costs 5, x costs 1, and y and z are infinity. The cheapest node not yet final is x, with 1, so it joins N prime; through x, w becomes 4, cheaper than 5, and y becomes 2. Next v joins, and nothing gets cheaper. Then y joins; through y, w becomes 3 and z becomes 4. Then w and z join with nothing cheaper. The least costs from u are v 2, w 3, x 1, y 2 and z 4."
+      "narration": "The table runs the slide's second example from u. First, u's own links give v 2, w 5 and x 1; y and z are still unreached. The cheapest node not yet final is x, with 1, so it joins N prime; through x, w becomes 4, cheaper than 5, and y becomes 2. Next v joins, and nothing gets cheaper. Then y joins; through y, w becomes 3 and z becomes 4. The last two, w and z, change no one. The least costs from u are v 2, w 3, x 1, y 2 and z 4."
+    },
+    {
+      "title": "Reading the table",
+      "slides": [
+        "Chapter_5_V7.01-DrRousan-July2023.pptx#15"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "w's column 5,u 4,x 3,y",
+          "said": [
+            "predecessor u",
+            "predecessor y"
+          ]
+        }
+      ],
+      "bullets": [
+        "N': u, ux, uxy ... uxyvwz",
+        "w: 5,u then 4,x then 3,y",
+        "z: 4,y"
+      ],
+      "narration": "On the slide, N prime grows one node per step: u, ux, uxy, uxyv, uxyvw and uxyvwz, and every cost is written with the node it came through. Follow w: it starts at 5 with predecessor u, drops to 4 with predecessor x, then to 3 with predecessor y. Follow z: it first appears at 4 with predecessor y. The predecessors are what the next step turns into a tree."
     },
     {
       "title": "Shortest-path tree and forwarding table",
@@ -135,6 +159,102 @@
       "narration": "The slide's first example works the same way on another graph. From u, the first row has D of v = 7, D of w = 3 and D of x = 5. w joins first, at cost 3. Step by step the set grows to u, w, x, v, y and z, and the last node, z, ends at cost 12 through y."
     },
     {
+      "title": "Try it yourself",
+      "slides": [
+        "Chapter_5_V7.01-DrRousan-July2023.pptx#17"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "a drawing tool and Python code",
+          "said": [
+            "draw",
+            "Python"
+          ]
+        }
+      ],
+      "bullets": [
+        "Draw a graph, set costs and start",
+        "Rounds: B 0, then A 2 via B",
+        "Python code online"
+      ],
+      "narration": "Where can you find Dijkstra's code? The slide points to a web page where you draw a graph: draw vertices and edges, set the costs, set the start, and it runs the rounds. Its table for the graph A to E starts with B at 0 and the others at infinity; in round 2, A is 2 through B, C is 4 through B and E is 3 through B. The slide also lists two pages with Python code."
+    },
+    {
+      "title": "Dijkstra in pseudocode",
+      "slides": [
+        "Chapter_5_V7.01-DrRousan-July2023.pptx#18"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "priority queue and relaxing",
+          "said": [
+            "priority queue",
+            "edge weight"
+          ]
+        }
+      ],
+      "bullets": [
+        "All infinite, source 0",
+        "Extract the minimum from Q",
+        "Relax each neighbour",
+        "Return distance, previous"
+      ],
+      "narration": "In pseudocode, every vertex V starts with distance infinity and no previous vertex, and goes into a priority queue Q; the source S gets distance 0. While Q is not empty, extract the vertex U with the minimum distance. For each unvisited neighbour V of U, compute a temporary distance: distance of U plus the edge weight from U to V. If it is smaller than the distance of V, store it, and set the previous vertex of V to U. At the end, the distance and previous arrays are returned."
+    },
+    {
+      "title": "Dijkstra in Python",
+      "slides": [
+        "Chapter_5_V7.01-DrRousan-July2023.pptx#56"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "visited dictionary",
+          "said": [
+            "visited"
+          ]
+        }
+      ],
+      "bullets": [
+        "Graph: nodes, edges, distances",
+        "visited: node to cost",
+        "Pick the cheapest, update neighbours"
+      ],
+      "narration": "The extra slides at the end of the chapter show the same algorithm in Python. A Graph class keeps a set of nodes, a list of edges per node, and the distance of each edge. The dijkstra function keeps visited, a dictionary from each node to its least cost, starting with the initial node at 0. In each round it picks the cheapest node not yet done, and updates its neighbours, exactly like the pseudocode."
+    },
+    {
+      "title": "A matrix version",
+      "slides": [
+        "Chapter_5_V7.01-DrRousan-July2023.pptx#57"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "two matrices",
+          "said": [
+            "vertices",
+            "edges"
+          ]
+        }
+      ],
+      "bullets": [
+        "vertices: who is joined",
+        "edges: link costs",
+        "Visit the closest next"
+      ],
+      "narration": "The second program stores the graph as two matrices: vertices, where a 1 means two vertices are joined, and edges, holding the cost of each link. A helper function finds which vertex to visit next, the unvisited one with the smallest distance, and the main loop updates the distances from it."
+    },
+    {
       "title": "Summary: Dijkstra's algorithm",
       "slides": [],
       "picture": "none",
@@ -153,7 +273,7 @@
       "correct": "Dijkstra's algorithm"
     }
   ],
-  "notes": "",
+  "notes": "Slides 56 and 57 (Python code) are past slide 38, so they are reading, not on the final exam.",
   "prediction": {
     "before_scene": 3,
     "question": "Starting Dijkstra's algorithm at u, with links u-v 2, u-x 1 and u-w 5: which node joins N' first?",

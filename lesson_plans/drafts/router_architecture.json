@@ -13,6 +13,30 @@
   "inputs": {},
   "scenes": [
     {
+      "title": "Inside a real router",
+      "slides": [
+        "Chapter_4_V7.01-DRRousan-July2023.pptx#14"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "a computer inside",
+          "said": [
+            "\\bCPU\\b",
+            "NVRAM"
+          ]
+        }
+      ],
+      "bullets": [
+        "CPU, RAM, boot ROM",
+        "Flash: the OS; NVRAM: the configuration",
+        "LAN, WAN, console, aux ports"
+      ],
+      "narration": "Open up a real router, such as the Cisco 2503 on the slide, and you find an ordinary computer board. It has a CPU, RAM, a boot ROM, flash memory that holds the operating system, and NVRAM that keeps the configuration. Around them are the ports: Ethernet LAN ports, serial WAN ports, a BRI port for ISDN, and the console and auxiliary ports used to configure it."
+    },
+    {
       "title": "A router is a computer",
       "slides": [
         "Chapter_4_V7.01-DRRousan-July2023.pptx#15"
@@ -33,7 +57,37 @@
         "One network per interface",
         "Ethernet, serial, DSL, fiber"
       ],
-      "narration": "A router is a computer specialized in forwarding. A router interface is a physical connector that enables a router to send or receive packets. Each interface connects to a separate network, and consists of a socket or jack found on the outside of the router. Types of router interfaces include Ethernet, FastEthernet, serial, DSL, ISDN and fiber."
+      "narration": "The slide looks at the router's hardware from outside. A router interface is a physical connector that enables a router to send or receive packets. Each interface connects to a separate network, and consists of a socket or jack found on the outside of the router. Types of router interfaces include Ethernet, FastEthernet, serial, DSL, ISDN and fiber."
+    },
+    {
+      "title": "Configuring a router",
+      "slides": [
+        "Chapter_4_V7.01-DRRousan-July2023.pptx#16"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "the refused address",
+          "said": [
+            "Bad mask"
+          ]
+        },
+        {
+          "say": "router rip",
+          "said": [
+            "router rip"
+          ]
+        }
+      ],
+      "bullets": [
+        "en, config t",
+        "Bad mask /30 for 192.168.4.2",
+        "Loopback 0: 3.3.3.3",
+        "router rip, version 2"
+      ],
+      "narration": "Configuration happens at a command line. In the slide's PuTTY session, the user enters privileged mode with en, then configuration mode with config t. On interface serial 0, the router answers the first address with Bad mask /30, the message it gives when an address is not a usable host for its mask, and then accepts 192.168.4.5 with mask 255.255.255.252, a host of the subnet 192.168.4.4/30. A loopback 0 interface gets 3.3.3.3 with mask 255.255.255.255. Finally router rip, version 2, and the network commands for 192.168.4.0 and 3.3.3.3 start the RIP routing protocol on those networks."
     },
     {
       "title": "Router architecture overview",
@@ -164,9 +218,9 @@
       "correct": "high-speed switching fabric"
     }
   ],
-  "notes": "",
+  "notes": "Slide 16's screenshot shows 'Bad mask /30 for address 192.168.4.2' after '255.255.255.252', but 192.168.4.2 is a usable host of 192.168.4.0/30, so the command actually typed must have differed; the narration does not explain the refusal by that address. Slide 12 is blank.",
   "prediction": {
-    "before_scene": 3,
+    "before_scene": 5,
     "question": "Inside the router, where is the datagram's output port looked up: at the input port or at the output port?",
     "answer": "At the input port, in its copy of the forwarding table."
   },

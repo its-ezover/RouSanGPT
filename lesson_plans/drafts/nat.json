@@ -94,6 +94,31 @@
       "narration": "A NAT router must do three things. For outgoing datagrams, it replaces the source IP address and port number of every datagram with the NAT IP address and a new port number; remote clients and servers will respond using that pair as the destination. It remembers, in the NAT translation table, every pair of source address and port to NAT address and new port. For incoming datagrams, it replaces the NAT address and new port in the destination fields with the matching source IP address and port number stored in the table."
     },
     {
+      "title": "The four steps on the slide",
+      "slides": [
+        "Chapter_4_V7.01-DRRousan-July2023.pptx#77"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "the rewrite both ways",
+          "said": [
+            "3345",
+            "5001"
+          ]
+        }
+      ],
+      "bullets": [
+        "1: 10.0.0.1:3345 sends",
+        "2: rewritten to 138.76.29.7:5001",
+        "3: reply arrives",
+        "4: back to 10.0.0.1:3345"
+      ],
+      "narration": "The slide numbers the steps. One: host 10.0.0.1 sends a datagram from port 3345 to 128.119.40.186, port 80. Two: the NAT router changes the source from 10.0.0.1, 3345 to 138.76.29.7, 5001, and updates its table. Three: the reply arrives with destination 138.76.29.7, 5001. Four: the NAT router changes the destination back to 10.0.0.1, 3345."
+    },
+    {
       "title": "NAT in action",
       "slides": [],
       "picture": "anim_explainer:nat",
@@ -117,7 +142,7 @@
         "Table entry",
         "In: back to {priv}:{priv_port}"
       ],
-      "narration": "In the home network, host {priv} sends a datagram from port {priv_port} to the server {server}, port {server_port}. The NAT router changes the source to its public address, {pub}, with a new port, {pub_port}, and writes the pair in its NAT translation table: {pub}, {pub_port} on the WAN side for {priv}, {priv_port} on the LAN side. The reply comes back to {pub}, port {pub_port}. The router looks up port {pub_port} in the table and changes the destination back to {priv}, port {priv_port}."
+      "narration": "The animation shows the home network on the left, the NAT router in the middle, and the server on the right. The NAT router keeps the translation table. The entry pairs the WAN side, {pub} with port {pub_port}, with the LAN side, {priv} with port {priv_port}. On the way back, the router finds the reply's port {pub_port} in that entry, and that is how it knows which inside host the reply belongs to."
     },
     {
       "title": "NAT is controversial",

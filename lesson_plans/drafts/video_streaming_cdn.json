@@ -82,7 +82,7 @@
     {
       "title": "How a CDN redirects a request",
       "slides": [],
-      "picture": "none",
+      "picture": "anim_message_exchange:cdn",
       "inputs": [],
       "calculator": "",
       "must_say": [
@@ -90,16 +90,43 @@
           "say": "DNS redirects the request to the CDN",
           "said": [
             "\\bDNS\\b",
-            "\\bCDN\\b"
+            "KingCDN"
+          ]
+        },
+        {
+          "say": "NetCinema's DNS answers with a1105.kingcdn.com",
+          "said": [
+            "a1105\\.kingcdn\\.com"
           ]
         }
       ],
       "bullets": [
-        "DNS redirects to the CDN",
-        "CDN's DNS picks a server",
-        "Closest or measured cluster"
+        "NetCinema DNS hands over to KingCDN",
+        "KingCDN DNS picks a server",
+        "GET, then manifest and chunks"
       ],
-      "narration": "How does a request reach a nearby CDN server? With DNS. The user clicks a video link, and the local DNS server asks the video site's authoritative DNS server. That server answers with a host name in the CDN's domain, so the query goes on to the CDN's own authoritative DNS server, which returns the IP address of a suitable CDN server. Choosing the cluster is the CDN's strategy: the geographically closest cluster, or one chosen from real-time measurements of delay and loss."
+      "narration": "How does a request reach a nearby CDN server? With DNS, in the textbook's example: NetCinema's videos are served by the CDN company KingCDN. The user clicks a link to video.netcinema.com, and the user's host asks its local DNS server where video.netcinema.com is. That query is relayed to NetCinema's authoritative server. Instead of an address, that server answers with a host name in KingCDN's domain, a1105.kingcdn.com. So a second query enters KingCDN's private name system. KingCDN's DNS answers with the IP address of one of its content servers. That address is forwarded back to the requesting machine. The host sends an HTTP GET for the video to the KingCDN server. The server sends the manifest file, then the video in chunks."
+    },
+    {
+      "title": "Choosing a cluster",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "cluster selection: closest, or measured",
+          "said": [
+            "closest",
+            "measurements?"
+          ]
+        }
+      ],
+      "bullets": [
+        "Geographically closest",
+        "Or real-time delay and loss measurements"
+      ],
+      "narration": "Choosing the cluster is the CDN's own strategy. The simplest assigns the client to the geographically closest cluster, but closest in distance is not always closest in the network. So CDNs also take real-time measurements of delay and loss between their clusters and the local DNS servers, and send each client to the cluster that performs best."
     },
     {
       "title": "Summary: video streaming and CDNs",

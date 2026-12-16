@@ -169,25 +169,29 @@ def _binomial(inputs):
 # ---------- Chapter 2: HTTP response time ----------
 
 def _http_timing(inputs):
-    rtt, objects, trans, parallel = _get(inputs, ["100", "10", "0", "5"])
+    rtt, objects, trans, parallel, base_t = _get(inputs, ["100", "10", "0", "5", ""])
     rtt, trans = _num(rtt, "RTT ms"), _num(trans, "transmit ms")
+    tb = trans if str(base_t).strip() == "" else _num(base_t, "base file transmit ms")
     objects, parallel = _int(objects, "objects"), max(1, _int(parallel, "parallel connections"))
-    if rtt < 0 or trans < 0 or not 0 <= objects <= 1000 or rtt + trans <= 0:
-        raise ValueError("give an RTT and transmit time of 0 or more (not both 0) and 0 to 1000 objects")
-    base = 2 * rtt + trans
+    if rtt < 0 or trans < 0 or tb < 0 or not 0 <= objects <= 1000 or rtt + trans <= 0:
+        raise ValueError("give an RTT and transmit times of 0 or more (not both 0) and 0 to 1000 objects")
+    base = 2 * rtt + tb
+    b = "tb" if tb != trans else "t"            # the base file's own transmit time, when it differs
+    rounds = math.ceil(objects / parallel)
     cases = [
-        ("non-persistent, one at a time", (1 + objects) * (2 * rtt + trans),
-         f"(1 + {objects}) x (2 RTT + t)"),
-        (f"non-persistent, {parallel} in parallel", base + math.ceil(objects / parallel) * (2 * rtt + trans),
-         f"(2 RTT + t) + {math.ceil(objects / parallel)} x (2 RTT + t)"),
-        ("persistent, no pipelining", base + objects * (rtt + trans), f"(2 RTT + t) + {objects} x (RTT + t)"),
-        ("persistent, with pipelining", base + rtt + objects * trans, f"(2 RTT + t) + RTT + {objects} t"),
+        ("non-persistent, one at a time", base + objects * (2 * rtt + trans),
+         f"(1 + {objects}) x (2 RTT + t)" if b == "t" else f"(2 RTT + tb) + {objects} x (2 RTT + t)"),
+        (f"non-persistent, {parallel} in parallel", base + rounds * (2 * rtt + trans),
+         f"(2 RTT + {b}) + {rounds} x (2 RTT + t)"),
+        ("persistent, no pipelining", base + objects * (rtt + trans), f"(2 RTT + {b}) + {objects} x (RTT + t)"),
+        ("persistent, with pipelining", base + rtt + objects * trans, f"(2 RTT + {b}) + RTT + {objects} t"),
     ]
     top = max(c[1] for c in cases)
 
     def draw(d, th, cur):
         fit_line(d, W / 2, 140, f"RTT = {_fmt(rtt)} ms,  base file + {objects} objects,  "
-                 f"transmit time t = {_fmt(trans)} ms per object", th, 24, th["muted"], False)
+                 f"transmit time t = {_fmt(trans)} ms per object" + (f", tb = {_fmt(tb)} ms for the base file"
+                 if b == "tb" else ""), th, 24, th["muted"], False)
         for i, (name, total, formula) in enumerate(cases):
             if not visible(cur, i):
                 continue
@@ -1200,6 +1204,87 @@ def _aloha(inputs):
                 result=f"N = {n}: max slotted efficiency {best_s:.3f}, max pure {best_p:.3f}; limits 1/e = 0.37 and 1/(2e) = 0.18")
 
 
+# ---------- Chapter 2: access link delay (the course's P9) ----------
+
+def _access_delay(inputs):
+    L, R, beta, net, miss = _get(inputs, ["850000", "15e6", "16", "3", "0.4"])
+    L, R, beta, net, miss = _num(L, "L bits"), _num(R, "R bps"), _num(beta, "beta"), _num(net, "Internet s"), \
+        _num(miss, "miss rate")
+    if min(L, R) <= 0 or beta < 0 or net < 0 or not 0 <= miss <= 1 or not all(map(math.isfinite, (L, R, beta, net))):
+        raise ValueError("L and R must be above 0, beta and the Internet delay 0 or more, the miss rate 0 to 1")
+    D = L / R
+    rho = D * beta
+    if rho >= 1:
+        raise ValueError(f"the traffic intensity D beta = {rho:.3f} is 1 or more: the queue grows without end")
+    access, access_c = D / (1 - rho), D / (1 - miss * rho)
+    total, miss_total = access + net, access_c + net
+    avg = miss * miss_total
+    cases = [("no cache", total, f"D/(1 - D beta) + {_fmt(net)} = {access:.2f} + {_fmt(net)}"),
+             (f"a cache miss ({miss * 100:.0f}%)", miss_total,
+              f"D/(1 - {miss:g} D beta) + {_fmt(net)} = {access_c:.3f} + {_fmt(net)}"),
+             (f"with the cache, on average", avg, f"{1 - miss:g} x 0 + {miss:g} x {miss_total:.3f}")]
+    top = max(c[1] for c in cases)
+
+    def draw(d, th, cur):
+        fit_line(d, W / 2, 140, f"L = {_fmt(L)} bits,  R = {_fmt(R / 1e6)} Mbps,  beta = {_fmt(beta)} requests/s,  "
+                 f"D = L/R = {D:.4f} s,  D beta = {rho:.3f}", th, 24, th["muted"], False)
+        for i, (name, value, formula) in enumerate(cases):
+            if not visible(cur, i):
+                continue
+            y = 210 + i * 130
+            left(d, 80, y, name, 24, th, th["text"], True)
+            width = (W - 420) * value / top
+            at.gloss_rect(d, [80, y + 22, 80 + max(width, 6), y + 62], 8,
+                          th["bad"] if i == 0 else th["accent"] if i == 1 else th["good"], light=th is vk.LIGHT)
+            left(d, 90 + max(width, 6), y + 42, f"{value:.2f} s", 24, th, th["text"], True)
+            left(d, 80, y + 84, formula, 18, th, th["muted"])
+        if cur is None:
+            fit_line(d, W / 2, 660, f"the cache cuts the average response time from {total:.2f} s to {avg:.2f} s",
+                     th, 24, th["accent"])
+    return dict(title="Access link delay", steps=3, per_step=1.8, draw=draw,
+                result=f"no cache {total:.2f} s; with a cache (miss rate {miss:g}) {avg:.2f} s",
+                step_texts=[f"no cache: D = {D:.4f} s, D beta = {rho:.3f}, access delay {access:.2f} s, total "
+                            f"{total:.2f} s",
+                            f"a miss with the cache: D beta drops to {miss * rho:.3f}, access delay {access_c:.3f} s, "
+                            f"total {miss_total:.3f} s",
+                            f"on average: {1 - miss:g} of the requests take about 0 s, {miss:g} take "
+                            f"{miss_total:.3f} s: {avg:.2f} s"])
+
+
+# ---------- Chapter 2: P2P file distribution time ----------
+
+def _file_distribution(inputs):
+    F, us, d_min, u, n = _get(inputs, ["15", "30", "2", "1", "100"])
+    F, us, d_min, u, n = _num(F, "F Gbits") * 1000, _num(us, "us Mbps"), _num(d_min, "dmin Mbps"), _num(u, "u Mbps"), \
+        _int(n, "N")
+    if min(F, us, d_min) <= 0 or u < 0 or not 1 <= n <= 10000 or not all(map(math.isfinite, (F, us, d_min, u))):
+        raise ValueError("F, us and dmin must be above 0, u 0 or more and N from 1 to 10000")
+    cs = lambda k: max(k * F / us, F / d_min)
+    p2p = lambda k: max(F / us, F / d_min, k * F / (us + k * u))
+    ns = list(range(0, n + 1, max(1, n // 200)))
+    top = max(cs(n), p2p(n))
+    if not math.isfinite(top):
+        raise ValueError("those sizes give no finite distribution time")
+
+    def draw(d, th, cur):
+        px = vk.chart_axes(d, th, (150, 150, W - 300, 580), n, top * 1.1, "N (number of peers)",
+                           "minimum distribution time (s)", x_ticks=vk.nice_ticks(n, 5),
+                           y_ticks=vk.nice_ticks(top * 1.05, 4))
+        for k, (f, key, label) in enumerate(((cs, "bad", "client-server"), (p2p, "good", "P2P"))):
+            if not visible(cur, k):
+                continue
+            d.line([px(x, f(x)) for x in ns], fill=th[key], width=4)
+            left(d, W - 280, 200 + 40 * k, label, 22, th, th[key], True)
+        if cur is None:
+            fit_line(d, W / 2, 660, f"N = {n}: client-server {cs(n):.0f} s,  P2P {p2p(n):.0f} s", th, 26, th["accent"])
+    return dict(title="File distribution time", steps=2, per_step=2.0, draw=draw,
+                result=f"N = {n}: client-server {cs(n):.1f} s, P2P {p2p(n):.1f} s",
+                step_texts=[f"client-server: max(N F/us, F/dmin) grows linearly with N, to {cs(n):.0f} s at N = {n}",
+                            f"P2P: max(F/us, F/dmin, N F/(us + N u)) levels off below F/u = {F / u:.0f} s as each "
+                            f"peer adds upload capacity: {p2p(n):.0f} s at N = {n}" if u else
+                            f"P2P with peers that upload nothing is no better: {p2p(n):.0f} s"])
+
+
 # ---------- the registry ----------
 
 
@@ -1832,8 +1917,14 @@ vk.register("encapsulation", N, "Message going down the protocol stack (headers 
 vk.register("packet_vs_circuit", N, "Packet vs circuit switching: binomial chance that too many users are active.",
             '[link Mbps, Mbps per user, users, p active], default ["1", "0.1", "35", "0.1"]', _binomial, icon="cloud")
 vk.register("http_response_time", N, "Non-persistent vs persistent HTTP response time, compared as bars.",
-            '[RTT ms, objects, transmit ms per object, parallel connections], default ["100", "10", "0", "5"]',
-            _http_timing, icon="web_server")
+            '[RTT ms, objects, transmit ms per object, parallel connections, base file transmit ms (default: as an '
+            'object)], default ["100", "10", "0", "5"]', _http_timing, icon="web_server")
+vk.register("access_delay", N, "Access link delay D/(1 - D beta) plus the Internet delay, without and with a "
+            "local cache (the course's P9), as bars.", '[L bits, R bps, beta requests/s, Internet delay s, miss '
+            'rate], default ["850000", "15e6", "16", "3", "0.4"]', _access_delay, icon="router")
+vk.register("file_distribution", N, "Client-server vs P2P minimum distribution time against N, as two curves.",
+            '[F Gbits, us Mbps, dmin Mbps, u Mbps, N], default ["15", "30", "2", "1", "100"]', _file_distribution,
+            icon="server")
 vk.register("stop_and_wait", N, "rdt3.0 stop-and-wait AND N pipelined packets side by side, with both utilizations "
             "U: one scene shows both (give N the pipelined count, not 1).",
             '[L bits, R bps, RTT ms, N pipelined], default ["8000", "1e9", "30", "3"]', _stop_and_wait, icon="pc")

@@ -1,0 +1,158 @@
+{
+  "topic": "Chapter 1 suggested questions: switching",
+  "video_title": "Chapter 1 suggested questions: switching",
+  "aliases": [
+    "chapter 1 homework switching",
+    "message segmentation problem",
+    "virtual circuit datagram problem"
+  ],
+  "chapter": 1,
+  "course": "Computer Networks",
+  "map_id": "ch1_hw_switching",
+  "calculator": "ch1_homework",
+  "inputs": {},
+  "scenes": [
+    {
+      "title": "Question 1: three ways to send a file",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "N + P - 1 transmission times",
+          "said": [
+            "N plus P minus 1"
+          ]
+        },
+        {
+          "say": "setup time first",
+          "said": [
+            "setup time"
+          ]
+        }
+      ],
+      "bullets": [
+        "Packet: (N + P - 1)(F/P + H)/R + N M/S",
+        "Virtual circuit: add setup t_s",
+        "Circuit: t_s + P(F/P + H)/R + N M/S"
+      ],
+      "narration": "Question 1 sends a file of F bits as P packets over N links of R bps, each M meters long with propagation speed S, and H bits of header per packet. Each packet is F over P plus H bits. In a packet-switched network, the first packet needs N store-and-forward hops and the other P minus 1 packets follow one per transmission time, so the file takes N plus P minus 1 transmission times, plus N times M over S of propagation. A virtual-circuit network adds its setup time t s first. In a circuit-switched network there is no store and forward: after t s, all P packets cross in P times their transmission time, plus N times M over S."
+    },
+    {
+      "title": "Question 5: 40 users on 3 Mbps",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "(a) {q5a} users; (c) {q5c}; (d) {q5d}",
+          "said": [
+            "\\b{q5a} users",
+            "\\b{q5c}\\b",
+            "\\b{q5d}\\b"
+          ]
+        }
+      ],
+      "bullets": [
+        "(a) {q5a} users",
+        "(b) p = {q5b}",
+        "(c) exactly 30: {q5c}",
+        "(d) more than 30: {q5d}"
+      ],
+      "narration": "Question 5 shares a 3 Mbps link among users who need 100 kbps when transmitting, 30 percent of the time. Circuit switching supports 3 Mbps over 100 kbps, {q5a} users. With packet switching, a given user transmits with probability {q5b}. With 40 users, exactly 30 transmit at once with probability C of 40 and 30, times 0.3 to the 30, times 0.7 to the 10, about {q5c}. More than 30 transmit with probability {q5d}, the sum of the terms from 31 to 40: practically never."
+    },
+    {
+      "title": "Question 7: a message without segmentation",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "without segmentation: {q7a} s",
+          "said": [
+            "\\b{q7a} seconds"
+          ]
+        }
+      ],
+      "bullets": [
+        "First switch: {q7_first} s",
+        "Total: 2.5 + 3 + 2.5 = {q7a} s"
+      ],
+      "narration": "Question 7 sends a 7.5 Mbit message over three links of 3, 2.5 and 3 Mbps, ignoring propagation, queueing and processing. Without segmentation, each switch stores the whole message before sending it on. Reaching the first switch takes 7.5 over 3, {q7_first} seconds, and the whole trip takes 2.5 plus 3 plus 2.5, which is {q7a} seconds."
+    },
+    {
+      "title": "Question 7: with segmentation",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "segmentation: {q7c} s",
+          "said": [
+            "\\b{q7c} seconds"
+          ]
+        },
+        {
+          "say": "drawback: overhead",
+          "said": [
+            "overhead"
+          ]
+        }
+      ],
+      "bullets": [
+        "Packet i: (i - 1) x {q7_slow} + {q7_first_end} ms",
+        "3000 packets: {q7c} s",
+        "{q7_count} packets: {q7c_2500} s",
+        "Drawback: header overhead"
+      ],
+      "narration": "With packets of 3000 bits, the first packet reaches the first switch after {q7_pkt} millisecond, and the second packet is fully received there at {q7_second} milliseconds, while the first one crosses the second link. The 2.5 Mbps link is the slowest, so packets leave the second switch one every {q7_slow} milliseconds: packet i arrives at i minus 1 times {q7_slow}, plus {q7_first_end} milliseconds. The question says 3000 packets, which gives {q7c} seconds; but 7.5 Mbit in packets of 3000 bits is {q7_count} packets, which gives {q7c_2500} seconds. Either way, segmentation is more than twice as fast as {q7a} seconds, because the links work at the same time. Its drawbacks are mainly the header overhead of every packet, and packets that must be put back in order."
+    },
+    {
+      "title": "Question 8: the best segment size",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "S = sqrt(H F)",
+          "said": [
+            "square root of H times F"
+          ]
+        }
+      ],
+      "bullets": [
+        "Delay = (F/S + 1)(S + H)/R",
+        "Small S: header overhead",
+        "Best: S = sqrt(H F)"
+      ],
+      "narration": "Question 8 sends a file of F bits over two links through one switch, in segments of S bits, each with H bits of header, so packets of S plus H bits. The delay is the number of packets plus 1, times S plus H over R: F over S plus 1, times S plus H, over R. Small segments waste header bits; large segments make the switch wait longer. The delay is smallest when S is the square root of H times F."
+    },
+    {
+      "title": "Summary: the chapter 1 switching questions",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "Packet switching pipelines a file: N plus P minus 1 transmission times instead of N times the whole file. Segmenting the 7.5 Mbit message cuts {q7a} seconds to about {q7c}, and the best segment size is the square root of H times F. With bursty users, more than 30 of 40 users transmit at once with probability {q5d}."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "Ch1_suggested-questions.pdf questions 1, 5, 7 and 8, with Ch1_suggested_solution.pdf (30 users, 0.3, 5 x 10^-9, 7.73 x 10^-10; 2.5 s, 8 s; 1 ms, 2 ms; 3.602 s; S = sqrt(HF)). Question 7 is inconsistent: 7.5 Mbit in 3000-bit packets is 2500 packets, not 3000 (3.002 s instead of 3.602 s). The solution's symbols for question 1 are unreadable in the PDF; the formulas are the standard store-and-forward ones.",
+  "prediction": {
+    "before_scene": 4,
+    "question": "Will splitting the 7.5 Mbit message into small packets make it arrive sooner or later than {q7a} seconds?",
+    "answer": "Sooner: about {q7c} s, because the three links work at the same time."
+  },
+  "pause_question": {
+    "question": "How many users can circuit switching support in question 5?",
+    "answer": "{q5a} users: 3 Mbps / 100 kbps."
+  }
+}

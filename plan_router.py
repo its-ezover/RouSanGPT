@@ -201,14 +201,18 @@ def parts_of(plans):
     return parts
 
 
-def joined(plans, name, part, parts, intro_words):
+def joined(plans, name, part, parts, label):
     """One plan of several concrete plans, in order, after an intro scene."""
     titles = [p.topic for p in plans]
-    intro = L.PlanScene(title=name, picture="none", bullets=titles[:4],
-                        narration=f"{intro_words} It covers {_join(titles)}.")
-    scenes, pred, pause = [intro], None, None
+    opening = (f"Part {part} of {parts} of {label} covers {_join(titles)}." if parts > 1 else
+               f"{label} in one video covers {_join(titles)}.")
+    intro = L.PlanScene(title=name, picture="none", bullets=titles[:4], narration=opening)
+    scenes, pred, pause, scope = [intro], None, None, {}
     for p in plans:
         at = len(scenes)
+        for x in p.never_say:                  # a topic's never_say is about its own scenes, not the others'
+            lo, hi = scope.get(x, (at, at + len(p.scenes)))
+            scope[x] = [min(lo, at), max(hi, at + len(p.scenes))] if x in scope else [at, at + len(p.scenes)]
         if p.prediction and pred is None:
             pred = p.prediction.model_copy(update={"before_scene": p.prediction.before_scene + at})
         if p.pause_question:
@@ -216,6 +220,7 @@ def joined(plans, name, part, parts, intro_words):
         scenes += p.scenes
     return L.LessonPlan(topic=name, video_title=name, scenes=scenes, prediction=pred, pause_question=pause,
                         never_say=list(dict.fromkeys(x for p in plans for x in p.never_say)),
+                        never_scope=scope if len(plans) > 1 else {},
                         slide_typos=[t for p in plans for t in p.slide_typos],
                         facts={k: v for p in plans for k, v in p.facts.items()},
                         reviewed=all(p.reviewed for p in plans), auto=any(p.auto for p in plans),
@@ -244,8 +249,7 @@ def chapter_route(entries, label, part=0, draft_missing=False):
     k = max(1, min(int(part or 1), len(runs)))
     many = len(runs) > 1
     name = f"{label}" + (f" (part {k} of {len(runs)})" if many else "")
-    intro = (f"This is part {k} of {len(runs)} of {label}." if many else f"This video covers {label}.")
-    plan = joined(runs[k - 1], name, k, len(runs), intro)
+    plan = joined(runs[k - 1], name, k, len(runs), label)
     series = {"chapter": label, "part": k if many else 0, "parts": len(runs) if many else 0,
               "next_part": (f"Part {k + 1} covers {_join([p.topic for p in runs[k]])}." if k < len(runs) else ""),
               "topics": [p.topic for p in have]}

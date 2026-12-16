@@ -304,6 +304,14 @@ def key_facts(topic):
     return None
 
 
+def key_facts_id(topic):
+    """The name (key_facts.json key, a course map id) of the topic's key facts, or ""."""
+    for name, entry in _all_key_facts().items():
+        if re.search(entry.get("topic", "^$"), str(topic or ""), re.I):
+            return name
+    return ""
+
+
 def said(fact, text):
     """True when every one of the fact's patterns is in the text."""
     return all(re.search(p, str(text), re.I) for p in fact.get("said") or [])

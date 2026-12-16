@@ -139,6 +139,31 @@
       "narration": "A UDP segment travels inside an IP datagram. The IP header carries the source and destination IP addresses, and the UDP header inside it carries the port numbers. Together they get the data from one process to another."
     },
     {
+      "title": "Why Zoom picks UDP",
+      "slides": [
+        "Chapter_3_V7.01-DRRousan-July2023.pptx#22"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "media over UDP, control over TCP",
+          "said": [
+            "\\bUDP\\b",
+            "\\bTCP\\b",
+            "8801"
+          ]
+        }
+      ],
+      "bullets": [
+        "Media: UDP 8801, for speed",
+        "Control: TCP 443, reliable",
+        "SIP and H.323 for room systems"
+      ],
+      "narration": "A student's slide explains why a live app chooses UDP. Zoom sends real-time audio and video over UDP, on port 8801, for speed: in a live call, a late packet is useless anyway. It relies on TCP, on port 443, for the data that must arrive intact: control and meeting setup. It also speaks SIP and H.323 to connect meeting rooms, and it encrypts everything for privacy."
+    },
+    {
       "title": "Summary: UDP",
       "slides": [],
       "picture": "none",

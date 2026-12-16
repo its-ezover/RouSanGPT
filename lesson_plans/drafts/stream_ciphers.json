@@ -35,6 +35,52 @@
       "narration": "In a modern stream cipher, encryption and decryption are done r bits at a time. We have a plaintext bit stream P, a ciphertext bit stream C, and a key bit stream K, in which p_i, c_i and k_i are r-bit words. Each r-bit word of the plaintext stream is enciphered using an r-bit word of the key stream, to create the corresponding r-bit word of the ciphertext stream."
     },
     {
+      "title": "The general idea, drawn",
+      "slides": [
+        "Ch08-Stream Ciphers and PRNGs.pdf#14"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "same key stream at both ends",
+          "said": [
+            "same key\\s+stream"
+          ]
+        }
+      ],
+      "bullets": [
+        "p_i with k_i gives c_i",
+        "Same key stream decrypts"
+      ],
+      "narration": "The figure draws it: the plaintext words p_1, p_2, up to p_n go into encryption with the key stream k_1 up to k_n, producing c_1 up to c_n; decryption, fed the same key stream, turns them back into p_1 up to p_n."
+    },
+    {
+      "title": "Why stream ciphers",
+      "slides": [
+        "Ch08-Stream Ciphers and PRNGs.pdf#15"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "the main issue is the key stream",
+          "said": [
+            "generate the key stream"
+          ]
+        }
+      ],
+      "bullets": [
+        "Fast: simple XOR",
+        "AES narrowed the gap",
+        "Easy in hardware",
+        "Issue: making the key stream"
+      ],
+      "narration": "Stream ciphers are faster than block ciphers, using simple XOR encryption, although that advantage has diminished, because AES is quite efficient in software, and special hardware instructions and acceleration techniques have made AES faster still. The hardware implementation of a stream cipher is also easier, as with the LFSR, coming later, and stream ciphers are more immune to the corruption of bits during transmission. The main issue in modern stream ciphers is how to generate the key stream."
+    },
+    {
       "title": "Generic structure",
       "slides": [
         "Ch08-Stream Ciphers and PRNGs.pdf#13"
@@ -147,6 +193,52 @@
       "narration": "Modern stream ciphers are divided into two broad categories. In a synchronous stream cipher, the key stream is independent of the plaintext and the ciphertext, as in the one-time pad. In a nonsynchronous stream cipher, each key in the key stream depends on the previous plaintext or ciphertext."
     },
     {
+      "title": "The one-time pad as a synchronous cipher",
+      "slides": [
+        "Ch08-Stream Ciphers and PRNGs.pdf#19"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "secure key-exchange channel",
+          "said": [
+            "secure key-exchange channel"
+          ]
+        }
+      ],
+      "bullets": [
+        "Random bit generator",
+        "Key over a secure channel",
+        "1 bit at a time"
+      ],
+      "narration": "The one-time pad is the model synchronous stream cipher. A random sequence bit generator makes each key bit k_i, which reaches the receiver over a secure key-exchange channel. Each 1-bit p_i is XORed with k_i, the 1-bit c_i crosses the insecure channel, and the receiver XORs it with the same k_i to get p_i back."
+    },
+    {
+      "title": "Nonsynchronous examples",
+      "slides": [
+        "Ch08-Stream Ciphers and PRNGs.pdf#29"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "CFB nonsynchronous",
+          "said": [
+            "\\bCFB\\b"
+          ]
+        }
+      ],
+      "bullets": [
+        "Key depends on the data",
+        "CFB: nonsynchronous",
+        "OFB, CTR: synchronous"
+      ],
+      "narration": "In a nonsynchronous stream cipher, the key depends on either the plaintext or the ciphertext. Of the previous chapter's modes, CFB is one: its stream depends on the ciphertext. The slide recalls output feedback and counter mode here, but their key streams are independent of the plaintext and ciphertext, which makes them synchronous."
+    },
+    {
       "title": "Summary: stream ciphers",
       "slides": [],
       "picture": "none",
@@ -159,7 +251,7 @@
   ],
   "never_say": [],
   "slide_typos": [],
-  "notes": "",
+  "notes": "Slide 29 says to recall OFB and CTR for nonsynchronous stream ciphers, but their key streams are independent of the data, so they are synchronous; CFB is the nonsynchronous mode. The plan says so.",
   "prediction": {
     "before_scene": 4,
     "question": "Can a stream cipher reuse its key stream the way a block cipher reuses its key?",

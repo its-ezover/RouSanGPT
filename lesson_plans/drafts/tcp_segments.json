@@ -66,13 +66,6 @@
           "said": [
             "receive window"
           ]
-        },
-        {
-          "say": "RST, SYN, FIN",
-          "said": [
-            "\\bSYN\\b",
-            "\\bFIN\\b"
-          ]
         }
       ],
       "bullets": [
@@ -80,7 +73,102 @@
         "Header length, flags, receive window",
         "Checksum, options, data"
       ],
-      "narration": "The TCP header is 32 bits wide. It starts with the source port and the destination port. Then come the sequence number and the acknowledgement number, which count bytes of data, not segments. Next, the header length, in 4-byte words, the flag bits, and the receive window: the number of bytes the receiver is willing to accept. Then the Internet checksum and the urgent data pointer, then options of variable length, and the data. The flags are URG, urgent data, ACK, meaning the ACK number is valid, PSH, push data now, and RST, SYN and FIN, which set up and tear down connections."
+      "narration": "The TCP header is 32 bits wide. It starts with the source port and the destination port. Then come the sequence number and the acknowledgement number, which count bytes of data, not segments. Next, the header length, in 4-byte words, the flag bits, and the receive window: the number of bytes the receiver is willing to accept. Then the Internet checksum and the urgent data pointer, then options of variable length, and the data. Six of the bits are flags."
+    },
+    {
+      "title": "TCP and UDP headers side by side",
+      "slides": [
+        "Chapter_3_V7.01-DRRousan-July2023.pptx#61"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "UDP: ports, length, checksum",
+          "said": [
+            "segment length"
+          ]
+        },
+        {
+          "say": "options in TCP",
+          "said": [
+            "options"
+          ]
+        }
+      ],
+      "bullets": [
+        "TCP: many fields + options",
+        "UDP: two rows",
+        "Extra fields: reliability, flow, connection"
+      ],
+      "narration": "Compare the two headers drawn to the same scale. The TCP header has, before any options: source and destination port, sequence number, acknowledgment number, header length, reserved bits, flags, window, checksum, urgent pointer, then options and padding. The UDP header is only two rows: source and destination port, then segment length and checksum. All the extra TCP fields are there for reliability, flow control and connections."
+    },
+    {
+      "title": "The six control bits",
+      "slides": [
+        "Chapter_3_V7.01-DRRousan-July2023.pptx#63"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "the six flags",
+          "said": [
+            "\\bURG\\b",
+            "\\bPSH\\b",
+            "\\bRST\\b",
+            "\\bFIN\\b",
+            "initial sequence number"
+          ]
+        }
+      ],
+      "bullets": [
+        "URG, ACK, PSH",
+        "RST: reset",
+        "SYN: open, carries the ISN",
+        "FIN: close"
+      ],
+      "narration": "TCP has no separate control messages; instead it sets bits. Each of the six control bits is 1 bit, one eighth of a byte. URG means the urgent pointer field is valid. ACK means the acknowledgment number is valid, carrying the next sequence number expected. PSH asks the receiver to push the data to the application at once. RST means the sender hit a problem and wants to reset the connection. SYN asks to synchronize sequence numbers and establish a connection, and the sequence number field then holds the initial sequence number, the ISN. FIN asks to close the connection."
+    },
+    {
+      "title": "Exercise: read a real TCP header",
+      "slides": [
+        "Chapter_3_V7.01-DRRousan-July2023.pptx#64"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "source port 80 from 0050 hex",
+          "said": [
+            "0050",
+            "\\b80\\b"
+          ]
+        },
+        {
+          "say": "SYN and ACK",
+          "said": [
+            "SYNACK|SYN and ACK"
+          ]
+        },
+        {
+          "say": "window 5792",
+          "said": [
+            "5792"
+          ]
+        }
+      ],
+      "bullets": [
+        "Source port 0x0050 = 80",
+        "Dest port 48890",
+        "Seq 0, Ack 1",
+        "Header 40 bytes, flags SYN+ACK",
+        "Window 5792"
+      ],
+      "narration": "The exercise asks for every TCP value of the selected segment in a Wireshark capture, frame 507, from 209.132.177.50 back to 192.168.12.21. The first two bytes of the TCP header are 0050 in hex, which is 1010000 in binary, 80: the source port, HTTP. The next two bytes give the destination port, 48890. The sequence number is 0 and the acknowledgment number is 1, both relative. The header length is 40 bytes, so it carries 20 bytes of options. The flags are 0x12, SYN and ACK: this is the server's SYNACK. The window size is 5792 bytes."
     },
     {
       "title": "Sequence numbers and ACKs",
@@ -153,7 +241,7 @@
   ],
   "notes": "",
   "prediction": {
-    "before_scene": 4,
+    "before_scene": 7,
     "question": "Host A sends Seq=42 with one byte of data, the letter C. Which TCP ACK number should host B send back?",
     "answer": "ACK = 43: the next byte it expects."
   },

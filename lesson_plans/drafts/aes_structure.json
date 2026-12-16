@@ -42,7 +42,58 @@
         "Rijndael selected: 2000",
         "FIPS PUB 197: 2001"
       ],
-      "narration": "NIST issued a call for a standard cipher in 1997, open internationally. 15 of 21 candidates were accepted, and a shortlist of 5 was selected: MARS, RC6, Rijndael, Serpent and Twofish. Rijndael, from Belgium, was selected as the AES in October 2000, and it was issued as the FIPS PUB 197 standard in November 2001. AES is a symmetric block cipher intended to replace DES."
+      "narration": "NIST issued a call for a standard cipher in 1997, open internationally. 15 of 21 candidates were accepted, and a shortlist of 5 was selected. Rijndael was selected as the AES in October 2000, and it was issued as the FIPS PUB 197 standard in November 2001. AES is a symmetric block cipher intended to replace DES."
+    },
+    {
+      "title": "The five finalists",
+      "slides": [
+        "Ch06-AES.pdf#3"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "the five",
+          "said": [
+            "MARS",
+            "Serpent",
+            "Twofish"
+          ]
+        }
+      ],
+      "bullets": [
+        "MARS (IBM), RC6 (USA)",
+        "Rijndael (Belgium)",
+        "Serpent (Europe), Twofish (USA)"
+      ],
+      "narration": "The five finalists were MARS, from IBM; RC6, from the USA; Rijndael, from Belgium; Serpent, from Europe; and Twofish, from the USA."
+    },
+    {
+      "title": "The evaluation criteria",
+      "slides": [
+        "Ch06-AES.pdf#4"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "security, software, hardware, implementation attacks",
+          "said": [
+            "general security",
+            "smartcards",
+            "power"
+          ]
+        }
+      ],
+      "bullets": [
+        "General security",
+        "Software speed: 8 to 64 bit",
+        "Hardware cost: smartcards",
+        "Timing and power attacks"
+      ],
+      "narration": "The final criteria used to select the winner were general security, where NIST relied on evaluation done by the cryptographic community; software implementation performance, meaning execution speed across 8 to 64 bit platforms; hardware implementation, where not only timings but also cost is important, especially for restricted space environments such as smartcards; and resistance to implementation attacks, using timing and power. These criteria can be used to judge any symmetric encryption algorithm."
     },
     {
       "title": "The Rijndael cipher",
@@ -74,6 +125,59 @@
       "narration": "Rijndael was designed by Rijmen and Daemen in Belgium. It has 128, 192 or 256-bit keys and 128-bit data. It is an iterative cipher rather than a Feistel cipher: it processes the data as a block of 4 columns of 4 bytes, and operates on the entire data block in every round. It was designed for resistance against known attacks, speed and code compactness on many CPUs, and design simplicity, and it is stronger and faster than triple-DES."
     },
     {
+      "title": "AES today",
+      "slides": [
+        "Ch06-AES.pdf#6"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "used in TLS 1.2",
+          "said": [
+            "TLS 1\\.2"
+          ]
+        }
+      ],
+      "bullets": [
+        "Most widely used symmetric cipher",
+        "GCM, CCM, CBC in TLS 1.2",
+        "FTPS, HTTPS, SFTP"
+      ],
+      "narration": "AES has become the most widely used symmetric cipher. Its modes AES GCM, AES CCM and AES CBC are used in TLS 1.2, and so in FTPS, HTTPS, SFTP and other secure protocols."
+    },
+    {
+      "title": "Finite field review",
+      "slides": [
+        "Ch06-AES.pdf#7"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "the AES polynomial",
+          "said": [
+            "x\\^8 \\+ x\\^4 \\+ x\\^3 \\+ x \\+ 1"
+          ]
+        },
+        {
+          "say": "addition is XOR",
+          "said": [
+            "XOR"
+          ]
+        }
+      ],
+      "bullets": [
+        "Bytes in GF(2^8)",
+        "m(x) = x^8 + x^4 + x^3 + x + 1",
+        "Times 2: shift, conditional XOR",
+        "Add: XOR"
+      ],
+      "narration": "In AES, all operations are performed on 8-bit bytes, over the finite field GF(2^8). Every polynomial in GF(2^n) can be represented by an n-bit number, and an irreducible polynomial must be chosen: in AES it is m(x) = x^8 + x^4 + x^3 + x + 1. Multiplying a number by 2 is a left shift followed by a conditional XOR with a constant, the binary representation of the irreducible polynomial, and multiplication by larger numbers repeats this rule. Addition of two bytes is the bitwise XOR."
+    },
+    {
       "title": "The state and the key",
       "slides": [
         "Ch06-AES.pdf#8"
@@ -103,6 +207,81 @@
       "narration": "The cipher takes a plaintext block of 128 bits, or 16 bytes, depicted as a 4 by 4 square matrix of bytes called the State array. The key length can be 16, 24 or 32 bytes, 128, 192 or 256 bits, and the algorithm is called AES-128, AES-192 or AES-256 depending on the key length. However, the round keys are always 128 bits."
     },
     {
+      "title": "Bytes in column order",
+      "slides": [
+        "Ch06-AES.pdf#9"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "column order",
+          "said": [
+            "by column"
+          ]
+        }
+      ],
+      "bullets": [
+        "Fill by column",
+        "First bytes: first column",
+        "Same order out"
+      ],
+      "narration": "The ordering of bytes within a matrix is by column. The input bytes fill the State's first column from top to bottom, then the second column, and so on. After the rounds, the State is copied out in the same column order."
+    },
+    {
+      "title": "Key and expanded key",
+      "slides": [
+        "Ch06-AES.pdf#10"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "44 words",
+          "said": [
+            "44 words"
+          ]
+        }
+      ],
+      "bullets": [
+        "Key bytes by column",
+        "Word = four bytes",
+        "44 words: w0 to w43"
+      ],
+      "narration": "The key is laid out the same way, k0 to k15 by column, and the expansion turns the 128-bit key into words: each word is four bytes, and the total key schedule is 44 words, w0 to w43."
+    },
+    {
+      "title": "A State, filled",
+      "slides": [
+        "Ch06-AES.pdf#11"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "column major order",
+          "said": [
+            "column major"
+          ]
+        },
+        {
+          "say": "2a in binary",
+          "said": [
+            "0010 1010"
+          ]
+        }
+      ],
+      "bullets": [
+        "Column major order",
+        "First column: 32 43 f6 a8",
+        "2a = 0010 1010"
+      ],
+      "narration": "Here is a real block. The plaintext 32 43 f6 a8 88 5a 30 8d 31 31 98 2a e0 37 07 39 fills the 4 by 4 grid in column major order: the first column is 32 43 f6 a8, the second 88 5a 30 8d, and so on. The key fills its own grid the same way. One byte is two hex digits: 2a is the 8 bits 0010 1010."
+    },
+    {
       "title": "Rounds and transformations",
       "slides": [
         "Ch06-AES.pdf#12"
@@ -129,6 +308,59 @@
       "narration": "The cipher consists of N rounds, where the number of rounds depends on the key length. The first N minus 1 rounds consist of four distinct transformation functions: SubBytes, ShiftRows, MixColumns and AddRoundKey. The final round contains only three transformations, and there is an initial single transformation, AddRoundKey, before the first round."
     },
     {
+      "title": "AES parameters",
+      "slides": [
+        "Ch06-AES.pdf#13"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "rounds 10, 12, 14",
+          "said": [
+            "10, 12 or 14"
+          ]
+        },
+        {
+          "say": "expanded key sizes",
+          "said": [
+            "44, 52 or 60"
+          ]
+        }
+      ],
+      "bullets": [
+        "Keys: 128, 192, 256 bits",
+        "Rounds: 10, 12, 14",
+        "Expanded key: 44, 52, 60 words"
+      ],
+      "narration": "Table 6.1 lists the parameters. The key size is 4, 6 or 8 words: 16, 24 or 32 bytes, 128, 192 or 256 bits. The number of rounds is 10, 12 or 14, and the expanded key is 44, 52 or 60 words: 176, 208 or 240 bytes."
+    },
+    {
+      "title": "The detailed structure",
+      "slides": [
+        "Ch06-AES.pdf#14"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "nine rounds, then a tenth",
+          "said": [
+            "nine rounds",
+            "tenth round"
+          ]
+        }
+      ],
+      "bullets": [
+        "One permutation, three substitutions",
+        "Nine full rounds, then three stages",
+        "Begins and ends with AddRoundKey"
+      ],
+      "narration": "AES processes the entire data block as a single matrix in each round, using substitutions and permutation, with no halves. Of its four stages, one is a permutation, ShiftRows, and three are substitutions: SubBytes with its S-box, MixColumns with arithmetic over GF(2^8), and AddRoundKey, a simple bitwise XOR with a portion of the expanded key. Key expansion makes enough keys for all the rounds. The cipher begins with an AddRoundKey stage, followed by nine rounds of all four stages, then a tenth round of three, so it begins and ends with AddRoundKey."
+    },
+    {
       "title": "Why it decrypts",
       "slides": [
         "Ch06-AES.pdf#15"
@@ -142,20 +374,43 @@
           "said": [
             "reverse order"
           ]
-        },
+        }
+      ],
+      "bullets": [
+        "Every stage reversible",
+        "XOR undoes itself",
+        "Expanded key in reverse order"
+      ],
+      "narration": "Each stage is easily reversible, and XOR is self-reversible for AddRoundKey, so it is easy to verify that decryption recovers the plaintext. The decryption algorithm uses the expanded key in reverse order."
+    },
+    {
+      "title": "Encryption and decryption",
+      "slides": [
+        "Ch06-AES.pdf#16"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
         {
           "say": "only AddRoundKey uses the key",
           "said": [
             "do not use the key"
           ]
+        },
+        {
+          "say": "round keys",
+          "said": [
+            "w\\[0, 3\\]"
+          ]
         }
       ],
       "bullets": [
-        "Every stage reversible",
-        "Expanded key in reverse order",
+        "Encrypt: w[0, 3] first",
+        "Decrypt: inverses, keys reversed",
         "Only AddRoundKey uses the key"
       ],
-      "narration": "Each stage is easily reversible, and XOR is self-reversible for AddRoundKey, so it is easy to verify that decryption recovers the plaintext. The decryption algorithm uses the expanded key in reverse order. AddRoundKey by itself would not be enough, and the other three stages together provide confusion, diffusion and nonlinearity, but by themselves would provide no security, because they do not use the key."
+      "narration": "The figure puts it side by side. Encryption adds the first round key, w[0, 3], then each round substitutes bytes, shifts rows, mixes columns and adds the next four key words; round 10 skips the column mixing. Decryption runs the inverses from the ciphertext back, inverse shift rows, inverse sub bytes, add round key and inverse mix columns, with the round keys in reverse, ending with w[0, 3]. AddRoundKey by itself is not enough. The other three stages together provide confusion, diffusion and nonlinearity, but by themselves would provide no security, because they do not use the key."
     },
     {
       "title": "Summary: the structure of AES",
@@ -174,11 +429,16 @@
       "slide": "Ch06-AES.pdf#5",
       "shows": "rijmen-daemen in belgium",
       "correct": "Rijmen and Daemen in Belgium"
+    },
+    {
+      "slide": "Ch06-AES.pdf#11",
+      "shows": "s4 (in the key grid)",
+      "correct": "a hexadecimal byte: s is not a hex digit"
     }
   ],
   "notes": "",
   "prediction": {
-    "before_scene": 2,
+    "before_scene": 4,
     "question": "Is AES a Feistel cipher like DES?",
     "answer": "No: AES processes the whole State in every round, with no halves."
   },

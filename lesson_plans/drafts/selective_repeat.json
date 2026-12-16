@@ -47,6 +47,36 @@
       "narration": "In selective repeat, the receiver individually acknowledges all correctly received packets. It buffers packets as needed, for their eventual in-order delivery to the upper layer. The sender only resends packets for which no ACK was received, and it keeps a timer for each unacked packet. The sender window is N consecutive sequence numbers, and it limits the sequence numbers of sent, unacked packets."
     },
     {
+      "title": "Sender and receiver windows",
+      "slides": [
+        "Chapter_3_V7.01-DRRousan-July2023.pptx#54"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "send_base and rcv_base",
+          "said": [
+            "send base",
+            "rcv base"
+          ]
+        },
+        {
+          "say": "buffered but already ACKed",
+          "said": [
+            "buffered"
+          ]
+        }
+      ],
+      "bullets": [
+        "Sender: send_base, nextseqnum",
+        "Acked, sent, usable",
+        "Receiver: rcv_base, buffered, acceptable"
+      ],
+      "narration": "The slide shows both windows. The sender's window of size N starts at send base. Inside it, some sequence numbers are already ACKed, some are sent but not yet ACKed, and the rest, from next seq num on, are usable but not yet sent. The receiver's window starts at rcv base, the expected packet that has not arrived yet. Inside it, some packets are out of order, buffered but already ACKed, and the rest are acceptable. Numbers beyond either window are not usable."
+    },
+    {
       "title": "Sender and receiver rules",
       "slides": [
         "Chapter_3_V7.01-DRRousan-July2023.pptx#55"
@@ -77,6 +107,35 @@
       "narration": "The sender: when data comes from above, if the next sequence number is in the window, it sends the packet. On timeout n, it resends packet n and restarts its timer. On ACK n, it marks packet n as received, and if n is the smallest unacked packet, it advances the window. The receiver: a packet n in its window is ACKed; if it is out of order it is buffered; if it is in order it is delivered, with any buffered in-order packets, and the window advances. A packet n from the previous window is ACKed again, because it was ACKed before."
     },
     {
+      "title": "Selective repeat on the slide",
+      "slides": [
+        "Chapter_3_V7.01-DRRousan-July2023.pptx#56"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "only packet 2 is resent",
+          "said": [
+            "only packet 2"
+          ]
+        },
+        {
+          "say": "the window jumps to 6",
+          "said": [
+            "packet 6"
+          ]
+        }
+      ],
+      "bullets": [
+        "pkt3, 4, 5 buffered and ACKed",
+        "pkt2 timeout: resend only pkt2",
+        "ack2: window jumps to 6"
+      ],
+      "narration": "The slide runs the same case as Go-Back-N: window N = 4, and packet 2 is lost. Now the receiver buffers packets 3, 4 and 5 and sends ack3, ack4 and ack5, and the sender records each one. When packet 2's timer runs out, only packet 2 is sent again. The receiver then delivers packets 2, 3, 4 and 5 together and sends ack2. The slide asks what happens when ack2 arrives: packets 2 to 5 are now all ACKed, so the sender's window jumps forward to start at packet 6."
+    },
+    {
       "title": "Selective repeat in action",
       "slides": [],
       "picture": "anim_explainer:selective_repeat",
@@ -99,7 +158,7 @@
         "Only {lost} resent",
         "Then all delivered in order"
       ],
-      "narration": "The figure uses the same case: a window of {window}, packets 0 to {last}, and packet {lost} lost. Now the receiver buffers the packets after {lost} and ACKs each one. When packet {lost}'s timer expires, the sender resends only packet {lost}. The receiver then delivers packet {lost} together with the buffered packets, in order, and its window moves forward."
+      "narration": "The animation replays it with {packets} packets. Watch the receiver's buffer fill while packet {lost} is missing, then empty at once when only packet {lost} is resent and arrives."
     },
     {
       "title": "The selective repeat dilemma",
@@ -139,7 +198,7 @@
   "slide_typos": [],
   "notes": "",
   "prediction": {
-    "before_scene": 3,
+    "before_scene": 4,
     "question": "With selective repeat, packet {lost} is lost in a window of {window}. Which packets does the sender resend?",
     "answer": "Only packet {lost}."
   },

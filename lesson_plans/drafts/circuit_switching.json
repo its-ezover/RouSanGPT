@@ -45,6 +45,37 @@
       "narration": "Circuit switching is the alternative to packet switching. End to end resources are allocated to, and reserved for, a call between the source and the destination. In the slide's diagram, each link has four circuits, and the call gets the second circuit in the top link and the first circuit in the right link. The resources are dedicated, with no sharing, so the performance is circuit-like, which means guaranteed. But a circuit segment sits idle when the call does not use it. Circuit switching is commonly used in traditional telephone networks."
     },
     {
+      "title": "The telephone network",
+      "slides": [
+        "Chapter_1_V7.01-DrRousan-July2026.pptx#31"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "end office to long-distance office over a trunk",
+          "said": [
+            "end office",
+            "long-distance office"
+          ]
+        },
+        {
+          "say": "area code, exchange code, line number",
+          "said": [
+            "area code",
+            "exchange code"
+          ]
+        }
+      ],
+      "bullets": [
+        "Caller 214-403-2211, called 707-663-2211",
+        "End office, long-distance office, trunk",
+        "Area code, exchange code, line number"
+      ],
+      "narration": "The telephone network is the classic circuit-switched network. On the slide, a caller in Dallas, Texas, with number 214-403-2211, calls 707-663-2211 in Rohnert Park, California. Thousands of users connect directly to their end office. The call goes from the caller's end office to a long-distance office, over an intercity trunk to the long-distance office of area code 707, then to the called user's end office. The North American Numbering Plan splits each number into an area code, an exchange code and a subscriber line number, and international calls add a country code."
+    },
+    {
       "title": "Packet switching allows more users",
       "slides": [
         "Chapter_1_V7.01-DrRousan-July2026.pptx#30"
@@ -75,6 +106,90 @@
       "narration": "Which uses the link better? The slide's example has a 1 Mb per second link, and each user needs 100 kb per second when active. A user is active only 10 percent of the time. With circuit switching, each user reserves 100 kb per second, so the link supports 10 users. With packet switching and 35 users, more than 10 users are active at the same time with a probability of less than 0.0004. So packet switching lets 35 users share the link almost as well as 10 reserved circuits."
     },
     {
+      "title": "Binomial coefficients",
+      "slides": [
+        "Chapter_1_V7.01-DrRousan-July2026.pptx#32"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "C(n, r) = n!/(r!(n-r)!)",
+          "said": [
+            "factorial"
+          ]
+        },
+        {
+          "say": "C(7, 3) = 35",
+          "said": [
+            "\\b35 ways"
+          ]
+        }
+      ],
+      "bullets": [
+        "C(n, r) = n! / (r! (n - r)!)",
+        "C(7, 3) = 35",
+        "Exactly 10 of 35: C(35,10) p^10 (1-p)^25"
+      ],
+      "narration": "Where does that small probability come from? From the binomial distribution. The number of ways to choose r users out of n is the binomial coefficient: n factorial over r factorial times n minus r factorial. On the slide, C of 7 and 3 works out to 35: there are 35 ways to pick 3 users out of 7. The chance that exactly 10 of 35 users are active is C of 35 and 10, times p to the 10, times 1 minus p to the 35 minus 10."
+    },
+    {
+      "title": "Adding up the terms",
+      "slides": [
+        "Chapter_1_V7.01-DrRousan-July2026.pptx#33"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "1 - P(k <= 10)",
+          "said": [
+            "at most 10"
+          ]
+        },
+        {
+          "say": "0.99957 and 0.00042",
+          "said": [
+            "0\\.99957",
+            "0\\.00042"
+          ]
+        }
+      ],
+      "bullets": [
+        "p = 0.1, 1 - p = 0.9",
+        "P(k > 10) = 1 - P(k <= 10)",
+        "Sum of 11 terms = 0.99957",
+        "Answer: 0.00042"
+      ],
+      "narration": "The handwritten solution uses the complement. A given user is active with probability p equal to 0.1, so it is idle with probability 0.9. The chance that more than 10 users are active is 1 minus the chance that at most 10 are. That chance is the sum, for k from 0 to 10, of C of 35 and k, times 0.1 to the k, times 0.9 to the 35 minus k. The eleven terms add up to 0.99957, so the answer is 1 minus 0.99957, about 0.00042."
+    },
+    {
+      "title": "The same sum in a spreadsheet",
+      "slides": [
+        "Chapter_1_V7.01-DrRousan-July2026.pptx#34"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "the CDF sum 0.999576 and 0.000424",
+          "said": [
+            "0\\.999576",
+            "0\\.000424"
+          ]
+        }
+      ],
+      "bullets": [
+        "CDF: F(k; n, p) = P(X <= k)",
+        "Sum for k = 0 to 10: 0.999576",
+        "1 - 0.999576 = 0.000424"
+      ],
+      "narration": "The cumulative distribution function gives the same sum: F of k, n and p is the probability that X is at most k. The slide's spreadsheet lists, for N equal to 35 and each k from 0 to 10, the factorials, p to the k, 1 minus p to the N minus k, and the binomial term. The column adds up to 0.999576, so the probability of more than 10 active users is 0.000424."
+    },
+    {
       "title": "Where 0.0004 comes from",
       "slides": [],
       "picture": "explainer:packet_vs_circuit",
@@ -89,7 +204,7 @@
         {
           "say": "the binomial probability",
           "said": [
-            "binomial",
+            "distribution",
             "{over}"
           ]
         }
@@ -99,7 +214,7 @@
         "Too many: more than {limit}",
         "P = {over}"
       ],
-      "narration": "The figure works out this probability with the binomial distribution. Each bar is the chance that exactly k of the {users} users are active at the same time, when each one is active with probability {p}. The link is overloaded only when more than {limit} users are active, so we add up the red bars to the right of {limit}. They add up to {over}. So with packet switching, the {users} users almost never overload the link."
+      "narration": "The figure draws the whole distribution. Each bar is the chance that exactly k of the {users} users are active at the same time, when each one is active with probability {p}. The link is overloaded only when more than {limit} users are active, so we add up the red bars to the right of {limit}. They add up to {over}. So with packet switching, the {users} users almost never overload the link."
     },
     {
       "title": "Packet switching: great, but not free",
@@ -143,10 +258,16 @@
     }
   ],
   "never_say": [],
-  "slide_typos": [],
+  "slide_typos": [
+    {
+      "slide": "Chapter_1_V7.01-DrRousan-July2026.pptx#32",
+      "shows": "Binomial Coefficeints",
+      "correct": "Binomial Coefficients"
+    }
+  ],
   "notes": "",
   "prediction": {
-    "before_scene": 2,
+    "before_scene": 3,
     "question": "A 1 Mbps link, users that need 100 kbps when active and are active 10% of the time. How many users can circuit switching support?",
     "answer": "10 users: 1 Mbps / 100 kbps."
   },

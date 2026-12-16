@@ -15,6 +15,31 @@
   "inputs": {},
   "scenes": [
     {
+      "title": "A shared cable network",
+      "slides": [
+        "Chapter_6_V7.01-DrRousan-July2020.pptx#13"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "HFC: fiber then coax, shared upstream",
+          "said": [
+            "fiber",
+            "coax",
+            "upstream"
+          ]
+        }
+      ],
+      "bullets": [
+        "Headend, fiber backbone, coax",
+        "Amplifiers to the customers",
+        "Shared upstream channel"
+      ],
+      "narration": "The cable network is a real shared channel. In hybrid fiber-coaxial, HFC, the headend sends TV and data down a fiber optic backbone to hubs, and from there over coaxial cable, through trunk, bridger and line extender amplifiers, to the customers. Upstream, many homes share the same coax back to the headend, so their transmissions must be coordinated, and the noise they all funnel upward adds up; the product on the slide blocks that ingress noise."
+    },
+    {
       "title": "Why taking turns",
       "slides": [
         "Chapter_6_V7.01-DrRousan-July2020.pptx#34"
@@ -83,7 +108,31 @@
         "Holder sends",
         "Token: single point of failure"
       ],
-      "narration": "In token passing, a control token is passed from one node to the next, sequentially, and only the node holding the token may send data. Its concerns are the token overhead, latency, and a single point of failure: the token."
+      "narration": "In token passing, a control token is passed from one node to the next, sequentially, and only the node holding the token may send data. Passing it around costs time even when nobody has data, and if the token is lost, no node can send."
+    },
+    {
+      "title": "The token ring frame",
+      "slides": [
+        "Chapter_6_V7.01-DrRousan-July2020.pptx#37"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "token bit and priority bits",
+          "said": [
+            "token bit",
+            "priority bits"
+          ]
+        }
+      ],
+      "bullets": [
+        "Token: SD, AC, ED",
+        "Frame: FC, DA, SA, data, FCS, FS",
+        "AC: priority, token, monitor, reservation bits"
+      ],
+      "narration": "In token ring, the token itself is a tiny frame of three bytes: a starting delimiter, access control, and an ending delimiter, each 1 byte. A data frame adds frame control, the destination and source addresses, the data, a frame check sequence and a frame status. In the access control byte, three priority bits run from 000, lowest, to 111, highest; the token bit is 0 for a token frame and 1 for a nontoken frame; the monitor bit marks an orphaned frame; and three reservation bits reserve a token at a prescribed priority level. A node with nothing to send just passes the token on."
     },
     {
       "title": "Summary of MAC protocols",
@@ -130,7 +179,7 @@
   "slide_typos": [],
   "notes": "",
   "prediction": {
-    "before_scene": 2,
+    "before_scene": 3,
     "question": "With taking turns by polling, what happens if the master node fails?",
     "answer": "No one can transmit: the master is a single point of failure."
   },

@@ -119,6 +119,30 @@
       "narration": "RTT, the round trip time, is the time for a small packet to travel from the client to the server and back. Non-persistent HTTP needs one RTT to initiate the TCP connection, and one RTT for the HTTP request and the first few bytes of the response to return. Then the file takes its transmission time. So the non-persistent HTTP response time is 2 RTT plus the file transmission time, for every object."
     },
     {
+      "title": "Non-persistent with parallel connections",
+      "slides": [
+        "Chapter_2_V7.01-DrRousan-July2023.pptx#30"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "parallel connections: each object still takes 2 RTT",
+          "said": [
+            "parallel",
+            "two RTT|2 RTT"
+          ]
+        }
+      ],
+      "bullets": [
+        "Two types: without and with parallel",
+        "Each object: 2 RTT",
+        "Base file first, then objects together"
+      ],
+      "narration": "Non-persistent HTTP comes in two types: without parallel connections, as so far, and with parallel connections. With parallel connections, each object still takes two RTT, assuming no window limit: one for the TCP connection and one for the HTTP request and the file. The figure shows the base file first, after its two RTT. Then the browser opens several TCP connections at once and requests the referenced objects over them together, so they all arrive after two more RTT."
+    },
+    {
       "title": "Persistent HTTP",
       "slides": [
         "Chapter_2_V7.01-DrRousan-July2023.pptx#31"
@@ -132,20 +156,98 @@
           "said": [
             "open"
           ]
-        },
-        {
-          "say": "as little as one RTT for all objects",
-          "said": [
-            "one RTT|1 RTT"
-          ]
         }
       ],
       "bullets": [
         "Non-persistent: 2 RTT per object, OS overhead",
         "Persistent: connection left open",
-        "Pipelined: as little as 1 RTT for all objects"
+        "Later messages use the open connection"
       ],
-      "narration": "Non-persistent HTTP has issues: it requires 2 RTTs per object, and the operating system has overhead for each TCP connection, so browsers often open parallel TCP connections to fetch the referenced objects. With persistent HTTP, the server leaves the connection open after sending a response, and the later HTTP messages between the same client and server are sent over the open connection. With pipelining, the client sends requests as soon as it meets a referenced object, so all the referenced objects can take as little as one RTT."
+      "narration": "Non-persistent HTTP has issues: it requires 2 RTTs per object, and the operating system has overhead for each TCP connection, so browsers often open parallel TCP connections to fetch the referenced objects. With persistent HTTP, the server leaves the connection open after sending a response, and the later HTTP messages between the same client and server are sent over the open connection. The client sends requests as soon as it meets a referenced object."
+    },
+    {
+      "title": "Without and with pipelining",
+      "slides": [
+        "Chapter_2_V7.01-DrRousan-July2023.pptx#32"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "non-pipelined: 1 RTT per object",
+          "said": [
+            "1 RTT|one RTT",
+            "each"
+          ]
+        },
+        {
+          "say": "pipelined: 1 RTT for all the objects",
+          "said": [
+            "pipelin",
+            "all"
+          ]
+        }
+      ],
+      "bullets": [
+        "Both: 2 RTT for connection and base file",
+        "Non-pipelined: 1 RTT per object",
+        "Pipelined: 1 RTT for all objects"
+      ],
+      "narration": "Persistent HTTP also comes in two types. In a non-pipelined connection, we first establish the connection and get the base file, which takes two RTT. Then we send the objects one by one, and each takes 1 RTT: no new TCP connection is required for each object. In a pipelined connection, after the same two RTT, the client sends all its requests back to back, so all the objects take 1 RTT together, assuming no window limit."
+    },
+    {
+      "title": "The formulas: non-persistent",
+      "slides": [
+        "Chapter_2_V7.01-DrRousan-July2023.pptx#35"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "T = 2RTT + Tbase + N(2RTT + Tobj)",
+          "said": [
+            "Tbase",
+            "Tobj"
+          ]
+        },
+        {
+          "say": "rounded-up N over n rounds",
+          "said": [
+            "rounded.up"
+          ]
+        }
+      ],
+      "bullets": [
+        "Serial: 2RTT + Tbase + N(2RTT + Tobj)",
+        "n parallel: rounds = ceil(N/n)",
+        "2RTT + Tbase + ceil(N/n)(2RTT + Tobj)"
+      ],
+      "narration": "The handwritten notes turn this into formulas, with N objects, Tbase the transmission time of the base file, and Tobj that of one object. Non-persistent, one object at a time: T equals 2 RTT plus Tbase, plus N times 2 RTT plus Tobj. With n parallel connections, the objects come in N over n rounds, rounded up: T equals 2 RTT plus Tbase, plus the rounded-up N over n times 2 RTT plus Tobj. The notes assume that each parallel connection gets the full transmission rate."
+    },
+    {
+      "title": "The formulas: persistent",
+      "slides": [
+        "Chapter_2_V7.01-DrRousan-July2023.pptx#37"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "persistent: N(RTT + Tobj); pipelined: RTT + N Tobj",
+          "said": [
+            "RTT plus Tobj",
+            "one RTT"
+          ]
+        }
+      ],
+      "bullets": [
+        "No pipelining: 2RTT + Tbase + N(RTT + Tobj)",
+        "Pipelined: 2RTT + Tbase + RTT + N Tobj"
+      ],
+      "narration": "For persistent HTTP, the first part is the same: 2 RTT plus Tbase for the connection and the base file. Without pipelining, each object then takes one RTT plus Tobj, so T equals 2 RTT plus Tbase, plus N times RTT plus Tobj. Pipelined, the total is the base file's share, one more RTT for all the requests together, and N times Tobj."
     },
     {
       "title": "Comparing the four cases",
@@ -175,7 +277,55 @@
         "Persistent: {p_serial} ms",
         "Pipelined: {p_pipe} ms"
       ],
-      "narration": "The figure compares the response times with an RTT of {rtt} milliseconds, a base file and {objects} objects, and a transmission time of {t} milliseconds per object. Non-persistent, one at a time, takes 1 plus {objects} times 2 RTT plus t, which is {np_serial} milliseconds. With {parallel} parallel connections, the objects come in {rounds} rounds, for {np_parallel} milliseconds. Persistent without pipelining needs one RTT plus t per object after the base file: {p_serial} milliseconds. Persistent with pipelining needs a single RTT for all the objects: {p_pipe} milliseconds."
+      "narration": "The figure compares the response times with an RTT of {rtt} milliseconds, a base file and {objects} objects, and a transmission time of {t} milliseconds per object. Non-persistent, one at a time, takes 1 plus {objects} times 2 RTT plus t, which is {np_serial} milliseconds. {parallel} parallel connections need {rounds} rounds: {np_parallel} milliseconds. Persistent without pipelining needs one RTT plus t per object after the base file: {p_serial} milliseconds. Persistent with pipelining needs a single RTT for all the objects: {p_pipe} milliseconds."
+    },
+    {
+      "title": "Pipelining measured",
+      "slides": [
+        "Chapter_2_V7.01-DrRousan-July2023.pptx#33"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "pipelining up to twice as fast with 10 images",
+          "said": [
+            "twice|2x",
+            "\\b10\\b"
+          ]
+        }
+      ],
+      "bullets": [
+        "Old protocol: slowest",
+        "Long-lived connections: faster",
+        "Pipelining: up to 2x faster with 10 images"
+      ],
+      "narration": "The slide's measurements, from a study of P-HTTP, show the gain. The latency grows with the number of inlined images for all three versions: the old protocol, long-lived connections, and the new protocol with pipelining. With an RTT of about 70 milliseconds, a bottleneck bandwidth of 1.5 megabits per second and images of 2544 bytes, pipelining is up to twice as fast as the old protocol, with 10 images."
+    },
+    {
+      "title": "KeepAlive off and on",
+      "slides": [
+        "Chapter_2_V7.01-DrRousan-July2023.pptx#43"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "KeepAlive off: a new connection per request; on: one connection",
+          "said": [
+            "KeepAlive",
+            "style\\.css"
+          ]
+        }
+      ],
+      "bullets": [
+        "Off: a new hello for every request",
+        "On: one hello, then index.php and style.css",
+        "Saves the connection setup"
+      ],
+      "narration": "The slide shows the same two requests with KeepAlive off and on. With KeepAlive off, the browser and the server say hello first, the TCP connection setup, then the browser asks for index.php and gets it. For style.css, the browser must say hello again: a new connection. With KeepAlive on, after the one hello, the first request gets index.php and the second request gets style.css over the same connection, without a new handshake."
     },
     {
       "title": "Pros and cons of persistent connections",
@@ -216,7 +366,7 @@
       "calculator": "",
       "must_say": [],
       "bullets": [],
-      "narration": "Non-persistent HTTP opens a new TCP connection for every object and pays 2 RTT plus the transmission time each time. Persistent HTTP keeps one connection open, and with pipelining all the referenced objects can arrive in about one RTT."
+      "narration": "Non-persistent HTTP opens a new TCP connection for every object and pays 2 RTT plus the transmission time each time; parallel connections fetch several objects in the same 2 RTT. Persistent HTTP keeps one connection open: one RTT per object without pipelining, and with pipelining all the referenced objects can arrive in about one RTT."
     }
   ],
   "never_say": [],
@@ -225,11 +375,21 @@
       "slide": "Chapter_2_V7.01-DrRousan-July2023.pptx#30",
       "shows": "Each objection takes two RTT",
       "correct": "Each object takes two RTT"
+    },
+    {
+      "slide": "Chapter_2_V7.01-DrRousan-July2023.pptx#37",
+      "shows": "Persistent without pipelining: T = 2RTT + Tbase + N.(2RTT) + N.Tob",
+      "correct": "T = 2RTT + Tbase + N.(RTT) + N.Tob: one RTT per object over the open connection, as slide 32 and the chapter 2 suggested solution say"
+    },
+    {
+      "slide": "Chapter_2_V7.01-DrRousan-July2023.pptx#37",
+      "shows": "Persistent with pipelining: T = (2RTT + 1RTT) + Tbase + Tobj",
+      "correct": "T = (2RTT + 1RTT) + Tbase + N.Tobj: the N objects still take N.Tobj to transmit, as the suggested solution computes (0.1 s + 5 x 0.4 s)"
     }
   ],
-  "notes": "",
+  "notes": "Slides 35-37 are the instructor's handwritten derivations; slide 36 is P10 itself and is used in the http_timing_problem plan.",
   "prediction": {
-    "before_scene": 6,
+    "before_scene": 10,
     "question": "With an RTT of {rtt} ms and {objects} objects, how long does non-persistent HTTP take, one object at a time?",
     "answer": "(1 + {objects}) x 2 RTT = {np_serial} ms."
   },

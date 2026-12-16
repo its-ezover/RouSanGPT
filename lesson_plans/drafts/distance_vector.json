@@ -58,7 +58,31 @@
         "min{2 + 5, 1 + 3, 5 + 3} = 4",
         "Next hop: x"
       ],
-      "narration": "Clearly, d v of z = 5, d x of z = 3, and d w of z = 3. The Bellman-Ford equation says: d u of z is the minimum of c of u, v plus d v of z, c of u, x plus d x of z, and c of u, w plus d w of z. That is the minimum of 2 plus 5, 1 plus 3, and 5 plus 3, which is 4. The node achieving the minimum, x, is the next hop in the shortest path, and it is used in the forwarding table."
+      "narration": "Clearly, d v of z = 5, d x of z = 3, and d w of z = 3. So d u of z is the minimum of c of u, v plus d v of z, c of u, x plus d x of z, and c of u, w plus d w of z. That is the minimum of 2 plus 5, 1 plus 3, and 5 plus 3, which is 4. The node achieving the minimum, x, is the next hop in the shortest path, and it is used in the forwarding table."
+    },
+    {
+      "title": "What each node keeps",
+      "slides": [
+        "Chapter_5_V7.01-DrRousan-July2023.pptx#23"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "x keeps its vector and its neighbors' vectors",
+          "said": [
+            "estimate",
+            "neighbor's distance vector"
+          ]
+        }
+      ],
+      "bullets": [
+        "Dx(y): estimate x to y",
+        "Its own vector Dx",
+        "c(x,v) and each neighbor's Dv"
+      ],
+      "narration": "Each node x keeps D x of y, its estimate of the least cost from x to y, for every node y: together these form its distance vector, D x. Node x knows the cost to each neighbor v, c of x, v, and it also keeps each neighbor's distance vector, D v."
     },
     {
       "title": "The distance vector algorithm",
@@ -84,11 +108,11 @@
         }
       ],
       "bullets": [
-        "Each node keeps its distance vector",
-        "Sends it to neighbors (30 s in RIP)",
+        "Sends its vector to neighbors",
+        "Every 30 s in RIP",
         "Update with Bellman-Ford"
       ],
-      "narration": "Each node x keeps D x of y, its estimate of the least cost from x to y, for every y: its distance vector. It knows the cost to each neighbor, and it keeps its neighbors' distance vectors. From time to time, every 30 seconds in RIP, each node sends its own distance vector to its neighbors. When x receives a new estimate from a neighbor, it updates its own vector with the Bellman-Ford equation. Under minor, natural conditions, the estimates converge to the actual least costs."
+      "narration": "From time to time, every 30 seconds in RIP, each node sends its own distance vector to its neighbors. When x receives a new estimate from a neighbor, it updates its own vector with the Bellman-Ford equation. Under minor, natural conditions, the estimates converge to the actual least costs."
     },
     {
       "title": "Iterative, asynchronous, distributed",
@@ -114,6 +138,53 @@
       "narration": "The algorithm is iterative and asynchronous: each local iteration is caused by a local link cost change or by a DV update message from a neighbor. It is distributed: each node notifies its neighbors only when its own DV changes, and the neighbors then notify their neighbors if necessary. Each node waits, recomputes its estimates, and notifies its neighbors if its DV to any destination changed."
     },
     {
+      "title": "The first exchange",
+      "slides": [
+        "Chapter_5_V7.01-DrRousan-July2023.pptx#26"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "Dx(z) = 3",
+          "said": [
+            "2 plus 1",
+            "\\b3\\b"
+          ]
+        }
+      ],
+      "bullets": [
+        "x knows 0, 2, 7",
+        "Dx(y) = min{2+0, 7+1} = 2",
+        "Dx(z) = min{2+1, 7+0} = 3"
+      ],
+      "narration": "The slide's example has three nodes: x to y costs 2, y to z costs 1, and x to z costs 7. Before any exchange, node x's table knows only its own links: 0, 2, 7. When the vectors of y and z arrive, x recomputes. D x of y is the minimum of 2 plus 0 and 7 plus 1, which is 2. D x of z is the minimum of 2 plus 1 and 7 plus 0, which is 3. So x's vector becomes 0, 2, 3."
+    },
+    {
+      "title": "All three tables converge",
+      "slides": [
+        "Chapter_5_V7.01-DrRousan-July2023.pptx#27"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "z learns 3",
+          "said": [
+            "3, 1, 0"
+          ]
+        }
+      ],
+      "bullets": [
+        "y: 2, 0, 1 unchanged",
+        "z: 3, 1, 0",
+        "Same rows everywhere"
+      ],
+      "narration": "Every node does the same at the same time. Node y's vector, 2, 0, 1, does not change. Node z learns that x is only 3 away, through y, so its vector becomes 3, 1, 0. After one more round of exchanges, every table holds the same rows: 0, 2, 3; 2, 0, 1; and 3, 1, 0, and no vector changes again."
+    },
+    {
       "title": "Distance vectors of three routers",
       "slides": [],
       "picture": "anim_explainer:distance_vector",
@@ -128,11 +199,11 @@
         }
       ],
       "bullets": [
-        "x: 0 2 7, y: 2 0 1, z: 7 1 0",
-        "x to z: min{2+1, 7+0} = 3",
+        "Vectors arrive",
+        "x to z drops to 3",
         "Converged"
       ],
-      "narration": "The figure uses the slide's three routers: x to y costs 2, y to z costs 1, and x to z costs 7. At first each router knows only its own direct links: x has 0, 2, 7; y has 2, 0, 1; z has 7, 1, 0. Then every router hears its neighbors' vectors and keeps the cheapest way. For x to z: the minimum of 2 plus 1 and 7 plus 0 is 3, so x to z drops from 7 to 3, and z to x drops to 3 the same way. After this one exchange, the tables have converged."
+      "narration": "The animation replays the exchange, so you can watch the vectors arrive. The one entry that moves is the x to z cost, which drops from 7 to 3 once the cheaper path through y is heard."
     },
     {
       "title": "Summary: distance vector routing",
@@ -147,9 +218,9 @@
   ],
   "never_say": [],
   "slide_typos": [],
-  "notes": "",
+  "notes": "Slide 28 only links to a distance vector visualization on GitHub.",
   "prediction": {
-    "before_scene": 5,
+    "before_scene": 6,
     "question": "x to y costs 2, y to z costs 1, x to z costs 7. What is x's least cost to z after one distance vector exchange?",
     "answer": "3: through y, 2 + 1."
   },

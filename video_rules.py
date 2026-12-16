@@ -489,7 +489,8 @@ FAST_LEAST = 2         # ...when at least this many steps would be shown quickly
 
 # words about how the video is made, never said: "in line 4", "row 9", "the box", "zooming in"
 INTERNAL = re.compile(r"\b(?:lines?|rows?)\s+\d+\b|\b(?:this|that|the next|each|the top|the first|the last) line\b|"
-                      r"\bzoom(?:s|ed|ing)?\b|\b(?:highlight(?:ed)?|orange|red|this|that|"
+                      r"\bzoom(?:s|ed|ing)?\s+(?:in|out|into|on)\b|\bzooming\b|\b(?:the|a|this) zoom\b|"
+                      r"\b(?:highlight(?:ed)?|orange|red|this|that|"
                       r"the)\s+box(?:es)?\b|\bboxed\b|\bhighlighted\b", re.I)
 
 
@@ -1758,6 +1759,18 @@ def check_storyboard(board, request="", topic=""):
     return found
 
 
+def _other_topics_facts(board, request, topic):
+    """True when the board follows the lesson plan of one course topic and the key facts its
+    words match belong to another topic (the web caching facts for the P9 caching problem)."""
+    import course_facts
+    import lesson_plans
+    if not getattr(board, "lesson_plan", ""):
+        return False
+    owner = course_facts.key_facts_id(topic)
+    plan = lesson_plans.board_plan(board, request)
+    return bool(owner and plan is not None and plan.map_id and plan.map_id != owner)
+
+
 def _key_fact_problems(board, request):
     """The topic's key facts (key_facts.json) that the script does not say, in the scene
     they belong to, and a missing prediction question when the video works out a result."""
@@ -1766,7 +1779,8 @@ def _key_fact_problems(board, request):
     topic = f"{request} {board.video_title}"
     found = []
     every = " ".join(s.narration for s in board.scenes)
-    for fact, k in course_facts.missing_facts(topic, board.scenes):
+    for fact, k in ([] if _other_topics_facts(board, request, topic) else
+                    course_facts.missing_facts(topic, board.scenes)):
         if getattr(board, "lesson_plan", "") and course_facts.said(fact, every):
             continue                          # a lesson plan chose the scene that says it
         if k is not None:
@@ -1975,22 +1989,51 @@ def unrelated_beats(board, topic, plan=None):
 def repeated(board):
     """[(scene, sentence)] said again: the same words, or the same idea (video_beats.same_idea),
     outside the summary."""
-    out, earlier = [], []
+    out, words, ideas = [], set(), []
     last = len(board.scenes)
-    said = [s for k, s in spoken(board) if k]
-    counts = {}
-    for sentence in said:
-        for w in video_beats._idea_words(sentence):
-            counts[w] = counts.get(w, 0) + 1
-    common = {w for w, n in counts.items() if n >= max(3, 0.15 * len(said))}   # the video's own topic words
-    for k, sentence in spoken(board):
-        if k == last and last > 2 or k == 0:
-            continue
-        key = re.sub(r"\W+", " ", sentence.lower()).strip()
-        if any(key == e[0] or video_beats.same_idea(sentence, e[1], common) for e in earlier):
-            out.append((k, sentence))
-        earlier.append((key, sentence))
-    return out
+    said = spoken(board)
+    for part in _topic_parts(board):
+        lines = [s for k, s in said if k in part]
+        counts = {}
+        for sentence in lines:
+            for w in video_beats._idea_words(sentence):
+                counts[w] = counts.get(w, 0) + 1
+        common = {w for w, n in counts.items() if n >= max(3, 0.15 * len(lines))}   # the topic's own words
+        earlier = []
+        for k, sentence in said:
+            if k not in part or k == last and last > 2 or _topic_summary(board, k) or \
+                    k == 1 and getattr(board, "chapter", ""):    # a chapter video's intro: the topics' titles
+                continue
+            key = re.sub(r"\W+", " ", sentence.lower()).strip()
+            if key in words or any(video_beats.same_idea(sentence, e, common) for e in earlier):
+                out.append((k, sentence))
+            words.add(key)
+            earlier.append(sentence)
+    return sorted(out, key=lambda x: x[0])
+
+
+def _topic_summary(board, k):
+    """A chapter video's scene k is one topic's own summary (its plan's last scene)."""
+    return bool(getattr(board, "chapter", "")) and 1 < k < len(board.scenes) and \
+        board.scenes[k - 1].title.lower().startswith("summary")
+
+
+def _topic_parts(board):
+    """[set of scene numbers]: a chapter video's topics (each ends with its summary scene),
+    else the whole video as one part. A sentence repeats an idea only within its topic;
+    the same words said twice anywhere are still a repeat."""
+    n = len(board.scenes)
+    if not getattr(board, "chapter", ""):
+        return [set(range(1, n + 1))]
+    parts, now = [], set()
+    for k in range(1, n + 1):
+        now.add(k)
+        if _topic_summary(board, k):
+            parts.append(now)
+            now = set()
+    if now:
+        parts.append(now)
+    return parts
 
 
 def caption_problems(srt_path):

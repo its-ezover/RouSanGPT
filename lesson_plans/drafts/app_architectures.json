@@ -121,6 +121,44 @@
       "narration": "In the P2P architecture there is no always-on server. Arbitrary end systems, the peers, communicate directly. Peers request service from other peers and provide service in return to other peers. This gives self scalability: new peers bring new service capacity, as well as new service demands. But peers are irregularly connected and change IP addresses, which makes management complex. Gnutella and Kazaa are examples."
     },
     {
+      "title": "Gnutella: a P2P example",
+      "slides": [
+        "Chapter_2_V7.01-DrRousan-July2023.pptx#9"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "Ping and Pong discover hosts",
+          "said": [
+            "\\bPing\\b",
+            "\\bPong\\b"
+          ]
+        },
+        {
+          "say": "Query and Query Hit search",
+          "said": [
+            "Query Hit"
+          ]
+        },
+        {
+          "say": "a servent is both server and client",
+          "said": [
+            "servent"
+          ]
+        }
+      ],
+      "bullets": [
+        "Napster: one client, central servers",
+        "Gnutella: many clients, no server",
+        "Ping / Pong: discover hosts",
+        "Query / Query Hit: search",
+        "Push / Get: file data"
+      ],
+      "narration": "Gnutella is a P2P example. The original Napster had one piece of client software, used to reach the Napster servers. Gnutella has no such server, and dozens of clients exist, such as BearShare, Gnucleus, LimeWire, Morpheus, WinMX and XoloX. Peers talk with five kinds of descriptors. Ping is used to actively discover hosts on the network, and Pong is the response to a Ping. Query is the primary mechanism for searching the distributed network, and Query Hit is the response to a Query. Push and Get let a servent, a peer that is both server and client, contribute or receive file data."
+    },
+    {
       "title": "Summary: application architectures",
       "slides": [],
       "picture": "none",
@@ -128,7 +166,7 @@
       "calculator": "",
       "must_say": [],
       "bullets": [],
-      "narration": "Network apps run only on end systems. In the client-server architecture, clients talk to an always-on server with a permanent address. In the P2P architecture, peers serve each other directly, which scales by itself but is complex to manage."
+      "narration": "Network apps run only on end systems. In the client-server architecture, clients talk to an always-on server with a permanent address. In the P2P architecture, peers serve each other directly, which scales by itself but is complex to manage. Gnutella peers find each other with Ping and Pong, and search with Query and Query Hit."
     }
   ],
   "never_say": [],

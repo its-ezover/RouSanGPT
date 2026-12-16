@@ -227,5 +227,24 @@ check("written: an AI that rewords the sentences only chooses the steps; the wor
 video_tools.REQUEST.reset(token)
 video_tools._ask_json = saved_ask
 
+import plan_router  # noqa: E402
+
+_a = L.LessonPlan(topic="Subnets", scenes=[L.PlanScene(title="s", narration="A subnet is an island.")],
+                  never_say=[r"re:\bdhcp\b"])
+_b = L.LessonPlan(topic="DHCP", scenes=[L.PlanScene(title="d", narration="DHCP gives an address.")])
+_j = plan_router.joined([_a, _b], "Chapter 4 (part 1 of 2)", 1, 2, "Chapter 4")
+_board = L.write_board(_j, _j.topic, "")
+check("chapter video: one topic's never_say is about its own scenes, not the next topic's",
+      not any("never says" in m for _, m in L.problems(_j, _board)))
+_board.scenes[1].narration = "A subnet is an island; DHCP is elsewhere."
+check("chapter video: ... and still caught in its own scenes",
+      any("never says" in m for _, m in L.problems(_j, _board)))
+_one = plan_router.joined([_a], "Chapter 4 (part 3 of 6)", 3, 6, "Chapter 4")
+_board = L.write_board(_one, _one.topic, "")
+_board.next_part = "Part 4 covers DHCP."
+_board.scenes[-1].narration += " " + _board.next_part
+check("chapter video: the series' 'Part 4 covers DHCP' sentence is not the topic's never_say",
+      not any("never says" in m for _, m in L.problems(_one, _board)))
+
 print("\nall passed" if not failed else f"\n{failed} failed")
 sys.exit(1 if failed else 0)

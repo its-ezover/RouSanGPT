@@ -55,7 +55,8 @@ drafts = sorted(L.DRAFTS_DIR.glob("*.json")) if L.DRAFTS_DIR.exists() else []
 bad = []
 for path in drafts:
     plan = L.LessonPlan.model_validate_json(path.read_text())
-    have = set(T.CALCULATORS[plan.calculator](**plan.inputs)[1]) if plan.calculator in T.CALCULATORS else set()
+    calc = T.CALCULATORS.get(plan.calculator) or course_facts.CALCULATOR_BY_NAME.get(plan.calculator)
+    have = set(calc(**plan.inputs)[1]) if calc else set()
     text = " ".join([s.narration + " " + " ".join(s.bullets) + " " + " ".join(s.inputs) for s in plan.scenes])
     missing = set(re.findall(r"\{(\w+)\}", text)) - have
     if missing:

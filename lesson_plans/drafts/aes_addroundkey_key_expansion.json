@@ -37,6 +37,30 @@
       "narration": "In AddRoundKey, the 128 bits of State are bitwise XORed with the 128 bits of the round key. The operation is viewed as a columnwise operation between the 4 bytes of a State column and one word of the round key, and can also be viewed as a byte-level operation. It is as simple as possible and affects every bit of State; the complexity of the round key expansion, plus the complexity of the other stages, ensures security."
     },
     {
+      "title": "Inputs for a single round",
+      "slides": [
+        "Ch06-AES.pdf#28"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "constant vs variable inputs",
+          "said": [
+            "constant inputs",
+            "variable\\s+input"
+          ]
+        }
+      ],
+      "bullets": [
+        "S-box, matrix: constant",
+        "Round key: variable",
+        "One State in, one out"
+      ],
+      "narration": "The figure collects the inputs to a single round. The State matrix at the beginning of the round passes through SubBytes, which uses the S-box; ShiftRows; MixColumns, which uses the MixColumns matrix; and AddRoundKey, which uses the round key, giving the State matrix at the end of the round. SubBytes and MixColumns use constant inputs, the same in every round; only AddRoundKey takes a variable input, the round key."
+    },
+    {
       "title": "Key expansion",
       "slides": [
         "Ch06-AES.pdf#29"
@@ -108,6 +132,29 @@
         "g every fourth word"
       ],
       "narration": "The figure runs AES key expansion. The first four words, w[0] to w[3], are the key itself. Each next word XORs the word before it with the word four back, and every fourth word first passes the previous word through g: RotWord, SubWord and the round constant Rcon."
+    },
+    {
+      "title": "Expanded once, used every round",
+      "slides": [
+        "Ch06-AES.pdf#30"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "expanded at the beginning",
+          "said": [
+            "at the beginning"
+          ]
+        }
+      ],
+      "bullets": [
+        "Expand once, at the start",
+        "Four words per round",
+        "Used in each round"
+      ],
+      "narration": "The key is expanded at the beginning: the key bytes become the words of the expanded key, and the round keys, four words each, are then used in each round, while the input block moves through the State array to the output."
     },
     {
       "title": "Why this design",

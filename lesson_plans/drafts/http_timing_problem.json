@@ -1,0 +1,240 @@
+{
+  "topic": "Web page download time problem (P10)",
+  "video_title": "Web page download time problem (P10)",
+  "aliases": [
+    "P10",
+    "webpage download time",
+    "page download time problem",
+    "one document and five images",
+    "HTTP timing problem"
+  ],
+  "chapter": 2,
+  "course": "Computer Networks",
+  "map_id": "http_timing_problem",
+  "calculator": "http_response_time",
+  "inputs": {
+    "rtt_ms": 100,
+    "objects": 5,
+    "transmit_ms": 400,
+    "parallel": 2,
+    "base_ms": 8
+  },
+  "scenes": [
+    {
+      "title": "The problem: P10",
+      "slides": [
+        "Chapter_2_V7.01-DrRousan-July2023.pptx#65"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "one 1 KB document and five 50 KB images",
+          "said": [
+            "\\b1 kilobyte",
+            "50 kilobytes"
+          ]
+        },
+        {
+          "say": "R = 1 Mbps, RTT = 100 ms",
+          "said": [
+            "1 Mbps",
+            "100 milliseconds"
+          ]
+        }
+      ],
+      "bullets": [
+        "1 document: 1 KB",
+        "5 images: 50 KB each",
+        "R = 1 Mbps, RTT = 100 ms",
+        "Cases (a) to (d)"
+      ],
+      "narration": "Problem P10 asks how long a web page takes. The page is one document of 1 kilobyte, which is 8 times 10 to the 3 bits, and five images of 50 kilobytes each, 4 times 10 to the 5 bits. The download rate R is 1 Mbps and the RTT is 100 milliseconds. No DNS query is needed, and the request line and headers are negligible. There are four cases: non-persistent HTTP with serial connections, non-persistent with two parallel connections, non-persistent with six parallel connections, and persistent HTTP with one connection."
+    },
+    {
+      "title": "The transmission times",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "Tbase = {tb} ms, Tobj = {t} ms",
+          "said": [
+            "\\b{tb} milliseconds",
+            "\\b{t} milliseconds"
+          ]
+        }
+      ],
+      "bullets": [
+        "Tbase = {tb} ms",
+        "Tobj = {t} ms",
+        "RTT = {rtt} ms"
+      ],
+      "narration": "Every case uses two transmission times. The base document takes Tbase, 8 times 10 to the 3 bits over 10 to the 6 bits per second: {tb} milliseconds. Each image takes Tobj, 4 times 10 to the 5 bits over 10 to the 6 bits per second: {t} milliseconds. One RTT is {rtt} milliseconds, so a new TCP connection plus a request costs 2 RTT, {obj_one} minus {t}, that is 200 milliseconds."
+    },
+    {
+      "title": "(a) Non-persistent, serial",
+      "slides": [
+        "Chapter_2_V7.01-DrRousan-July2023.pptx#66"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "(a) = {np_serial_s} s",
+          "said": [
+            "\\b{np_serial_s} seconds"
+          ]
+        }
+      ],
+      "bullets": [
+        "Base: 2RTT + Tbase",
+        "Each image: 2RTT + Tobj",
+        "T = {np_serial_s} s"
+      ],
+      "narration": "Non-persistent HTTP, one connection at a time: the base file costs 2 RTT plus Tbase. Then each of the five images needs its own connection, 2 RTT plus Tobj. With the slide's numbers: 2 times 100 milliseconds plus Tbase, then 5 times the sum of 2 times 100 milliseconds and Tobj, which is {np_serial_s} seconds."
+    },
+    {
+      "title": "(b) Two parallel connections",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "(b) = {np_parallel_s} s with {rounds} rounds",
+          "said": [
+            "\\b{np_parallel_s} seconds",
+            "\\b{rounds} rounds"
+          ]
+        }
+      ],
+      "bullets": [
+        "Rounds: ceil(5/2) = {rounds}",
+        "T = {one} + {rounds} x {obj_one}",
+        "T = {np_parallel_s} s"
+      ],
+      "narration": "With two parallel connections, the five images come in rounds of two: 5 over 2, rounded up, is {rounds} rounds. Each round costs 2 RTT plus Tobj, {obj_one} milliseconds, as the notes assume that each connection gets the full rate. So T is {one} plus {rounds} times {obj_one}: {np_parallel} milliseconds, or {np_parallel_s} seconds."
+    },
+    {
+      "title": "(c) Six parallel connections",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "(c) = {np_all_s} s",
+          "said": [
+            "\\b{np_all_s} seconds"
+          ]
+        }
+      ],
+      "bullets": [
+        "One round: 6 >= 5 images",
+        "T = {one} + {obj_one}",
+        "T = {np_all_s} s"
+      ],
+      "narration": "With six parallel connections, all five images fit in one round. So T is {one} for the base file plus one round of {obj_one}: {np_all} milliseconds, or {np_all_s} seconds. More connections than images gain nothing more: one round is the minimum."
+    },
+    {
+      "title": "(d) Persistent, no pipelining",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "(d) without pipelining = {p_serial_s} s",
+          "said": [
+            "\\b{p_serial_s} seconds"
+          ]
+        }
+      ],
+      "bullets": [
+        "Each image: RTT + Tobj = {obj_p} ms",
+        "T = {one} + 5 x {obj_p}",
+        "T = {p_serial_s} s"
+      ],
+      "narration": "Persistent HTTP keeps one connection. Without pipelining, after the base file, each image needs one RTT for its request plus Tobj, {obj_p} milliseconds, with no new connection. So T is {one} plus 5 times {obj_p}: {p_serial} milliseconds, or {p_serial_s} seconds. The handwritten notes charge 2 RTT per image here; the suggested solution and slide 32 use one RTT, and so does this video."
+    },
+    {
+      "title": "(d) Persistent, with pipelining",
+      "slides": [],
+      "picture": "explainer:http_response_time",
+      "inputs": [
+        "{rtt}",
+        "{objects}",
+        "{t}",
+        "{parallel}",
+        "{tb}"
+      ],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "pipelined = {p_pipe_s} s",
+          "said": [
+            "\\b{p_pipe_s} seconds"
+          ]
+        },
+        {
+          "say": "the four bars",
+          "said": [
+            "\\b{np_serial}\\b",
+            "\\b{np_parallel}\\b",
+            "\\b{p_serial}\\b",
+            "\\b{p_pipe}\\b"
+          ]
+        }
+      ],
+      "bullets": [
+        "Images: RTT + 5 Tobj",
+        "T = {p_pipe_s} s",
+        "Serial {np_serial} · parallel {np_parallel} ms",
+        "Persistent {p_serial} · pipelined {p_pipe} ms"
+      ],
+      "narration": "With pipelining, the browser sends all five requests at once, so the images cost one RTT plus 5 times Tobj: {rtt} plus {kt} milliseconds. T is {one} plus that: {p_pipe} milliseconds, or {p_pipe_s} seconds. The figure lines up four of the cases: {np_serial} milliseconds non-persistent and serial, {np_parallel} with two parallel connections, {p_serial} persistent without pipelining, and {p_pipe} with pipelining."
+    },
+    {
+      "title": "Summary: the web page download problem",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "Each new TCP connection costs an RTT, and each request another. Non-persistent and serial, the page takes {np_serial_s} seconds; two parallel connections cut it to {np_parallel_s}, and six to {np_all_s}. Persistent without pipelining takes {p_serial_s} seconds, and with pipelining {p_pipe_s}. Here the 400 millisecond images dominate, so the RTTs saved matter less than the transmissions."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [
+    {
+      "slide": "Chapter_2_V7.01-DrRousan-July2023.pptx#66",
+      "shows": "(b) T=(2RTT + Tbase) + N(2RTT + Tobj) = 3.208 s",
+      "correct": "(b) T = (2RTT + Tbase) + ceil(5/2)(2RTT + Tobj) = 2.008 s, as the handwritten slide 68 works out"
+    },
+    {
+      "slide": "Chapter_2_V7.01-DrRousan-July2023.pptx#66",
+      "shows": "szie base file",
+      "correct": "size of the base file"
+    },
+    {
+      "slide": "Chapter_2_V7.01-DrRousan-July2023.pptx#69",
+      "shows": "Persistent without pipelining: + N.(2RTT) + N.Tob",
+      "correct": "+ N.(RTT) + N.Tob (0.208 + 5 x 0.5 = 2.708 s)"
+    }
+  ],
+  "notes": "Problem P10 of the slides (2-64 to 2-69, with the handwritten solution on 2-36 to 2-37 and 2-67 to 2-69; those handwritten slides are not shown, since their numbers are in a photo), the same as question 5 of the chapter 2 suggested questions, whose solution gives 3.208 s, 2.708 s and 2.308 s. Parallel connections each get the full rate, as the slides' notes assume. Slides 2-35, 2-36 and 2-37 repeat 2-67, 2-68 and 2-69.",
+  "prediction": {
+    "before_scene": 4,
+    "question": "Two parallel connections or one persistent connection without pipelining: which gets this page faster?",
+    "answer": "Two parallel connections, in the course's model: {np_parallel_s} s against {p_serial_s} s, because each round fetches two images at once."
+  },
+  "pause_question": {
+    "question": "How long does one image take over a persistent connection without pipelining?",
+    "answer": "RTT + Tobj = {obj_p} ms."
+  }
+}

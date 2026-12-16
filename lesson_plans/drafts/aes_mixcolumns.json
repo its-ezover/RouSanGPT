@@ -84,6 +84,52 @@
       "narration": "The figure mixes the column {column}. For the first output byte, the coefficients 02 03 01 01 multiply the four bytes, 02 times the first, 03 times the second, and the last two unchanged, and the four terms are XORed. Multiplying by 02 is a shift with a conditional XOR with 1B, and multiplying by 03 adds the byte itself. The new column is {mixed}."
     },
     {
+      "title": "One byte by hand",
+      "slides": [
+        "Ch06-AES.pdf#24"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "the result 47",
+          "said": [
+            "\\b47\\b"
+          ]
+        }
+      ],
+      "bullets": [
+        "02 x 87 = 0001 0101",
+        "03 x 6E = 1011 0010",
+        "XOR with 46, A6: 47"
+      ],
+      "narration": "The example works out the first byte of the column 87, 6E, 46, A6. 02 times 87: shift 87 left and, because the top bit was 1, XOR 0001 1011, giving 0001 0101. 03 times 6E is 6E XOR 02 times 6E, which is 1011 0010. Then XOR the four terms: 0001 0101, 1011 0010, 46 as 0100 0110, and A6 as 1010 0110, which gives 0100 0111: the new byte is 47."
+    },
+    {
+      "title": "The whole State",
+      "slides": [
+        "Ch06-AES.pdf#25"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "the first column",
+          "said": [
+            "47, 37, 94, ED"
+          ]
+        }
+      ],
+      "bullets": [
+        "Column 1: 47 37 94 ED",
+        "Column 2: 40 D4 E4 A5",
+        "Each byte: one matrix row"
+      ],
+      "narration": "Doing the same for every byte mixes the whole State. The column 87, 6E, 46, A6 becomes 47, 37, 94, ED: for example, the second byte is 87 XOR 02 times 6E XOR 03 times 46 XOR A6, which is 37. The other columns give 40 D4 E4 A5, A3 70 3A A6, and 4C 9F 42 BC."
+    },
+    {
       "title": "Why MixColumns",
       "slides": [
         "Ch06-AES.pdf#26"

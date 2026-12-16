@@ -46,6 +46,29 @@
       "narration": "An Ethernet switch is a link-layer device that takes an active role. It stores and forwards Ethernet frames. It examines an incoming frame's MAC address and selectively forwards the frame to one or more outgoing links; when a frame is forwarded on a segment, it uses CSMA/CD to access the segment. It is transparent: hosts are unaware of the presence of switches. And it is plug-and-play and self-learning: switches do not need to be configured."
     },
     {
+      "title": "Real switches",
+      "slides": [
+        "Chapter_6_V7.01-DrRousan-July2020.pptx#65"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "Catalyst switches",
+          "said": [
+            "Catalyst"
+          ]
+        }
+      ],
+      "bullets": [
+        "Cisco Catalyst 2960-X",
+        "Catalyst 1000 Series",
+        "A row of Ethernet ports"
+      ],
+      "narration": "The slide shows real Ethernet switches: Cisco Catalyst 2960-X units, stacked, and a Catalyst 1000 Series switch. Each front panel is a row of Ethernet ports, one for each host or for another switch, plus uplink ports."
+    },
+    {
       "title": "Multiple simultaneous transmissions",
       "slides": [
         "Chapter_6_V7.01-DrRousan-July2020.pptx#66"
@@ -93,6 +116,54 @@
       "narration": "How does the switch know that A prime is reachable via interface 4, and B prime via interface 5? Each switch has a switch table, and each entry has the MAC address of a host, the interface to reach that host, and a time stamp. It looks like a routing table! Entries are created and maintained by self-learning, not by a routing protocol."
     },
     {
+      "title": "A real switch table",
+      "slides": [
+        "Chapter_6_V7.01-DrRousan-July2020.pptx#68"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "dynamic entries, aging",
+          "said": [
+            "DYNAMIC",
+            "300"
+          ]
+        }
+      ],
+      "bullets": [
+        "Starts empty",
+        "Learned: DYNAMIC entries",
+        "Aging time 300 s"
+      ],
+      "narration": "On a Cisco switch, show mac-address-table prints the switch table, which Cisco calls the CAM table. When the switch starts, the CAM table is empty. As soon as devices transfer frames, the switch uses those frames to build the CAM table dynamically: in the Packet Tracer example, 0001.6462.12ce is learned on port Fa0/3 and 00e0.8fad.629a on Fa0/1, all DYNAMIC, while three addresses sit behind Gig0/1, the link to the other switch. The aging time, 300 seconds for each VLAN, is the TTL of an entry."
+    },
+    {
+      "title": "Self-learning",
+      "slides": [
+        "Chapter_6_V7.01-DrRousan-July2020.pptx#69"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "entry A, interface 1",
+          "said": [
+            "interface 1",
+            "TTL 60"
+          ]
+        }
+      ],
+      "bullets": [
+        "Learn the sender's segment",
+        "Record the pair",
+        "Entry: A, 1, TTL 60"
+      ],
+      "narration": "The switch learns which hosts can be reached through which interfaces. When a frame is received, the switch learns the location of the sender: the incoming LAN segment. It records the sender and location pair in the switch table. A frame with source A and destination A prime arrives on interface 1, so the initially empty switch table gets the entry A, interface 1, TTL 60."
+    },
+    {
       "title": "Self-learning and forwarding",
       "slides": [
         "Chapter_6_V7.01-DrRousan-July2020.pptx#70"
@@ -117,6 +188,30 @@
       "narration": "When a frame is received at the switch: first, record the incoming link and the MAC address of the sending host. Second, index the switch table using the MAC destination address. Third, if an entry is found for the destination, then, if the destination is on the segment from which the frame arrived, drop the frame; else forward the frame on the interface indicated by the entry. With no entry for the destination, the switch sends the frame out of every interface except the one it came in on."
     },
     {
+      "title": "Flood, then forward",
+      "slides": [
+        "Chapter_6_V7.01-DrRousan-July2020.pptx#71"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "flood when unknown, one link when known",
+          "said": [
+            "floods",
+            "one link"
+          ]
+        }
+      ],
+      "bullets": [
+        "Unknown: flood",
+        "Known: one link only",
+        "A' learned on 4"
+      ],
+      "narration": "Back to the frame from A. Its destination, A prime, has an unknown location, so the switch floods it. When A prime replies, the switch records A prime on interface 4, and the destination A has a known location, so the switch selectively sends the reply on just one link."
+    },
+    {
       "title": "Self-learning, frame by frame",
       "slides": [],
       "picture": "anim_explainer:switch_learning",
@@ -137,6 +232,78 @@
         "C to A': forward on 4"
       ],
       "narration": "The animation sends three frames. Frame A to A prime: the switch learns that A is on interface 1, and A prime is not in the table, so it floods the frame on every other interface. Frame A prime to A: the switch learns that A prime is on interface 4, and A is in the table, so it forwards on interface 1 only. Frame C to A prime: it learns that C is on interface 3, and forwards on interface 4 only."
+    },
+    {
+      "title": "Interconnecting switches",
+      "slides": [
+        "Chapter_6_V7.01-DrRousan-July2020.pptx#72"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "self-learning works the same",
+          "said": [
+            "S4",
+            "self-learning"
+          ]
+        }
+      ],
+      "bullets": [
+        "S4 joins S1, S2, S3",
+        "A to G: via S4 and S3",
+        "Same self-learning"
+      ],
+      "narration": "Self-learning switches can be connected together. S1, S2 and S3 each serve a few hosts, and S4 joins them. Sending from A to G, how does S1 know to forward a frame destined to G via S4 and S3? By self-learning: it works exactly the same as in the single-switch case."
+    },
+    {
+      "title": "A multi-switch exercise",
+      "slides": [
+        "Chapter_6_V7.01-DrRousan-July2020.pptx#73"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "flood, then one path back",
+          "said": [
+            "flood",
+            "S2"
+          ]
+        }
+      ],
+      "bullets": [
+        "C to I: flooded everywhere",
+        "I to C: one path back",
+        "S2 learns only C"
+      ],
+      "narration": "Suppose C sends a frame to I, and I responds to C. S1 learns that C is on its port to C; no switch knows I yet, so S1 floods the frame, and S4 learns that C is reached through S1, and floods it to S2 and S3, which learn the same and flood it to their hosts; I gets it. Then I replies. S3 learns I's port and already knows C is toward S4, so it sends the reply on that one link; S4 learns I is through S3 and forwards toward S1, and S1 delivers it to C. Afterwards S1, S3 and S4 know both C and I, while S2 knows only C."
+    },
+    {
+      "title": "An institutional network",
+      "slides": [
+        "Chapter_6_V7.01-DrRousan-July2020.pptx#74"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "one subnet, router outside",
+          "said": [
+            "IP subnet",
+            "router"
+          ]
+        }
+      ],
+      "bullets": [
+        "Switches inside one IP subnet",
+        "Mail and web servers",
+        "Router to the outside"
+      ],
+      "narration": "An institutional network puts it together: one IP subnet, built from several interconnected switches with the hosts, a mail server and a web server, and a router that connects the subnet to the external network."
     },
     {
       "title": "Switches versus routers",
@@ -177,7 +344,7 @@
   "slide_typos": [],
   "notes": "",
   "prediction": {
-    "before_scene": 5,
+    "before_scene": 7,
     "question": "A frame from A to A' arrives at a self-learning switch with an empty switch table. What does the switch do with it?",
     "answer": "It records that A is on interface 1 and floods the frame on every other interface."
   },

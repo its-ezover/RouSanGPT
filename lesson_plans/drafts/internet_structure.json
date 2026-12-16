@@ -107,6 +107,29 @@
       "narration": "At the center is a small number of well-connected large networks. These are the tier-1 commercial ISPs, such as Level 3, Sprint, AT and T, and NTT, with national and international coverage. A content provider network, such as Google's, is a private network that connects its data centers to the Internet, often bypassing the tier-1 and regional ISPs. Below these sit the regional ISPs, and below them the access ISPs."
     },
     {
+      "title": "IXPs around the world",
+      "slides": [
+        "Chapter_1_V7.01-DrRousan-July2026.pptx#40"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "the world IX map",
+          "said": [
+            "IX Map|internetexchangemap"
+          ]
+        }
+      ],
+      "bullets": [
+        "TeleGeography World IX Map",
+        "IXPs of our region",
+        "ISPs meet to exchange traffic"
+      ],
+      "narration": "Where are the Internet exchange points? TeleGeography's World IX Map, at internetexchangemap.com, marks every IXP. The slide's map of our own region marks the exchange points of the neighbouring countries, where local and international ISPs meet to exchange traffic instead of carrying it far away."
+    },
+    {
       "title": "A tier-1 ISP up close",
       "slides": [
         "Chapter_1_V7.01-DrRousan-July2026.pptx#41"
@@ -126,7 +149,7 @@
         "POP: point of presence",
         "Links to backbone, peers, customers"
       ],
-      "narration": "Inside a tier-1 ISP such as Sprint, routers are grouped in points of presence, POPs. A POP is a group of routers where customer ISPs connect to the provider. From the POPs, links run to and from the backbone, to peering with other ISPs, and to and from customers."
+      "narration": "Inside a tier-1 ISP such as Sprint, routers are grouped in points of presence, POPs, where customer ISPs connect to the provider. From the POPs, links run to and from the backbone, to peering with other ISPs, and to and from customers."
     },
     {
       "title": "Summary: Internet structure",

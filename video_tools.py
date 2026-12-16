@@ -419,6 +419,84 @@ SEQUENCES["handshake"] = (r"3.way handshake|three.way handshake|connection manag
                           ["Client -> Server: SYN (seq = x)", "Server -> Client: SYNACK (seq = y, ACK = x + 1)",
                            "Client -> Server: ACK (ACK = y + 1), may carry data"],
                           "the client and the server exchange SYN, SYNACK and ACK to open a TCP connection")
+# (the exchanges below are drawn when a lesson plan names them; their words are narrow on purpose,
+# so a chapter heading never picks them for a video the AI plans)
+SEQUENCES["smtp"] = (r"\bsmtp dialogue\b", "SMTP: the greeting and the addresses",
+                     ["crepes.fr", "hamburger.edu"],
+                     ["hamburger.edu -> crepes.fr: 220 hamburger.edu",
+                      "crepes.fr -> hamburger.edu: HELO crepes.fr",
+                      "hamburger.edu -> crepes.fr: 250 Hello crepes.fr, pleased to meet you",
+                      "crepes.fr -> hamburger.edu: MAIL FROM: <alice@crepes.fr>",
+                      "hamburger.edu -> crepes.fr: 250 alice@crepes.fr ... Sender ok",
+                      "crepes.fr -> hamburger.edu: RCPT TO: <bob@hamburger.edu>",
+                      "hamburger.edu -> crepes.fr: 250 bob@hamburger.edu ... Recipient ok"],
+                     "the SMTP client crepes.fr and the SMTP server hamburger.edu: 220, HELO, MAIL FROM and RCPT TO, "
+                     "each answered with 250")
+SEQUENCES["smtp_data"] = (r"\bsmtp message transfer\b", "SMTP: the message, then QUIT",
+                          ["crepes.fr", "hamburger.edu"],
+                          ["crepes.fr -> hamburger.edu: DATA",
+                           "hamburger.edu -> crepes.fr: 354 Enter mail, end with \".\" on a line by itself",
+                           "crepes.fr -> hamburger.edu: Do you like ketchup? How about pickles?",
+                           "crepes.fr -> hamburger.edu: .",
+                           "hamburger.edu -> crepes.fr: 250 Message accepted for delivery",
+                           "crepes.fr -> hamburger.edu: QUIT",
+                           "hamburger.edu -> crepes.fr: 221 hamburger.edu closing connection"],
+                          "the SMTP client sends DATA, the message and a line with only a period, then QUIT; the server "
+                          "answers 354, 250 and 221")
+SEQUENCES["tls"] = (r"\btls handshake\b", "TLS: the TCP handshake, then the TLS handshake", ["Client", "Server"],
+                    ["Client -> Server: SYN",
+                     "Server -> Client: SYN ACK",
+                     "Client -> Server: ACK (the TCP connection is open)",
+                     "Client -> Server: Client Hello",
+                     "Server -> Client: Server Hello, Certificate, Server Hello Done",
+                     "Client -> Server: Client Key Exchange (both sides generate the keys)",
+                     "Client -> Server: Cipher Exchange, Finished",
+                     "Server -> Client: Cipher Exchange, Finished"],
+                    "the slide's timeline: TCP SYN, SYN ACK and ACK, then the TLS handshake: Client Hello; Server Hello, "
+                    "Certificate and Server Hello Done; Client Key Exchange; Cipher Exchange and Finished both ways")
+SEQUENCES["cdn"] = (r"\bcdn redirect\b", "CDN: DNS redirects the request to a KingCDN server",
+                    ["User's host", "Local DNS", "NetCinema DNS", "KingCDN DNS", "KingCDN server"],
+                    ["User's host -> Local DNS: where is video.netcinema.com?",
+                     "Local DNS -> NetCinema DNS: where is video.netcinema.com?",
+                     "NetCinema DNS -> Local DNS: ask for a1105.kingcdn.com instead",
+                     "Local DNS -> KingCDN DNS: where is a1105.kingcdn.com?",
+                     "KingCDN DNS -> Local DNS: the IP address of a KingCDN content server",
+                     "Local DNS -> User's host: the IP address of the KingCDN content server",
+                     "User's host -> KingCDN server: HTTP GET for the video",
+                     "KingCDN server -> User's host: the manifest file, then the video in chunks"],
+                    "the textbook's Figure 2.25: NetCinema's authoritative DNS server hands the query to KingCDN by "
+                    "answering with a1105.kingcdn.com; KingCDN's DNS returns a content server's address")
+SEQUENCES["tcp_echo"] = (r"\btcp echo exchange\b", "The slide's TCP echo client and server",
+                         ["Client", "Server"],
+                         ["Client -> Server: connect to 127.0.0.1, port 65432 (SYN)",
+                          "Server -> Client: SYNACK (accept returns a new connection socket)",
+                          "Client -> Server: ACK",
+                          "Client -> Server: sendall: the message the user typed",
+                          "Server -> Client: sendall: the same bytes back",
+                          "Client -> Server: close the connection"],
+                         "slide 70's Python echo server on 127.0.0.1 port 65432: connect, accept, sendall, recv, and "
+                         "the server sends every message back")
+SEQUENCES["tcp_seven_send"] = (r"\btcp seven packets\b", "Seven packets, P300 lost (chapter 3 exercise 5)",
+                               ["Host A", "Host B"],
+                               ["Host A -> Host B: t = 0, P100 (start the timer)",
+                                "Host A -> Host B: t = 0.1, P200",
+                                "Host A -> Host B: t = 0.2, P300 (lost)",
+                                "Host A -> Host B: t = 0.3, P400",
+                                "Host A -> Host B: t = 0.4, P500",
+                                "Host A -> Host B: t = 0.5, P600",
+                                "Host A -> Host B: t = 0.6, P700",
+                                "Host B -> Host A: t = 1.1, ACK300 for P100 and P200 (lost)"],
+                               "host A sends P100 to P700 back to back, 0.1 s apart; P300 and B's ACK300 are lost")
+SEQUENCES["tcp_seven_acks"] = (r"\btcp seven acks\b", "Duplicate ACKs and fast retransmit (chapter 3 exercise 5)",
+                               ["Host A", "Host B"],
+                               ["Host B -> Host A: t = 1.3, P400 buffered: ACK300 (arrives t = 2.3)",
+                                "Host B -> Host A: t = 1.4, P500 buffered: ACK300 again",
+                                "Host B -> Host A: t = 1.5, P600 buffered: ACK300 again",
+                                "Host B -> Host A: t = 1.6, P700 buffered: ACK300 again (arrives t = 2.6)",
+                                "Host A -> Host B: t = 2.6, third duplicate: fast retransmit P300",
+                                "Host B -> Host A: t = 3.6, deliver P300 to P700, ACK800 (arrives t = 4.6)"],
+                               "B buffers P400 to P700 and repeats ACK300; on the third duplicate A resends P300 and "
+                               "gets ACK800")
 
 
 def picture_title(picture, label=""):

@@ -1,0 +1,177 @@
+{
+  "topic": "Web caching delay problem (P9)",
+  "video_title": "Web caching delay problem (P9)",
+  "aliases": [
+    "P9",
+    "access delay problem",
+    "average access delay",
+    "figure 2.12 problem",
+    "web caching problem"
+  ],
+  "chapter": 2,
+  "course": "Computer Networks",
+  "map_id": "web_caching_problem",
+  "calculator": "access_delay",
+  "inputs": {
+    "L_bits": 850000,
+    "R_bps": 15000000.0,
+    "beta": 16,
+    "internet_s": 3,
+    "miss": 0.4
+  },
+  "scenes": [
+    {
+      "title": "The problem: P9",
+      "slides": [
+        "Chapter_2_V7.01-DrRousan-July2023.pptx#61"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "the problem's numbers",
+          "said": [
+            "850,?000",
+            "\\b15 Mbps",
+            "\\b16\\b"
+          ]
+        },
+        {
+          "say": "access delay = delta / (1 - delta beta)",
+          "said": [
+            "1 minus delta beta"
+          ]
+        }
+      ],
+      "bullets": [
+        "L = 850,000 bits, R = 15 Mbps",
+        "beta = 16 requests/s",
+        "Internet delay: 3 s",
+        "Access delay = delta/(1 - delta beta)"
+      ],
+      "narration": "Problem P9 uses the institutional network of Figure 2.12. The average object size is L equal to 850,000 bits, and the access link rate is R equal to 15 Mbps. The institution's browsers send beta equal to 16 requests per second to the origin servers, and the Internet delay, from the router on the Internet side until the response returns, is 3 seconds on average. The total response time is the average access delay plus the Internet delay, and the access delay is delta over 1 minus delta beta, where delta is the average time to send one object over the access link."
+    },
+    {
+      "title": "(a) Without a cache",
+      "slides": [
+        "Chapter_2_V7.01-DrRousan-July2023.pptx#62"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "delta = {D} s and intensity {rho}",
+          "said": [
+            "\\b{D}\\b",
+            "\\b{rho}\\b"
+          ]
+        },
+        {
+          "say": "total about {total1} s",
+          "said": [
+            "\\b{total1}\\b"
+          ]
+        }
+      ],
+      "bullets": [
+        "delta = L/R = {D} s",
+        "delta beta = {rho}",
+        "Access delay = about {access1} s",
+        "Total = about {total1} s"
+      ],
+      "narration": "First, delta, the time to send one object of {L} bits at {R_mbps} Mbps: L over R is {D} seconds. The traffic intensity on the link is delta beta: {beta} requests per second times {D} seconds is {rho}. So the average access delay is {D} over 1 minus {rho}, about {access1} seconds. The total average response time is the access delay plus the {net} seconds of Internet delay: about {total1} seconds."
+    },
+    {
+      "title": "(b) With a cache",
+      "slides": [
+        "Chapter_2_V7.01-DrRousan-July2023.pptx#63"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "the misses' access delay {access_c}",
+          "said": [
+            "\\b{access_c}\\b"
+          ]
+        },
+        {
+          "say": "average {avg_c} s",
+          "said": [
+            "\\b{avg_c}\\b"
+          ]
+        }
+      ],
+      "bullets": [
+        "Intensity: {miss} x {rho}",
+        "Miss: {access_c} + {net} = {miss_total} s",
+        "Average: {miss} x {miss_total} = {avg_c} s"
+      ],
+      "narration": "Now a cache in the institutional LAN has a miss rate of {miss}. The {hit_pct} percent of requests that hit are answered inside the institution, in about 0 seconds, so the traffic intensity on the access link drops by {hit_pct} percent, to {miss} times {rho}. A miss now waits {D} over 1 minus {miss} times {rho}, that is {access_c} seconds, at the access link, so a miss takes {access_c} plus {net}, {miss_total} seconds. On average: {hit} times 0, plus {miss} times {miss_total}, is {avg_c} seconds."
+    },
+    {
+      "title": "Both cases compared",
+      "slides": [],
+      "picture": "explainer:access_delay",
+      "inputs": [
+        "{L}",
+        "{R_mbps}M",
+        "{beta}",
+        "{net}",
+        "{miss}"
+      ],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "from about 3.6 s down to {avg_c} s",
+          "said": [
+            "\\b{total}\\b",
+            "\\b{avg_c}\\b"
+          ]
+        }
+      ],
+      "bullets": [
+        "No cache: {total} s",
+        "A miss: {miss_total} s",
+        "Average with the cache: {avg_c} s"
+      ],
+      "narration": "The figure puts the cases side by side. Without a cache, every request crosses an access link that is {rho} busy, and the response takes {total} seconds. With the cache, a miss takes {miss_total} seconds, a bit more than the Internet delay alone, because the access link is now only {rho_c} busy. Averaged with the hits, the response time falls to {avg_c} seconds."
+    },
+    {
+      "title": "Summary: the web caching delay problem",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "The access delay is delta over 1 minus delta beta, and it explodes as the traffic intensity delta beta nears 1. At {rho}, the link adds about {access} seconds. A cache that answers {hit_pct} percent of the requests cuts the intensity to {rho_c}, so even the misses are faster, and the average response time drops from about {total} to {avg_c} seconds."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [
+    {
+      "slide": "Chapter_2_V7.01-DrRousan-July2023.pptx#61",
+      "shows": "Access dealy",
+      "correct": "Access delay"
+    },
+    {
+      "slide": "Chapter_2_V7.01-DrRousan-July2023.pptx#63",
+      "shows": "traffic intensity is redued by 60%",
+      "correct": "traffic intensity is reduced by 60%"
+    }
+  ],
+  "notes": "Problem P9 of the slides (2-60 to 2-63), the same as question 4 of the chapter 2 suggested questions; its solution (CH2-suggested-Solution.pdf p. 4) gives 3.6 s and 1.24 s. The exact access delay is 0.607 s; the slide's 0.609 comes from the rounded 0.0567 and 0.907.",
+  "prediction": {
+    "before_scene": 3,
+    "question": "With the cache, do the requests that miss also get faster?",
+    "answer": "Yes: fewer requests cross the access link, so its intensity drops from {rho} to {rho_c} and a miss waits only {access_c} s there."
+  },
+  "pause_question": {
+    "question": "What is the traffic intensity on the access link without the cache?",
+    "answer": "delta beta = {beta} x {D} = {rho}."
+  }
+}

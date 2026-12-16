@@ -78,7 +78,7 @@
       "calculator": "",
       "must_say": [],
       "bullets": [],
-      "narration": "A protocol is a set of rules that both sides follow: which messages exist, in what order they are sent, and what each side does when one is sent or received. All communication on the Internet, from TCP to HTTP, follows such rules."
+      "narration": "Both sides follow the same agreed rules: which messages exist, in what order they are sent, and what each side does when one is sent or received. All communication on the Internet, from TCP to HTTP, follows such rules."
     }
   ],
   "never_say": [],

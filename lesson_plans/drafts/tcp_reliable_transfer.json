@@ -119,7 +119,64 @@
       "narration": "Cumulative ACKs can also save a retransmission. A sends Seq = 92 with 8 bytes and Seq = 100 with 20 bytes. The ACK = 100 is lost, but ACK = 120 arrives before the timeout. Because ACK 120 says every byte before 120 was received, A knows both segments arrived and simply goes on with Seq = 120 and 15 bytes of data."
     },
     {
-      "title": "TCP ACK generation and fast retransmit",
+      "title": "Exercise: fill in the numbers",
+      "slides": [
+        "Chapter_3_V7.01-DRRousan-July2023.pptx#85"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "a = 20, b = 20, c = 40, d = 40",
+          "said": [
+            "a = 20",
+            "b = 20",
+            "c = 40",
+            "d = 40"
+          ]
+        }
+      ],
+      "bullets": [
+        "a = 20",
+        "b = 20 (lost)",
+        "c = 40, cumulative",
+        "d = 40"
+      ],
+      "narration": "The slide's exercise hides the numbers in a cumulative ACK scenario. Host A sends Seq = 10 with 10 bytes, then Seq = a with 20 bytes, then Seq = d with 15 bytes after a timeout. The first segment carries 10 bytes starting at byte 10, so the next one starts at a = 20. B's first ACK names the next byte it expects, b = 20, and that ACK is lost. The second segment carries 20 bytes starting at byte 20, so the ACK after it is c = 40, a cumulative ACK that covers both. A continues with d = 40."
+    },
+    {
+      "title": "TCP ACK generation",
+      "slides": [
+        "Chapter_3_V7.01-DRRousan-July2023.pptx#78"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "delayed ACK up to 500 ms",
+          "said": [
+            "\\b500\\b"
+          ]
+        },
+        {
+          "say": "gap: duplicate ACK at once",
+          "said": [
+            "duplicate ACK"
+          ]
+        }
+      ],
+      "bullets": [
+        "In order: delay ACK up to 500 ms",
+        "Two in order: one cumulative ACK",
+        "Gap: duplicate ACK now",
+        "Gap filled: ACK now"
+      ],
+      "narration": "The receiver follows RFC 1122 and RFC 2581. When an in-order segment arrives and everything before it is already ACKed, it delays the ACK, waiting up to 500 ms for the next segment, and sends the ACK if none comes. When an in-order segment arrives while another segment has an ACK pending, it immediately sends one cumulative ACK for both. When an out-of-order segment arrives with a higher sequence number than expected, a gap, it immediately sends a duplicate ACK naming the next expected byte. And when a segment partly or completely fills a gap, it ACKs immediately."
+    },
+    {
+      "title": "TCP fast retransmit",
       "slides": [
         "Chapter_3_V7.01-DRRousan-July2023.pptx#79"
       ],
@@ -136,10 +193,118 @@
         }
       ],
       "bullets": [
-        "Out of order: duplicate ACK",
+        "Timeouts are long",
+        "Lost segment: many duplicate ACKs",
         "3 duplicate ACKs: resend now"
       ],
-      "narration": "The receiver delays an ACK when it can, and it sends a duplicate ACK immediately when a segment arrives out of order, naming the next byte it expects. The time-out period is often relatively long, which delays resending a lost packet. But the sender often sends many segments back to back, so a lost segment usually causes many duplicate ACKs. TCP fast retransmit: if the sender receives 3 ACKs for the same data, a triple duplicate ACK, it resends the unacked segment with the smallest sequence number, without waiting for the timeout."
+      "narration": "The time-out period is often relatively long, which delays resending a lost packet. But the sender often sends many segments back to back, so a lost segment usually causes many duplicate ACKs. TCP fast retransmit: if the sender receives 3 ACKs for the same data, a triple duplicate ACK, it resends the unacked segment with the smallest sequence number, without waiting for the timeout."
+    },
+    {
+      "title": "Fast retransmit in a picture",
+      "slides": [
+        "Chapter_3_V7.01-DRRousan-July2023.pptx#80"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "resend Seq=100 after duplicate ACK=100",
+          "said": [
+            "ACK = 100",
+            "triple duplicate"
+          ]
+        }
+      ],
+      "bullets": [
+        "Seq=100 lost",
+        "ACK=100, again and again",
+        "Resend Seq=100 at once"
+      ],
+      "narration": "In the slide's picture, host A sends Seq = 92 with 8 bytes and Seq = 100 with 20 bytes, and the second segment is lost. Every later segment makes B send ACK = 100 again. After the triple duplicate ACK, A sends Seq = 100 with 20 bytes again, long before its timer would have run out."
+    },
+    {
+      "title": "The textbook's fast retransmit",
+      "slides": [
+        "Chapter_3_V7.01-DRRousan-July2023.pptx#69"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "retransmit before the timer expires",
+          "said": [
+            "before the segment's timer expires|before the timer"
+          ]
+        }
+      ],
+      "bullets": [
+        "seq 100 lost",
+        "Four ack=100",
+        "Resent before the timeout"
+      ],
+      "narration": "The textbook's Figure 3.37 adds the timer. Host A sends seq 92 with 8 bytes, seq 100 with 20 bytes, which is lost, then seq 120, 135 and 141 with 15, 6 and 16 bytes. Host B answers each with ack 100. When the duplicates arrive, A retransmits seq 100 at once: the retransmission happens before the segment's timer expires, which is the whole point of fast retransmit."
+    },
+    {
+      "title": "Fast retransmit with byte ranges",
+      "slides": [
+        "Chapter_3_V7.01-DRRousan-July2023.pptx#67"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "ACK jumps to 6001",
+          "said": [
+            "6001"
+          ]
+        },
+        {
+          "say": "resend 2001 to 3000",
+          "said": [
+            "2001 to 3000"
+          ]
+        }
+      ],
+      "bullets": [
+        "2001-3000 lost",
+        "ACK 2001 repeated",
+        "3rd duplicate: resend 2001-3000",
+        "Then ACK 6001"
+      ],
+      "narration": "This drawing numbers the bytes instead. The sender sends bytes 1001 to 2000, 2001 to 3000, which is lost, then 3001 to 4000, 4001 to 5000 and 5001 to 6000. The receiver keeps answering ACK 2001, the first byte it is missing. On the third duplicate ACK, the sender retransmits bytes 2001 to 3000. The receiver now holds everything up to byte 6000, so its next ACK jumps straight to 6001."
+    },
+    {
+      "title": "The receiver's buffer",
+      "slides": [
+        "Chapter_3_V7.01-DRRousan-July2023.pptx#68"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "Ack 301 three times, then Ack 701",
+          "said": [
+            "Ack 301",
+            "Ack 701"
+          ]
+        },
+        {
+          "say": "the buffer",
+          "said": [
+            "buffer"
+          ]
+        }
+      ],
+      "bullets": [
+        "301-400 lost",
+        "Buffered with a hole: Ack 301",
+        "Resent: all in order, Ack 701"
+      ],
+      "narration": "This last view adds the receiver's buffer. Segments 101 to 200 and 201 to 300 arrive, and the receiver sends Ack 301. Segment 301 to 400 is lost. Segments 401 to 500, 501 to 600 and 601 to 700 wait in the buffer with a hole in front of them, and each one brings another Ack 301. After those 3 ACKs, the sender resends 301 to 400, the hole is filled, all the data is in order, and the receiver sends Ack 701."
     },
     {
       "title": "Summary: TCP reliable data transfer",
@@ -156,7 +321,7 @@
   "slide_typos": [],
   "notes": "",
   "prediction": {
-    "before_scene": 5,
+    "before_scene": 7,
     "question": "The TCP sender gets three duplicate ACKs for the same data. Does it wait for the timeout?",
     "answer": "No: fast retransmit resends the unacked segment with the smallest sequence number at once."
   },

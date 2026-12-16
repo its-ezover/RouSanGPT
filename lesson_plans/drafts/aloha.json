@@ -113,7 +113,108 @@
       "narration": "Efficiency is the long-run fraction of successful slots, when there are many nodes, all with many frames to send. With N nodes that each transmit in a slot with probability p, the probability that a given node succeeds is p times 1 minus p to the N minus 1, so some node succeeds with probability N p, 1 minus p to the N minus 1. Finding the p that maximizes it, and letting N go to infinity, gives a maximum efficiency of 1 over e, which is 0.37."
     },
     {
+      "title": "Problem 8: deriving 1/e",
+      "slides": [
+        "Chapter_6_V7.01-DrRousan-July2020.pptx#23"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "p* = 1/N",
+          "said": [
+            "p star = 1 over N"
+          ]
+        },
+        {
+          "say": "limit 1/e",
+          "said": [
+            "1 over e"
+          ]
+        }
+      ],
+      "bullets": [
+        "E(p) = Np(1 - p)^(N-1)",
+        "E'(p) = 0: p* = 1/N",
+        "lim (1 - 1/N)^N = 1/e",
+        "lim E(p*) = 1/e"
+      ],
+      "narration": "Problem 8 derives that number. Part a: E of p is N p, times 1 minus p to the N minus 1. Its derivative is N times 1 minus p to the N minus 2, times 1 minus p minus p times N minus 1. Setting it to 0 gives p star = 1 over N. Part b: put p star back in, and E of p star is 1 minus 1 over N to the N, divided by 1 minus 1 over N. As N grows, 1 minus 1 over N goes to 1, and 1 minus 1 over N to the N goes to 1 over e. So the limit of E of p star is 1 over e."
+    },
+    {
+      "title": "The two curves",
+      "slides": [
+        "Chapter_6_V7.01-DrRousan-July2020.pptx#24"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "37% and 18%",
+          "said": [
+            "37 percent",
+            "18 percent"
+          ]
+        }
+      ],
+      "bullets": [
+        "G = offered load = Np",
+        "Slotted: 37%",
+        "Pure: 18%"
+      ],
+      "narration": "The graph plots efficiency against G, the offered load, which is N times p. Slotted ALOHA peaks at 37 percent, 0.37, and pure ALOHA peaks at only 18 percent, 0.18, at half the load. Past its peak, each curve falls, because more load means more collisions."
+    },
+    {
+      "title": "Throughput against offered load",
+      "slides": [
+        "Chapter_6_V7.01-DrRousan-July2020.pptx#25"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "slotted above unslotted",
+          "said": [
+            "unslotted"
+          ]
+        }
+      ],
+      "bullets": [
+        "Throughput s vs load G",
+        "Slotted above unslotted",
+        "Unslotted tops out at 0.5"
+      ],
+      "narration": "The second graph shows the same comparison as throughput, s, against the offered load, G. The slotted curve stays above the unslotted one everywhere, and the unslotted curve reaches its top much earlier, at a load of 0.5."
+    },
+    {
       "title": "Pure ALOHA",
+      "slides": [
+        "Chapter_6_V7.01-DrRousan-July2020.pptx#26"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "vulnerable window t0-1 to t0+1",
+          "said": [
+            "t0 minus 1",
+            "t0 plus 1"
+          ]
+        }
+      ],
+      "bullets": [
+        "Transmit at once, no slots",
+        "Vulnerable from t0 - 1 to t0 + 1",
+        "Overlap at the start or the end"
+      ],
+      "narration": "Pure, unslotted ALOHA is simpler, with no synchronization: when a frame first arrives, the node transmits it immediately. But the collision probability increases: a frame sent at t0 collides with other frames sent in t0 minus 1 to t0 plus 1. A frame that started just before will overlap with the start of node i's frame, and one that starts just after will overlap with its end."
+    },
+    {
+      "title": "Pure ALOHA efficiency",
       "slides": [
         "Chapter_6_V7.01-DrRousan-July2020.pptx#27"
       ],
@@ -129,11 +230,10 @@
         }
       ],
       "bullets": [
-        "Transmit at once, no slots",
-        "Vulnerable from t0 - 1 to t0 + 1",
+        "Window twice as long",
         "Best: 1/(2e) = 0.18"
       ],
-      "narration": "Pure, unslotted ALOHA is simpler, with no synchronization: when a frame first arrives, the node transmits it immediately. But the collision probability increases: a frame sent at t0 collides with other frames sent in t0 minus 1 to t0 plus 1. Choosing the optimum p and letting N go to infinity gives 1 over 2e, which is 0.18: even worse than slotted ALOHA."
+      "narration": "Choosing the optimum p and letting N go to infinity gives 1 over 2e, which is 0.18: even worse than slotted ALOHA."
     },
     {
       "title": "Efficiency with {N} nodes",

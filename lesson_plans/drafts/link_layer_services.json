@@ -146,9 +146,33 @@
       "bullets": [
         "In the NIC or a chip",
         "Link + physical layer",
-        "Send: frame; receive: check, extract"
+        "Hardware, software, firmware"
       ],
-      "narration": "The link layer is implemented in each and every host, in an adaptor, a network interface card, NIC, or on a chip, such as an Ethernet card, an 802.11 card or an Ethernet chipset. The adaptor implements the link layer and the physical layer, and it attaches into the host's system buses. It is a combination of hardware, software and firmware. On the sending side, the adaptor encapsulates the datagram in a frame and adds error checking bits; on the receiving side, it looks for errors and extracts the datagram, passing it to the upper layer."
+      "narration": "The link layer is implemented in each and every host, in an adaptor, a network interface card, NIC, or on a chip, such as an Ethernet card, an 802.11 card or an Ethernet chipset. The adaptor implements the link layer and the physical layer, and it attaches into the host's system buses. It is a combination of hardware, software and firmware."
+    },
+    {
+      "title": "Adaptors communicating",
+      "slides": [
+        "Chapter_6_V7.01-DrRousan-July2020.pptx#10"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "encapsulate at the sender, extract at the receiver",
+          "said": [
+            "encapsulates",
+            "extracts"
+          ]
+        }
+      ],
+      "bullets": [
+        "Send: encapsulate, add error checking",
+        "Receive: check errors, extract",
+        "Pass up the datagram"
+      ],
+      "narration": "Two adaptors do the work at the two ends of a link. On the sending side, the controller encapsulates the datagram in a frame and adds error checking bits, reliable data transfer and flow control, as the link needs. On the receiving side, the controller looks for errors, runs reliable data transfer and flow control, then extracts the datagram and passes it to the upper layer."
     },
     {
       "title": "Summary: link layer services",

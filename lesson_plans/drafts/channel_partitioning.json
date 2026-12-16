@@ -123,7 +123,31 @@
       "narration": "There are three broad classes of MAC protocols. Channel partitioning divides the channel into smaller pieces, time slots, frequency or code, and allocates a piece to a node for exclusive use. Random access does not divide the channel: it allows collisions and recovers from them. And in taking turns protocols, nodes take turns, but nodes with more to send can take longer turns."
     },
     {
-      "title": "TDMA and FDMA",
+      "title": "TDMA",
+      "slides": [
+        "Chapter_6_V7.01-DrRousan-July2020.pptx#17"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "TDMA slots go idle",
+          "said": [
+            "\\bTDMA\\b",
+            "idle"
+          ]
+        }
+      ],
+      "bullets": [
+        "Rounds of fixed slots",
+        "Slot = one packet time",
+        "Unused slots idle"
+      ],
+      "narration": "TDMA, time division multiple access, gives access to the channel in rounds: each station gets a fixed length slot, as long as a packet transmission time, in each round, and unused slots go idle. In the example, a 6-station LAN where stations 1, 3 and 4 have packets to send, slots 2, 5 and 6 are idle in every 6-slot frame."
+    },
+    {
+      "title": "FDMA",
       "slides": [
         "Chapter_6_V7.01-DrRousan-July2020.pptx#18"
       ],
@@ -132,20 +156,19 @@
       "calculator": "",
       "must_say": [
         {
-          "say": "TDMA slots, FDMA bands, idle when unused",
+          "say": "FDMA bands",
           "said": [
-            "\\bTDMA\\b",
             "\\bFDMA\\b",
-            "idle"
+            "frequency bands?"
           ]
         }
       ],
       "bullets": [
-        "TDMA: fixed time slots",
-        "FDMA: fixed frequency bands",
-        "Unused: idle"
+        "Fixed frequency bands",
+        "One band per station",
+        "Unused bands idle"
       ],
-      "narration": "TDMA, time division multiple access, gives access to the channel in rounds: each station gets a fixed length slot, as long as a packet transmission time, in each round, and unused slots go idle. In the example, a 6-station LAN where stations 1, 3 and 4 have packets to send, slots 2, 5 and 6 are idle. FDMA, frequency division multiple access, divides the channel spectrum into frequency bands, and each station is assigned a fixed band; the unused transmission time in frequency bands 2, 5 and 6 goes idle."
+      "narration": "FDMA, frequency division multiple access, divides the channel spectrum into frequency bands, and each station is assigned a fixed band; the unused transmission time in frequency bands 2, 5 and 6 goes idle."
     },
     {
       "title": "Summary: channel partitioning",

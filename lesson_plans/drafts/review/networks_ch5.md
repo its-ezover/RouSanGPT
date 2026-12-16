@@ -70,19 +70,44 @@ Initialization: N prime holds only u. For every node v, if v is adjacent to u, D
 **3. Dijkstra's table, step by step** _(anim_explainer:dijkstra_table)_  
 Bullets: x first: w 4, y 2 · Then v, then y: w 3, z 4 · Final: v 2, w 3, x 1, y 2, z 4
 
-The table runs the slide's second example from u. At the start only u's direct links are known: v costs 2, w costs 5, x costs 1, and y and z are infinity. The cheapest node not yet final is x, with 1, so it joins N prime; through x, w becomes 4, cheaper than 5, and y becomes 2. Next v joins, and nothing gets cheaper. Then y joins; through y, w becomes 3 and z becomes 4. Then w and z join with nothing cheaper. The least costs from u are v 2, w 3, x 1, y 2 and z 4.
+The table runs the slide's second example from u. First, u's own links give v 2, w 5 and x 1; y and z are still unreached. The cheapest node not yet final is x, with 1, so it joins N prime; through x, w becomes 4, cheaper than 5, and y becomes 2. Next v joins, and nothing gets cheaper. Then y joins; through y, w becomes 3 and z becomes 4. The last two, w and z, change no one. The least costs from u are v 2, w 3, x 1, y 2 and z 4.
 
-**4. Shortest-path tree and forwarding table** _(course_slide Chapter_5_V7 #16)_  
+**4. Reading the table** _(course_slide Chapter_5_V7 #15)_  
+Bullets: N': u, ux, uxy ... uxyvwz · w: 5,u then 4,x then 3,y · z: 4,y
+
+On the slide, N prime grows one node per step: u, ux, uxy, uxyv, uxyvw and uxyvwz, and every cost is written with the node it came through. Follow w: it starts at 5 with predecessor u, drops to 4 with predecessor x, then to 3 with predecessor y. Follow z: it first appears at 4 with predecessor y. The predecessors are what the next step turns into a tree.
+
+**5. Shortest-path tree and forwarding table** _(course_slide Chapter_5_V7 #16)_  
 Bullets: Trace predecessors: the tree · v: (u,v) · x, y, w, z: (u,x)
 
 Tracing the predecessor nodes back from each destination gives the shortest-path tree from u. The resulting forwarding table in u says which link to use for each destination: v through link u, v, and x, y, w and z all through link u, x. Ties can exist, and they can be broken arbitrarily.
 
-**5. The first example** _(course_slide Chapter_5_V7 #14)_  
+**6. The first example** _(course_slide Chapter_5_V7 #14)_  
 Bullets: First row: v 7, w 3, x 5 · w joins first · z: 12 through y
 
 The slide's first example works the same way on another graph. From u, the first row has D of v = 7, D of w = 3 and D of x = 5. w joins first, at cost 3. Step by step the set grows to u, w, x, v, y and z, and the last node, z, ends at cost 12 through y.
 
-**6. Summary: Dijkstra's algorithm** _(none)_  
+**7. Try it yourself** _(course_slide Chapter_5_V7 #17)_  
+Bullets: Draw a graph, set costs and start · Rounds: B 0, then A 2 via B · Python code online
+
+Where can you find Dijkstra's code? The slide points to a web page where you draw a graph: draw vertices and edges, set the costs, set the start, and it runs the rounds. Its table for the graph A to E starts with B at 0 and the others at infinity; in round 2, A is 2 through B, C is 4 through B and E is 3 through B. The slide also lists two pages with Python code.
+
+**8. Dijkstra in pseudocode** _(course_slide Chapter_5_V7 #18)_  
+Bullets: All infinite, source 0 · Extract the minimum from Q · Relax each neighbour · Return distance, previous
+
+In pseudocode, every vertex V starts with distance infinity and no previous vertex, and goes into a priority queue Q; the source S gets distance 0. While Q is not empty, extract the vertex U with the minimum distance. For each unvisited neighbour V of U, compute a temporary distance: distance of U plus the edge weight from U to V. If it is smaller than the distance of V, store it, and set the previous vertex of V to U. At the end, the distance and previous arrays are returned.
+
+**9. Dijkstra in Python** _(course_slide Chapter_5_V7 #56)_  
+Bullets: Graph: nodes, edges, distances · visited: node to cost · Pick the cheapest, update neighbours
+
+The extra slides at the end of the chapter show the same algorithm in Python. A Graph class keeps a set of nodes, a list of edges per node, and the distance of each edge. The dijkstra function keeps visited, a dictionary from each node to its least cost, starting with the initial node at 0. In each round it picks the cheapest node not yet done, and updates its neighbours, exactly like the pseudocode.
+
+**10. A matrix version** _(course_slide Chapter_5_V7 #57)_  
+Bullets: vertices: who is joined · edges: link costs · Visit the closest next
+
+The second program stores the graph as two matrices: vertices, where a 1 means two vertices are joined, and edges, holding the cost of each link. A helper function finds which vertex to visit next, the unvisited one with the smallest distance, and the main loop updates the distances from it.
+
+**11. Summary: Dijkstra's algorithm** _(none)_  
 Bullets: 
 
 Dijkstra's link-state algorithm grows a set N prime of nodes with known least costs, always adding the cheapest remaining node and updating its neighbors with the minimum of the old cost and the new path. The predecessors form the shortest-path tree, which gives the forwarding table.
@@ -100,29 +125,44 @@ The distance vector algorithm is based on the Bellman-Ford equation, a form of d
 **2. A Bellman-Ford example** _(course_slide Chapter_5_V7 #22)_  
 Bullets: min{2 + 5, 1 + 3, 5 + 3} = 4 · Next hop: x
 
-Clearly, d v of z = 5, d x of z = 3, and d w of z = 3. The Bellman-Ford equation says: d u of z is the minimum of c of u, v plus d v of z, c of u, x plus d x of z, and c of u, w plus d w of z. That is the minimum of 2 plus 5, 1 plus 3, and 5 plus 3, which is 4. The node achieving the minimum, x, is the next hop in the shortest path, and it is used in the forwarding table.
+Clearly, d v of z = 5, d x of z = 3, and d w of z = 3. So d u of z is the minimum of c of u, v plus d v of z, c of u, x plus d x of z, and c of u, w plus d w of z. That is the minimum of 2 plus 5, 1 plus 3, and 5 plus 3, which is 4. The node achieving the minimum, x, is the next hop in the shortest path, and it is used in the forwarding table.
 
-**3. The distance vector algorithm** _(course_slide Chapter_5_V7 #24)_  
-Bullets: Each node keeps its distance vector · Sends it to neighbors (30 s in RIP) · Update with Bellman-Ford
+**3. What each node keeps** _(course_slide Chapter_5_V7 #23)_  
+Bullets: Dx(y): estimate x to y · Its own vector Dx · c(x,v) and each neighbor's Dv
 
-Each node x keeps D x of y, its estimate of the least cost from x to y, for every y: its distance vector. It knows the cost to each neighbor, and it keeps its neighbors' distance vectors. From time to time, every 30 seconds in RIP, each node sends its own distance vector to its neighbors. When x receives a new estimate from a neighbor, it updates its own vector with the Bellman-Ford equation. Under minor, natural conditions, the estimates converge to the actual least costs.
+Each node x keeps D x of y, its estimate of the least cost from x to y, for every node y: together these form its distance vector, D x. Node x knows the cost to each neighbor v, c of x, v, and it also keeps each neighbor's distance vector, D v.
 
-**4. Iterative, asynchronous, distributed** _(course_slide Chapter_5_V7 #25)_  
+**4. The distance vector algorithm** _(course_slide Chapter_5_V7 #24)_  
+Bullets: Sends its vector to neighbors · Every 30 s in RIP · Update with Bellman-Ford
+
+From time to time, every 30 seconds in RIP, each node sends its own distance vector to its neighbors. When x receives a new estimate from a neighbor, it updates its own vector with the Bellman-Ford equation. Under minor, natural conditions, the estimates converge to the actual least costs.
+
+**5. Iterative, asynchronous, distributed** _(course_slide Chapter_5_V7 #25)_  
 Bullets: Triggered by changes or messages · Notify only on change
 
 The algorithm is iterative and asynchronous: each local iteration is caused by a local link cost change or by a DV update message from a neighbor. It is distributed: each node notifies its neighbors only when its own DV changes, and the neighbors then notify their neighbors if necessary. Each node waits, recomputes its estimates, and notifies its neighbors if its DV to any destination changed.
 
-**5. Distance vectors of three routers** _(anim_explainer:distance_vector)_  
-Bullets: x: 0 2 7, y: 2 0 1, z: 7 1 0 · x to z: min{2+1, 7+0} = 3 · Converged
+**6. The first exchange** _(course_slide Chapter_5_V7 #26)_  
+Bullets: x knows 0, 2, 7 · Dx(y) = min{2+0, 7+1} = 2 · Dx(z) = min{2+1, 7+0} = 3
 
-The figure uses the slide's three routers: x to y costs 2, y to z costs 1, and x to z costs 7. At first each router knows only its own direct links: x has 0, 2, 7; y has 2, 0, 1; z has 7, 1, 0. Then every router hears its neighbors' vectors and keeps the cheapest way. For x to z: the minimum of 2 plus 1 and 7 plus 0 is 3, so x to z drops from 7 to 3, and z to x drops to 3 the same way. After this one exchange, the tables have converged.
+The slide's example has three nodes: x to y costs 2, y to z costs 1, and x to z costs 7. Before any exchange, node x's table knows only its own links: 0, 2, 7. When the vectors of y and z arrive, x recomputes. D x of y is the minimum of 2 plus 0 and 7 plus 1, which is 2. D x of z is the minimum of 2 plus 1 and 7 plus 0, which is 3. So x's vector becomes 0, 2, 3.
 
-**6. Summary: distance vector routing** _(none)_  
+**7. All three tables converge** _(course_slide Chapter_5_V7 #27)_  
+Bullets: y: 2, 0, 1 unchanged · z: 3, 1, 0 · Same rows everywhere
+
+Every node does the same at the same time. Node y's vector, 2, 0, 1, does not change. Node z learns that x is only 3 away, through y, so its vector becomes 3, 1, 0. After one more round of exchanges, every table holds the same rows: 0, 2, 3; 2, 0, 1; and 3, 1, 0, and no vector changes again.
+
+**8. Distance vectors of three routers** _(anim_explainer:distance_vector)_  
+Bullets: Vectors arrive · x to z drops to 3 · Converged
+
+The animation replays the exchange, so you can watch the vectors arrive. The one entry that moves is the x to z cost, which drops from 7 to 3 once the cheaper path through y is heard.
+
+**9. Summary: distance vector routing** _(none)_  
 Bullets: 
 
 Distance vector routing applies the Bellman-Ford equation at every node: the cost to a destination is the cheapest neighbor's cost plus the link to it. Nodes exchange vectors with their neighbors only when something changes, and the estimates converge to the least costs.
 
-_Predict (before scene 5):_ x to y costs 2, y to z costs 1, x to z costs 7. What is x's least cost to z after one distance vector exchange? → 3: through y, 2 + 1.  
+_Predict (before scene 6):_ x to y costs 2, y to z costs 1, x to z costs 7. What is x's least cost to z after one distance vector exchange? → 3: through y, 2 + 1.  
 _Pause and think:_ In distance vector routing, when does a node send its distance vector to its neighbors? → When its own distance vector changes (and periodically, every 30 s in RIP).
 
 ## Distance vector: link cost changes and count to infinity  (dv_link_cost_changes, section 5.2)
@@ -187,37 +227,67 @@ _Pause and think:_ Name the most common intra-AS routing protocols. → RIP, OSP
 
 ## RIP and OSPF  (rip_ospf, section 5.3)
 
-**1. RIP** _(course_slide Chapter_5_V7 #40)_  
+**1. Reading, not on the final** _(course_slide Chapter_5_V7 #36)_  
+Bullets: Slides 38 to end: reading · Not in the final exam
+
+Before RIP, OSPF and BGP, a note from the course: the slide says that slides 38 to the end are reading, not included in the final exam. They give a hands-on overview of routing in the Internet.
+
+**2. RIP and OSPF in real networks** _(course_slide Chapter_5_V7 #39)_  
+Bullets: OSPF area 0: the backbone · Areas 1 and 2, an NSSA · EIGRP and RIP domains
+
+Real networks mix protocols. The slide's drawing has an OSPF backbone, area 0, with OSPF area 1 and area 2 attached through area border routers, an NSSA area with its own ABR and ASBR, and separate EIGRP and RIP domains joined at the edges.
+
+**3. RIP** _(course_slide Chapter_5_V7 #40)_  
 Bullets: Distance vector, hop count · Max 15 hops · Every 30 s, up to 25 subnets
 
 RIP, the Routing Information Protocol, was included in the BSD-UNIX distribution in 1982. It uses a distance vector algorithm, with the number of hops as its distance metric: each link has cost 1, and the maximum is 15 hops. Distance vectors are exchanged with neighbors every 30 seconds in a response message, also called an advertisement. Each advertisement lists up to 25 destination subnets.
 
-**2. RIP link failure and recovery** _(course_slide Chapter_5_V7 #42)_  
-Bullets: 180 s silence: link dead · Poisoned reverse: 16 = infinity · route-d, over UDP
+**4. Configuring RIP** _(course_slide Chapter_5_V7 #41)_  
+Bullets: router rip, then network ... · Update 30 sec, invalid 180 sec · Hold down 180 sec, flush 240 sec
 
-If no advertisement is heard from a neighbor after 180 seconds, the hold time, the neighbor or link is declared dead. Routes via that neighbor are invalidated, and new advertisements are sent to the neighbors, which in turn send out new advertisements if their tables changed. Poisoned reverse is used to prevent ping-pong loops, with an infinite distance of 16 hops. RIP's tables are managed by an application-level process called route-d, and its advertisements are sent in UDP packets.
+The slide's lab has three 1841 routers joined by /30 serial links in 192.168.1.x, with 10.0.0.0/8 and 20.0.0.0/8 networks at the ends. On each router, router rip turns RIP on, and a network command lists each directly connected network: on Router0, network 10.0.0.0, 192.168.1.252 and 192.168.1.248. RIP has four timers: the update timer, 30 sec, between broadcasts; the invalid timer, 180 sec, after which a route is declared invalid; the hold down timer, 180 sec; and the flush timer, 240 sec, after which the route entry is deleted from the routing table.
 
-**3. OSPF** _(course_slide Chapter_5_V7 #45)_  
+**5. RIP link failure and recovery** _(course_slide Chapter_5_V7 #42)_  
+Bullets: 180 s silence: link dead · Poisoned reverse: 16 = infinity
+
+If no advertisement is heard from a neighbor after 180 seconds, the hold time, the neighbor or link is declared dead. Routes via that neighbor are invalidated, and new advertisements are sent to the neighbors, which in turn send out new advertisements if their tables changed. Poisoned reverse is used to prevent ping-pong loops, with an infinite distance of 16 hops.
+
+**6. RIP table processing** _(course_slide Chapter_5_V7 #43)_  
+Bullets: route-d: an application process · Advertisements in UDP · Writes the forwarding table
+
+RIP's routing tables are managed by an application-level process called route-d, the routing daemon. Its advertisements are sent in UDP packets, periodically repeated. So RIP sits above the transport layer: route-d talks to route-d on the next router over UDP, and writes the results into the forwarding table that IP uses.
+
+**7. Reading a routing table** _(course_slide Chapter_5_V7 #44)_  
+Bullets: Codes: C, L, S, R, O, B, D · Three /30s directly connected · [1/0]: static, distance 1
+
+The command show ip route prints a router's table. The codes say where each route came from: C connected, L local, S static, R RIP, O OSPF, B BGP, D EIGRP. In R1's table, the networks 10.10.10.0/30, 10.10.20.0/30 and 192.168.10.0/30 are directly connected, on Serial1/0, Serial2/0 and Serial3/0. Two remote networks, 10.0.0.0/8 via 192.168.10.2 and 172.31.10.0 via 10.10.10.2, show [1/0]: administrative distance 1 and metric 0, the values of a static route. The gateway of last resort is not set.
+
+**8. OSPF** _(course_slide Chapter_5_V7 #45)_  
 Bullets: Open · Link state, Dijkstra · Flooded to the whole AS, over IP
 
 OSPF, Open Shortest Path First, is open: publicly available. It uses a link state algorithm: link state packets are disseminated, every node builds a topology map, and routes are computed with Dijkstra's algorithm. An OSPF advertisement carries one entry per neighbor, and advertisements are flooded to the entire AS, carried in OSPF messages directly over IP. The IS-IS routing protocol is nearly identical to OSPF.
 
-**4. OSPF's advanced features** _(course_slide Chapter_5_V7 #47)_  
+**9. OSPF inside a provider's VPN** _(course_slide Chapter_5_V7 #46)_  
+Bullets: MPLS core: BGP AS 65000 · VRF A on each PE, OSPF process 2 · rd 1:1, route-targets 65000:x
+
+OSPF also runs inside service provider VPNs. In the slide's design, a provider's MPLS core, BGP AS 65000, links customer sites 1 and 2 through the provider edge routers PE1, PE2 and PE3. Every customer site interface belongs to VRF A, a separate routing table on each PE, and the customer's routes are carried in OSPF process 2. The sample configuration for PE1 gives VRF A route distinguisher 1:1, route-target both 65000:1, and imports 65000:2 and 65000:3, so PE1 learns the routes that PE2 and PE3 export. The site has 2 exit points to the same provider.
+
+**10. OSPF's advanced features** _(course_slide Chapter_5_V7 #47)_  
 Bullets: Authenticated messages · Several same-cost paths · Costs per type of service · Hierarchical
 
 OSPF has advanced features that RIP lacks. Security: all OSPF messages are authenticated, to prevent malicious intrusion. Multiple same-cost paths are allowed, while RIP allows only one. For each link, there can be multiple cost metrics for different types of service. There is integrated unicast and multicast support. And there is hierarchical OSPF for large domains.
 
-**5. Hierarchical OSPF** _(course_slide Chapter_5_V7 #48)_  
+**11. Hierarchical OSPF** _(course_slide Chapter_5_V7 #48)_  
 Bullets: Areas around a backbone · Area border routers · Boundary router
 
 In hierarchical OSPF, the AS is split into areas, such as area 1, area 2 and area 3, around a backbone. Internal routers work inside one area. Area border routers connect an area to the backbone, backbone routers run OSPF within the backbone, and the boundary router connects the AS to other ASes.
 
-**6. Summary: RIP and OSPF** _(none)_  
+**12. Summary: RIP and OSPF** _(none)_  
 Bullets: 
 
 RIP is a distance vector protocol that counts hops, up to 15, and advertises every 30 seconds over UDP. OSPF is a link state protocol that floods advertisements over IP and runs Dijkstra, adding authentication, equal-cost paths and a hierarchy of areas.
 
-_Predict (before scene 3):_ RIP counts hops. Which hop count does RIP treat as infinity? → 16 hops.  
+_Predict (before scene 6):_ RIP counts hops. Which hop count does RIP treat as infinity? → 16 hops.  
 _Pause and think:_ Which algorithm does OSPF use to compute routes, and which does RIP use? → OSPF: link state with Dijkstra; RIP: distance vector.
 
 ## BGP  (bgp, section 5.4)
@@ -238,21 +308,31 @@ Bullets: 3a to 1c: eBGP · 1c to AS1: iBGP · 1b to 2a: eBGP
 Using the eBGP session between 3a and 1c, AS3 sends prefix reachability information to AS1. Router 1c can then use iBGP to distribute the new prefix information to all routers in AS1. Router 1b can then re-advertise the new reachability information to AS2, over the 1b to 2a eBGP session. When a router learns of a new prefix, it creates an entry for the prefix in its forwarding table.
 
 **4. BGP route selection and messages** _(course_slide Chapter_5_V7 #52)_  
-Bullets: Local preference, AS-PATH, NEXT-HOP · Hot potato routing · OPEN, UPDATE, KEEPALIVE, NOTIFICATION
+Bullets: Local preference, AS-PATH, NEXT-HOP · Hot potato routing
 
-A router may learn about more than one route to a destination AS. It selects a route by, in order: the local preference value attribute, a policy decision; the shortest AS-PATH; the closest NEXT-HOP router, which is hot potato routing; and additional criteria. There are four BGP messages. OPEN opens the TCP connection to the peer and authenticates the sender. UPDATE advertises a new path, or withdraws an old one. KEEPALIVE keeps the connection alive in the absence of UPDATES, and also ACKs an OPEN request. NOTIFICATION reports errors in a previous message, and is also used to close the connection.
+A router may learn about more than one route to a destination AS. It selects a route by, in order: the local preference value attribute, a policy decision; the shortest AS-PATH; the closest NEXT-HOP router, which is hot potato routing; and additional criteria.
 
-**5. BGP routing policy** _(course_slide Chapter_5_V7 #55)_  
-Bullets: X is dual-homed · X won't carry B to C traffic · B routes only for its customers
+**5. BGP messages** _(course_slide Chapter_5_V7 #53)_  
+Bullets: OPEN: connect, authenticate · UPDATE: new or withdrawn path · KEEPALIVE: alive, ACKs OPEN · NOTIFICATION: errors, close
 
-Policy shapes what is advertised. A, B and C are provider networks, and W, X and Y are customers. X is dual-homed: attached to two networks, B and C. X does not want to route traffic from B to C via X, so X will not advertise to B a route to C. Similarly, A advertises the path A W to B, and B advertises B A W to X. Should B advertise B A W to C? No way: B gets no revenue for routing C B A W, since neither W nor C is B's customer. B wants to route only to and from its own customers.
+BGP messages are exchanged between peers over a TCP connection, and there are four of them. OPEN opens the TCP connection to the peer and authenticates the sender. UPDATE advertises a new path, or withdraws an old one. KEEPALIVE keeps the connection alive in the absence of UPDATES, and also ACKs an OPEN request. NOTIFICATION reports errors in a previous message, and is also used to close the connection.
 
-**6. Summary: BGP** _(none)_  
+**6. A dual-homed customer** _(course_slide Chapter_5_V7 #54)_  
+Bullets: Providers A, B, C; customers W, X, Y · X is dual-homed · X hides C from B
+
+Policy shapes what is advertised. In the slide's legend, A, B and C are provider networks, and W, X and Y are customers of the providers. X is dual-homed: attached to two networks, B and C. X does not want traffic from B to C to pass through it, so X will not advertise to B a route to C.
+
+**7. BGP routing policy** _(course_slide Chapter_5_V7 #55)_  
+Bullets: A: AW to B; B: BAW to X · Not BAW to C: no revenue · B routes only for its customers
+
+Providers follow the same logic. A advertises the path A W to B, and B advertises B A W to X. Should B advertise B A W to C? No way: B gets no revenue for routing C B A W, since neither W nor C is B's customer. B wants to route only to and from its own customers.
+
+**8. Summary: BGP** _(none)_  
 Bullets: 
 
 BGP glues the ASes together. Peers exchange path vectors over TCP, eBGP between ASes and iBGP inside them, and every advertisement is a promise to forward. Routes are chosen by local preference, AS-PATH length and hot potato routing, and business policy decides what is advertised at all.
 
-_Predict (before scene 5):_ Should provider B advertise to provider C a BGP path to W through A, when neither W nor C is B's customer? → No: B earns nothing for carrying that traffic, so its policy keeps the route to itself.  
+_Predict (before scene 7):_ Should provider B advertise to provider C a BGP path to W through A, when neither W nor C is B's customer? → No: B earns nothing for carrying that traffic, so its policy keeps the route to itself.  
 _Pause and think:_ Which BGP session spreads prefix information to all routers inside one AS? → iBGP.
 
 ## The SDN control plane  (sdn_control_plane, section 5.5)
@@ -282,7 +362,7 @@ Bullets:
 
 SDN separates the control plane from the switches: a logically centralized controller keeps the network-wide state, talks to the switches with OpenFlow, and lets control applications program flow-based forwarding through its northbound interface.
 
-_Predict (before scene 3):_ A switch in a software defined network has no flow table match for a packet. Which OpenFlow message sends it to the controller? → With an OpenFlow packet-in message.  
+_Predict (before scene 3):_ In a software defined network, how does the SDN controller learn about a packet that a switch does not know how to handle? → The switch sends it to the controller in an OpenFlow packet-in message.  
 _Pause and think:_ Which four features define the SDN architecture? → Flow-based forwarding, separate data and control planes, control outside the switches, and a programmable network.
 
 ## ICMP  (icmp, section 5.6)

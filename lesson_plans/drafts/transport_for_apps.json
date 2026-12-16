@@ -158,6 +158,66 @@
       "narration": "Plain TCP and UDP have no encryption: cleartext passwords sent into a socket traverse the Internet in cleartext. Transport Layer Security, TLS, also known as Secure Sockets Layer, SSL, fixes this. It provides an encrypted TCP connection, data integrity, and end-point authentication. TLS is at the application layer: apps use TLS libraries that talk to TCP."
     },
     {
+      "title": "The TLS handshake",
+      "slides": [],
+      "picture": "anim_message_exchange:tls",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "TCP handshake first, then the TLS handshake",
+          "said": [
+            "\\bSYN\\b",
+            "Client Hello"
+          ]
+        },
+        {
+          "say": "the server sends its certificate",
+          "said": [
+            "[Cc]ertificate"
+          ]
+        },
+        {
+          "say": "key exchange",
+          "said": [
+            "Key Exchange"
+          ]
+        }
+      ],
+      "bullets": [
+        "TCP: SYN, SYN ACK, ACK",
+        "Client Hello",
+        "Server Hello, Certificate",
+        "Key exchange, then Finished"
+      ],
+      "narration": "The slide's timeline shows TLS starting only after TCP. The client sends SYN. The server answers with SYN ACK. The client's ACK opens the TCP connection. Then the TLS handshake begins: the client sends Client Hello. The server answers with Server Hello, its Certificate, and Server Hello Done. The client sends Client Key Exchange, and both sides generate the keys. Next come the client's Cipher Exchange and Finished messages. Last, the server's own Finished message confirms the keys, and from then on the data travels encrypted."
+    },
+    {
+      "title": "Zoom's transport choices",
+      "slides": [
+        "Chapter_2_V7.01-DrRousan-July2023.pptx#17"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "Zoom: UDP for audio/video, TCP for control",
+          "said": [
+            "\\bUDP\\b",
+            "\\bTCP\\b",
+            "8801"
+          ]
+        }
+      ],
+      "bullets": [
+        "Audio and video: UDP, port 8801",
+        "Data and control: TCP, port 443",
+        "SIP and H.323 for rooms"
+      ],
+      "narration": "The slide gives a real app's choices, from a student's note. Zoom mainly uses UDP to carry real-time audio and video, on port 8801, for speed. It relies on TCP, on port 443, for reliable data and for control. It also supports SIP and H.323 to connect meeting rooms, and it encrypts everything to keep meetings private."
+    },
+    {
       "title": "Summary: transport for apps",
       "slides": [],
       "picture": "none",
@@ -165,12 +225,12 @@
       "calculator": "",
       "must_say": [],
       "bullets": [],
-      "narration": "Apps differ in what they need: data integrity, timing, throughput and security. TCP gives reliability, flow and congestion control over a connection; UDP gives a bare, unreliable service. Neither guarantees timing or throughput, and TLS adds encryption on top of TCP."
+      "narration": "Apps differ in what they need: data integrity, timing, throughput and security. TCP gives reliability, flow and congestion control over a connection; UDP gives a bare, unreliable service. Neither guarantees timing or throughput, and TLS adds encryption on top of TCP, after its own handshake. Zoom shows both at work: UDP for its media, TCP for its control."
     }
   ],
   "never_say": [],
   "slide_typos": [],
-  "notes": "Slide 17 is a student's note about Zoom (partly in Arabic); not used.",
+  "notes": "Slide 17 is a student's note about Zoom (English and Arabic) that the instructor put in the deck; its English text is used. Slide 21's TLS timeline is drawn as the TLS message exchange.",
   "prediction": {
     "before_scene": 3,
     "question": "An Internet telephony app tolerates some loss but needs low delay. Which transport protocol do you think it prefers?",

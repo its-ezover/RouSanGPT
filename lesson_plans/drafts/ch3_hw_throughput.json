@@ -1,0 +1,134 @@
+{
+  "topic": "Chapter 3 exercises: utilization and file transfer",
+  "video_title": "Chapter 3 exercises: utilization and file transfer",
+  "aliases": [
+    "chapter 3 homework utilization",
+    "window for 95% utilization",
+    "50 MB file MSS 1460"
+  ],
+  "chapter": 3,
+  "course": "Computer Networks",
+  "map_id": "ch3_hw_throughput",
+  "calculator": "ch3_homework",
+  "inputs": {},
+  "scenes": [
+    {
+      "title": "Exercise 1: stop and wait at 10 Mbps",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "U = {q1_u}%",
+          "said": [
+            "\\b{q1_u} percent"
+          ]
+        }
+      ],
+      "bullets": [
+        "L/R = {q1_bits} / 10^7 = {q1_t} ms",
+        "Cycle = {q1_cycle} ms",
+        "U = {q1_u}%"
+      ],
+      "narration": "Exercise 1 of the chapter 3 sheet uses the stop-and-wait timeline with a 10 Mbps channel, an RTT of about 10 milliseconds, and 1500-byte packets. Sending {q1_bits} bits at 10 million bits per second takes {q1_t} milliseconds. The sender then waits for the ACK, so each cycle lasts RTT plus L over R, {q1_cycle} milliseconds. The utilization is {q1_t} over {q1_cycle}, which is {q1_u} percent. So the channel sits idle almost 90 percent of the time."
+    },
+    {
+      "title": "Exercise 1 (b): the window for 95 percent",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "N = {q1_n}",
+          "said": [
+            "N = {q1_n}\\b"
+          ]
+        },
+        {
+          "say": "rounded up from {q1_n_exact}",
+          "said": [
+            "{q1_n_exact}"
+          ]
+        }
+      ],
+      "bullets": [
+        "N x {q1_t} / {q1_cycle} >= 0.95",
+        "N >= {q1_n_exact}",
+        "N = {q1_n}"
+      ],
+      "narration": "For part b, a pipelined sender sends N packets per cycle, so its utilization is N times {q1_t} over {q1_cycle}. For at least 95 percent, N must be at least 0.95 times {q1_cycle} over {q1_t}, which is {q1_n_exact}. A window must hold whole packets, so N = {q1_n}, which gives {q1_un} percent; a window of 8 would reach only {q1_u8} percent."
+    },
+    {
+      "title": "Exercise 2: how many segments?",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "{q2_segs} segments",
+          "said": [
+            "{q2_segs}"
+          ]
+        }
+      ],
+      "bullets": [
+        "50,000,000 / 1460 = {q2_exact}",
+        "{q2_segs} segments"
+      ],
+      "narration": "Exercise 2 sends a 50 megabyte file from host A to host B over a 10 Mbps Ethernet link, with an MSS of 1460 bytes. The number of segments is 50 million over 1460, which is {q2_exact}; the last segment is only partly full, so the transport layer uses {q2_segs} segments."
+    },
+    {
+      "title": "Exercise 2 (b): headers and time",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "{q2_s} seconds",
+          "said": [
+            "{q2_s} seconds"
+          ]
+        },
+        {
+          "say": "{q2_mb} MB, not 525.57",
+          "said": [
+            "{q2_mb}",
+            "525\\.57"
+          ]
+        }
+      ],
+      "bullets": [
+        "Headers: {q2_segs} x 75 = {q2_hdr} B",
+        "Total: {q2_mb} MB",
+        "Time: {q2_s} s"
+      ],
+      "narration": "Each segment carries 75 bytes of transport, network and data-link headers, so the headers add {q2_segs} times 75, {q2_hdr} bytes. The total sent is {q2_mb} megabytes. At 10 Mbps that takes {q2_mb} million times 8 bits over 10 million bits per second, {q2_s} seconds, instead of {q2_bare} seconds for the bare file. The answer sheet prints the total as 525.57 megabytes; it is {q2_mb}. So the headers cost about 5 percent more time."
+    },
+    {
+      "title": "Summary: utilization and file transfer",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "Stop and wait on this link is busy only {q1_u} percent of the time; a window of {q1_n} packets lifts it above 95 percent. A 50 megabyte file needs {q2_segs} segments, and their headers stretch the transfer to {q2_s} seconds."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "Ch3 HW.pdf questions 1 and 2 with Ch3 HW new Final Answers.pdf (10.71%, N = 9, 34247 segments, 42.05 s). The answer sheet's 525.57 MB total is a typo for 52.57 MB.",
+  "prediction": {
+    "before_scene": 2,
+    "question": "Stop and wait uses the 10 Mbps channel {q1_u}% of the time. How many packets must be in flight for 95%?",
+    "answer": "{q1_n}: 0.95 x {q1_cycle} / {q1_t} = {q1_n_exact}, rounded up."
+  },
+  "pause_question": {
+    "question": "Why is the number of segments rounded up?",
+    "answer": "The last segment is only partly full, but it is still a segment."
+  }
+}

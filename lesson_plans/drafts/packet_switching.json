@@ -80,6 +80,37 @@
       "narration": "A router uses store and forward: the entire packet must arrive at the router before it can be transmitted on the next link. Transmitting a packet of L bits into a link of R bits per second takes L over R seconds. In the slide's one-hop example, L is 7.5 Mbits and R is 1.5 Mbps, so the transmission delay is 7.5 divided by 1.5, which is 5 seconds. With one router between source and destination, the packet is transmitted twice, so the end-to-end delay is 2L over R, assuming zero propagation delay."
     },
     {
+      "title": "A big file as one chunk",
+      "slides": [
+        "Chapter_1_V7.01-DrRousan-July2026.pptx#24"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "3 x 25/5 = 15 seconds",
+          "said": [
+            "\\b25\\b",
+            "\\b15 seconds"
+          ]
+        },
+        {
+          "say": "zero propagation",
+          "said": [
+            "zero propagation"
+          ]
+        }
+      ],
+      "bullets": [
+        "L = 25 Mbits, R = 5 Mbps",
+        "3 links: 3 x 25/5 = 15 sec",
+        "Zero propagation assumed",
+        "Not possible in practice"
+      ],
+      "narration": "The next slide's example sends a big message or file of L equal to 25 Mbits over three links of R equal to 5 Mbps, with two routers between the hosts. Sent as one big chunk, the file takes 25 over 5, which is 5 seconds, on each link, and each router waits for all of it. So the end-to-end delay is 3 times 25 over 5, which is 15 seconds, assuming zero propagation. In practice a file is never sent as one chunk: it is split into packets, and the links then work at the same time."
+    },
+    {
       "title": "Worked example: {links} links",
       "slides": [],
       "picture": "anim_explainer:end_to_end_delay",
@@ -195,9 +226,9 @@
   ],
   "never_say": [],
   "slide_typos": [],
-  "notes": "",
+  "notes": "Slide 26 only links to an external animation (wikimedia Packet_Switching.gif); the end_to_end_delay animation shows the same idea.",
   "prediction": {
-    "before_scene": 3,
+    "before_scene": 4,
     "question": "A {L}-bit packet crosses {links} links of {R_mbps} Mbps with {d} ms of propagation each. How long does the whole trip take?",
     "answer": "{links} x ({trans} + {d}) = {total} ms."
   },

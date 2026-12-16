@@ -91,6 +91,175 @@
       "narration": "Three misconceptions are common. That public-key encryption is more secure from cryptanalysis than symmetric encryption; that it has made symmetric encryption obsolete; and that key distribution is trivial with public keys. None is true: security depends on the key length and the work needed to break the cipher, symmetric encryption is still used for bulk data, and public keys still need distribution protocols."
     },
     {
+      "title": "Terminology",
+      "slides": [
+        "Ch09-Public-Key Cryptography and RSA.pdf#5"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "certificate signed by a CA",
+          "said": [
+            "Certification Authority"
+          ]
+        },
+        {
+          "say": "PKI",
+          "said": [
+            "\\bPKI\\b"
+          ]
+        }
+      ],
+      "bullets": [
+        "Asymmetric keys: complementary pair",
+        "Certificate: CA binds name to key",
+        "PKI: issue, maintain, revoke"
+      ],
+      "narration": "Table 9.1, from NIST's glossary, fixes the terms. Asymmetric keys are two related keys, a public key and a private key, used for complementary operations, such as encryption and decryption, or signature generation and signature verification. A public key certificate is a digital document, issued and digitally signed by the private key of a Certification Authority, that binds the name of a subscriber to a public key. A public key cryptographic algorithm uses the two related keys, and deriving the private key from the public key is computationally infeasible. A public key infrastructure, PKI, is the set of policies, processes, platforms and software used to issue, maintain and revoke public key certificates."
+    },
+    {
+      "title": "Two problems, one breakthrough",
+      "slides": [
+        "Ch09-Public-Key Cryptography and RSA.pdf#6"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "Diffie and Hellman 1976",
+          "said": [
+            "Diffie",
+            "1976"
+          ]
+        }
+      ],
+      "bullets": [
+        "Key distribution without a KDC",
+        "Digital signatures",
+        "Diffie and Hellman, 1976"
+      ],
+      "narration": "Public-key cryptography grew from an attempt to attack two of the most difficult problems of symmetric encryption. Key distribution: how to have secure communications in general without having to trust a KDC with your key. And digital signatures: how to verify that a message comes intact from the claimed sender. Whitfield Diffie and Martin Hellman, at Stanford University, achieved a breakthrough in 1976 with a method that addressed both problems and was radically different from all previous approaches."
+    },
+    {
+      "title": "Six ingredients",
+      "slides": [
+        "Ch09-Public-Key Cryptography and RSA.pdf#7"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "six ingredients",
+          "said": [
+            "six ingredients"
+          ]
+        }
+      ],
+      "bullets": [
+        "Plaintext, ciphertext",
+        "Encryption, decryption algorithms",
+        "Public key, private key"
+      ],
+      "narration": "A public-key encryption scheme has six ingredients. The plaintext, the readable message or data fed into the algorithm. The encryption algorithm, which performs various transformations on the plaintext. The public key and the private key, a pair where one is used for encryption and the other for decryption. The ciphertext, the scrambled message produced as output. And the decryption algorithm, which accepts the ciphertext and the matching key and produces the original plaintext."
+    },
+    {
+      "title": "Four steps",
+      "slides": [
+        "Ch09-Public-Key Cryptography and RSA.pdf#8"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "Bob uses Alice's public key",
+          "said": [
+            "Alice's public key"
+          ]
+        }
+      ],
+      "bullets": [
+        "1. Generate a key pair",
+        "2. Publish the public key",
+        "3. Encrypt with Alice's public key",
+        "4. Alice decrypts privately"
+      ],
+      "narration": "It works in four steps. One: each user generates a pair of keys. Two: each user places one of the two keys, the public key, in a public register or other accessible file, and keeps the companion key private. Three: if Bob wishes to send a confidential message to Alice, Bob encrypts the message using Alice's public key. Four: when Alice receives the message, she decrypts it using her private key. No other recipient can decrypt the message, because only Alice knows Alice's private key."
+    },
+    {
+      "title": "Conventional versus public-key",
+      "slides": [
+        "Ch09-Public-Key Cryptography and RSA.pdf#9"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "each has one of the matched pair",
+          "said": [
+            "matched pair"
+          ]
+        }
+      ],
+      "bullets": [
+        "Conventional: one shared secret key",
+        "Public-key: a matched pair",
+        "One key kept secret"
+      ],
+      "narration": "Table 9.2 compares the two. Conventional encryption needs the same algorithm with the same key for encryption and decryption, and the sender and receiver must share the algorithm and the key; for security, the key must be kept secret. Public-key encryption uses one algorithm for encryption and a related one for decryption, with a pair of keys, and the sender and receiver each have one of the matched pair; for security, one of the two keys must be kept secret. In both, it must be impossible, or at least impractical, to decipher a message without the secret key, even knowing the algorithm, samples of ciphertext and, for public keys, the other key."
+    },
+    {
+      "title": "Secrecy, drawn",
+      "slides": [
+        "Ch09-Public-Key Cryptography and RSA.pdf#10"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "encrypt with B's public key",
+          "said": [
+            "Y = E\\[PU_b, X\\]"
+          ]
+        }
+      ],
+      "bullets": [
+        "Y = E[PU_b, X]",
+        "X = D[PR_b, Y]",
+        "Adversary knows E and D, not PR"
+      ],
+      "narration": "For secrecy, source A takes the message X = [X1, X2, up to X_M], whose M elements are letters in some finite alphabet, and computes Y = E[PU_b, X] with B's public key. B recovers X = D[PR_b, Y] with B's private key, made by B's key pair source. The cryptanalyst sees Y and is assumed to know the encryption and decryption algorithms, but not the private keys; in fact, the goal is to get PR_a or PR_b."
+    },
+    {
+      "title": "Authentication, drawn",
+      "slides": [
+        "Ch09-Public-Key Cryptography and RSA.pdf#11"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "no confidentiality",
+          "said": [
+            "confidentiality"
+          ]
+        }
+      ],
+      "bullets": [
+        "Y = E[PR_a, X]",
+        "Source and integrity",
+        "No confidentiality"
+      ],
+      "narration": "For authentication, A encrypts using A's private key, Y = E[PR_a, X], and B decrypts using A's public key, X = D[PU_a, Y]. The message is authenticated both in terms of source and in terms of data integrity. Note that the entire message is encrypted, which costs storage and time, and that this encryption does not provide confidentiality, since anyone has A's public key."
+    },
+    {
       "title": "Secrecy and authentication",
       "slides": [
         "Ch09-Public-Key Cryptography and RSA.pdf#12"
@@ -111,7 +280,7 @@
         "Authentication: sender's private key",
         "Both: Z = E(PUb, E(PRa, X))"
       ],
-      "narration": "For secrecy, Bob encrypts with Alice's public key, and only Alice's private key decrypts. For authentication, A encrypts with A's private key and anyone decrypts with A's public key, which authenticates the source and the data integrity, but gives no confidentiality. For both, A encrypts first with its own private key and then with B's public key: Z = E(PU_b, E(PR_a, X)), and B decrypts with X = D(PU_a, D(PR_b, Z))."
+      "narration": "To get both, A encrypts first with its own private key and then with B's public key: Z = E(PU_b, E(PR_a, X)), and B decrypts with X = D(PU_a, D(PR_b, Z))."
     },
     {
       "title": "Applications and requirements",
@@ -128,21 +297,124 @@
             "digital signature",
             "key exchange"
           ]
-        },
-        {
-          "say": "trap-door one-way function",
-          "said": [
-            "trap.door"
-          ]
         }
       ],
       "bullets": [
         "Encryption/decryption",
         "Digital signature",
-        "Key exchange",
-        "Trap-door one-way function"
+        "Key exchange"
       ],
-      "narration": "Public-key cryptosystems serve three categories: encryption and decryption, with the recipient's public key; digital signatures, signed with the sender's private key; and key exchange, where two sides cooperate to exchange a session key. Some algorithms suit all three, others only one or two. All of them need a trap-door one-way function: easy to compute, and infeasible to invert unless the trap-door information, the private key, is known."
+      "narration": "Public-key cryptosystems serve three categories: encryption and decryption, with the recipient's public key; digital signatures, signed with the sender's private key; and key exchange, where two sides cooperate to exchange a session key. Some algorithms suit all three, others only one or two."
+    },
+    {
+      "title": "Which algorithm does what",
+      "slides": [
+        "Ch09-Public-Key Cryptography and RSA.pdf#14"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "Diffie-Hellman only key exchange",
+          "said": [
+            "Diffie-Hellman"
+          ]
+        },
+        {
+          "say": "DSS only signatures",
+          "said": [
+            "\\bDSS\\b"
+          ]
+        }
+      ],
+      "bullets": [
+        "RSA, elliptic curve: all three",
+        "Diffie-Hellman: key exchange only",
+        "DSS: signatures only"
+      ],
+      "narration": "Table 9.3 shows which. RSA and elliptic curve do all three: encryption and decryption, digital signature and key exchange. Diffie-Hellman does only key exchange. DSS does only digital signatures."
+    },
+    {
+      "title": "Requirements",
+      "slides": [
+        "Ch09-Public-Key Cryptography and RSA.pdf#15"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "either order",
+          "said": [
+            "either order"
+          ]
+        },
+        {
+          "say": "infeasible to determine the private key",
+          "said": [
+            "infeasible"
+          ]
+        }
+      ],
+      "bullets": [
+        "Easy: make keys, encrypt, decrypt",
+        "Infeasible: private key from public",
+        "Keys work in either order"
+      ],
+      "narration": "The algorithms must fulfill these conditions. It is computationally easy for a party B to generate a pair, public key PU_b and private key PR_b; easy for a sender A, knowing the public key and the message, to generate the ciphertext; and easy for the receiver B to decrypt it with the private key. It is computationally infeasible for an adversary, knowing the public key, to determine the private key, and infeasible, knowing the public key and a ciphertext, to recover the original message. And the two keys can be applied in either order."
+    },
+    {
+      "title": "Trap-door one-way functions",
+      "slides": [
+        "Ch09-Public-Key Cryptography and RSA.pdf#16"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "trap-door one-way function",
+          "said": [
+            "trap.door one.way function"
+          ]
+        }
+      ],
+      "bullets": [
+        "One-way: easy forward, infeasible back",
+        "Trap door k makes it easy",
+        "Basis of public-key schemes"
+      ],
+      "narration": "This needs a trap-door one-way function. A one-way function maps a domain into a range so that every function value has a unique inverse, where computing Y = f(X) is easy but computing X = f inverse of Y is infeasible. A trap-door one-way function is a family of invertible functions f_k: Y = f_k(X) is easy if k and X are known; X = f_k inverse of Y is easy if k and Y are known; and infeasible if Y is known but k is not. A practical public-key scheme depends on a suitable trap-door one-way function."
+    },
+    {
+      "title": "Public-key cryptanalysis",
+      "slides": [
+        "Ch09-Public-Key Cryptography and RSA.pdf#17"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "probable-message attack",
+          "said": [
+            "probable.message"
+          ]
+        },
+        {
+          "say": "1024 bits",
+          "said": [
+            "1024"
+          ]
+        }
+      ],
+      "bullets": [
+        "Brute force: keys over 1024 bits",
+        "Too slow for bulk data",
+        "Probable-message attack: add random bits"
+      ],
+      "narration": "A public-key scheme is vulnerable to brute force, as with symmetric encryption, and the countermeasure is large keys, over 1024 bits. The trade-off: the key must be small enough for practical encryption and decryption, and proposed key sizes make it too slow for general-purpose use, so public-key encryption is currently confined to key management and signature applications. Another attack computes the private key from the public key; it has not been mathematically proven infeasible for any particular algorithm. Finally, there is the probable-message attack on short messages: simply try all possible messages with the public key and match the transmitted ciphertext. Appending some random bits to simple messages thwarts it."
     },
     {
       "title": "Summary: public-key principles",
@@ -159,7 +431,7 @@
   "slide_typos": [],
   "notes": "",
   "prediction": {
-    "before_scene": 4,
+    "before_scene": 8,
     "question": "To prove a message came from A, which key does A use: A's private key or B's public key?",
     "answer": "A's private key; anyone verifies with A's public key."
   },

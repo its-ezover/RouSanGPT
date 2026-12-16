@@ -158,6 +158,9 @@ def _restore(found, swaps):
     return out
 
 
+SPEAK_TIMEOUT = 90       # seconds, plus a little per character
+
+
 async def _save(text, voice, rate, out_path, words=None):
     """Write the MP3. With a words list, also fill it with (word, start_s, end_s) of every
     spoken word, from edge-tts's word boundaries (the videos time their pictures by it)."""
@@ -183,13 +186,16 @@ def synthesize(text, out_path, voices, rate="+0%", words=None):
     as written. Raises RuntimeError if every voice fails."""
     spoken, swaps = say_in_full(text)
     last_error = ""
-    for voice in voices:
+    limit = SPEAK_TIMEOUT + len(spoken) / 20       # a stalled connection must not hang a video for hours
+    for voice in [v for v in voices for _ in range(2)]:      # each voice twice: a dropped stream is common
         try:
-            asyncio.run(_save(spoken, voice, rate, out_path, words))
+            asyncio.run(asyncio.wait_for(_save(spoken, voice, rate, out_path, words), limit))
             if Path(out_path).exists() and Path(out_path).stat().st_size > 0:
                 if words is not None and swaps:
                     words[:] = _restore(words, swaps)
                 return voice
+        except asyncio.TimeoutError:
+            last_error = f"no answer from the speech service in {limit:.0f} s"
         except Exception as e:
             last_error = str(e)[:200]
     raise RuntimeError("Text-to-speech failed (is the internet working?) " + last_error)

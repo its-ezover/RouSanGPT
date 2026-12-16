@@ -118,7 +118,7 @@
   ],
   "never_say": [],
   "slide_typos": [],
-  "notes": "",
+  "notes": "Slides 52 and 53 are animation builds of slide 51 (the frame moving from R to B), so they are not shown again.",
   "prediction": {
     "before_scene": 2,
     "question": "When A sends a datagram to B on another subnet through router R, which destination MAC address does A put in the frame?",

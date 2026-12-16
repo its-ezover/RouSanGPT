@@ -118,8 +118,8 @@
   "notes": "Textbook section 5.5 (Kurose 7th ed. pp. 437-448); the slides skip it.",
   "prediction": {
     "before_scene": 3,
-    "question": "A switch in a software defined network has no flow table match for a packet. Which OpenFlow message sends it to the controller?",
-    "answer": "With an OpenFlow packet-in message."
+    "question": "In a software defined network, how does the SDN controller learn about a packet that a switch does not know how to handle?",
+    "answer": "The switch sends it to the controller in an OpenFlow packet-in message."
   },
   "pause_question": {
     "question": "Which four features define the SDN architecture?",

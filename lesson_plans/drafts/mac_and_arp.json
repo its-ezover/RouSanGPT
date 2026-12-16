@@ -43,6 +43,59 @@
       "narration": "A 32-bit IP address is a network-layer address for an interface, used for layer 3 forwarding. A MAC address, also called a LAN, physical or Ethernet address, is used locally to get a frame from one interface to another physically-connected interface, in the same network in the IP addressing sense. For most LANs it is 48 bits long, burned in the NIC's ROM, and sometimes also software settable. For example, 1A-2F-BB-76-09-AD, written in hexadecimal, where each numeral is 4 bits."
     },
     {
+      "title": "Finding your own MAC address",
+      "slides": [
+        "Chapter_6_V7.01-DrRousan-July2020.pptx#42"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "the physical address",
+          "said": [
+            "24-BE-05-08-32-0F"
+          ]
+        },
+        {
+          "say": "the IPv4 address",
+          "said": [
+            "10\\.242\\.231\\.131"
+          ]
+        }
+      ],
+      "bullets": [
+        "Physical address 24-BE-05-08-32-0F",
+        "IPv4 10.242.231.131",
+        "Gateway, DHCP and DNS servers"
+      ],
+      "narration": "On Windows, ipconfig /all shows both addresses of an adapter. On the slide, the Intel 82579LM Gigabit network connection has the physical address, its MAC address, 24-BE-05-08-32-0F, and the IPv4 address 10.242.231.131 with subnet mask 255.255.255.224. DHCP is enabled: the lease came from the DHCP server 10.243.232.6, with default gateway 10.242.231.129 and DNS servers 10.242.18.12 and 10.242.18.11."
+    },
+    {
+      "title": "Every adapter has its own",
+      "slides": [
+        "Chapter_6_V7.01-DrRousan-July2020.pptx#43"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "four adapters",
+          "said": [
+            "71-65-F7-2B-08-53",
+            "0C-C4-11-6F-E3-98"
+          ]
+        }
+      ],
+      "bullets": [
+        "One address per adapter",
+        "Wired or wireless",
+        "No two the same"
+      ],
+      "narration": "On a LAN, wired or wireless, each adapter has its own LAN address. The slide's four adapters are 1A-2F-BB-76-09-AD, 71-65-F7-2B-08-53, 58-23-D7-FA-20-B0 and 0C-C4-11-6F-E3-98, and no two adapters anywhere share one."
+    },
+    {
       "title": "Unique, flat and portable",
       "slides": [
         "Chapter_6_V7.01-DrRousan-July2020.pptx#44"
@@ -92,9 +145,62 @@
       "narration": "How does a node determine an interface's MAC address, knowing its IP address? With ARP, the address resolution protocol. Each IP node, host or router, on a LAN has an ARP table: IP to MAC address mappings for some LAN nodes, each with a TTL, the time to live after which the mapping will be forgotten, typically 20 minutes."
     },
     {
+      "title": "A real IP-to-MAC table",
+      "slides": [
+        "Chapter_6_V7.01-DrRousan-July2020.pptx#46"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "dynamic and static entries",
+          "said": [
+            "dynamic",
+            "static"
+          ]
+        },
+        {
+          "say": "the router's entry",
+          "said": [
+            "2c-79-d7-ba-7c-a0"
+          ]
+        }
+      ],
+      "bullets": [
+        "Dynamic: 192.168.1.1, 192.168.1.33",
+        "Static: broadcast, multicast",
+        "arp -d needs elevation"
+      ],
+      "narration": "arp -a prints the table. On the instructor's PC, on interface 192.168.1.27, the router 192.168.1.1 maps to 2c-79-d7-ba-7c-a0 and another host, 192.168.1.33, to ac-81-12-26-5f-17; both are dynamic, learned by ARP, and expire after about 20 minutes. The broadcast addresses 192.168.1.255 and 255.255.255.255 map to ff-ff-ff-ff-ff-ff, and multicast groups such as 224.0.0.22 map to 01-00-5e addresses; those entries are static. Deleting entries with arp -d needs administrator rights."
+    },
+    {
       "title": "ARP on the same LAN",
       "slides": [],
       "picture": "anim_message_exchange:arp",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "query and reply",
+          "said": [
+            "query",
+            "reply"
+          ]
+        }
+      ],
+      "bullets": [
+        "Query: broadcast",
+        "Reply: unicast"
+      ],
+      "narration": "The animation shows the two messages of ARP: a query that everyone on the LAN hears, and a reply that goes back to one host."
+    },
+    {
+      "title": "The steps, numbered",
+      "slides": [
+        "Chapter_6_V7.01-DrRousan-July2020.pptx#47"
+      ],
+      "picture": "course_slide",
       "inputs": [],
       "calculator": "",
       "must_say": [
@@ -113,11 +219,12 @@
         }
       ],
       "bullets": [
-        "Broadcast query to FF-FF-FF-FF-FF-FF",
-        "Unicast reply",
-        "Soft state, plug-and-play"
+        "1-2: broadcast query to FF-FF-FF-FF-FF-FF",
+        "3: unicast reply",
+        "4: cache; soft state",
+        "5: plug-and-play"
       ],
-      "narration": "A wants to send a datagram to B, but B's MAC address is not in A's ARP table. So A broadcasts an ARP query containing B's IP address, to the destination MAC address FF-FF-FF-FF-FF-FF, and all nodes on the LAN receive it. B replies to A with its MAC address, in a frame sent to A's MAC address, unicast. A caches the IP to MAC address pair in its ARP table until the information becomes old and times out. This is soft state: information that times out unless it is refreshed. ARP is plug-and-play: nodes create their ARP tables without intervention from a network administrator."
+      "narration": "The slide numbers the steps. One: A wants to send a datagram to B, 137.196.7.14, but B's MAC address is not in A's ARP table. Two: A broadcasts an ARP query packet containing B's IP address, with destination MAC address FF-FF-FF-FF-FF-FF, and all nodes on the LAN receive it. Three: B receives the ARP packet and replies to A with its MAC address, 58-23-D7-FA-20-B0, in a frame sent to A's MAC address, unicast. Four: A caches the IP to MAC address pair in its ARP table until the information becomes old and times out. This is soft state: information that times out unless it is refreshed. ARP is plug-and-play: nodes create their ARP tables without intervention from a network administrator."
     },
     {
       "title": "Summary: MAC addresses and address translation",
@@ -134,7 +241,7 @@
   "slide_typos": [],
   "notes": "",
   "prediction": {
-    "before_scene": 4,
+    "before_scene": 6,
     "question": "Which destination MAC address does an ARP query use?",
     "answer": "The broadcast address FF-FF-FF-FF-FF-FF."
   },

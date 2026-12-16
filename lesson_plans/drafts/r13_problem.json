@@ -1,0 +1,140 @@
+{
+  "topic": "Packet vs circuit switching problem (R13)",
+  "video_title": "Packet vs circuit switching problem (R13)",
+  "aliases": [
+    "R13",
+    "2 Mbps link 1 Mbps users",
+    "three users transmitting"
+  ],
+  "chapter": 1,
+  "course": "Computer Networks",
+  "map_id": "r13_problem",
+  "calculator": "packet_vs_circuit",
+  "inputs": {
+    "link_mbps": 2,
+    "user_mbps": 1,
+    "users": 3,
+    "p": 0.2
+  },
+  "scenes": [
+    {
+      "title": "The problem: R13",
+      "slides": [
+        "Chapter_1_V7.01-DrRousan-July2026.pptx#64"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "2 Mbps link, 1 Mbps users, 20 percent",
+          "said": [
+            "\\b2 Mbps",
+            "\\b1 Mbps",
+            "20 percent"
+          ]
+        }
+      ],
+      "bullets": [
+        "2 Mbps link, 1 Mbps per user",
+        "Active 20 percent of the time",
+        "Parts (a) to (d)"
+      ],
+      "narration": "Review question R13 puts statistical multiplexing to work. Users share a 2 Mbps link. Each user transmits continuously at 1 Mbps when transmitting, but only 20 percent of the time. It asks four things: how many users circuit switching supports; why packet switching has essentially no queueing delay with two or fewer users but a queueing delay with three; the probability that a given user is transmitting; and, with three users, the probability that all three transmit at once, which is the fraction of time the queue grows."
+    },
+    {
+      "title": "(a) and (b): circuits and queues",
+      "slides": [
+        "Chapter_1_V7.01-DrRousan-July2026.pptx#68"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "(a) 2 users",
+          "said": [
+            "\\b2 users"
+          ]
+        },
+        {
+          "say": "(b) three users need 3 Mbps",
+          "said": [
+            "\\b3 Mbps"
+          ]
+        }
+      ],
+      "bullets": [
+        "(a) 2 Mbps / 1 Mbps = 2 users",
+        "(b) 2 users: at most 2 Mbps, no queue",
+        "(b) 3 users: 3 Mbps, a queue"
+      ],
+      "narration": "For part a, circuit switching reserves 1 Mbps for each user, so 2 Mbps over 1 Mbps gives 2 users: each user needs half of the link. For part b, with packet switching, two or fewer users transmitting at the same time need at most 2 Mbps, which the link can carry, so there is essentially no queueing delay before the link. Three users at once need 3 Mbps, more than the 2 Mbps link, so the packets queue before the link."
+    },
+    {
+      "title": "(c) and (d): the probabilities",
+      "slides": [],
+      "picture": "explainer:packet_vs_circuit",
+      "inputs": [
+        "{link}",
+        "{user}",
+        "{users}",
+        "{p}"
+      ],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "(c) p = {p}",
+          "said": [
+            "probability is {p}"
+          ]
+        },
+        {
+          "say": "(d) {p}^3 = {all}",
+          "said": [
+            "\\b{all}\\b"
+          ]
+        }
+      ],
+      "bullets": [
+        "(c) p = {p}",
+        "(d) {p}^3 = {all}",
+        "Queue grows {all} of the time"
+      ],
+      "narration": "For part c, a given user transmits {p_pct} percent of the time, so the probability is {p}. With packet switching, in part d, with {users} users, each transmitting independently with probability {p}, all three transmit at once with probability {p} to the power 3, which is {all}. The figure's bars are the chances that 0, 1, 2 or 3 users are active; only the red one, all {users} active, overloads the link. So the queue grows during a fraction {all} of the time, less than one percent."
+    },
+    {
+      "title": "Summary: R13",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "Circuit switching serves only 2 users of this 2 Mbps link. Packet switching lets them share it: the link overloads only when all three transmit at once, with probability {all}, so the queue grows less than one percent of the time."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [
+    {
+      "slide": "Chapter_1_V7.01-DrRousan-July2026.pptx#68",
+      "shows": "propb a user is transmiting",
+      "correct": "prob. a user is transmitting"
+    },
+    {
+      "slide": "Chapter_1_V7.01-DrRousan-July2026.pptx#68",
+      "shows": "(10.2)0",
+      "correct": "(1 - 0.2)^0"
+    }
+  ],
+  "notes": "Kurose review question R13 (slides 1-64 to 1-68). Slides 65 to 67 repeat the question one part at a time, so the plan shows the full question (64) and the answers (68).",
+  "prediction": {
+    "before_scene": 3,
+    "question": "With three users, each transmitting 20 percent of the time, how often do you think all three transmit at once?",
+    "answer": "{p}^3 = {all}: less than one percent of the time."
+  },
+  "pause_question": {
+    "question": "Why is there no queueing delay when two users transmit at the same time?",
+    "answer": "Two users need at most 2 Mbps, which the 2 Mbps link can carry."
+  }
+}

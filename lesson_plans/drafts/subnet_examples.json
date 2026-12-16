@@ -1,0 +1,266 @@
+{
+  "topic": "Subnetting examples and exercises",
+  "video_title": "Subnetting examples and exercises",
+  "aliases": [
+    "subnetting exercise",
+    "borrowing bits for subnets",
+    "192.168.20.0/27",
+    "128.42.0.0/21",
+    "subnet increment"
+  ],
+  "chapter": 4,
+  "course": "Computer Networks",
+  "map_id": "subnet_examples",
+  "calculator": "ip_subnet",
+  "inputs": {
+    "cidr": "192.168.100.64/26",
+    "isp_block": "200.23.16.0/20",
+    "org_prefix": 23
+  },
+  "scenes": [
+    {
+      "title": "Eight subnets from one /24",
+      "slides": [
+        "Chapter_4_V7.01-DRRousan-July2023.pptx#68"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "8 subnets of 30 hosts",
+          "said": [
+            "\\b8 subnets",
+            "\\b30 host"
+          ]
+        },
+        {
+          "say": "the /27 subnets",
+          "said": [
+            "192\\.168\\.20\\.32"
+          ]
+        }
+      ],
+      "bullets": [
+        "Borrow 3 bits: 2^3 = 8 subnets",
+        "/27: 2^5 - 2 = 30 hosts",
+        "192.168.20.0/27 to 192.168.20.224/27"
+      ],
+      "narration": "The first example cuts 192.168.20.0/24 into smaller subnets. It borrows 3 bits from the host portion for the subnet portion, so 2 to the 3 gives 8 subnets, each a /27, and 5 host bits remain: 2 to the 5 minus 2, which is 30 host addresses per subnet. The subnets are 192.168.20.0/27, 192.168.20.32/27, 192.168.20.64/27, and so on up to 192.168.20.224/27. On the slide, the first four serve building LANs A, B, C and D, the next ones the site to site WANs, and the last one is unused and available."
+    },
+    {
+      "title": "Prefix length: networks versus hosts",
+      "slides": [
+        "Chapter_4_V7.01-DRRousan-July2023.pptx#69"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "the /16 table rows",
+          "said": [
+            "32766",
+            "4094",
+            "\\b254\\b"
+          ]
+        }
+      ],
+      "bullets": [
+        "/17: 2 networks, 32766 hosts",
+        "/20: 16 networks, 4094 hosts",
+        "/24: 256 networks, 254 hosts",
+        "/26: 1024 networks, 62 hosts"
+      ],
+      "narration": "The table shows the tradeoff inside a /16 network of 65536 addresses. Each extra prefix bit doubles the number of networks and halves the hosts. A /17 gives 2 networks of 32766 usable hosts, with mask 255.255.128.0. A /20 gives 16 networks of 4094 hosts, mask 255.255.240.0. A /24 gives 256 networks of 254 hosts. A /26 gives 1024 networks of 62 hosts, mask 255.255.255.192. So more subnets always means fewer addresses in each one."
+    },
+    {
+      "title": "Borrowing bits, step by step",
+      "slides": [
+        "Chapter_4_V7.01-DRRousan-July2023.pptx#70"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "two bits borrowed, four /26 subnets",
+          "said": [
+            "two bits",
+            "255\\.255\\.255\\.192",
+            "192\\.168\\.1\\.128"
+          ]
+        }
+      ],
+      "bullets": [
+        "Borrow 2 bits: 4 subnets",
+        "Mask 255.255.255.192 (/26)",
+        ".0, .64, .128, .192"
+      ],
+      "narration": "Here 192.168.1.0/24, with mask 255.255.255.0, borrows two bits to provide four subnets. The mask becomes 255.255.255.192, a /26: a 1 in the mask means that position is part of the network address. The four subnets are 192.168.1.0, 192.168.1.64, 192.168.1.128 and 192.168.1.192, each /26. In the slide's router drawing, three of them are used, and one is unused in this example. More subnets are available, but fewer addresses are available per subnet."
+    },
+    {
+      "title": "Exercise: use the increment",
+      "slides": [
+        "Chapter_4_V7.01-DRRousan-July2023.pptx#71"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "increment 64",
+          "said": [
+            "increment is 64"
+          ]
+        },
+        {
+          "say": "62 usable hosts",
+          "said": [
+            "\\b62\\b"
+          ]
+        }
+      ],
+      "bullets": [
+        "Increment 64",
+        "Net-1: .64 to .127",
+        "Net-3: .192 to .255",
+        "64 addresses, 62 usable"
+      ],
+      "narration": "This exercise finds the network ranges of 192.168.100.0 split into four. The increment is 64, because the lowest network bit, converted back to decimal, is 64. So Net-0 runs from 192.168.100.0 to the broadcast address 192.168.100.63; Net-1 from 192.168.100.64 to 192.168.100.127; Net-2 from 192.168.100.128 to 192.168.100.191; and Net-3 from 192.168.100.192 to 192.168.100.255. Each has 64 addresses, and since the first and the last address of each subnetwork are not usable, exactly 62 usable hosts per network."
+    },
+    {
+      "title": "Net-1 in bits",
+      "slides": [],
+      "picture": "explainer:ip_address",
+      "inputs": [
+        "{cidr}"
+      ],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "network and broadcast of Net-1",
+          "said": [
+            "{network}",
+            "{broadcast}"
+          ]
+        }
+      ],
+      "bullets": [
+        "Mask {mask}",
+        "Network {network}",
+        "Broadcast {broadcast}",
+        "{hosts} hosts"
+      ],
+      "narration": "The figure checks Net-1 bit by bit. With mask {mask}, a /{prefix}, the last {host_bits} bits are the host part. Setting them all to 0 gives the network address, {network}; setting them all to 1 gives the broadcast address, {broadcast}. The host range is every address in between. That leaves 2 to the {host_bits} minus 2, {hosts} usable hosts, just as the increment method found."
+    },
+    {
+      "title": "Exercise: four subnets of 100 hosts",
+      "slides": [
+        "Chapter_4_V7.01-DRRousan-July2023.pptx#72"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "the four /24 subnets",
+          "said": [
+            "128\\.42\\.0\\.0/24|128\\.42\\.0\\.0 slash 24",
+            "128\\.42\\.3\\.0"
+          ]
+        }
+      ],
+      "bullets": [
+        "128.42.0.0/21 into 4",
+        "At least 100 hosts each",
+        "128.42.0.0/24 to 128.42.3.0/24"
+      ],
+      "narration": "The last exercise subnets 128.42.0.0/21 into 4 equally large subnets, which can hold at least 100 hosts each. The slide's answer uses /24 subnets: 128.42.0.0/24, 128.42.1.0/24, 128.42.2.0/24 and 128.42.3.0/24. Each /24 holds well over 100 hosts, so the requirement is met."
+    },
+    {
+      "title": "Other answers to the same exercise",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "/23 with 510 hosts",
+          "said": [
+            "\\b510\\b"
+          ]
+        },
+        {
+          "say": "/25 with 126 hosts",
+          "said": [
+            "\\b126\\b"
+          ]
+        }
+      ],
+      "bullets": [
+        "/24: uses half of the /21",
+        "/23: the whole /21, 510 hosts",
+        "/25: smallest that fits, 126 hosts"
+      ],
+      "narration": "The /24 answer uses only half of the /21: a /21 holds eight /24 blocks, and 128.42.4.0 to 128.42.7.255 are left over. To split the whole /21 into four equal parts, borrow 2 bits and use /23 subnets, with 510 usable hosts each. The smallest subnets that still fit 100 hosts are /25s, with 126 usable hosts. All three answers meet the requirement; they differ in how many addresses they keep for later."
+    },
+    {
+      "title": "A subnet calculator's output",
+      "slides": [
+        "Chapter_4_V7.01-DRRousan-July2023.pptx#98"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "8 subnets of 510 hosts",
+          "said": [
+            "\\b510\\b",
+            "4080"
+          ]
+        }
+      ],
+      "bullets": [
+        "/20: 4094 hosts",
+        "Split into /23: 8 subnets",
+        "510 hosts each, 4080 in all"
+      ],
+      "narration": "The last slide shows what a subnet calculator prints for the ISP block 200.23.16.0/20. The netmask is 255.255.240.0, the broadcast address 200.23.31.255, the first host 200.23.16.1, the last host 200.23.31.254, and 4094 hosts per net. Split with netmask 255.255.254.0, a /23, it gives 8 subnets, from 200.23.16.0/23, 200.23.18.0/23 and 200.23.20.0/23 up to 200.23.30.0/23, each with 510 hosts, 4080 hosts in all."
+    },
+    {
+      "title": "Summary: subnetting examples",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "Borrowing n host bits makes 2 to the n subnets, each with 2 to the remaining host bits minus 2 usable hosts. The increment, the value of the lowest network bit, gives each subnet's network address, and the address before the next network is its broadcast address."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [
+    {
+      "slide": "Chapter_4_V7.01-DRRousan-July2023.pptx#69",
+      "shows": "/30  255.255.255.248  2^14=8192",
+      "correct": "/30 is 255.255.255.252 and 2^14 = 16384"
+    },
+    {
+      "slide": "Chapter_4_V7.01-DRRousan-July2023.pptx#71",
+      "shows": "So let's now fined",
+      "correct": "So let's now find"
+    }
+  ],
+  "notes": "Slides 68 to 72 and 98. Slide 72's /24 answer meets the 100-host requirement but uses only half of the /21; four /23s split the whole block.",
+  "prediction": {
+    "before_scene": 4,
+    "question": "192.168.100.0/24 is split into four equal subnets. Where do you think the second one starts?",
+    "answer": "At 192.168.100.64: the increment is 64."
+  },
+  "pause_question": {
+    "question": "Borrowing 3 bits from a /24: how many subnets, and how many hosts in each?",
+    "answer": "2^3 = 8 subnets of 2^5 - 2 = 30 hosts."
+  }
+}

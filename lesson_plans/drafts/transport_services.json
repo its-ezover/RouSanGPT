@@ -28,10 +28,10 @@
           ]
         },
         {
-          "say": "send side breaks messages into segments; receive side reassembles",
+          "say": "sender breaks messages into segments; receiver puts them back",
           "said": [
             "segments",
-            "reassembles"
+            "back together"
           ]
         }
       ],
@@ -41,7 +41,7 @@
         "Receive: segments into messages",
         "Internet: TCP and UDP"
       ],
-      "narration": "Transport protocols provide logical communication between app processes running on different hosts. Logical means that, from the app's point of view, the processes seem directly connected, although many routers and links lie between them. Transport protocols run in end systems. On the send side, the transport layer breaks app messages into segments and passes them to the network layer. On the receive side, it reassembles the segments into messages and passes them to the app layer. More than one transport protocol is available to apps: in the Internet, TCP and UDP."
+      "narration": "Transport protocols provide logical communication between app processes running on different hosts. Logical means that, from the app's point of view, the processes seem directly connected, although many routers and links lie between them. Transport protocols run in end systems. The sender's transport layer breaks app messages into segments for the network layer, and the receiver's puts the segments back together for the app. More than one transport protocol is available to apps: in the Internet, TCP and UDP."
     },
     {
       "title": "Transport layer versus network layer",

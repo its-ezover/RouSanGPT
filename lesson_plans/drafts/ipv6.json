@@ -126,6 +126,54 @@
       "narration": "Not all routers can be upgraded at the same time: there are no flag days. So how will the network operate with mixed IPv4 and IPv6 routers? With tunneling: the IPv6 datagram is carried as the payload of an IPv4 datagram among the IPv4 routers."
     },
     {
+      "title": "Logical and physical view",
+      "slides": [
+        "Chapter_4_V7.01-DRRousan-July2023.pptx#85"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "logical vs physical view",
+          "said": [
+            "logical view",
+            "physical view"
+          ]
+        }
+      ],
+      "bullets": [
+        "Logical: IPv6 routers, one tunnel",
+        "Physical: IPv4 routers in between"
+      ],
+      "narration": "The slide draws a tunnel twice. In the logical view, four IPv6 routers seem to be linked directly, with an IPv4 tunnel between the middle two. In the physical view, that tunnel is really a path through IPv4 routers that know nothing about IPv6."
+    },
+    {
+      "title": "The headers in the tunnel",
+      "slides": [
+        "Chapter_4_V7.01-DRRousan-July2023.pptx#86"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "outer header B to E around A to F",
+          "said": [
+            "source B",
+            "destination E",
+            "destination F"
+          ]
+        }
+      ],
+      "bullets": [
+        "A to B: IPv6, A to F",
+        "B to E: IPv6 inside IPv4, B to E",
+        "E to F: IPv6 again"
+      ],
+      "narration": "Now the headers. From A to B, and again from E to F, the datagram is plain IPv6: source A, destination F, flow X, and the data. From B to C, and on to E, it is IPv6 inside IPv4: an outer header with source B and destination E wraps the unchanged IPv6 datagram. The IPv6 source and destination, A and F, never change; only the outer IPv4 header is added and removed."
+    },
+    {
       "title": "A tunnel, step by step",
       "slides": [],
       "picture": "anim_explainer:ipv6_tunneling",
@@ -133,19 +181,18 @@
       "calculator": "",
       "must_say": [
         {
-          "say": "B wraps, E unwraps",
+          "say": "C and D never look inside",
           "said": [
-            "\\bB\\b",
-            "\\bE\\b"
+            "\\bC and D\\b",
+            "never look inside"
           ]
         }
       ],
       "bullets": [
-        "A to B: IPv6",
-        "B to E: IPv6 inside IPv4",
-        "E to F: IPv6"
+        "C and D: plain IPv4",
+        "Never look inside"
       ],
-      "narration": "In the figure, A and B, and E and F, speak IPv6, while the routers C and D in the middle speak only IPv4. A sends an IPv6 datagram, from A to F, to B. B puts the whole IPv6 datagram inside an IPv4 datagram, behind an IPv4 header from B to E: this is the tunnel. C and D forward it as an ordinary IPv4 datagram and never look inside. E takes the IPv6 datagram out and sends it on to F."
+      "narration": "The animation sends one datagram through the tunnel, the IPv4 stretch between B and E. There it wears an extra IPv4 header, from B to E. Watch the routers C and D: they read only that IPv4 header and never look inside, so they need no IPv6 at all."
     },
     {
       "title": "IPv6 adoption",
@@ -184,7 +231,7 @@
   "slide_typos": [],
   "notes": "",
   "prediction": {
-    "before_scene": 5,
+    "before_scene": 7,
     "question": "In the IPv6 tunnel, do the IPv4 routers C and D look inside the IPv6 datagram?",
     "answer": "No: they forward an ordinary IPv4 datagram."
   },

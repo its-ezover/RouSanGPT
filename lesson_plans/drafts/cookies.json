@@ -112,6 +112,37 @@
       "narration": "Cookies can be used for authorization, shopping carts, recommendations, and user session state, as in web email. How is state kept? The protocol endpoints keep state at the sender and receiver over multiple transactions, and the HTTP messages carry the state in cookies. There is a privacy side too: cookies permit sites to learn a lot about you, and you may supply your name and email to the sites."
     },
     {
+      "title": "A simple cookie example",
+      "slides": [
+        "Chapter_2_V7.01-DrRousan-July2023.pptx#48"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "the form posts the login to CookieController",
+          "said": [
+            "CookieController",
+            "\\bPOST\\b"
+          ]
+        },
+        {
+          "say": "the server answers with set-cookie",
+          "said": [
+            "set-cookie"
+          ]
+        }
+      ],
+      "bullets": [
+        "Form: uname and pass fields",
+        "POST to CookieController",
+        "Answer: set-cookie",
+        "Later requests: cookie"
+      ],
+      "narration": "The slide's simple cookie example starts from a login page. Its HTML form has a text field named uname for the username and a password field named pass, and its action sends them to CookieController with the POST method. In the browser, at localhost:8080/servlet-cookie, the user types the username candid and a password, then clicks Login. The controller on the server checks them and answers with a set-cookie header line, so every later request from this browser carries the cookie, and the site remembers that the user has logged in."
+    },
+    {
       "title": "Summary: cookies",
       "slides": [],
       "picture": "none",

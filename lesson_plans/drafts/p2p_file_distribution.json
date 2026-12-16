@@ -84,8 +84,14 @@
     {
       "title": "Worked example: {N} peers",
       "slides": [],
-      "picture": "none",
-      "inputs": [],
+      "picture": "explainer:file_distribution",
+      "inputs": [
+        "{F}",
+        "{us}",
+        "{d}",
+        "{u}",
+        "{N}"
+      ],
       "calculator": "",
       "must_say": [
         {
@@ -98,9 +104,11 @@
       ],
       "bullets": [
         "Client-server: {cs} s",
-        "P2P: {p2p} s"
+        "P2P: {p2p} s",
+        "Client-server grows linearly in N",
+        "P2P levels off"
       ],
-      "narration": "Take a file of {F} gigabits, that is {F_mb} megabits, a server upload rate of {us} Mbps, a peer upload rate of {u} Mbps, and a download rate of {d} Mbps, with {N} peers. Client-server: N F over us is {cs_upload} seconds, and F over dmin is {cs_down} seconds, so the distribution time is {cs} seconds. P2P: N F divided by us plus N u is {p2p_all} seconds, F over us is {p2p_seed}, and F over dmin is {cs_down}, so the distribution time is {p2p} seconds."
+      "narration": "Take a file of {F} gigabits, that is {F_mb} megabits, a server upload rate of {us} Mbps, a peer upload rate of {u} Mbps, and a download rate of {d} Mbps, with {N} peers. Client-server: N F over us is {cs_upload} seconds, and F over dmin is {cs_down} seconds, so the distribution time is {cs} seconds. P2P: N F divided by us plus N u is {p2p_all} seconds, F over us is {p2p_seed}, and F over dmin is {cs_down}, so the distribution time is {p2p} seconds. The figure draws both against N, the number of peers: the client-server line keeps climbing linearly, while the P2P curve levels off, because every new peer brings upload capacity."
     },
     {
       "title": "BitTorrent",

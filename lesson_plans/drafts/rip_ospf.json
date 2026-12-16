@@ -13,6 +13,53 @@
   "inputs": {},
   "scenes": [
     {
+      "title": "Reading, not on the final",
+      "slides": [
+        "Chapter_5_V7.01-DrRousan-July2023.pptx#36"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "not in the final exam",
+          "said": [
+            "not included in the final exam"
+          ]
+        }
+      ],
+      "bullets": [
+        "Slides 38 to end: reading",
+        "Not in the final exam"
+      ],
+      "narration": "Before RIP, OSPF and BGP, a note from the course: the slide says that slides 38 to the end are reading, not included in the final exam. They give a hands-on overview of routing in the Internet."
+    },
+    {
+      "title": "RIP and OSPF in real networks",
+      "slides": [
+        "Chapter_5_V7.01-DrRousan-July2023.pptx#39"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "OSPF areas with RIP and EIGRP",
+          "said": [
+            "area 0",
+            "\\bRIP\\b",
+            "EIGRP"
+          ]
+        }
+      ],
+      "bullets": [
+        "OSPF area 0: the backbone",
+        "Areas 1 and 2, an NSSA",
+        "EIGRP and RIP domains"
+      ],
+      "narration": "Real networks mix protocols. The slide's drawing has an OSPF backbone, area 0, with OSPF area 1 and area 2 attached through area border routers, an NSSA area with its own ABR and ASBR, and separate EIGRP and RIP domains joined at the edges."
+    },
+    {
       "title": "RIP",
       "slides": [
         "Chapter_5_V7.01-DrRousan-July2023.pptx#40"
@@ -43,6 +90,36 @@
       "narration": "RIP, the Routing Information Protocol, was included in the BSD-UNIX distribution in 1982. It uses a distance vector algorithm, with the number of hops as its distance metric: each link has cost 1, and the maximum is 15 hops. Distance vectors are exchanged with neighbors every 30 seconds in a response message, also called an advertisement. Each advertisement lists up to 25 destination subnets."
     },
     {
+      "title": "Configuring RIP",
+      "slides": [
+        "Chapter_5_V7.01-DrRousan-July2023.pptx#41"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "the four timers",
+          "said": [
+            "update timer",
+            "\\b240\\b"
+          ]
+        },
+        {
+          "say": "router rip",
+          "said": [
+            "router rip"
+          ]
+        }
+      ],
+      "bullets": [
+        "router rip, then network ...",
+        "Update 30 sec, invalid 180 sec",
+        "Hold down 180 sec, flush 240 sec"
+      ],
+      "narration": "The slide's lab has three 1841 routers joined by /30 serial links in 192.168.1.x, with 10.0.0.0/8 and 20.0.0.0/8 networks at the ends. On each router, router rip turns RIP on, and a network command lists each directly connected network: on Router0, network 10.0.0.0, 192.168.1.252 and 192.168.1.248. RIP has four timers: the update timer, 30 sec, between broadcasts; the invalid timer, 180 sec, after which a route is declared invalid; the hold down timer, 180 sec; and the flush timer, 240 sec, after which the route entry is deleted from the routing table."
+    },
+    {
       "title": "RIP link failure and recovery",
       "slides": [
         "Chapter_5_V7.01-DrRousan-July2023.pptx#42"
@@ -62,20 +139,67 @@
           "said": [
             "\\b16\\b"
           ]
-        },
+        }
+      ],
+      "bullets": [
+        "180 s silence: link dead",
+        "Poisoned reverse: 16 = infinity"
+      ],
+      "narration": "If no advertisement is heard from a neighbor after 180 seconds, the hold time, the neighbor or link is declared dead. Routes via that neighbor are invalidated, and new advertisements are sent to the neighbors, which in turn send out new advertisements if their tables changed. Poisoned reverse is used to prevent ping-pong loops, with an infinite distance of 16 hops."
+    },
+    {
+      "title": "RIP table processing",
+      "slides": [
+        "Chapter_5_V7.01-DrRousan-July2023.pptx#43"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
         {
-          "say": "over UDP",
+          "say": "route-d over UDP",
           "said": [
+            "route-d|routing daemon",
             "\\bUDP\\b"
           ]
         }
       ],
       "bullets": [
-        "180 s silence: link dead",
-        "Poisoned reverse: 16 = infinity",
-        "route-d, over UDP"
+        "route-d: an application process",
+        "Advertisements in UDP",
+        "Writes the forwarding table"
       ],
-      "narration": "If no advertisement is heard from a neighbor after 180 seconds, the hold time, the neighbor or link is declared dead. Routes via that neighbor are invalidated, and new advertisements are sent to the neighbors, which in turn send out new advertisements if their tables changed. Poisoned reverse is used to prevent ping-pong loops, with an infinite distance of 16 hops. RIP's tables are managed by an application-level process called route-d, and its advertisements are sent in UDP packets."
+      "narration": "RIP's routing tables are managed by an application-level process called route-d, the routing daemon. Its advertisements are sent in UDP packets, periodically repeated. So RIP sits above the transport layer: route-d talks to route-d on the next router over UDP, and writes the results into the forwarding table that IP uses."
+    },
+    {
+      "title": "Reading a routing table",
+      "slides": [
+        "Chapter_5_V7.01-DrRousan-July2023.pptx#44"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "codes and directly connected",
+          "said": [
+            "directly connected",
+            "\\bRIP\\b"
+          ]
+        },
+        {
+          "say": "[1/0]",
+          "said": [
+            "administrative distance"
+          ]
+        }
+      ],
+      "bullets": [
+        "Codes: C, L, S, R, O, B, D",
+        "Three /30s directly connected",
+        "[1/0]: static, distance 1"
+      ],
+      "narration": "The command show ip route prints a router's table. The codes say where each route came from: C connected, L local, S static, R RIP, O OSPF, B BGP, D EIGRP. In R1's table, the networks 10.10.10.0/30, 10.10.20.0/30 and 192.168.10.0/30 are directly connected, on Serial1/0, Serial2/0 and Serial3/0. Two remote networks, 10.0.0.0/8 via 192.168.10.2 and 172.31.10.0 via 10.10.10.2, show [1/0]: administrative distance 1 and metric 0, the values of a static route. The gateway of last resort is not set."
     },
     {
       "title": "OSPF",
@@ -106,6 +230,30 @@
         "Flooded to the whole AS, over IP"
       ],
       "narration": "OSPF, Open Shortest Path First, is open: publicly available. It uses a link state algorithm: link state packets are disseminated, every node builds a topology map, and routes are computed with Dijkstra's algorithm. An OSPF advertisement carries one entry per neighbor, and advertisements are flooded to the entire AS, carried in OSPF messages directly over IP. The IS-IS routing protocol is nearly identical to OSPF."
+    },
+    {
+      "title": "OSPF inside a provider's VPN",
+      "slides": [
+        "Chapter_5_V7.01-DrRousan-July2023.pptx#46"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "VRF and route targets",
+          "said": [
+            "\\bVRF A\\b",
+            "65000"
+          ]
+        }
+      ],
+      "bullets": [
+        "MPLS core: BGP AS 65000",
+        "VRF A on each PE, OSPF process 2",
+        "rd 1:1, route-targets 65000:x"
+      ],
+      "narration": "OSPF also runs inside service provider VPNs. In the slide's design, a provider's MPLS core, BGP AS 65000, links customer sites 1 and 2 through the provider edge routers PE1, PE2 and PE3. Every customer site interface belongs to VRF A, a separate routing table on each PE, and the customer's routes are carried in OSPF process 2. The sample configuration for PE1 gives VRF A route distinguisher 1:1, route-target both 65000:1, and imports 65000:2 and 65000:3, so PE1 learns the routes that PE2 and PE3 export. The site has 2 exit points to the same provider."
     },
     {
       "title": "OSPF's advanced features",
@@ -172,7 +320,7 @@
   "slide_typos": [],
   "notes": "The course marks slides 38 to the end of chapter 5 as reading, not included in the final exam.",
   "prediction": {
-    "before_scene": 3,
+    "before_scene": 6,
     "question": "RIP counts hops. Which hop count does RIP treat as infinity?",
     "answer": "16 hops."
   },

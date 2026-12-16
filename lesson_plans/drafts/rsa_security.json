@@ -70,6 +70,30 @@
       "narration": "There are three approaches to attacking RSA mathematically. Factor n into its two prime factors, which enables calculating phi(n) = (p minus 1) times (q minus 1), and then d, the inverse of e mod phi(n). Determine phi(n) directly without first determining p and q, which is equivalent to factoring n. Finding d directly is no easier. So RSA's security rests on factoring being hard."
     },
     {
+      "title": "Progress in factoring",
+      "slides": [
+        "Ch09-Public-Key Cryptography and RSA.pdf#32"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "768 bits in 2009",
+          "said": [
+            "768",
+            "2009"
+          ]
+        }
+      ],
+      "bullets": [
+        "512 bits: 1999",
+        "663 bits: 2005",
+        "768 bits: 2009"
+      ],
+      "narration": "Table 9.5 tracks progress in RSA factorization. A 100-digit number, 332 bits, was factored in April 1991; 129 digits, 428 bits, in April 1994; 155 digits, 512 bits, in August 1999; 200 digits, 663 bits, in May 2005; and 232 digits, 768 bits, in December 2009. So RSA keys must stay well ahead of these sizes."
+    },
+    {
       "title": "Timing attacks",
       "slides": [
         "Ch09-Public-Key Cryptography and RSA.pdf#33"
@@ -145,6 +169,29 @@
         "Counter: padding such as OAEP"
       ],
       "narration": "In a chosen ciphertext attack, the adversary chooses a number of ciphertexts and is given the corresponding plaintexts, decrypted with the target's private key. The adversary exploits properties of RSA, selecting blocks of data that, once processed with the private key, yield the information needed for cryptanalysis. To counter it, practical RSA pads the plaintext with a random, structured encoding before encryption, such as OAEP."
+    },
+    {
+      "title": "The chapter's map",
+      "slides": [
+        "Ch09-Public-Key Cryptography and RSA.pdf#36"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "two halves",
+          "said": [
+            "public-key cryptanalysis",
+            "security of RSA"
+          ]
+        }
+      ],
+      "bullets": [
+        "Public-key principles and requirements",
+        "RSA: algorithm, computation, security"
+      ],
+      "narration": "The chapter's summary lists its two halves. Public-key cryptosystems: their principles, their applications, the requirements for public-key cryptography, and public-key cryptanalysis. And the RSA algorithm: the description of the algorithm, its computational aspects, and the security of RSA."
     },
     {
       "title": "Summary: the security of RSA",

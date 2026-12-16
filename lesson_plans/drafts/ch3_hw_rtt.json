@@ -1,0 +1,136 @@
+{
+  "topic": "Chapter 3 exercises: RTT estimation (P31)",
+  "video_title": "Chapter 3 exercises: RTT estimation (P31)",
+  "aliases": [
+    "chapter 3 homework RTT",
+    "problem 31",
+    "P31 DevRTT"
+  ],
+  "chapter": 3,
+  "course": "Computer Networks",
+  "map_id": "ch3_hw_rtt",
+  "calculator": "tcp_rtt",
+  "inputs": {
+    "samples": "106, 120, 140, 90, 115",
+    "est": 100,
+    "dev": 5,
+    "alpha": 0.125,
+    "beta": 0.25,
+    "est_first": true
+  },
+  "scenes": [
+    {
+      "title": "Exercise 3: problem 31",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "the samples",
+          "said": [
+            "106, 120, 140, 90, 115|{samples}"
+          ]
+        }
+      ],
+      "bullets": [
+        "Start: Est {est0}, Dev {dev0}",
+        "alpha {alpha}, beta {beta}",
+        "Samples: {samples}"
+      ],
+      "narration": "Exercise 3 is textbook problem 31. EstimatedRTT starts at {est0} milliseconds and DevRTT at {dev0}, with alpha {alpha} and beta {beta}, and five SampleRTTs arrive: {samples}. After each sample, compute EstimatedRTT, DevRTT and the TimeoutInterval. The course's answer sheet updates EstimatedRTT first and then measures the deviation from the new estimate."
+    },
+    {
+      "title": "The first two samples",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "first timeout {to1_3}",
+          "said": [
+            "{to1_3}"
+          ]
+        },
+        {
+          "say": "second timeout {to2_3}",
+          "said": [
+            "{to2_3}"
+          ]
+        }
+      ],
+      "bullets": [
+        "106: Est {est1_3}, Dev {dev1}, TO {to1_3}",
+        "120: Est {est2_3}, Dev {dev2_3}, TO {to2_3}"
+      ],
+      "narration": "For the first sample, 106: EstimatedRTT = {a_keep} times {est0} plus {alpha} times 106, which is {est1_3}. DevRTT = {b_keep} times {dev0} plus {beta} times the gap between 106 and {est1_3}, about {dev1}. The timeout is {est1_3} plus 4 times DevRTT, {to1_3} milliseconds. For 120, the estimate becomes {est2_3}, DevRTT {dev2_3}, and the timeout {to2_3}."
+    },
+    {
+      "title": "The last three samples",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "final values",
+          "said": [
+            "{est5_3}",
+            "{to5_3}"
+          ]
+        }
+      ],
+      "bullets": [
+        "140: TO {to3_3}",
+        "90: TO {to4_3}",
+        "115: Est {est5_3}, TO {to5_3}"
+      ],
+      "narration": "The sample of 140 pulls the estimate up to {est3_3} and DevRTT to {dev3_3}, so the timeout jumps to {to3_3}. The low sample of 90 lowers the estimate to {est4_3}, but it is far from the estimate, so DevRTT still grows, to {dev4_3}, and the timeout is {to4_3}. The last sample, 115, gives an estimate of {est5_3}, a DevRTT of {dev5_3}, and a timeout of {to5_3} milliseconds. So the timeout follows the spread of the samples more than their average."
+    },
+    {
+      "title": "A note on the order",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "the two orders",
+          "said": [
+            "5\\.25",
+            "\\b165\\b"
+          ]
+        }
+      ],
+      "bullets": [
+        "Same EstimatedRTT",
+        "Manual: DevRTT first, 165 ms",
+        "Course sheet: Est first, {to5_3} ms"
+      ],
+      "narration": "The solutions manual updates DevRTT first, measuring the gap from the old estimate, as RFC 6298 does. With that order the first DevRTT is 5.25 and the last timeout is about 165 milliseconds. EstimatedRTT is the same either way, {est5_3}; only DevRTT and the timeout change. On the course's sheet, use its order: EstimatedRTT first."
+    },
+    {
+      "title": "Summary: problem 31",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "Each sample moves EstimatedRTT by one eighth of the gap and DevRTT by one quarter of the deviation. After the five samples, the estimate is {est5_3} and the timeout {to5_3} milliseconds, in the answer sheet's order."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "Ch3 HW.pdf question 3 (textbook P31) with the answer sheet's values (121.000, 135.188, 164.023, 163.279, 158.303 ms). The Solutions Manual updates DevRTT first and gets 121.75 ... 165 ms; the app's tcp_rtt figure uses that order, so this plan shows no figure.",
+  "prediction": {
+    "before_scene": 2,
+    "question": "EstimatedRTT is {est0} ms and the first SampleRTT is 106 ms. Will the timeout go up or down from {est0} + 4 x {dev0} = 120 ms?",
+    "answer": "Up, slightly: {to1_3} ms."
+  },
+  "pause_question": {
+    "question": "What changes if DevRTT is updated before EstimatedRTT?",
+    "answer": "Only DevRTT and the timeout; EstimatedRTT is the same."
+  }
+}

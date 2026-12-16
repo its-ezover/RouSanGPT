@@ -99,6 +99,7 @@ class LessonPlan(BaseModel):
     prediction: Prediction | None = None
     pause_question: PauseQuestion | None = None
     never_say: list[str] = []
+    never_scope: dict[str, list[int]] = {}  # (a chapter video: phrase -> [first, last) scenes of its topic)
     slide_typos: list[SlideTypo] = []
     notes: str = ""
 
@@ -560,9 +561,16 @@ def problems(plan, board, request=""):
         fields = picture_fields(planned, values, request)
         if not same_picture(scene, fields):
             found.append((k, f"its picture is not the plan's ({planned.picture} {', '.join(planned.slides)})"))
-    every = " ".join(" ".join([s.narration, *(b.sentence for b in s.beats)]) for s in board.scenes)
+    nxt = getattr(board, "next_part", "")      # "Part 4 covers DHCP..." is the series' sentence, not the plan's
+
+    def spoken(scenes):
+        text = " ".join(" ".join([s.narration, *(b.sentence for b in s.beats)]) for s in scenes)
+        return text.replace(nxt, " ") if nxt else text
+    every = spoken(board.scenes)
     for phrase in plan.never_say:
-        hit = never_said(fill(phrase, values), every)
+        lo, hi = (plan.never_scope.get(phrase) or [0, len(board.scenes)])[:2]
+        part = every if (lo, hi) == (0, len(board.scenes)) else spoken(board.scenes[lo:hi])
+        hit = never_said(fill(phrase, values), part)
         if hit:
             k = next((i for i, s in enumerate(board.scenes, start=1) if hit in s.narration or
                       any(hit in b.sentence for b in s.beats)), 0)

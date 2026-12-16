@@ -13,6 +13,32 @@
   "inputs": {},
   "scenes": [
     {
+      "title": "Applications share one transport layer",
+      "slides": [
+        "Chapter_3_V7.01-DRRousan-July2023.pptx#8"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "the four applications and their ports",
+          "said": [
+            "\\b25\\b",
+            "\\b80\\b",
+            "\\b53\\b",
+            "\\b67\\b"
+          ]
+        }
+      ],
+      "bullets": [
+        "SMTP: TCP 25, HTTP: TCP 80",
+        "DNS: UDP 53, DHCP: UDP 67",
+        "Mixed on one link, sorted by port"
+      ],
+      "narration": "The slide's picture shows four applications on a client talking to four on a server: SMTP over TCP port 25, HTTP over TCP port 80, DNS over UDP port 53, and DHCP over UDP port 67. Their segments leave the client mixed together on one link, each labelled with its protocol and port, and the server sorts them back out to the right application."
+    },
+    {
       "title": "Multiplexing and demultiplexing",
       "slides": [
         "Chapter_3_V7.01-DRRousan-July2023.pptx#10"
@@ -35,6 +61,38 @@
         "Demultiplexing: header picks the socket"
       ],
       "narration": "Many processes on one host use the network at the same time. Multiplexing at the sender means handling data from multiple sockets and adding a transport header, which is later used for demultiplexing. Demultiplexing at the receiver means using the header information to deliver each received segment to the correct socket."
+    },
+    {
+      "title": "Ports in real apps: YouTube and Zoom",
+      "slides": [
+        "Chapter_3_V7.01-DRRousan-July2023.pptx#9"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "YouTube 443 with QUIC",
+          "said": [
+            "\\b443\\b",
+            "QUIC"
+          ]
+        },
+        {
+          "say": "Zoom UDP 8801 to 8810",
+          "said": [
+            "8801",
+            "8810"
+          ]
+        }
+      ],
+      "bullets": [
+        "YouTube: 443 UDP (QUIC), 443 TCP",
+        "Zoom: UDP 8801-8810 media",
+        "UDP 3478, 3479; TCP 443",
+        "TCP 8801, 8802 if UDP blocked"
+      ],
+      "narration": "A student's note on the slide lists the ports two real apps use. YouTube uses port 443 over UDP for the video itself, with the QUIC protocol, and port 443 over TCP for HTTPS and the web page; 443 is the standard port for encrypted traffic. Zoom uses UDP ports 8801 to 8810 for audio and video, UDP 3478 and 3479 to get through firewalls and routers, TCP 443 for joining meetings and control data, and TCP 8801 and 8802 when UDP is blocked. Zoom needs many ports because it does more at once: two-way audio, video and screen sharing."
     },
     {
       "title": "How demultiplexing works",
@@ -109,6 +167,37 @@
       "narration": "On the slide, the server's socket uses port 6428, and two clients use ports 9157 and 5775. A segment from the client on port 9157 to the server carries source port 9157 and destination port 6428. The server's answer swaps them: source port 6428, destination port 9157. The source port is the return address the server uses to reply."
     },
     {
+      "title": "UDP and TCP clients in code",
+      "slides": [
+        "Chapter_3_V7.01-DRRousan-July2023.pptx#13"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "SOCK_DGRAM vs SOCK_STREAM",
+          "said": [
+            "SOCK.DGRAM",
+            "SOCK.STREAM"
+          ]
+        },
+        {
+          "say": "TCP connects first",
+          "said": [
+            "connect"
+          ]
+        }
+      ],
+      "bullets": [
+        "UDP: SOCK_DGRAM, sendto with the address",
+        "TCP: SOCK_STREAM, connect first",
+        "Then send and recv",
+        "Source port: chosen by the OS"
+      ],
+      "narration": "The two client programs on the slide show the difference in code. UDPClient creates its socket with SOCK DGRAM and sends each message with sendto, giving the server's name and port 12000 every time, then reads the answer with recvfrom. TCPClient creates a SOCK STREAM socket and first calls connect to the server name and port 12000; after that it just calls send and recv, because the connection already knows both ends. The client's own source port is picked by the operating system, as the handwritten note marks."
+    },
+    {
       "title": "Connection-oriented demultiplexing: TCP",
       "slides": [
         "Chapter_3_V7.01-DRRousan-July2023.pptx#15"
@@ -160,6 +249,30 @@
       "narration": "On the slide, three segments all go to IP address B, destination port 80. One comes from host A, port 9157. Two come from host C, from ports 9157 and 5775. Although they share the destination address and port, the segments are demultiplexed to different sockets, because their source addresses or source ports differ. Even the two segments with source port 9157 are told apart by their source IP addresses, A and C."
     },
     {
+      "title": "A threaded server",
+      "slides": [
+        "Chapter_3_V7.01-DRRousan-July2023.pptx#17"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "one process, three sockets",
+          "said": [
+            "\\bP4\\b",
+            "three different sockets"
+          ]
+        }
+      ],
+      "bullets": [
+        "One process P4, many threads",
+        "Still one socket per 4-tuple",
+        "Socket is not a process"
+      ],
+      "narration": "Many servers are threaded instead. On this slide, server B runs one process, P4, with a thread for each connection. The segments from A, port 9157, and from C, ports 5775 and 9157, still go to three different sockets, because their 4-tuples differ, but all three sockets now belong to the same process. So a socket is not the same thing as a process: one process can hold many connection sockets."
+    },
+    {
       "title": "Summary: multiplexing",
       "slides": [],
       "picture": "none",
@@ -174,7 +287,7 @@
   "slide_typos": [],
   "notes": "",
   "prediction": {
-    "before_scene": 6,
+    "before_scene": 9,
     "question": "Three TCP segments reach B on port 80, from A port 9157, C port 9157 and C port 5775. How many sockets receive them?",
     "answer": "Three: TCP demultiplexes with the whole 4-tuple."
   },
