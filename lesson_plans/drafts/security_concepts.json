@@ -1,0 +1,102 @@
+{
+  "topic": "Cybersecurity, information and network security",
+  "video_title": "Cybersecurity, information and network security",
+  "aliases": [
+    "computer security",
+    "network security"
+  ],
+  "chapter": 1,
+  "course": "Cryptography",
+  "map_id": "security_concepts",
+  "calculator": "",
+  "inputs": {},
+  "scenes": [
+    {
+      "title": "Cybersecurity",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "cybersecurity protects the cyber environment and its assets",
+          "said": [
+            "cyber environment",
+            "assets"
+          ]
+        }
+      ],
+      "bullets": [
+        "Tools, policies, safeguards, training",
+        "Protects the cyber environment",
+        "Assets: devices, people, data"
+      ],
+      "narration": "Cybersecurity is the collection of tools, policies, security concepts, safeguards, guidelines, risk management approaches, actions, training, best practices, assurance and technologies that can be used to protect the cyber environment, and the assets of organizations and users. Those assets include connected computing devices, personnel, infrastructure, applications, services, telecommunications systems, and the information transmitted or stored in the cyber environment."
+    },
+    {
+      "title": "Information and network security",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "information security vs network security",
+          "said": [
+            "information security",
+            "network security"
+          ]
+        }
+      ],
+      "bullets": [
+        "Information security: confidentiality, integrity, availability",
+        "Network security: protect networks and services"
+      ],
+      "narration": "Cybersecurity has two subsets. Information security preserves the confidentiality, integrity and availability of information; it may also involve authenticity, accountability, non-repudiation and reliability. Network security protects networks and their services from unauthorized modification, destruction or disclosure, and makes sure the network performs its critical functions correctly, with no harmful side effects."
+    },
+    {
+      "title": "Why security is hard",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "attacker needs one weakness, the designer must close all",
+          "said": [
+            "one weakness"
+          ]
+        }
+      ],
+      "bullets": [
+        "Mechanisms are complex",
+        "Secret information must be distributed",
+        "Attacker needs one weakness",
+        "Often an afterthought"
+      ],
+      "narration": "Security is not as simple as it first appears. The requirements sound straightforward, but the mechanisms that meet them are often complex, and designers must always consider potential attacks on those very mechanisms. The procedures are often counterintuitive. Mechanisms involve more than one algorithm or protocol, and they need secret information, such as keys, which raises the question of how it is created, distributed and protected. It is a battle of wits between an attacker, who needs to find one weakness, and a designer, who must close them all. And security is too often an afterthought, added after the design is complete."
+    },
+    {
+      "title": "Summary: security concepts",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "Cybersecurity protects the assets of a cyber environment. Information security keeps information confidential, intact and available, and network security protects networks and their services. Security is hard because its mechanisms are complex, depend on secrets, and face an attacker who needs only one weakness."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "Textbook only: Stallings, Cryptography and Network Security, 7th ed., section 1.1 (pp. 21-24); no course slides.",
+  "prediction": {
+    "before_scene": 3,
+    "question": "In cybersecurity, who has the easier job: the attacker or the designer?",
+    "answer": "The attacker: one weakness is enough, while the designer must close them all."
+  },
+  "pause_question": {
+    "question": "What are the two subsets of cybersecurity?",
+    "answer": "Information security and network security."
+  }
+}

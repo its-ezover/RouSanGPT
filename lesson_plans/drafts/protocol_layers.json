@@ -1,0 +1,153 @@
+{
+  "topic": "Protocol layers and the Internet stack",
+  "video_title": "Protocol layers and the Internet stack",
+  "aliases": [
+    "layering",
+    "protocol stack",
+    "OSI model",
+    "ISO/OSI",
+    "five-layer"
+  ],
+  "chapter": 1,
+  "course": "Computer Networks",
+  "map_id": "protocol_layers",
+  "calculator": "",
+  "inputs": {},
+  "scenes": [
+    {
+      "title": "Why organize a network?",
+      "slides": [
+        "Chapter_1_V7.01-DrRousan-July2026.pptx#58"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "networks are complex, organized by layering",
+          "said": [
+            "complex",
+            "layer"
+          ]
+        }
+      ],
+      "bullets": [
+        "Many pieces: hosts, routers, links, apps",
+        "Organize with layers"
+      ],
+      "narration": "Networks are complex, with many pieces: hosts, routers, links of various media, applications, protocols, hardware and software. Is there any hope of organizing the structure of a network, or at least our discussion of networks? The answer is layering."
+    },
+    {
+      "title": "Why layering?",
+      "slides": [
+        "Chapter_1_V7.01-DrRousan-July2026.pptx#59"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "modularization eases maintenance and updating",
+          "said": [
+            "modulari[sz]ation|modular",
+            "maint"
+          ]
+        },
+        {
+          "say": "a change in a layer's implementation is transparent",
+          "said": [
+            "transparent"
+          ]
+        }
+      ],
+      "bullets": [
+        "Identify pieces and relationships",
+        "Modular: easy to maintain",
+        "Change is transparent"
+      ],
+      "narration": "Layering deals with complex systems. An explicit structure allows identification of the pieces of the system and their relationships: a layered reference model for discussion. Modularization eases maintenance and updating of the system. A change in how a layer's service is implemented is transparent to the rest of the system. The slide's example is an airline: a change in the gate procedure does not affect the rest of the system. The slide also asks: is layering considered harmful? A layer may duplicate a function of a lower layer, or need information hidden in another layer."
+    },
+    {
+      "title": "The Internet protocol stack",
+      "slides": [
+        "Chapter_1_V7.01-DrRousan-July2026.pptx#60"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "five layers: application, transport, network, link, physical",
+          "said": [
+            "application",
+            "transport",
+            "network layer",
+            "link layer",
+            "physical"
+          ]
+        }
+      ],
+      "bullets": [
+        "Application: HTTP, SMTP, FTP",
+        "Transport: TCP, UDP",
+        "Network: IP, routing",
+        "Link: Ethernet, WiFi",
+        "Physical: bits"
+      ],
+      "narration": "The Internet protocol stack has five layers. The application layer supports network applications, with FTP, SMTP and HTTP. The transport layer moves data from process to process, with TCP and UDP. The network layer routes datagrams from the source to the destination, with IP and routing protocols. The link layer moves data between neighboring network elements, with Ethernet, 802.11, which is WiFi, and PPP. The physical layer carries the bits on the wire."
+    },
+    {
+      "title": "The ISO/OSI reference model",
+      "slides": [
+        "Chapter_1_V7.01-DrRousan-July2026.pptx#61"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "presentation and session layers, missing from the Internet stack",
+          "said": [
+            "presentation",
+            "session",
+            "missing|application"
+          ]
+        }
+      ],
+      "bullets": [
+        "Presentation: encryption, compression",
+        "Session: synchronization, recovery",
+        "Internet: done in the application"
+      ],
+      "narration": "The ISO/OSI reference model has two more layers. The presentation layer lets applications interpret the meaning of data, for example with encryption, compression and machine-specific conventions. The session layer provides synchronization, checkpointing and recovery of a data exchange. The Internet stack is missing these layers. If an application needs these services, they must be implemented in the application itself."
+    },
+    {
+      "title": "Summary: protocol layers",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "Layering organizes a complex network into modules, each offering a service to the one above. The Internet stack has five layers: application, transport, network, link and physical. The OSI model adds presentation and session, whose jobs the Internet leaves to the applications."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [
+    {
+      "slide": "Chapter_1_V7.01-DrRousan-July2026.pptx#60",
+      "shows": "802.111 (WiFi)",
+      "correct": "802.11 (WiFi)"
+    }
+  ],
+  "notes": "",
+  "prediction": {
+    "before_scene": 3,
+    "question": "Which layer of the Internet stack do you think moves data from one process to another?",
+    "answer": "The transport layer, with TCP and UDP."
+  },
+  "pause_question": {
+    "question": "Which two layers of the OSI model are missing from the Internet protocol stack?",
+    "answer": "Presentation and session."
+  }
+}

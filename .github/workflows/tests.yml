@@ -70,6 +70,18 @@ jobs:
       - name: Fixes from reviewing 16 videos (right figures and numbers, chapter pictures, quick steps)
         run: python tests/test_review_fixes.py
 
+      - name: Single-topic video checks (the rule file, padding, topic, slides)
+        run: python tests/test_topic_videos.py
+
+      - name: Lesson plans (a topic's plan is followed exactly, and checked)
+        run: python tests/test_lesson_plans.py
+
+      - name: Notebook (calculations written on a page beside the slide)
+        run: python tests/test_notebook.py
+
+      - name: Course map, one pipeline for every request, cryptography step tools
+        run: python tests/test_course_map.py
+
       - name: Lecture slides in videos (zoom on each line, the slide's numbers, intro and summary, facts by code)
         run: python tests/test_slide_videos.py
 

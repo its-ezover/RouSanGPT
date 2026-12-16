@@ -1,0 +1,127 @@
+{
+  "topic": "Packet loss and traceroute",
+  "video_title": "Packet loss and traceroute",
+  "aliases": [
+    "traceroute",
+    "packet loss"
+  ],
+  "chapter": 1,
+  "course": "Computer Networks",
+  "map_id": "loss_and_traceroute",
+  "calculator": "",
+  "inputs": {},
+  "scenes": [
+    {
+      "title": "Measuring real delays",
+      "slides": [
+        "Chapter_1_V7.01-DrRousan-July2026.pptx#51"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "traceroute sends three packets to each router",
+          "said": [
+            "traceroute",
+            "three"
+          ]
+        },
+        {
+          "say": "measures the time between transmission and reply",
+          "said": [
+            "reply"
+          ]
+        }
+      ],
+      "bullets": [
+        "Delay to each router on the path",
+        "3 probes per router",
+        "Time from sending to reply"
+      ],
+      "narration": "What do real Internet delay and loss look like? The traceroute program measures the delay from the source to each router along the end to end path towards a destination. For every router i on the path, the source sends three packets that will reach router i. Router i returns packets to the sender, and the sender times the interval between transmission and reply. So each router on the path gets three probes."
+    },
+    {
+      "title": "A traceroute output",
+      "slides": [
+        "Chapter_1_V7.01-DrRousan-July2026.pptx#52"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "three delay measurements per router",
+          "said": [
+            "three"
+          ]
+        },
+        {
+          "say": "a star means no response",
+          "said": [
+            "star|asterisk"
+          ]
+        }
+      ],
+      "bullets": [
+        "One line per router",
+        "Three delays per router",
+        "* = no response"
+      ],
+      "narration": "The slide shows a traceroute from gaia.cs.umass.edu to www.eurecom.fr. For each router on the path, the output gives its number, its name and address, and the three delay measurements. The first router, cs-gw, answers within 1 to 2 milliseconds. Further along the path the delays grow, and the largest jump appears where the path crosses the ocean on a trans-oceanic link. A star in the output means no response: the probe was lost, or the router did not reply."
+    },
+    {
+      "title": "Packet loss",
+      "slides": [
+        "Chapter_1_V7.01-DrRousan-July2026.pptx#53"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "finite buffer: arriving packet to a full queue is dropped",
+          "said": [
+            "finite",
+            "full"
+          ]
+        },
+        {
+          "say": "retransmitted by previous node, source, or not at all",
+          "said": [
+            "retransmitted",
+            "not at all"
+          ]
+        }
+      ],
+      "bullets": [
+        "Buffer has finite capacity",
+        "Full buffer: packet dropped",
+        "Retransmitted, or not at all"
+      ],
+      "narration": "Loss happens because the queue, or buffer, before a link has a finite capacity. A packet arriving to a full queue is dropped, that is, lost. A lost packet may be retransmitted by the previous node, by the source end system, or not at all."
+    },
+    {
+      "title": "Summary: loss and traceroute",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "Traceroute shows real delays by probing each router on the path three times and timing the replies. Delays grow along the path, and a star marks a lost probe. Loss itself comes from finite buffers: a packet that arrives to a full queue is dropped."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "",
+  "prediction": {
+    "before_scene": 2,
+    "question": "Along a path that crosses an ocean, where do you expect the traceroute delays to jump?",
+    "answer": "At the trans-oceanic link."
+  },
+  "pause_question": {
+    "question": "How many probe packets does traceroute send to each router on the path?",
+    "answer": "Three."
+  }
+}

@@ -1,0 +1,157 @@
+{
+  "topic": "Circuit switching vs packet switching",
+  "video_title": "Circuit switching vs packet switching",
+  "aliases": [
+    "circuit switching",
+    "FDM and TDM",
+    "FDM",
+    "TDM",
+    "packet switching versus circuit switching"
+  ],
+  "chapter": 1,
+  "course": "Computer Networks",
+  "map_id": "circuit_switching",
+  "calculator": "packet_vs_circuit",
+  "inputs": {
+    "link_mbps": 1,
+    "user_mbps": 0.1,
+    "users": 35,
+    "p": 0.1
+  },
+  "scenes": [
+    {
+      "title": "An alternative core: circuit switching",
+      "slides": [
+        "Chapter_1_V7.01-DrRousan-July2026.pptx#29"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "resources reserved, dedicated, idle if not used",
+          "said": [
+            "reserved",
+            "dedicated|no sharing",
+            "idle"
+          ]
+        }
+      ],
+      "bullets": [
+        "Resources reserved for a call",
+        "Dedicated, guaranteed",
+        "Idle if not used"
+      ],
+      "narration": "Circuit switching is the alternative to packet switching. End to end resources are allocated to, and reserved for, a call between the source and the destination. In the slide's diagram, each link has four circuits, and the call gets the second circuit in the top link and the first circuit in the right link. The resources are dedicated, with no sharing, so the performance is circuit-like, which means guaranteed. But a circuit segment sits idle when the call does not use it. Circuit switching is commonly used in traditional telephone networks."
+    },
+    {
+      "title": "Packet switching allows more users",
+      "slides": [
+        "Chapter_1_V7.01-DrRousan-July2026.pptx#30"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "circuit switching: 10 users",
+          "said": [
+            "\\b10 users"
+          ]
+        },
+        {
+          "say": "packet switching 35 users, 0.0004",
+          "said": [
+            "\\b35\\b",
+            "0\\.0004"
+          ]
+        }
+      ],
+      "bullets": [
+        "1 Mb/s link, 100 kb/s per active user",
+        "Circuit: 10 users",
+        "Packet: 35 users, P(> 10 active) < 0.0004"
+      ],
+      "narration": "Which uses the link better? The slide's example has a 1 Mb per second link, and each user needs 100 kb per second when active. A user is active only 10 percent of the time. With circuit switching, each user reserves 100 kb per second, so the link supports 10 users. With packet switching and 35 users, more than 10 users are active at the same time with a probability of less than 0.0004. So packet switching lets 35 users share the link almost as well as 10 reserved circuits."
+    },
+    {
+      "title": "Where 0.0004 comes from",
+      "slides": [],
+      "picture": "explainer:packet_vs_circuit",
+      "inputs": [
+        "{link}",
+        "{user}",
+        "{users}",
+        "{p}"
+      ],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "the binomial probability",
+          "said": [
+            "binomial",
+            "{over}"
+          ]
+        }
+      ],
+      "bullets": [
+        "Binomial: k of {users} active",
+        "Too many: more than {limit}",
+        "P = {over}"
+      ],
+      "narration": "The figure works out this probability with the binomial distribution. Each bar is the chance that exactly k of the {users} users are active at the same time, when each one is active with probability {p}. The link is overloaded only when more than {limit} users are active, so we add up the red bars to the right of {limit}. They add up to {over}. So with packet switching, the {users} users almost never overload the link."
+    },
+    {
+      "title": "Packet switching: great, but not free",
+      "slides": [
+        "Chapter_1_V7.01-DrRousan-July2026.pptx#35"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "great for bursty data, no call setup",
+          "said": [
+            "bursty",
+            "call setup"
+          ]
+        },
+        {
+          "say": "congestion causes delay and loss",
+          "said": [
+            "congestion"
+          ]
+        }
+      ],
+      "bullets": [
+        "Great for bursty data",
+        "No call setup",
+        "Congestion: delay and loss"
+      ],
+      "narration": "Packet switching is great for bursty data: resources are shared, and it is simpler, with no call setup. But excessive congestion is possible, which brings packet delay and loss. So protocols are needed for reliable data transfer and congestion control. Giving circuit-like behavior on a packet network, such as bandwidth guarantees for audio and video apps, is still an unsolved problem."
+    },
+    {
+      "title": "Summary: circuit vs packet switching",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "Circuit switching reserves resources for each call, which guarantees performance but wastes idle circuits. Packet switching shares the link on demand. With bursty users, it serves many more of them, 35 instead of 10 in the example, at the cost of possible delay and loss."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "",
+  "prediction": {
+    "before_scene": 2,
+    "question": "A 1 Mbps link, users that need 100 kbps when active and are active 10% of the time. How many users can circuit switching support?",
+    "answer": "10 users: 1 Mbps / 100 kbps."
+  },
+  "pause_question": {
+    "question": "With {users} users each active with probability {p}, what is the chance that more than {limit} are active at once?",
+    "answer": "About {over}."
+  }
+}

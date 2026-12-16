@@ -177,11 +177,11 @@ check("internal words: 'this line shows' is about the slide", bool(video_beats.i
 check("reading the picture: 'A box is something done' is caught", video_beats.is_reading("A box is something done."))
 check("mistake caught: the access link's traffic is not its 1.54 Mbps capacity",
       bool(fact_check.mistakes("The data rate over the access link is 1.54 Mbps.")))
-import video_check  # noqa: E402
+import video_rules  # noqa: E402
 last_flow = video_tools.Storyboard(video_title="v", scenes=[scene(title="a"), scene(title="b"),
                                                             scene(title="c", diagram_type="flowchart")])
 check("summary: a video whose last scene is a picture is sent back",
-      any("SUMMARY" in why for i, _, why in video_check.check_storyboard(last_flow, "web caching") if i == 3))
+      any("SUMMARY" in why for i, _, why in video_rules.check_storyboard(last_flow, "web caching") if i == 3))
 check("internal words: a line of text is fine", not video_beats.internal_talk("A line of people waits at a router."))
 
 # ---------- a worked example ends with what it means ----------
@@ -229,7 +229,7 @@ check("prediction: asked before the cache scene",
       and predicted.predict_before == 4)
 check("prediction: the card goes in the video", video_tools._extras(predicted)["predict"][2] == 4)
 check("prediction: never before a scene without a picture (the card shows the scene's picture)",
-      video_tools.course_facts.prediction("explain web caching", scenes) is None)
+      course_facts.prediction("explain web caching", scenes) is None)
 _saved_lines_fn = video_tools.slide_lines.lines
 video_tools.slide_lines.lines = lambda name, number, read_pictures=False: [
     {"text": "DHCP: more than IP"}, {"text": "DHCP can return more than just allocated IP addresses"},
@@ -465,11 +465,12 @@ check(f"think: a numeric question worked out by code ({_tq[0]} -> {_tq[1][:20]})
 check("think: never the video's own /23", all("/23" not in _cf.think_question("subnetting", k)[0] for k in range(7)))
 check("think: none for a topic without a calculator", _cf.think_question("web caching") is None)
 
-# an idea at most twice in a video, and no closing filler
+# an idea once in a video (video_rules: no repeats), and no closing filler
 _said = ["The ISP owns the address block 200.23.16.0/20.", "The ISP holds the address block 200.23.16.0/20.",
          "The ISP owns one big address block, 200.23.16.0/20."]
 check("ideas: a third time is too often", video_beats.said_too_often(_said[2], _said[:2]))
-check("ideas: a second time is fine", not video_beats.said_too_often(_said[1], _said[:1]))
+check("ideas: a second time is a repeat too (no repeated ideas)", video_beats.said_too_often(_said[1], _said[:1]))
+check("ideas: the first time is fine", not video_beats.said_too_often(_said[0], []))
 check("filler: grand closing words are caught", video_beats.is_filler(
     "You now understand how IP organizes communication across the entire globe."))
 check("filler: a real fact is not", not video_beats.is_filler("So 3 borrowed bits give 8 organizations."))
@@ -492,11 +493,6 @@ _fig = [scene(title="Intro", narration="Subnets matter. There are 3 routers inte
         scene(title="Summary", narration="Done.")]
 check("figure: the sentence about '3 routers ... 6 subnets' belongs to the scene that shows them",
       video_beats.misplaced(_fig) == [("There are 3 routers interconnecting 6 subnets.", 0, 1)])
-_moved = video_tools.to_their_pictures(video_tools.Storyboard(video_title="v", scenes=_fig))
-check("figure: moved there, before its closing 'So' sentence",
-      _moved.scenes[0].narration == "Subnets matter." and
-      _moved.scenes[1].narration == "Count the subnets. There are 3 routers interconnecting 6 subnets. "
-                                    "So there are 6 of them.")
 
 # the Predict card shows the picture it asks about
 _frame = _vc.think_frames("How many subnets are in this network?", "6 subnets.", 2.0, "minimal", "Predict",
@@ -542,72 +538,10 @@ check("pause: after what it means", video_beats.thinking_pause("So the cache is 
 check("pause: none after a plain sentence", video_beats.thinking_pause("A host has an interface.") == 0.0)
 check("pace: several octets in one sentence are sent back",
       "ONE octet" in video_beats.thin(scene(), [B("The address is 11001000 00010111 00010000 00000000.")]))
-check("foundations: the script rules say to teach the basics first",
-      "FOUNDATIONS FIRST" in video_tools._script_rules("IP subnetting"))
+check("foundations: the script rules keep what a topic builds on to a short reminder, never a scene",
+      "STAY ON THE TOPIC" in video_tools._script_rules("IP subnetting")
+      and "REMINDER of at most 2 sentences" in video_tools._script_rules("IP subnetting"))
 check("voice: slower than before (-10%)", video_tools.VOICE_RATE == "-10%")
-
-# required scenes are kept as made: their explainer inputs, even when the check renames them
-_saved = (video_tools._ask_json, video_tools.check_and_fix, video_tools.course_slides, video_tools._course_excerpts,
-          video_tools.REQUEST.get())
-video_tools.course_slides = lambda topic, n=8: []
-video_tools._course_excerpts = lambda topic: ""
-video_tools.REQUEST.set("explain IP subnetting")
-
-
-def _one_scene(prompt, schema, what, fast=False):
-    import re as _re
-    about = prompt.split("must cover:", 1)[1][:400]
-    text = {"foundations": "An IP address is 32 bits in 4 octets of 8 bits, each 0 to 255. The place values start at "
-                           "128. Each interface gets one.",
-            "CIDR": "CIDR writes a.b.c.d/x where x is the number of bits in the subnet part. The mask is x ones.",
-            "worked": "The network is 200.23.16.0 and the broadcast is 200.23.17.255. The mask is 255.255.254.0. "
-                      "So 2^9 - 2 = 510 hosts.",
-            "ISP": "The ISP block 200.23.16.0/20 gives Organization 1 200.23.18.0/23 and Organization 7 200.23.30.0/23. "
-                   "3 bits give 2^3 = 8 organizations.",
-            "subnets of": "Detach each interface: the isolated islands are 3 subnets, 223.1.1.0/24, 223.1.2.0/24 and "
-                          "223.1.3.0/24."}
-    key = next(k for k in text if _re.search(k, about, _re.I) or (k == "worked" and "worked example" in about))
-    return video_tools.OneScene(scene=video_tools.SceneDraft(**{**scene(title=key).model_dump(
-        include=set(video_tools.SceneDraft.model_fields)), "narration": text[key], "diagram_type": "course_slide"}))
-
-
-def _renaming_check(topic, board, on_status=None):     # renames every scene and changes an explainer's inputs
-    return board.model_copy(update={"scenes": [s.model_copy(update={"title": s.title + "!", "explainer_inputs":
-                                                                     ["192.168.1.0/26"] if s.explainer_inputs else []})
-                                               for s in board.scenes]})
-
-
-video_tools._ask_json, video_tools.check_and_fix = _one_scene, _renaming_check
-_five = video_tools.Storyboard(video_title="v", scenes=[scene(title=f"s{k}") for k in range(5)])
-_grown = video_tools.with_must_cover("IP subnetting", _five)
-_ex = [s for s in _grown.scenes if s.diagram_type == "explainer"]
-check("must cover: a video may grow past 8 scenes so every required part has its scene (10 here)",
-      len(_grown.scenes) == 10)
-check("must cover: the foundations come right after the intro", _grown.scenes[1].title.startswith("foundations"))
-check("must cover: the worked example keeps its explainer and its /23 inputs, even after the check",
-      len(_ex) == 1 and _ex[0].explainer_kind == "ip_address" and _ex[0].explainer_inputs == ["200.23.16.42/23"])
-# a fix that loses what a required scene teaches: the scene comes back as it was made
-video_tools._ask_json = _one_scene
-video_tools.check_and_fix = lambda topic, board, on_status=None: board.model_copy(update={"scenes": [
-    sc.model_copy(update={"narration": "DHCP hands out addresses."}) for sc in board.scenes]})
-_back = video_tools.with_must_cover("IP subnetting", _five)
-check("must cover: a required scene rewritten away from its subject is put back as made",
-      any("200.23.18.0/23" in sc.narration for sc in _back.scenes)
-      and any("200.23.17.255" in sc.narration for sc in _back.scenes))
-_saved_lines_fn = video_tools.slide_lines.lines
-video_tools.slide_lines.lines = lambda name, number, read_pictures=False: [
-    {"text": "DHCP: more than IP"}, {"text": "DHCP can return more than just allocated IP addresses"}]
-check("must cover: a slide about another subject is not used for it",
-      not video_tools.slide_about(scene(diagram_type="course_slide", slide_file="c4", slide_number=56),
-                                  {"name": "the ISP example", "said": [r"200\.23\.16\.0/20", r"\b3 bits"]}))
-video_tools.slide_lines.lines = lambda name, number, read_pictures=False: [
-    {"text": "IP addresses: how to get"}, {"text": "one?"}, {"text": "Why 3 bits??"}, {"text": "ISP's block 200.23.16.0/20"}]
-check("must cover: the right slide is used (it shows what the subject must say)",
-      video_tools.slide_about(scene(diagram_type="course_slide", slide_file="c4", slide_number=64),
-                              {"name": "the ISP example", "said": [r"200\.23\.16\.0/20", r"\b3 bits"]}))
-video_tools.slide_lines.lines = _saved_lines_fn
-(video_tools._ask_json, video_tools.check_and_fix, video_tools.course_slides, video_tools._course_excerpts) = _saved[:4]
-video_tools.REQUEST.set(_saved[4])
 
 # the numeric question never repeats a prefix the video already uses
 _used = video_tools.Storyboard(video_title="v", scenes=[scene(narration="A /26 leaves 62 hosts.")],
@@ -626,26 +560,6 @@ check("footer: a sentence about the network layer itself is fine",
       "footer" not in video_beats.thin(_fs, [B("The network layer forwards each packet hop by hop.", point_at="line 1")]))
 video_beats.slide_text_lines = _saved_lines
 
-# a required subject whose slide a scene already shows: that scene teaches it (never the same slide twice)
-import video_script  # noqa: E402
-_saved = (video_tools._ask_json, video_tools.check_and_fix, video_tools.course_slides, video_tools._course_excerpts,
-          video_script.slide_about, video_tools.REQUEST.get())
-video_tools.course_slides = lambda topic, n=8: []
-video_tools._course_excerpts = lambda topic: ""
-video_tools.REQUEST.set("explain IP subnetting")
-video_tools._ask_json = _one_scene
-video_tools.check_and_fix = lambda topic, board, on_status=None: board
-video_script.slide_about = lambda sc, need: sc.slide_number == 64 and "ISP" in need["name"]
-_with64 = video_tools.Storyboard(video_title="v", scenes=[scene(title="s0"), scene(title="s1"),
-    scene(title="Getting addresses", diagram_type="course_slide", slide_file="c4", slide_number=64), scene(title="s3")])
-_g = video_tools.with_must_cover("IP subnetting", _with64)
-check("must cover: the ISP example is taught on the scene that already shows slide 64, not added again",
-      sum(1 for sc in _g.scenes if sc.slide_number == 64) == 1
-      and any(sc.slide_number == 64 and "200.23.18.0/23" in sc.narration for sc in _g.scenes))
-(video_tools._ask_json, video_tools.check_and_fix, video_tools.course_slides, video_tools._course_excerpts,
- video_script.slide_about) = _saved[:5]
-video_tools.REQUEST.set(_saved[5])
-
 # when every rewrite failed: never a footer read aloud or an empty "Look at host."
 _saved_lines = video_beats.slide_text_lines
 video_beats.slide_text_lines = lambda sc: [{"text": "IP addressing: CIDR"}, {"text": "Network Layer: Data Plane 4-50"}] \
@@ -658,40 +572,10 @@ check("empty talk: the footer and the label-only pointers are left out",
       [b.sentence for b in _left] == ["CIDR means Classless InterDomain Routing.",
                                       "The mask has x ones followed by zeros."])
 video_beats.slide_text_lines = _saved_lines
-check("retry: what a required scene still misses is told in words",
-      video_tools._readable(r"\b32 bits|\b32-bit") == "32 bits or 32-bit")
 
-# any subject: the basics it builds on are taught first
-_saved = (video_tools._ask_json, video_tools.REQUEST.get())
-video_tools.REQUEST.set("")
-_three = video_tools.Storyboard(video_title="v", scenes=[scene(title="Intro"), scene(title="CRC"), scene(title="Sum")])
-video_tools._ask_json = lambda prompt, schema, what, fast=False: video_tools.Foundations(concepts=[
-    video_tools.Basic(concept="what a bit is", key_word="bit"),
-    video_tools.Basic(concept="binary division", key_word="division"),
-    video_tools.Basic(concept="what a transmission error is", key_word="error")])
-_fn = video_tools.foundations_needed("CRC error detection", _three)
-check("foundations (any subject): a CRC video gets its basics first", _fn and _fn["place"] == "start"
-      and "binary division" in _fn["about"])
-_taught3 = video_tools.Storyboard(video_title="v", scenes=[scene(title="Intro", narration="A bit is a 0 or a 1."),
-                                                             scene(title="CRC"), scene(title="Sum")])
-video_tools._ask_json = lambda prompt, schema, what, fast=False: video_tools.Foundations(concepts=[
-    video_tools.Basic(concept="what a bit is", key_word="bit")])
-check("foundations: none when the opening scenes say them (checked in code)",
-      video_tools.foundations_needed("CRC", _taught3) is None)
-check("foundations: the AI saying nothing is missing is not trusted: the code looks for the key words",
-      video_tools.foundations_needed("CRC", _three) is not None)
-check("foundations: a topic with its own (subnetting) keeps those",
-      video_tools.foundations_needed("IP subnetting", _three) is None)
-video_tools._ask_json = _saved[0]
-video_tools.REQUEST.set(_saved[1])
+# any subject: what a topic builds on is a reminder of at most 2 sentences, never a scene of its own
+check("foundations (any subject): no scene is made for them", not hasattr(video_tools, "foundations_needed"))
 
-# a figure from the other course is never used (a GF(2^n) figure in a CRC video)
-_mix = video_tools.Storyboard(video_title="v", scenes=[scene(title="i"), scene(title="Polynomials", diagram_type=
-    "anim_explainer", explainer_kind="gf2n_multiply"), scene(title="CRC", diagram_type="explainer",
-    explainer_kind="crc"), scene(title="s")])
-_same = video_tools.same_course_pictures("CRC error detection", _mix)
-check("course: the cryptography figure leaves a CRC video, the CRC figure stays",
-      _same.scenes[1].diagram_type == "none" and _same.scenes[2].explainer_kind == "crc")
 # a step's first sentence said a third time: left out, its step moves to the next sentence
 _rep_beats = video_beats.not_said_before(
     [B("Noise and attenuation can cause bits to flip on physical links.", 0), B("A bit is a 0 or a 1.")],

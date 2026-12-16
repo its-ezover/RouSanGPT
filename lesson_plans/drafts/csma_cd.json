@@ -1,0 +1,175 @@
+{
+  "topic": "CSMA and CSMA/CD",
+  "video_title": "CSMA and CSMA/CD",
+  "aliases": [
+    "CSMA",
+    "CSMA/CD",
+    "carrier sense",
+    "collision detection",
+    "binary backoff"
+  ],
+  "chapter": 6,
+  "course": "Computer Networks",
+  "map_id": "csma_cd",
+  "calculator": "",
+  "inputs": {},
+  "scenes": [
+    {
+      "title": "CSMA: listen before transmit",
+      "slides": [
+        "Chapter_6_V7.01-DrRousan-July2020.pptx#28"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "listen before transmit; defer if busy",
+          "said": [
+            "idle",
+            "busy",
+            "defer"
+          ]
+        }
+      ],
+      "bullets": [
+        "Sense idle: transmit",
+        "Sense busy: defer"
+      ],
+      "narration": "CSMA, carrier sense multiple access, listens before transmitting. If the channel is sensed idle, the node transmits the entire frame. If the channel is sensed busy, it defers, which means it delays its transmission. The slide's human analogy: don't interrupt others!"
+    },
+    {
+      "title": "CSMA collisions",
+      "slides": [
+        "Chapter_6_V7.01-DrRousan-July2020.pptx#29"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "propagation delay causes collisions",
+          "said": [
+            "propagation delay"
+          ]
+        }
+      ],
+      "bullets": [
+        "Propagation delay: not heard yet",
+        "Whole frame time wasted"
+      ],
+      "narration": "Collisions can still occur. Because of the propagation delay, two nodes may not hear each other's transmission: each senses the channel idle and starts. When they collide, the entire packet transmission time is wasted. The distance and the propagation delay play a role in determining the collision probability."
+    },
+    {
+      "title": "CSMA/CD: collision detection",
+      "slides": [
+        "Chapter_6_V7.01-DrRousan-July2020.pptx#30"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "collisions detected and aborted",
+          "said": [
+            "abort"
+          ]
+        },
+        {
+          "say": "easy in wired LANs, difficult in wireless",
+          "said": [
+            "wired",
+            "wireless"
+          ]
+        }
+      ],
+      "bullets": [
+        "Detect collisions quickly",
+        "Abort: less waste",
+        "Easy wired, hard wireless"
+      ],
+      "narration": "CSMA/CD adds collision detection: carrier sensing and deferral work as in CSMA, but collisions are detected within a short time, and the colliding transmissions are aborted, reducing channel wastage. Collision detection is easy in wired LANs: measure the signal strengths, and compare the transmitted and received signals. It is difficult in wireless LANs, because the received signal strength is overwhelmed by the local transmission strength."
+    },
+    {
+      "title": "The Ethernet CSMA/CD algorithm",
+      "slides": [
+        "Chapter_6_V7.01-DrRousan-July2020.pptx#32"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "jam signal",
+          "said": [
+            "jam"
+          ]
+        },
+        {
+          "say": "binary exponential backoff, K x 512 bit times",
+          "said": [
+            "backoff",
+            "512"
+          ]
+        }
+      ],
+      "bullets": [
+        "Sense, transmit",
+        "Collision: abort, jam",
+        "Binary exponential backoff: K x 512 bit times"
+      ],
+      "narration": "Ethernet's algorithm has five steps. One: the NIC receives a datagram from the network layer and creates a frame. Two: if the NIC senses the channel idle, it starts the frame transmission; if busy, it waits until the channel is idle, then transmits. Three: if it transmits the entire frame without detecting another transmission, it is done with the frame. Four: if it detects another transmission while transmitting, it aborts and sends a jam signal. Five: after aborting, the NIC enters binary exponential backoff: after the m-th collision, it chooses K at random from 0 to 2 to the m minus 1, waits K times 512 bit times, and returns to step 2. More collisions mean a longer backoff interval."
+    },
+    {
+      "title": "CSMA/CD efficiency",
+      "slides": [
+        "Chapter_6_V7.01-DrRousan-July2020.pptx#33"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "efficiency 1/(1 + 5 tprop/ttrans)",
+          "said": [
+            "5 times t prop|5 tprop"
+          ]
+        },
+        {
+          "say": "better than ALOHA",
+          "said": [
+            "better than ALOHA"
+          ]
+        }
+      ],
+      "bullets": [
+        "1 / (1 + 5 tprop/ttrans)",
+        "To 1 as tprop -> 0",
+        "Better than ALOHA"
+      ],
+      "narration": "Let t prop be the maximum propagation delay between 2 nodes in the LAN, and t trans the time to transmit a maximum-size frame. The efficiency of CSMA/CD is 1 divided by 1 plus 5 times t prop over t trans. It goes to 1 as t prop goes to 0, and as t trans goes to infinity. So it performs better than ALOHA, and it is simple, cheap and decentralized!"
+    },
+    {
+      "title": "Summary: CSMA/CD",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "CSMA listens before it talks, but propagation delay still allows collisions. CSMA/CD detects them, aborts, sends a jam signal and backs off for a random number of 512 bit times, doubling the range after each collision. Its efficiency approaches 1 when the propagation delay is small."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "",
+  "prediction": {
+    "before_scene": 4,
+    "question": "After the second collision, from which range does an Ethernet NIC using CSMA/CD choose K?",
+    "answer": "From 0 to 3: 0 to 2^2 - 1."
+  },
+  "pause_question": {
+    "question": "Why can CSMA nodes still collide even though they listen before transmitting?",
+    "answer": "Propagation delay: a node may not hear another's transmission yet."
+  }
+}

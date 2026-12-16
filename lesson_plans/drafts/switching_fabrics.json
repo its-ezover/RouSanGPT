@@ -1,0 +1,165 @@
+{
+  "topic": "Switching fabrics",
+  "video_title": "Switching fabrics",
+  "aliases": [
+    "switching via memory",
+    "switching via bus",
+    "crossbar"
+  ],
+  "chapter": 4,
+  "course": "Computer Networks",
+  "map_id": "switching_fabrics",
+  "calculator": "",
+  "inputs": {},
+  "scenes": [
+    {
+      "title": "Switching fabrics",
+      "slides": [
+        "Chapter_4_V7.01-DRRousan-July2023.pptx#23"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "three types: memory, bus, crossbar",
+          "said": [
+            "memory",
+            "\\bbus\\b",
+            "crossbar"
+          ]
+        }
+      ],
+      "bullets": [
+        "Input buffer to output buffer",
+        "Switching rate: N x line rate",
+        "Memory, bus, crossbar"
+      ],
+      "narration": "The switching fabric transfers a packet from the input buffer to the appropriate output buffer. The switching rate is the rate at which packets can be transferred from inputs to outputs, often measured as a multiple of the input and output line rate: with N inputs, a switching rate of N times the line rate is desirable. There are three types of switching fabrics: memory, bus, and crossbar."
+    },
+    {
+      "title": "Switching via memory",
+      "slides": [
+        "Chapter_4_V7.01-DRRousan-July2023.pptx#24"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "2 bus crossings per datagram",
+          "said": [
+            "2 bus crossings|two bus crossings"
+          ]
+        }
+      ],
+      "bullets": [
+        "CPU-controlled",
+        "Copied to memory",
+        "2 bus crossings per datagram"
+      ],
+      "narration": "The first generation routers were traditional computers, with switching under the direct control of the CPU. Each datagram is copied into the system's memory, then out to the output port. The speed is limited by the memory bandwidth, with 2 bus crossings per datagram."
+    },
+    {
+      "title": "Switching via a bus",
+      "slides": [
+        "Chapter_4_V7.01-DRRousan-July2023.pptx#25"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "bus contention",
+          "said": [
+            "contention"
+          ]
+        },
+        {
+          "say": "32 Gbps",
+          "said": [
+            "\\b32 Gbps"
+          ]
+        }
+      ],
+      "bullets": [
+        "Shared bus",
+        "Bus contention",
+        "32 Gbps: enough for enterprise"
+      ],
+      "narration": "In switching via a bus, a datagram goes from the input port memory to the output port memory over a shared bus. Bus contention limits the switching speed to the bus bandwidth: only one datagram can cross at a time. A 32 Gbps bus, as in the Cisco 5600, is sufficient speed for access and enterprise routers."
+    },
+    {
+      "title": "Switching via an interconnection network",
+      "slides": [
+        "Chapter_4_V7.01-DRRousan-July2023.pptx#26"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "crossbar overcomes the bus limit",
+          "said": [
+            "crossbar"
+          ]
+        },
+        {
+          "say": "60 Gbps",
+          "said": [
+            "\\b60 Gbps"
+          ]
+        }
+      ],
+      "bullets": [
+        "Crossbar, banyan",
+        "Fixed-length cells",
+        "60 Gbps"
+      ],
+      "narration": "Interconnection networks, such as crossbars and banyan networks, first developed to connect processors in a multiprocessor, overcome the bus bandwidth limitations. An advanced design fragments a datagram into fixed length cells, and switches the cells through the fabric. The Cisco 12000 switches 60 Gbps through its interconnection network."
+    },
+    {
+      "title": "The three fabrics side by side",
+      "slides": [],
+      "picture": "explainer:switching_fabrics",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "a crossbar moves datagrams in parallel",
+          "said": [
+            "same time|parallel"
+          ]
+        }
+      ],
+      "bullets": [
+        "Memory: twice across the bus",
+        "Bus: one at a time",
+        "Crossbar: in parallel"
+      ],
+      "narration": "The figure puts the three side by side. In switching via memory, the datagram is copied into the routing processor's memory and out again, so it crosses the bus twice. In switching via a bus, the input port sends it straight to the output port, but only one datagram can use the bus at a time. Via a crossbar, each input has its own line to each output, so datagrams going to different output ports cross at the same time: the crossbar is the fastest."
+    },
+    {
+      "title": "Summary: switching fabrics",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "A switching fabric moves packets from input ports to output ports. Memory switching is limited by two bus crossings, bus switching by one shared bus, and interconnection networks such as the crossbar switch many datagrams at once, at tens of gigabits per second."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "",
+  "prediction": {
+    "before_scene": 5,
+    "question": "Which switching fabric can move two datagrams to different output ports at the same time?",
+    "answer": "The crossbar."
+  },
+  "pause_question": {
+    "question": "Why is switching via memory slow?",
+    "answer": "Each datagram crosses the system bus twice, so the memory bandwidth limits it."
+  }
+}

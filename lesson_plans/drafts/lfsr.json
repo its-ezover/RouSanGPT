@@ -1,0 +1,157 @@
+{
+  "topic": "Linear feedback shift registers",
+  "video_title": "Linear feedback shift registers",
+  "aliases": [
+    "LFSR",
+    "feedback shift register",
+    "NLFSR"
+  ],
+  "chapter": 8,
+  "course": "Cryptography",
+  "map_id": "lfsr",
+  "calculator": "lfsr",
+  "inputs": {
+    "taps": "b1 b0",
+    "seed": "0001",
+    "shifts": 20
+  },
+  "scenes": [
+    {
+      "title": "Feedback shift registers",
+      "slides": [
+        "Ch08-Stream Ciphers and PRNGs.pdf#20"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "feedback function",
+          "said": [
+            "feedback function"
+          ]
+        }
+      ],
+      "bullets": [
+        "m one-bit cells",
+        "Shift right each clock",
+        "New bit from a feedback function"
+      ],
+      "narration": "Most recently developed stream ciphers are based on feedback shift registers, FSRs, which give good performance with a compact hardware implementation. An FSR is a sequence of m one-bit memory cells and a feedback function. At each clock, the content shifts right; the rightmost bit is output, and the leftmost bit, b_m, is calculated as a function of the other bits."
+    },
+    {
+      "title": "Linear feedback",
+      "slides": [
+        "Ch08-Stream Ciphers and PRNGs.pdf#21"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "feedback is an XOR",
+          "said": [
+            "exclusive.OR|XOR"
+          ]
+        }
+      ],
+      "bullets": [
+        "Feedback: XOR of chosen bits",
+        "c_i is 0 or 1",
+        "c_0 = 1"
+      ],
+      "narration": "An FSR is linear if the feedback function only involves modulo-2, exclusive-OR, addition of bits in the register: b_m = c_(m minus 1) b_(m minus 1) XOR and so on down to c_0 b_0, where each c_i is 1 or 0, and c_0 should be 1 to get feedback from the output."
+    },
+    {
+      "title": "The LFSR with taps {taps}",
+      "slides": [],
+      "picture": "anim_explainer:lfsr",
+      "inputs": [
+        "{taps}",
+        "{seed}",
+        "{shifts}"
+      ],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "the period",
+          "said": [
+            "every {period} bits"
+          ]
+        }
+      ],
+      "bullets": [
+        "Seed {seed}",
+        "Stream: {stream}",
+        "Period: {period}"
+      ],
+      "narration": "The figure runs a {cells}-cell LFSR whose new bit is the XOR of {taps}, from the seed {seed}, for {shifts} shifts. Each row shows the cells, the feedback bit and the output bit. The key stream begins {first8}, and in full it is {stream}. The sequence repeats every {period} bits."
+    },
+    {
+      "title": "The maximum period",
+      "slides": [
+        "Ch08-Stream Ciphers and PRNGs.pdf#26"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "maximum period 2^m - 1",
+          "said": [
+            "2\\^m minus 1"
+          ]
+        }
+      ],
+      "bullets": [
+        "Periodic key stream",
+        "Maximum period: 2^m - 1"
+      ],
+      "narration": "The key stream looks random at first glance, but the sequence is periodic: the key stream of an LFSR is a pseudorandom sequence repeated after N bits. The maximum period of an LFSR is 2^m minus 1, and it is reached when the characteristic polynomial is primitive."
+    },
+    {
+      "title": "Nonlinear feedback",
+      "slides": [
+        "Ch08-Stream Ciphers and PRNGs.pdf#28"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "NFSR",
+          "said": [
+            "nonlinear feedback shift register"
+          ]
+        }
+      ],
+      "bullets": [
+        "Nonlinear feedback",
+        "No theory for the maximum period"
+      ],
+      "narration": "A nonlinear feedback shift register has the same structure as an LFSR, except that b_m is a nonlinear function of the other bits: its coefficients may be variables, as in B5 = B4 XOR B3 B2. NFSRs are not common, because there is no mathematical foundation for making an NFSR with the maximum period."
+    },
+    {
+      "title": "Summary: linear feedback shift registers",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "An LFSR shifts its cells and feeds back the XOR of selected bits, producing a key stream cheaply in hardware. Its output is periodic, at most 2^m minus 1 bits long with a primitive characteristic polynomial, and nonlinear feedback has no such theory."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "",
+  "prediction": {
+    "before_scene": 3,
+    "question": "A {cells}-cell LFSR can have at most how long a period before its key stream repeats?",
+    "answer": "2^{cells} - 1 = 15 bits."
+  },
+  "pause_question": {
+    "question": "What is the maximum period of an LFSR with m cells?",
+    "answer": "2^m - 1."
+  }
+}

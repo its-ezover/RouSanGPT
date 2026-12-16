@@ -1,0 +1,118 @@
+{
+  "topic": "Network service model",
+  "video_title": "Network service model",
+  "aliases": [
+    "best effort",
+    "service model"
+  ],
+  "chapter": 4,
+  "course": "Computer Networks",
+  "map_id": "network_service_model",
+  "calculator": "",
+  "inputs": {},
+  "scenes": [
+    {
+      "title": "Which service for the channel?",
+      "slides": [
+        "Chapter_4_V7.01-DRRousan-July2023.pptx#10"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "guaranteed delivery with less than 40 ms",
+          "said": [
+            "guaranteed delivery",
+            "\\b40\\b"
+          ]
+        },
+        {
+          "say": "jitter",
+          "said": [
+            "jitter"
+          ]
+        }
+      ],
+      "bullets": [
+        "Per datagram: guaranteed delivery, < 40 ms",
+        "Per flow: order, bandwidth, jitter"
+      ],
+      "narration": "What service model should the channel that transports datagrams from the sender to the receiver offer? For individual datagrams, example services are guaranteed delivery, and guaranteed delivery with less than 40 milliseconds of delay. For a flow of datagrams, example services are in-order delivery, a guaranteed minimum bandwidth, and restrictions on changes in the inter-packet spacing, the jitter."
+    },
+    {
+      "title": "Service models compared",
+      "slides": [
+        "Chapter_4_V7.01-DRRousan-July2023.pptx#11"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "the Internet is best effort",
+          "said": [
+            "best effort"
+          ]
+        },
+        {
+          "say": "ATM service classes",
+          "said": [
+            "\\bATM\\b",
+            "\\bCBR\\b"
+          ]
+        }
+      ],
+      "bullets": [
+        "Internet: best effort, no guarantees",
+        "ATM CBR: constant rate",
+        "ABR: minimum + feedback"
+      ],
+      "narration": "The table compares network architectures. The Internet offers best effort: no bandwidth guarantee, no loss guarantee, no order guarantee, no timing guarantee, and no congestion feedback; congestion is inferred via loss. ATM, Asynchronous Transfer Mode, offers more. ATM CBR gives a constant rate, with guarantees on loss, order and timing. ATM VBR gives a guaranteed rate. ATM ABR gives a guaranteed minimum, keeps order, and gives congestion feedback. ATM UBR gives no guarantees but keeps order."
+    },
+    {
+      "title": "Why best effort is enough",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "best effort works through provisioning and replication",
+          "said": [
+            "bandwidth",
+            "replicat|content distribution"
+          ]
+        }
+      ],
+      "bullets": [
+        "Simple, widely deployed",
+        "Enough bandwidth provisioned",
+        "CDNs, congestion control"
+      ],
+      "narration": "Why does the Internet succeed with best effort? Its simplicity made it widely deployed. Enough bandwidth is often provisioned, so real-time apps such as voice and video perform well enough most of the time. Replication of services, with content distribution networks close to the clients, helps further, and congestion control of elastic services keeps the network usable."
+    },
+    {
+      "title": "Summary: network service models",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "A network layer could promise delivery, delay, order, bandwidth or jitter. The Internet promises none: it is best effort, and congestion is inferred from loss. ATM offered guaranteed classes, but the Internet's simple model, with enough bandwidth and CDNs, has been enough."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "",
+  "prediction": {
+    "before_scene": 2,
+    "question": "Does the Internet network service model guarantee delivery, order or timing?",
+    "answer": "None of them: it is best effort."
+  },
+  "pause_question": {
+    "question": "Which ATM network service model class gives a constant rate?",
+    "answer": "ATM CBR, constant bit rate."
+  }
+}

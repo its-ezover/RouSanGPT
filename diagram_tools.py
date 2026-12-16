@@ -190,7 +190,7 @@ def draw_sequence_diagram(title: str, participants: list[str],
     return sequence_picture(title, participants, messages, name)
 
 
-def sequence_picture(title, participants, messages, name, big=False):
+def sequence_picture(title, participants, messages, name, big=False, label_points=None):
     """draw_sequence_diagram's picture. big: for a video card (no title, shaped like the
     card, the parties spread across it and the arrows over its whole height, labels big
     enough to read at 720p), so it fills the card instead of sitting small in it."""
@@ -215,6 +215,7 @@ def sequence_picture(title, participants, messages, name, big=False):
     fig.set_facecolor(c["bg"])
     bottom = -(n + 0.6) if big else -(n + 1)
     names, labels, zoom, lw = (17, 15, 0.62, 2.2) if big else (12, 10, 0.5, 1.5)
+    labels = label_points or labels
     from matplotlib.offsetbox import AnnotationBbox, OffsetImage
     for p, x in xs.items():
         ax.text(x, 0.15, p, ha="center", va="bottom", fontsize=names, fontweight="bold", color=c["text"])
@@ -243,7 +244,7 @@ def sequence_picture(title, participants, messages, name, big=False):
     plt.close(fig)
     _open_image(png_file)
     return {"saved_to": str(png_file), "message": "Diagram drawn and shown to the student.",
-            "anchors": anchors}
+            "anchors": anchors, "label_points": labels}
 
 
 def draw_packet_header(title: str, fields: list[str], name: str) -> dict:

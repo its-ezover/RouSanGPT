@@ -1,0 +1,181 @@
+{
+  "topic": "Input and output port queueing",
+  "video_title": "Input and output port queueing",
+  "aliases": [
+    "head-of-the-line blocking",
+    "HOL blocking",
+    "output port queueing",
+    "buffer size"
+  ],
+  "chapter": 4,
+  "course": "Computer Networks",
+  "map_id": "router_queueing",
+  "calculator": "",
+  "inputs": {},
+  "scenes": [
+    {
+      "title": "Input port queuing",
+      "slides": [
+        "Chapter_4_V7.01-DRRousan-July2023.pptx#27"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "Head-of-the-Line blocking",
+          "said": [
+            "head.of.the.line|\\bHOL\\b"
+          ]
+        },
+        {
+          "say": "loss due to input buffer overflow",
+          "said": [
+            "overflow"
+          ]
+        }
+      ],
+      "bullets": [
+        "Fabric slower than inputs: queue",
+        "Overflow: loss",
+        "HOL blocking"
+      ],
+      "narration": "If the switch fabric is slower than the input ports combined, queueing may occur at the input queues, with queueing delay, and loss when an input buffer overflows. Head-of-the-Line blocking, HOL, is when a queued datagram at the front of a queue prevents others in the queue from moving forward. On the slide, two red datagrams want the same output port, and only one red datagram can be transferred. One packet time later, the green packet experiences HOL blocking: its own output is free, but it waits behind the blocked red packet."
+    },
+    {
+      "title": "HOL blocking, step by step",
+      "slides": [],
+      "picture": "anim_explainer:hol_blocking",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "the front datagram holds up the one behind",
+          "said": [
+            "front",
+            "behind"
+          ]
+        }
+      ],
+      "bullets": [
+        "Front datagram blocked",
+        "The one behind waits too"
+      ],
+      "narration": "The animation shows the input port queues in front of the switching fabric. The fabric can take only one datagram to each output port at a time, so one datagram is blocked. That blocked datagram, at the front of its queue, holds up the one behind it, even though the one behind is going to an output port that nobody is using."
+    },
+    {
+      "title": "Output ports",
+      "slides": [
+        "Chapter_4_V7.01-DRRousan-July2023.pptx#28"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "buffering when arrivals exceed the transmission rate",
+          "said": [
+            "buffer"
+          ]
+        },
+        {
+          "say": "scheduling discipline",
+          "said": [
+            "scheduling"
+          ]
+        }
+      ],
+      "bullets": [
+        "Buffer when fabric is faster than the link",
+        "Loss: no buffers",
+        "Scheduling, neutrality"
+      ],
+      "narration": "At the output port, buffering is required when datagrams arrive from the fabric faster than the link's transmission rate. Datagrams can be lost due to congestion and a lack of buffers. A scheduling discipline chooses among the queued datagrams for transmission. Priority scheduling decides who gets the best performance, which raises the question of network neutrality."
+    },
+    {
+      "title": "Output port queueing",
+      "slides": [
+        "Chapter_4_V7.01-DRRousan-July2023.pptx#29"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "output buffer overflow",
+          "said": [
+            "output port buffer|buffer overflow"
+          ]
+        }
+      ],
+      "bullets": [
+        "Arrivals exceed line speed",
+        "Delay and loss"
+      ],
+      "narration": "When the arrival rate through the switch exceeds the output line speed, packets buffer at the output port. On the slide, at time t, more packets go from the inputs to one output than it can send, and one packet time later they are still queued. The result is queueing delay and loss due to output port buffer overflow."
+    },
+    {
+      "title": "How much buffering?",
+      "slides": [
+        "Chapter_4_V7.01-DRRousan-July2023.pptx#30"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "250 ms x 10 Gbps = 2.5 Gbit",
+          "said": [
+            "\\b250\\b",
+            "2\\.5"
+          ]
+        },
+        {
+          "say": "square root of N",
+          "said": [
+            "square root"
+          ]
+        }
+      ],
+      "bullets": [
+        "RTT x C",
+        "10 Gbps x 0.250 s = 2.5 Gbit",
+        "With N flows: RTT x C / sqrt(N)"
+      ],
+      "narration": "How much buffering does an output port need? The RFC 3439 rule of thumb: the average buffering equals the typical RTT, say 250 milliseconds, times the link capacity C. For a C = 10 Gbps link, the buffer size B is 10 gigabits per second times 0.250 seconds, which is 2.5 gigabits of buffer. A more recent recommendation says that with N TCP flows, the buffering needed is RTT times C divided by the square root of N."
+    },
+    {
+      "title": "Summary: router queueing",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "Queues form at the input ports when the fabric is too slow, where HOL blocking can hold back datagrams, and at the output ports when arrivals exceed the line speed. Full buffers mean loss; the rule of thumb sizes the buffer at RTT times the link capacity."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [
+    {
+      "slide": "Chapter_4_V7.01-DRRousan-July2023.pptx#30",
+      "shows": "10 Gpbs",
+      "correct": "10 Gbps"
+    },
+    {
+      "slide": "Chapter_4_V7.01-DRRousan-July2023.pptx#28",
+      "shows": "This slide in HUGELY important",
+      "correct": "This slide is HUGELY important"
+    }
+  ],
+  "notes": "",
+  "prediction": {
+    "before_scene": 5,
+    "question": "Using the router queueing rule of thumb, how much buffer does a 10 Gbps link need with an RTT of 250 ms?",
+    "answer": "10 Gbps x 0.25 s = 2.5 Gbit."
+  },
+  "pause_question": {
+    "question": "What is Head-of-the-Line blocking in router queueing?",
+    "answer": "A datagram at the front of an input queue holds up the datagrams behind it."
+  }
+}

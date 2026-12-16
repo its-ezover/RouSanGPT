@@ -1,0 +1,140 @@
+{
+  "topic": "Socket programming",
+  "video_title": "Socket programming",
+  "aliases": [
+    "socket programming",
+    "UDP socket",
+    "TCP socket"
+  ],
+  "chapter": 2,
+  "course": "Computer Networks",
+  "map_id": "socket_programming",
+  "calculator": "",
+  "inputs": {},
+  "scenes": [
+    {
+      "title": "Socket programming",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "UDP vs TCP sockets",
+          "said": [
+            "\\bUDP\\b",
+            "\\bTCP\\b"
+          ]
+        }
+      ],
+      "bullets": [
+        "Client and server programs",
+        "UDP: independent packets",
+        "TCP: reliable byte stream"
+      ],
+      "narration": "A network application is a pair of programs, a client and a server, that talk through sockets. The developer chooses the transport protocol: UDP, which sends independent packets, or TCP, which gives a reliable byte stream over a connection. The textbook writes the same app both ways: the client sends a line of text, and the server answers."
+    },
+    {
+      "title": "UDP sockets",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "UDP: address attached to each packet",
+          "said": [
+            "each packet"
+          ]
+        },
+        {
+          "say": "sendto and recvfrom",
+          "said": [
+            "sendto",
+            "recvfrom"
+          ]
+        }
+      ],
+      "bullets": [
+        "No connection",
+        "Address on every packet",
+        "sendto / recvfrom"
+      ],
+      "narration": "With UDP there is no connection. The sender attaches the destination's IP address and port number to each packet, and the receiver reads them from each packet it receives. The UDP client creates a socket with SOCK DGRAM, and calls sendto with the message and the server's address. The UDP server binds its socket to its port, then waits in recvfrom; each message comes with the client's address, which the server uses to send the answer back."
+    },
+    {
+      "title": "A TCP server and client",
+      "slides": [
+        "Chapter_2_V7.01-DrRousan-July2023.pptx#70"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "TCP server: bind, listen, accept",
+          "said": [
+            "\\bbinds?\\b",
+            "\\blisten",
+            "\\baccept"
+          ]
+        },
+        {
+          "say": "TCP client: connect",
+          "said": [
+            "\\bconnect\\b"
+          ]
+        }
+      ],
+      "bullets": [
+        "bind, listen, accept",
+        "connect",
+        "recv / sendall"
+      ],
+      "narration": "With TCP, the client and server first set up a connection. The slide's server, written in Python, creates a socket with AF INET and SOCK STREAM, binds it to host 127.0.0.1 and port 65432, and calls listen. Then accept waits for a client and returns a new connection socket for it. The client creates its own socket and calls connect with the same host and port. After that, the server receives data with recv, up to 1024 bytes at a time, and sends it back with sendall, until the client closes the connection."
+    },
+    {
+      "title": "Welcoming socket and connection socket",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "welcoming socket vs connection socket",
+          "said": [
+            "welcoming socket",
+            "connection socket"
+          ]
+        }
+      ],
+      "bullets": [
+        "Welcoming socket: listens",
+        "accept: one connection socket per client"
+      ],
+      "narration": "A TCP server has two kinds of sockets. The welcoming socket is the one it listens on: every client first knocks on it. For each client that connects, accept creates a new connection socket, dedicated to that client. So a server can serve many clients at the same time, each over its own connection socket, while the welcoming socket keeps waiting for new ones."
+    },
+    {
+      "title": "Summary: socket programming",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "UDP apps send each packet with its destination address, using sendto and recvfrom, with no connection. TCP apps connect first: the server binds, listens and accepts on a welcoming socket, gets one connection socket per client, and both sides then send and receive a reliable byte stream."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "Slide 70 (Python TCP echo) plus textbook section 2.7 (Kurose 7th ed. pp. 187-199).",
+  "prediction": {
+    "before_scene": 3,
+    "question": "In the TCP echo server, what does accept return when a client connects?",
+    "answer": "A new connection socket dedicated to that client."
+  },
+  "pause_question": {
+    "question": "Which socket calls does a UDP client use to send and receive?",
+    "answer": "sendto and recvfrom, with no connection."
+  }
+}

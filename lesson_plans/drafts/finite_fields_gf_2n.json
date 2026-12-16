@@ -1,0 +1,133 @@
+{
+  "topic": "Finite fields of the form GF(2^n)",
+  "video_title": "Finite fields of the form GF(2^n)",
+  "aliases": [
+    "GF(2^n)",
+    "GF(2^8)",
+    "GF(2^3)"
+  ],
+  "chapter": 5,
+  "course": "Cryptography",
+  "map_id": "finite_fields_gf_2n",
+  "calculator": "gf_multiply",
+  "inputs": {
+    "a": "x^5 + x^2 + x",
+    "b": "x^7 + x^4 + x^3 + x^2 + x"
+  },
+  "scenes": [
+    {
+      "title": "Why GF(2^n)",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "integers mod 2^n fail",
+          "said": [
+            "mod 8"
+          ]
+        }
+      ],
+      "bullets": [
+        "n-bit values",
+        "Mod 2^n: no inverses for evens",
+        "GF(2^n): all invertible"
+      ],
+      "narration": "Encryption algorithms work on bytes or words of n bits, so we want arithmetic on all 2^n values with every nonzero value invertible. Integers mod 2^n do not work: mod 8, for example, 2 has no inverse, and the products are unevenly distributed. GF(2^n) gives exactly 2^n elements, and every nonzero one has an inverse."
+    },
+    {
+      "title": "Building GF(2^n)",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "AES modulus",
+          "said": [
+            "x\\^8 \\+ x\\^4 \\+ x\\^3 \\+ x \\+ 1"
+          ]
+        },
+        {
+          "say": "addition is XOR",
+          "said": [
+            "\\bXOR\\b"
+          ]
+        }
+      ],
+      "bullets": [
+        "Polynomials of degree < n",
+        "Mod an irreducible m(x)",
+        "AES: x^8 + x^4 + x^3 + x + 1"
+      ],
+      "narration": "GF(2^n) is the set of polynomials of degree less than n with coefficients in GF(2), with arithmetic modulo an irreducible polynomial m(x) of degree n. Each element is an n-bit number. AES uses GF(2^8) with m(x) = x^8 + x^4 + x^3 + x + 1. Addition is bitwise XOR."
+    },
+    {
+      "title": "Multiplication by x",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "XOR with 00011011",
+          "said": [
+            "00011011"
+          ]
+        }
+      ],
+      "bullets": [
+        "Shift left",
+        "If the top bit was 1: XOR 00011011",
+        "Products: shifts and XORs"
+      ],
+      "narration": "Multiplying by x is a left shift of the bits. If the leftmost bit was 0, the result is already reduced. If it was 1, the result has an x^8 term, so we XOR it with the binary form of x^4 + x^3 + x + 1, which is 00011011, 1B in hexadecimal. Any product is built from repeated multiplications by x and XORs."
+    },
+    {
+      "title": "({a}) times ({b}) in GF(2^8)",
+      "slides": [],
+      "picture": "anim_explainer:gf2n_multiply",
+      "inputs": [
+        "{a}",
+        "{b}"
+      ],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "the product",
+          "said": [
+            "{result_hex}"
+          ]
+        }
+      ],
+      "bullets": [
+        "{a_hex} x {b_hex}",
+        "= {result_hex}"
+      ],
+      "narration": "In GF(2^8), the figure multiplies {a}, hexadecimal {a_hex}, by {b}, hexadecimal {b_hex}. Each step multiplies by x with a shift, XORing with the modulus whenever the top bit falls out, and the terms selected by the second polynomial are XORed together. The result is {result}, which is {result_hex}."
+    },
+    {
+      "title": "Summary: finite fields GF(2^n)",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "GF(2^n) holds the n-bit values as polynomials over GF(2), reduced modulo an irreducible polynomial. Addition is XOR, multiplication by x is a shift with a conditional XOR, and every nonzero byte has an inverse, which AES's S-box uses."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "Textbook only: Stallings, Cryptography and Network Security, 7th ed., section 5.6 (pp. 163-171); no course slides.",
+  "prediction": {
+    "before_scene": 3,
+    "question": "In GF(2^8), what must happen when multiplying a byte by x pushes a 1 out of the top bit?",
+    "answer": "XOR the shifted byte with 00011011 (1B)."
+  },
+  "pause_question": {
+    "question": "Which irreducible polynomial does AES use for GF(2^8)?",
+    "answer": "x^8 + x^4 + x^3 + x + 1."
+  }
+}

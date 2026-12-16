@@ -1,0 +1,128 @@
+{
+  "topic": "The Playfair cipher",
+  "video_title": "The Playfair cipher",
+  "aliases": [
+    "Playfair"
+  ],
+  "chapter": 3,
+  "course": "Cryptography",
+  "map_id": "playfair_cipher",
+  "calculator": "",
+  "inputs": {},
+  "scenes": [
+    {
+      "title": "The Playfair matrix",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "5 by 5 matrix from the keyword monarchy",
+          "said": [
+            "5 by 5",
+            "monarchy"
+          ]
+        }
+      ],
+      "bullets": [
+        "Encrypt pairs of letters",
+        "5 x 5 matrix from a keyword",
+        "I and J share a cell"
+      ],
+      "narration": "The Playfair cipher is the best-known multiple-letter cipher: it treats digrams, pairs of letters, as single units. It uses a 5 by 5 matrix built from a keyword, here monarchy: the keyword's letters first, without duplicates, then the rest of the alphabet in order, with I and J sharing one cell."
+    },
+    {
+      "title": "The rules",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "same row, same column, rectangle",
+          "said": [
+            "same row",
+            "same column"
+          ]
+        }
+      ],
+      "bullets": [
+        "Repeated letter: filler x",
+        "Same row: letter to the right",
+        "Same column: letter below",
+        "Else: own row, other's column"
+      ],
+      "narration": "The plaintext is split into pairs. A repeated letter in a pair is separated by a filler letter such as x, so balloon becomes ba lx lo on. Two letters in the same row are each replaced by the letter to their right, wrapping around. Two letters in the same column are each replaced by the letter below. Otherwise, each letter is replaced by the letter in its own row and the other letter's column."
+    },
+    {
+      "title": "Playfair encryption with monarchy",
+      "slides": [],
+      "picture": "anim_explainer:playfair",
+      "inputs": [
+        "ar mu hs ea",
+        "monarchy"
+      ],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "ar RM, mu CM, hs BP, ea IM",
+          "said": [
+            "\\bRM\\b",
+            "\\bCM\\b",
+            "\\bBP\\b"
+          ]
+        }
+      ],
+      "bullets": [
+        "ar -> RM: same row",
+        "mu -> CM: same column",
+        "hs -> BP, ea -> IM"
+      ],
+      "narration": "The figure draws the monarchy matrix, then each pair with its rule. ar is in one row, so it becomes RM. mu is in one column, so it becomes CM. hs forms a rectangle, so it becomes BP, and ea becomes IM."
+    },
+    {
+      "title": "Strength of Playfair",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "676 digrams",
+          "said": [
+            "676"
+          ]
+        }
+      ],
+      "bullets": [
+        "676 digrams",
+        "British Army, World War I",
+        "Few hundred letters break it"
+      ],
+      "narration": "With 26 times 26 = 676 digrams, identifying individual digrams is harder than letters, and frequency analysis needs much more ciphertext. Playfair was used as the standard field system by the British Army in World War I. Still, it leaves much of the structure of the plaintext intact, and a few hundred letters of ciphertext are generally enough to break it."
+    },
+    {
+      "title": "Summary: the Playfair cipher",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "Playfair encrypts letter pairs with a 5 by 5 keyword matrix, using the row, column and rectangle rules. Working on digrams hides single-letter frequencies, but enough ciphertext still reveals the plaintext's structure."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "Textbook only: Stallings, Cryptography and Network Security, 7th ed., section 3.2 (pp. 101-103); no course slides.",
+  "prediction": {
+    "before_scene": 3,
+    "question": "In the Playfair monarchy matrix, a and r are in the same row. What does the pair ar become?",
+    "answer": "RM: each letter is replaced by the one to its right."
+  },
+  "pause_question": {
+    "question": "How does the Playfair cipher handle a pair with a repeated letter, as in balloon?",
+    "answer": "It inserts a filler letter such as x: ba lx lo on."
+  }
+}

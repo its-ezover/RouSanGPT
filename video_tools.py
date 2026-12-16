@@ -30,14 +30,13 @@ import gemini_models
 import knowledge
 import providers
 import settings
-import course_facts
 import slide_images
 import slide_lines
 import tts
 import video_beats
 import video_cards
 import video_fx
-import video_check
+import video_rules
 import visual_kit
 from quiz import _course_excerpts   # finds course material (slides and books only)
 
@@ -160,6 +159,7 @@ class Storyboard(BaseModel):
     next_part: str = ""                # a chapter series: "Part 2 covers: ...", said at the end of the summary
     glossary: list[str] = []           # "scene<TAB>term<TAB>explanation": a term explained where first used (kept)
     must_lines: list[str] = []         # "sub-topic<TAB>pattern<TAB>sentence": what a must-cover scene says (kept)
+    lesson_plan: str = ""              # the topic of the lesson plan it follows (lesson_plans.py), or ""
 
 
 def course_slides(topic, limit=8):
@@ -171,13 +171,22 @@ def course_slides(topic, limit=8):
         print(f"  (no lecture slides for the video: {str(e)[:80]})")
         return []
     slides = []
+    import topic_scope
+    about = f"{topic} {REQUEST.get() or ''}"
     for _, text, meta in found:
         match = re.fullmatch(r"(?:slide|page) (\d+)", str(meta.get("location", "")))
         name = str(meta.get("source", ""))
         if match and Path(name).suffix.lower() in (".pptx", ".pdf") and not knowledge.is_toc(text) \
                 and not re.search(r"\bNEXT\b|\d\.\d\s+\w+\s+\d\.\d", text[:60]):   # no contents slides
             slides.append((name, int(match.group(1)), " ".join(text.split())[:90]))
-    return slides
+    try:                                      # the topic's own section first (topic_scope), all of it
+        have = {(name, n) for name, n, _ in slides}
+        slides = [(name, n, topic_scope.slide_title(name, n)) for name, n in sorted(topic_scope.section_slides(about)
+                                                                                    or ()) if (name, n) not in have] + slides
+        slides.sort(key=lambda x: not topic_scope.in_section(about, x[0], x[1]))
+    except Exception as e:
+        print(f"  (slides not sorted by section: {str(e)[:80]})", flush=True)
+    return slides[:max(limit, sum(1 for name, n, _ in slides if topic_scope.in_section(about, name, n)))]
 
 
 def _slide_words(name, number, words, most=260):
@@ -191,11 +200,18 @@ def _slide_words(name, number, words, most=260):
     return text[:most] + (" ..." if len(text) > most else "")
 
 
-def _slides_text(slides):
+def _slides_text(slides, topic=""):
     if not slides:
         return '- "course_slide": not available for this topic (never use it).'
+    import topic_scope
+    about = f"{topic} {REQUEST.get() or ''}" if topic else ""
+    elsewhere = {(name, n) for name, n, _ in slides if about and not topic_scope.in_section(about, name, n)}
     listed = "\n".join(f'    slide_file "{name}", slide_number {n}: {_slide_words(name, n, words)}'
+                        + (" [ANOTHER SECTION]" if (name, n) in elsewhere else "")
                         for name, n, words in slides)
+    if elsewhere:
+        listed += ("\n  A slide marked [ANOTHER SECTION] only MENTIONS the topic: use at most ONE of them in the "
+                   "whole video, and only for a scene about exactly what that slide shows. Prefer the others.")
     return f"""- "course_slide": a real slide of the student's own lecture, shown in the video.
   Students recognise their slides, so when one of the slides below is a figure or
   a table about a scene, show it in that scene (never the first or the last scene;
@@ -207,232 +223,6 @@ def _slides_text(slides):
   of these:
 {listed}
   slide_zoom is [] (the whole slide: the video zooms in on each line by itself)."""
-
-
-def _script_rules(topic, detail=None, words=None):
-    """The rules of a video script (also used when the student changes a plan).
-    words: (fewest, most) words of a scene's narration, when not the detail level's."""
-    slides = _slides_text(course_slides(topic))
-    low, high = words or video_beats.DETAILS[video_beats.detail_level(detail)]["words"]
-    size = f"{low} to {high} words" if high else f"at least {low} words, and as long as it needs to explain everything"
-    import teaching_style
-    return f"""{teaching_style.BEGINNER}
-Rules (the teaching style above comes first):
-- THE VIEWER KNOWS NOTHING about this subject. Teach like a patient teacher who could
-  turn a complete beginner into an engineer:
-  * never use a term, symbol or letter before saying what it means in everyday words
-    (say what "GF", "mod", "gcd", "window" mean the first time they appear)
-  * always say WHY: the problem this solves and why anyone needs it, then HOW it works
-  * build up in order: the idea first, then the terms, then the method, then an example
-    with numbers, then what the result means
-  * say a formula in words, with what each letter stands for
-  * after a calculation, say what the answer MEANS ("so the inverse of 550 is 355,
-    because 550 times 355 leaves remainder 1")
-- The first scene is a short introduction: ONE opening question that says WHY the topic
-  matters (the real problem it solves), then ONE sentence for each of its 2 or 3 bullets
-  that explains that bullet in everyday words (a "What is X" scene explains every term
-  its bullets use: "a proxy is a server to your browser and a client to the origin
-  server"). Its bullets say something real, never "Overview" or "Let's begin". That
-  opening question is the only one of the video: no other scene opens with a question
-  like it ("Have you ever wondered..."), and no scene repeats another scene's sentences.
-- FOUNDATIONS FIRST (never assume the student knows the basics): the scene right after
-  the introduction teaches, from zero, everything this topic builds on, before any
-  mechanics. For example, before subnetting: what an IP address is (a 32-bit number
-  written as 4 octets of 8 bits, each 0 to 255), how binary works (place values 128,
-  64, 32, 16, 8, 4, 2, 1, with one number converted: 200 = 128 + 64 + 8 = 11001000),
-  and what a host, an interface and a network are. Every later scene may use only what
-  was taught before it.
-- PACE FOR A BEGINNER: one small step per sentence. Binary is worked one octet at a
-  time, saying which place values add up; a calculation is said one operation at a
-  time with its numbers; after a result, say what it means before moving on.
-- The last scene is a short summary: ONE sentence for each bullet, then ONE closing
-  sentence (about 20 to 25 seconds); never a sentence said before.
-- No filler: every sentence teaches something. Never "this is the backbone of the
-  internet", "it plays a crucial role", "let's dive in", "isn't that amazing".
-- Each scene teaches its OWN topic: never two scenes about the same thing.
-- Every bullet is TAUGHT in the narration, in at least 2 sentences (what it is and
-  how it works, with an example): a bullet said only in passing is a broken promise.
-  Show only the bullets the narration really teaches.
-- A picture with named parts (a header's fields) is explained WHOLE: one short
-  sentence for every part it shows, none left out (such a scene may be longer).
-- Each scene has: a title (at most 6 words), 2 to 4 bullet points (at most 8 words
-  each, each a complete phrase that reads well alone: never drop the words that make
-  it make sense), and a narration of {size}.
-- Write numbers in digits (1970, 0.37), never in words.
-- Facts students often get wrong (say them exactly so): queueing delay grows large as the
-  traffic intensity La/R APPROACHES 1 (not only above 1; above 1 it grows without limit);
-  sequence numbers are added in rdt2.1 (rdt2.0 has none); GF(2^8) has 256 elements and
-  each fits in 8 bits; in Euclid's algorithm the smaller number goes into the bigger one
-  ("550 goes into 1759 3 times", never the reverse). In the web caching example a faster
-  access link DOES cut the delay (from minutes to about 2 seconds), it is only expensive.
-  Never write two sentences that contradict each other.
-- Every number the narration says must be one the scene's picture or slide shows, or
-  one of the FACTS below (the same value, or it rounded: 97.4% as 97 percent): never
-  work out a new number yourself.{course_facts.facts_text(topic)}
-- Explain, do not just mention: say what is on screen and what is being done, step
-  by step, with the numbers, so a student who has never seen it can follow. A
-  bullet point is a claim to explain (what it means, why it is true), not a line to
-  read aloud.
-- Every picture must show what its scene is about: the scene's title and narration
-  describe the picture's own example (never a figure of another topic as decoration).
-- Write the narration the way a warm, enthusiastic teacher talks to a class, not
-  the way a textbook is written:
-  * short sentences, mostly under 15 words
-  * use contractions (it's, we'll, that's) and talk to the student ("you", "let's")
-  * add a simple everyday comparison where it helps
-  * once in a while ask a question and then answer it
-  * vary how sentences start; never start two sentences the same way
-  * use commas and full stops to create natural pauses
-- Do not just read the bullets aloud; explain them.
-- Never tell the student how to read the picture ("each arrow is one message", "the
-  parties are the columns", "time goes down", "read it from top to bottom"): use the
-  time to explain what each step does and why.
-- No markdown, no symbols, no emojis, no bullet characters, no brackets.
-- Spell out an acronym the first time it appears, for example "Transmission
-  Control Protocol, or TCP".
-- Say each idea once (twice at most in the whole video, the summary not counted), and
-  never end with grand filler ("you now understand how IP organizes communication across
-  the entire globe"): end on the last real fact or what the result means.
-- A sentence about a figure ("3 routers connect 6 subnets") belongs to the scene that
-  shows that figure.
-- predict_question: when a scene works out a result with numbers (a worked example),
-  one short question (at most 15 words) that asks the student to GUESS that result
-  first ("Will the cache be faster or slower than the 154 Mbps link?"); it is asked just
-  before that scene, with a countdown, and that scene's picture or slide is shown next to
-  it: it may ask about that picture, never about one from another scene; a scene
-  without a picture gets a question that makes sense on its own (with the numbers it
-  needs). predict_answer: the result in one short sentence
-  with its numbers. predict_before: that scene's number (from 1). Without a worked
-  example: "", "" and 0.
-- think_question: one short question (at most 15 words) about the video's main idea,
-  that the student can answer after watching it; it is asked at the end (the video
-  shows a countdown itself: never write one). think_answer: its answer, in one or two
-  short sentences (at most 30 words), with the same rules as the narration.
-
-Pictures: in every scene whose subject can be drawn (a device and its parts, a
-header, a table, a calculation, a protocol run), choose a diagram_type; bullets alone
-only for ideas that have nothing to draw (never the first or the last scene). Prefer an
-ANIMATION when movement is the point (use at most two animations per video). Use a
-DIFFERENT picture in each scene: never the same type and kind twice in one video.
-For a scene with a picture, the narration must refer to it ("look at...", "watch
-how..."), and any numbers in the narration must be the ones of that picture's inputs.
-Call the picture what it is (the figure, the diagram, the table, the chart); the
-student never hears the word "explainer".
-Every number the student or the scene gives goes into the picture's inputs: never leave
-explainer_inputs [] when the scene has its own numbers (the slides' example would be
-drawn instead). GF(2^n) values are hexadecimal: write {{57}} as "0x57" (never "57").
-The picture must fit the scene's subject:
-- an inverse in GF(2^8) or AES: gf2n_inverse (never an integer inverse modulo 256)
-- a multiplication in GF(2^8): gf2n_multiply with the given a and b
-- polynomial arithmetic: gf2n_multiply (or polynomial addition with XOR), never the
-  integer gcd table
-- RSA encryption: modular_power with [m, e, n]; RSA decryption: modular_power with
-  [c, d, n] and the exact d (for example 27, binary 11011); never gcd for either. Never
-  shorten the exponent; if you ever do, say so in the narration.
-- ARP: an anim_message_exchange: the host broadcasts an ARP request to
-  FF-FF-FF-FF-FF-FF ("who has this IP address?") and the owner answers with a unicast
-  ARP reply; never the IP address picture.
-- a flowchart's narration explains the algorithm's own steps and decisions, never what
-  the shapes mean ("diamonds show a decision", "the oval ends the flow").
-Fill ONLY the fields of the type you choose; leave all other fields empty
-([] or "" or 0).
-- "explainer" (still picture) or "anim_explainer" (built step by step): the figures
-  of the lecture slides, with every number calculated for you. explainer_kind is
-  one of the kinds below; explainer_inputs are its inputs as text, or [] for the
-  slides' own example. This is the BEST choice whenever a kind matches the topic,
-  and the ONLY choice for calculations, algorithms with numbers and ciphers: never
-  draw a calculation or a cipher as a "sequence" of messages. Choose inputs that fit
-  the scene: [] shows the slides' own example, which may be about something else (a
-  scene about the prime field GF(p) needs a prime modulus, not the default 26).
-{visual_kit.kinds_text()}
-- "flowchart": the steps of an algorithm or the parts of a system as boxes and
-  arrows (for example the Miller-Rabin TEST, the symmetric cipher model, a Feistel
-  round). topology_dot is complete Graphviz DOT code: a digraph with at most 9 nodes,
-  for example: digraph {{ rankdir=TB; node [shape=box]; A [label="n - 1 = 2^k q"]; B
-  [label="a^q mod n = 1?" shape=diamond]; A -> B; }}
-- "sequence" (still picture) or "anim_message_exchange" (arrows appear one by one):
-  ONLY a real message exchange between parties, such as a handshake, DNS lookup or
-  HTTP request.
-  sequence_participants lists the parties from left to right, for example
-  ["Client", "Server"]. sequence_messages lists at most 8 steps in time order, each
-  written exactly as 'Sender -> Receiver: short label', for example
-  'Client -> Server: SYN (seq=x)'. Names must come from sequence_participants.
-- "packet_header": a protocol header (TCP, UDP or IP). header_fields lists the
-  fields in order, each written as 'Field name:bits', for example 'Source port:16'.
-  Use the real field sizes.
-- "topology": a network layout. topology_dot is complete Graphviz DOT code with at
-  most 8 nodes, for example: graph {{ rankdir=LR; PC1 -- Switch; Switch -- Router; }}
-- "anim_packet_flow": packets travelling through routers with store-and-forward.
-  flow_nodes lists the devices from source to destination, for example
-  ["Source", "Router 1", "Router 2", "Destination"] (2 to 6). flow_packets is 1 to 6.
-- "anim_sliding_window": a sliding window protocol. window_total is 3 to 12 and
-  window_size is 1 to 6.
-- "anim_dijkstra": Dijkstra's shortest path algorithm. graph_edges lists the links,
-  each written as 'A-B:cost' (at most 8 nodes), and graph_source is the start node.
-{slides}
-- "none": no picture (bullets are shown)."""
-
-
-def _student_request(topic):
-    """The student's own words for the script, when they say more than the topic."""
-    request = (REQUEST.get() or "").strip()[:3000]
-    if len(request.split()) < 12 or request.lower() == topic.lower():
-        return ""
-    return f"""
-THE STUDENT'S OWN REQUEST. Follow every specific it asks for: the scenes and their
-order, the numbers and examples it gives (they may be used even when the excerpts do
-not have them), the pictures it names, and the mistakes or ideas to show. Choose for
-each one the picture type that shows it best, and put the numbers in the picture's
-fields (for example the messages of a message exchange, the packets and window of a
-sliding window, the nodes and links of a network layout):
-{request}
-"""
-
-
-FULL_RULES = """
-FULL DETAILS (the student chose it: everything, with no limits of any kind, even if the video
-lasts an hour or more):
-- Cover EVERY sub-topic, definition, formula, rule and example of the course excerpts
-  about this topic, each in its own scene, in a sensible teaching order.
-- Then the extras: at least TWO worked examples with numbers (the course's own and a
-  new one), common mistakes and misconceptions, where it is used in real networks,
-  how it compares with the alternatives, and its history when the course gives it.
-- Never shorten, group or skip anything to save time: as many scenes as it needs.
-"""
-
-
-def _full_excerpts(topic):
-    """More of the course for a Full-details video: up to 12 slides and 8 other pieces."""
-    found = knowledge.search(topic, [("slides", knowledge.SOURCES["slides"], 12),
-                                     ("other", knowledge.SOURCES["other"], 8)])
-    return "\n\n".join(f"[{meta['source']} - {meta['location']}]\n{doc}" for _, doc, meta in found)
-
-
-def write_storyboard(topic, num_scenes, detail=None, length="fit"):
-    full = video_beats.detail_level(detail) == FULL
-    context = _full_excerpts(topic) if full else _course_excerpts(topic)
-    lesson = tutor_lesson(topic, context)
-    taught = (f"""
-THE TUTOR'S LESSON (the video teaches THIS explanation: its order, its plain-word
-explanations, its everyday comparisons and its numbers; each scene takes the next part of
-it, and nothing a beginner needs from it is left out):
-{lesson}
-""" if lesson else "")
-    scenes = "as many as it takes to cover everything (at least 10, no upper limit)" if full else num_scenes
-    prompt = f"""You write short educational video scripts for university students of
-Computer Networks and of Cryptography and Network Security.
-Topic: {topic}
-Number of scenes: {scenes}
-{FULL_RULES if full else ""}{taught}{_student_request(topic)}
-Use ONLY facts supported by these course excerpts:
-{context}
-
-{_script_rules(topic, detail, _words(detail, None, length))}"""
-    draft = _ask_json(prompt, StoryboardDraft, "video script")
-    if not draft or not draft.scenes:
-        return None
-    return Storyboard.model_validate({**draft.model_dump(), "detail": video_beats.detail_level(detail),
-                                      "length": length})
 
 
 # ---------- 1b. A whole chapter ----------
@@ -467,46 +257,6 @@ def _content_words(text):
     return [w for w in (re.sub(r"(?:ies)$", "y", re.sub(r"(?<=[a-z]{3})s$", "", w))
                         for w in re.findall(r"[a-z0-9]+", str(text).lower()))
             if w not in _WHOLE and not w.isdigit() and len(w) > 1]
-
-
-def _course_of(chapter):
-    name = chapter["course"].lower()
-    return "crypto" if re.search(r"crypt|secur", name) else "networks" if re.search(r"network", name) else name
-
-
-def find_chapter(topic, request=""):
-    """What a whole-chapter request is about: (chapter, None); or (None, a question for
-    the student) when two chapters fit; or (None, None) when the topic is not a whole
-    chapter (then it is an ordinary topic video). chapter: from knowledge.chapters()."""
-    number = knowledge.chapter_reference(topic) or knowledge.chapter_reference(request or "")
-    words = set(_content_words(topic))
-    named_course = {c for c in ("networks", "crypto") if words & set(knowledge._COURSES[c])} | \
-        {"crypto" for w in words if w.startswith("crypt")}
-
-    def fit(c):
-        """How many of the topic's words the chapter's title has, or -1 when the topic says
-        more than the title (a topic inside the chapter, not all of it)."""
-        title = set(_content_words(c["title"]))
-        if words - title - _COURSE_WORDS:
-            return -1
-        hits = len(words & title)
-        return hits if number is not None or hits * 2 >= len(title) else -1
-    found = knowledge.chapters(number) if number is not None else (knowledge.chapters() if words else [])
-    if number is None and not words - _COURSE_WORDS:
-        found = []                                       # only "networks": not a chapter
-    scored = [(fit(c), c) for c in found]
-    best = max((f for f, _ in scored), default=-1)
-    found = [c for f, c in scored if f == best and f >= 0]
-    if named_course:
-        found = [c for c in found if _course_of(c) in named_course] or found
-    if not found:
-        return None, None
-    if len(found) == 1:
-        return found[0], None
-    listed = " and ".join(f"{c['course']} chapter {c['chapter']} ({c['title']})" for c in found)
-    return None, (f"More than one chapter fits: {listed}. Ask the student which one they mean, then call "
-                  f"create_video again with it in the topic, for example '{found[0]['course']} chapter "
-                  f"{found[0]['chapter']}'.")
 
 
 def _group_fallback(headings, groups):
@@ -614,30 +364,6 @@ A video gives each MAIN SUBJECT of this chapter one scene of about 40 seconds.
 _PART_ASKED = re.compile(r"\bpart\s*(\d+)\b|\b(second|third|fourth|next)\s+part\b", re.I)
 
 
-def chapter_plan(topic, part=0):
-    """A whole-chapter video: {"chapter", "sections", "part", "parts", "every", "next"};
-    or {"message": ...} for the student (which chapter?); or None (not a whole chapter).
-    Each section is ONE picture topic (picture_topics); a chapter with more than fit in
-    one video becomes a series: part 1 has the main topic of each section, the next
-    parts the rest ("every": the topics of all parts; "next": those of the next part)."""
-    request = REQUEST.get() or ""
-    chapter, question = find_chapter(topic, request)
-    if question:
-        return {"message": question}
-    if not chapter:
-        return None
-    if not part:                                  # "part 2", "the second part" in the student's words
-        asked = _PART_ASKED.search(f"{topic} {request}")
-        if asked:
-            part = int(asked.group(1)) if asked.group(1) else \
-                {"second": 2, "next": 2, "third": 3, "fourth": 4}[asked.group(2).lower()]
-    series = chapter_series(chapter)
-    parts = len(series)
-    part = max(1, min(int(part or 1), parts))
-    return {"chapter": chapter, "sections": series[part - 1], "part": part if parts > 1 else 0, "parts": parts,
-            "every": [t for run in series for t in run], "next": series[part] if part < parts else []}
-
-
 def _pictures_in(text):
     """The pictures a heading (or a label in its notes) names, the most specific first:
     "packet_header:IPv4", "sequence:dhcp", "explainer:nat"."""
@@ -649,7 +375,7 @@ def _pictures_in(text):
         if protocol:
             found.append(f"packet_header:{protocol}")
     found += [f"sequence:{name}" for name, (words, *_rest) in SEQUENCES.items() if re.search(words, text, re.I)]
-    found += [f"explainer:{kind}" for kind, words in video_check.DRAWS.items() if re.search(words, text, re.I)]
+    found += [f"explainer:{kind}" for kind, words in video_rules.DRAWS.items() if re.search(words, text, re.I)]
     if any(p in found for p in ("sequence:arp", "sequence:dhcp")):     # an address's protocol, not the address
         found = [p for p in found if p != "explainer:ip_address"] + \
             (["explainer:ip_address"] if "explainer:ip_address" in found and "sequence:arp" not in found else [])
@@ -674,20 +400,20 @@ _DHCP = (["Arriving client", "DHCP server"],
 SEQUENCES["dhcp"] = (r"\bdhcp\b", "DHCP: how a host gets an IP address", *_DHCP,
                      "the arriving client and the DHCP server exchange DHCP discover, offer, request and ACK")
 SEQUENCES["arp"] = (r"\barp\b|address resolution", "ARP: finding the MAC address of an IP address",
-                    *video_check.ARP_EXCHANGE, "host A broadcasts an ARP request to FF-FF-FF-FF-FF-FF (who has "
+                    *video_rules.ARP_EXCHANGE, "host A broadcasts an ARP request to FF-FF-FF-FF-FF-FF (who has "
                     "this IP address?) and host B answers with a unicast ARP reply (its MAC address)")
 SEQUENCES["dns"] = (r"dns name resolution|iterated|recursive quer", "DNS: resolving a name step by step",
-                    ["Host", "Local DNS", "Root DNS", "TLD DNS", "Authoritative DNS"],
-                    ["Host -> Local DNS: where is gaia.cs.umass.edu?",
+                    ["cis.poly.edu", "Local DNS", "Root DNS", "TLD DNS", "Authoritative DNS"],
+                    ["cis.poly.edu -> Local DNS: where is gaia.cs.umass.edu?",
                      "Local DNS -> Root DNS: where is gaia.cs.umass.edu?",
                      "Root DNS -> Local DNS: ask the .edu TLD server",
                      "Local DNS -> TLD DNS: where is gaia.cs.umass.edu?",
                      "TLD DNS -> Local DNS: ask dns.umass.edu",
                      "Local DNS -> Authoritative DNS: where is gaia.cs.umass.edu?",
                      "Authoritative DNS -> Local DNS: 128.119.245.12",
-                     "Local DNS -> Host: 128.119.245.12"],
-                    "an iterated DNS query: the host asks its local DNS server, which asks the root, the TLD and "
-                    "the authoritative server in turn")
+                     "Local DNS -> cis.poly.edu: 128.119.245.12"],
+                    "an iterated DNS query: host cis.poly.edu asks its local DNS server for gaia.cs.umass.edu, and the "
+                    "local server asks the root, the TLD and the authoritative server in turn, each answering")
 SEQUENCES["handshake"] = (r"3.way handshake|three.way handshake|connection management",
                           "TCP connection setup: the 3-way handshake", ["Client", "Server"],
                           ["Client -> Server: SYN (seq = x)", "Server -> Client: SYNACK (seq = y, ACK = x + 1)",
@@ -714,25 +440,6 @@ def picture_title(picture, label=""):
 
 CHAPTER_INPUTS = {"modular_inverse": ["3", "7"]}     # a chapter figure whose slides' example does not fit
                                                     # its section: GF(p) needs a prime modulus, not 26
-
-
-def picture_about(picture):
-    """The picture a chapter scene must have, told to Gemini."""
-    kind, _, name = str(picture).partition(":")
-    if kind == "explainer":
-        try:
-            import visual_kit
-            about = visual_kit.KINDS.get(name, {}).get("about", "")
-        except Exception:
-            about = ""
-        return (f"diagram_type explainer, explainer_kind {name}, explainer_inputs "
-                f"{json.dumps(CHAPTER_INPUTS.get(name, []))} ({about})")
-    if kind == "packet_header":
-        return f"diagram_type packet_header: the {name} header with its standard fields"
-    if kind == "sequence" and name in SEQUENCES:
-        _, _, parties, _, about = SEQUENCES[name]
-        return f"diagram_type sequence, sequence_participants {parties}: {about}"
-    return "no picture: bullets"
 
 
 def _clean_heading(text):
@@ -969,66 +676,11 @@ def _varied(first, every):
     return [t for t in first if t]
 
 
-def section_line(topic):
-    """A chapter topic as the storyboard keeps it: "title: heading; heading" (the shown ones)."""
-    return f'{topic["title"]}: {"; ".join(topic.get("shown") or topic["headings"])}'
-
-
-def short_name(topic):
-    """A topic's name in a list: "NAT: network address translation" -> "NAT",
-    "How does a host get an IP address: DHCP" -> "DHCP", "IPv6 datagram format" -> "the
-    IPv6 datagram format"."""
-    title = re.sub(r"\s*\([^)]*\)", "", topic["title"]).strip()
-    head, _, tail = title.partition(": ")
-    if tail:
-        title = head if re.fullmatch(r"[A-Z0-9]{2,6}|\w+ \w+", head) else tail if \
-            re.fullmatch(r"[A-Z0-9]{2,6}", tail) else head
-    title = re.sub(r"^how (?:does|do|is|are) .*$", "", title, flags=re.I) or topic["title"]
-    if re.search(r"\b(?:format|header|structure)$", title, re.I):
-        title = "the " + title
-    return title if re.match(r"[A-Z]{2}|[A-Z][a-z]*[A-Z]", title) or title.startswith("the ") else \
-        title[0].lower() + title[1:]
-
-
-def next_part_text(plan):
-    """The summary's last sentence in a series: "Part 2 covers: ..."; else ""."""
-    if not plan.get("next"):
-        return ""
-    names = [short_name(t) for t in plan["next"]]
-    joined = any(" and " in n for n in names)        # "fabrics, and buffer management and scheduling": clear
-    listed = ", ".join(names[:-1]) + (", and " if joined else " and ") + names[-1] if len(names) > 1 else names[0]
-    return f"Part {plan['part'] + 1} covers: {listed}."
-
-
-def part_title(plan, given=""):
-    """A series part's intro title: "Part 3: Switching fabrics and scheduling". Gemini's,
-    when it starts with the right "Part N:" and is short; else made from the part's topics."""
-    head = f"Part {plan['part']}:"
-    given = " ".join(str(given or "").split())
-    rest = given[len(head):].strip(" :-")
-    if given.lower().startswith(head.lower()) and len(rest) >= 3 and len(given) <= 60:
-        return f"{head} {rest[:1].upper()}{rest[1:]}"
-    def shorter(name):                        # "buffer management and packet scheduling" -> "packet scheduling"
-        name = re.sub(r"^(?:the|introduction to the|introduction to)\s+", "", name, flags=re.I)
-        first, _, last = name.partition(" and ")
-        return (last if len(last.split()) >= 2 else first) if last else name
-    names = [shorter(short_name(s)) for s in plan.get("sections") or []]
-    kept = []
-    for name in names:
-        if kept and len(", ".join(kept + [name])) > 46:
-            break
-        kept.append(name)
-    if not kept:
-        return f"Part {plan['part']}"
-    listed = ", ".join(kept[:-1]) + " and " + kept[-1] if len(kept) > 1 else kept[0]
-    if len(kept) < len(names):
-        listed = ", ".join(kept) + " and more"
-    return f"{head} {listed[:1].upper()}{listed[1:]}"
-
-
 def force_pictures(board):
     """A chapter storyboard with the picture each topic needs (a scene drawn with another
-    picture talks about another topic): the planned picture replaces it."""
+    picture talks about another topic): the planned picture replaces it. Any storyboard: a message exchange whose requests are not
+    answered gets their reply arrows (video_rules.with_replies)."""
+    board = video_rules.with_replies(board)
     pictures = list(getattr(board, "pictures", []) or [])
     if not pictures or len(board.scenes) != len(pictures) + 2:     # scenes added or taken away: not this plan
         return board
@@ -1053,7 +705,7 @@ def force_pictures(board):
             if scene.diagram_type == "packet_header" and scene.header_fields and \
                     teaching._header_protocol([f.rsplit(":", 1)[0] for f in scene.header_fields]) == want:
                 continue
-            update = {"diagram_type": "packet_header", "header_fields": list(video_check.STANDARD_HEADERS[name])}
+            update = {"diagram_type": "packet_header", "header_fields": list(video_rules.STANDARD_HEADERS[name])}
         elif kind == "sequence" and name in SEQUENCES:
             words, _, parties, messages, _ = SEQUENCES[name]
             mark = {"handshake": r"\bsyn\b", "arp": r"ff[-:]ff"}.get(name, words)
@@ -1072,78 +724,12 @@ def force_pictures(board):
     return board.model_copy(update={"scenes": scenes})
 
 
-def write_chapter_storyboard(topic, plan, detail=None, length="fit"):
-    """The script of a whole-chapter video: an intro, one scene per main section, a summary."""
-    chapter, sections = plan["chapter"], plan["sections"]
-    n = len(sections) + 2
-    part = f" (part {plan['part']} of {plan['parts']})" if plan.get("part") else ""
-    name = f"{chapter['course']} chapter {chapter['chapter']}: {chapter['title']}{part}"
-    lines = [f'Scene 1: a short introduction to {name}: AT MOST 2 sentences (what the chapter is about and '
-             'why it matters). Its bullets name the main sections below.'
-             + (f' Its title is "Part {plan["part"]}: " and this part\'s topics in at most 6 words '
-                f'(for example "Part 3: Switching fabrics and scheduling").' if plan.get("part") else "")]
-    excerpts = []
-    for k, sec in enumerate(sections, start=2):
-        shown = sec.get("shown") or sec["headings"]
-        picture = sec.get("picture", "")
-        lines.append(f'Scene {k}: "{sec["title"]}". Covers: {"; ".join(shown)}. '
-                     + (f"Picture (exactly this one): {picture_about(picture)}. Every sentence and bullet is "
-                        "about what this picture shows." if picture else
-                        "No planned picture: when its subject can be drawn, draw it (a flowchart of its steps, a "
-                        "sequence of the messages it exchanges, or a topology of the network it describes); "
-                        "bullets only for an idea with nothing to draw."))
-        excerpts.append(f'[Scene {k}: {sec["title"]}]\n' + knowledge.section_text(chapter["file"], sec["headings"]))
-    later = next_part_text(plan)
-    lines.append(f"Scene {n}: a summary of this video: at most 5 bullets, one for each topic scene above (not the "
-                 "introduction) with its key fact (when there are 6 scenes, two close ones share a bullet)."
-                 + (f' Its narration ends with: "{later}"' if later else ""))
-    low, high = _words(detail, True, length)
-    pace = (f"{low} to {high} words (about 30 to 45 seconds): say the\nsection's main idea and how it works, with one "
-            "example, and nothing else" if high else
-            f"at least {low} words, with no upper limit: teach the section\nWHOLE, every idea and every part of its "
-            "picture, with examples")
-    prompt = f"""You write short educational video scripts for university students of
-Computer Networks and of Cryptography and Network Security.
-This video goes through a WHOLE CHAPTER: {name}.
-It has exactly {n} scenes, in this order:
-{chr(10).join(lines)}
-Every scene covers ONLY its own topic, the one its picture shows: never another scene's
-topic{(" (and never what part " + str(plan["part"] + 1) + " covers)") if later else ""}. Each
-middle scene's narration is {pace}. No filler.
-Each middle scene has {"2 or 3" if high else "2 to 4"} bullets, and its narration teaches every one of them (at
-least 2 sentences each); a section's heading that it cannot teach is left out of its bullets.
-A header scene (packet_header) explains EVERY field it shows, one short sentence each:
-it may say up to {video_beats.PART_WORDS} words a field more.
-{_student_request(topic)}
-Use ONLY facts supported by these course excerpts of each section:
-{chr(10).join(excerpts)}
-
-{_script_rules(topic, detail, words=(low, high))}"""
-    for attempt in range(2):
-        draft = _ask_json(prompt + ("" if not attempt else f"\n\nYour last answer did not have exactly {n} "
-                                                           f"scenes. Write exactly {n} scenes, in the order given."),
-                          StoryboardDraft, "chapter video script")
-        if draft and len(draft.scenes) == n:
-            break
-    if not draft or not draft.scenes:
-        return None
-    if plan.get("part"):                             # every part opens with its own title, never the chapter's
-        draft.scenes[0].title = part_title(plan, draft.scenes[0].title)
-    return Storyboard.model_validate({**draft.model_dump(), "scenes": [s.model_dump() for s in draft.scenes[:n]],
-                                      "detail": video_beats.detail_level(detail), "chapter": name, "length": length,
-                                      "sections": [section_line(s) for s in sections],
-                                      "topics": [section_line(s) for s in plan.get("every") or sections],
-                                      "pictures": [s.get("picture", "") for s in sections],
-                                      "part": plan.get("part") or 0, "parts": plan.get("parts") or 0,
-                                      "next_part": later})
-
-
 def _words(detail, chapter, length):
-    """(fewest, most) words of a scene's narration, or None (its detail level's). most is
-    None when the video has no length limit."""
-    if length == "full":
-        return video_beats.DETAILS[video_beats.detail_level(detail)]["words"][0], None
-    return CHAPTER_WORDS if chapter else None
+    """(fewest, None) words of a scene's narration, or None (its detail level's fewest).
+    No video has a length limit (video_rules.VIDEO_RULES), so most is always None."""
+    if chapter:
+        return CHAPTER_WORDS[0], None
+    return video_beats.DETAILS[video_beats.detail_level(detail)]["words"][0], None
 
 
 def length_asked(length, detail=""):
@@ -1361,41 +947,41 @@ BEAT_WORKERS = 4           # scenes whose beats are asked for at the same time (
                            # free key's requests-per-minute limit: 429 errors, then weaker models)
 
 
-PART_WORDS = 440       # spoken words of a chapter video's middle scenes together: about 5 minutes in all
-SCENE_MOST_WORDS = 180   # any video that keeps to a length ("fit"): a scene says at most this, about 75 seconds
-VIDEO_MOST_WORDS = 700   # and the whole video at most this, about 6 minutes with its cards
-SHORT_SCENE_WORDS = 60   # the intro (a question, a sentence a bullet) and the summary: about 25 seconds
+FIXED_BEATS_NOTE = """
+
+THIS SCENE'S WORDS ARE WRITTEN AND REVIEWED. Give exactly one beat for each sentence
+below, in this order, its "sentence" copied word for word (never change, add, join or
+drop a sentence). Choose only each beat's step, mood, point_at, on_word, effect and board.
+{numbered}"""
 
 
-def part_budget(scenes, detail, most, section_of):
-    """{scene index: the words it may say} for the middle scenes of a chapter video, so that
-    together they fit PART_WORDS (about 5 minutes with the intro, summary and question).
-    Each scene gets its share of what its picture and topics need, and never less than a
-    short sentence for every step or part and bullet: steps are kept, sentences shortened."""
-    needs, floors = {}, {}
-    for k in range(1, len(scenes) - 1):
-        scene = scenes[k]
-        need = max(video_beats.room_for(scene, most), 25 * len(video_beats.section_headings(section_of(k) or "")))
-        try:
-            steps = len(video_beats.scene_steps(scene, detail)["steps"])
-        except Exception:
-            steps = 0
-        units = max(steps, len(video_beats.shown_parts(scene)))
-        needs[k] = need
-        floors[k] = 15 + 7 * units + 8 * len(scene.bullets)
-    total = sum(needs.values())
-    if not total or total <= PART_WORDS:
-        return {k: video_beats.Budget(v) for k, v in needs.items()}
-    fixed = {}                                # scenes held at their floor: the others share what is left
-    for _ in range(len(needs)):
-        free = {k: v for k, v in needs.items() if k not in fixed}
-        left = PART_WORDS - sum(fixed.values())
-        share = {k: round(v * max(0, left) / max(1, sum(free.values()))) for k, v in free.items()}
-        low = {k: floors[k] for k, v in share.items() if v < floors[k]}
-        if not low:
-            break
-        fixed.update(low)
-    return {k: video_beats.Budget(min(needs[k], fixed.get(k) or max(floors[k], share.get(k, 0)))) for k in needs}
+def _fixed_beats(topic, scene, detail):
+    """The beats of a scene whose narration a lesson plan wrote: its sentences word for
+    word; the AI only chooses the step of the picture and what to point at or zoom to.
+    Without a usable answer, the picture's steps are spread over the sentences."""
+    sentences = video_beats.split_sentences(scene.narration)
+    if not sentences:
+        return None
+    n_steps = len(video_beats.scene_steps(scene, detail)["steps"])
+    numbered = "\n".join(f"  {i}. {x}" for i, x in enumerate(sentences, start=1))
+    try:
+        prompt = video_beats.beats_prompt(topic, [scene], detail, whole=True) + FIXED_BEATS_NOTE.format(numbered=numbered)
+        answer = _ask_json(prompt, BeatsAnswer, "video beats (written scene)", fast=True)
+        beats = list(answer.scenes[0].beats) if answer and answer.scenes else []
+    except Exception as e:
+        print(f"  (written scene's beats failed: {str(e)[:70]})", flush=True)
+        beats = []
+    if len(beats) == len(sentences):
+        beats = [Beat(**{**BeatAnswer.model_validate(b).model_dump(), "sentence": x}) for b, x in zip(beats, sentences)]
+        cleaned = video_beats.clean_beats(scene, beats, detail)
+        if cleaned and len(cleaned) == len(sentences):
+            return video_beats.aim_beats(scene, [c.model_copy(update={"sentence": x})
+                                                 for c, x in zip(cleaned, sentences)], detail)
+    print(f"  (beats of '{scene.title[:30]}': chosen without the AI, for its {len(sentences)} written sentences)",
+          flush=True)
+    spread = [Beat(sentence=x, step=min(n_steps - 1, i * n_steps // len(sentences)) if n_steps else -1, mood="calm",
+                   point_at="", on_word="", effect="") for i, x in enumerate(sentences)]
+    return video_beats.aim_beats(scene, spread, detail)
 
 
 def _scene_beats(topic, scene, detail, known=None, most_words=None, teach_bullets=False, section="", whole=False,
@@ -1455,6 +1041,10 @@ def add_beats(topic, board, on_status=None, on_scene=None):
     _say(on_status, "Writing the step-by-step explanation...")
     detail = video_beats.detail_level(board.detail)
     scenes = list(board.scenes)
+    about = video_beats.video_about(f"{topic} {REQUEST.get() or ''}")
+    keep = key_sentence(topic, board)
+    import lesson_plans
+    plan = lesson_plans.board_plan(board)     # a lesson plan's must_say sentences are kept too
     todo = [k for k, sc in enumerate(scenes) if not sc.beats]
     done = 0
     sections = list(getattr(board, "sections", []) or [])          # a chapter: scene k teaches section k - 1
@@ -1466,8 +1056,8 @@ def add_beats(topic, board, on_status=None, on_scene=None):
     def others_of(k):
         return [t for t in every if t != section_of(k)] if section_of(k) else []
 
-    def finished(k, beats):
-        nonlocal done
+    def passes(k, beats):
+        """The text passes over a scene's beats (never over a written plan scene)."""
         if beats and k == 0 and len(scenes) > 2 and scenes[k].diagram_type == "none":
             beats = video_beats.short_intro(beats, scenes[k].bullets)   # one question, then a sentence a bullet
         elif beats and k > 0:
@@ -1478,14 +1068,18 @@ def add_beats(topic, board, on_status=None, on_scene=None):
             earlier = [sentence for sc in scenes[:k] for sentence in video_beats.split_sentences(sc.narration)]
             beats = video_beats.not_said_before(beats, earlier, first=k == 0,
                                                 summary=k == len(scenes) - 1 and len(scenes) > 2)
-        if beats:                             # what a must-cover sub-topic says, the beats say too
+        if beats:                             # what a must-cover sub-topic (or the lesson plan) says, the beats say too
             try:
-                beats = video_beats.keep_said(beats, scenes[k].narration, must_say(topic, scenes[k]))
+                beats = video_beats.keep_said(beats, scenes[k].narration, must_say(topic, scenes[k]) +
+                                              (lesson_plans.scene_patterns(plan, k, REQUEST.get() or "")
+                                               if plan else []))
             except Exception as e:
                 print(f"  (must-cover not checked in the beats: {str(e)[:80]})", flush=True)
         if beats:                             # a term explained where it is first used stays explained
             beats = video_beats.keep_terms(beats, [g.split("\t")[1:] for g in board.glossary
                                                    if g.split("\t")[0] == str(k)])
+        if beats:                             # no padding (video_rules.VIDEO_RULES), the key facts kept
+            beats = video_beats.without_padding(beats, scenes[k], about, keep)
         if beats:                             # never a footer read or an empty "Look at host." (even when every
             beats = video_beats.without_empty_talk(scenes[k], beats)   # rewrite failed)
         if beats:                             # never the same idea twice in the scene (the first is kept)
@@ -1496,6 +1090,13 @@ def add_beats(topic, board, on_status=None, on_scene=None):
                 beats = required_beats(topic, scenes, k, beats)
             except Exception as e:
                 print(f"  (key facts not checked: {str(e)[:100]})", flush=True)
+        return beats
+
+    def finished(k, beats):
+        nonlocal done
+        fixed = lesson_plans.scene_written(plan, k)      # a lesson plan's written words: kept
+        if beats and not fixed:
+            beats = passes(k, beats)
         if beats:
             done += 1
             info = video_beats.scene_steps(scenes[k], detail)
@@ -1503,7 +1104,7 @@ def add_beats(topic, board, on_status=None, on_scene=None):
             fast = info.get("fast") or []
             said = " ".join(b.sentence for b in beats)
             bullets = list(scenes[k].bullets)
-            if 0 < k < len(scenes) - 1 and scenes[k].diagram_type != "none":   # (there bullets are steps)
+            if 0 < k < len(scenes) - 1 and scenes[k].diagram_type != "none" and not fixed:   # (bullets are steps)
                 # a bullet still not taught is not shown: no broken promise; nor one about another scene's topic
                 untaught = set(video_beats.untaught_bullets(scenes[k], said, beats, detail))
                 untaught |= {b for b, _ in video_beats.off_picture(scenes[k], ". ".join(bullets) + ".",
@@ -1529,16 +1130,11 @@ def add_beats(topic, board, on_status=None, on_scene=None):
             def role(k):
                 return "intro" if k == 0 and last > 1 else "summary" if k == last and last > 1 else ""
 
-            most = (scene_words(board) or (0, None))[1]              # a chapter video: about 40 s a scene
+            most = None                       # no length limit (video_rules.VIDEO_RULES)
             middle = {k for k in todo if 0 < k < len(scenes) - 1}    # not the intro or the summary
-            whole = getattr(board, "length", "") == "full"
-            fitted = part_budget(scenes, detail, most, section_of) if most else {}
-            if not most and not whole:            # an ordinary video: about 75 s a scene, 6 minutes in all;
-                ends = [k for k in (0, len(scenes) - 1) if role(k)]     # the intro and summary are short, so
-                middle_share = (VIDEO_MOST_WORDS - SHORT_SCENE_WORDS * len(ends)) // max(1, len(scenes) - len(ends))
-                most = video_beats.Budget(min(SCENE_MOST_WORDS, middle_share))   # the middle gets what they leave
-                fitted = {k: video_beats.Budget(SHORT_SCENE_WORDS) for k in ends}
-            jobs = {pool.submit(_scene_beats, topic, scenes[k], detail, known[k], fitted.get(k, most), k in middle,
+            whole = True                      # every scene explains everything it shows
+            jobs = {pool.submit(_fixed_beats, topic, scenes[k], detail) if lesson_plans.scene_written(plan, k) else
+                    pool.submit(_scene_beats, topic, scenes[k], detail, known[k], most, k in middle,
                                 section_of(k) if k in middle else "", whole, others_of(k) if k in middle else None,
                                 role(k), scenes[0].narration if k else ""): k
                     for k in todo}
@@ -1596,7 +1192,7 @@ def _add_beat(topic, scene, beats, must, check, at_end=False):
                            AddedBeat, "adding a sentence", fast=True)
         if not answer:
             continue
-        sentence = video_beats.unlined(video_check.plain_words(" ".join(answer.sentence.split())))
+        sentence = video_beats.unlined(video_rules.plain_words(" ".join(answer.sentence.split())))
         if not sentence or not check(sentence) or video_beats.internal_talk(sentence) or \
                 video_beats.off_slide_numbers(scene, sentence):
             continue
@@ -1688,9 +1284,9 @@ def check_and_fix(topic, board, on_status=None):
     Headers of TCP, UDP and IP get their real field sizes first, and the code's word
     "explainer" never reaches the student."""
     given = board
-    board = _check_and_fix(topic, video_check.use_standard_headers(board), on_status)
-    scenes = [s.model_copy(update={"narration": video_check.plain_words(s.narration),
-                                   "bullets": [video_check.plain_words(b) for b in s.bullets]})
+    board = _check_and_fix(topic, video_rules.use_standard_headers(board), on_status)
+    scenes = [s.model_copy(update={"narration": video_rules.plain_words(s.narration),
+                                   "bullets": [video_rules.plain_words(b) for b in s.bullets]})
               for s in board.scenes]
     board = board.model_copy(update={"scenes": scenes})
     return given if board.model_dump() == given.model_dump() else board   # nothing to change: the same one
@@ -1698,18 +1294,18 @@ def check_and_fix(topic, board, on_status=None):
 
 def _check_and_fix(topic, board, on_status=None):
     request = REQUEST.get() or ""
-    problems = video_check.check_storyboard(board, request)
+    problems = video_rules.check_storyboard(board, request, topic)
     if not problems:
         return board
     numbers = sorted({i for i, _, _ in problems})
-    print("  (script problems:\n" + video_check.as_text(problems) + ")", flush=True)
+    print("  (script problems:\n" + video_rules.as_text(problems) + ")", flush=True)
     _say(on_status, "Checking the script...")
     try:
         about = " ".join(board.scenes[i - 1].title for i in numbers) if board.chapter else topic
         fixed = _ask_json(FIX_PROMPT.format(
             topic=topic, context=_course_excerpts(about), script=board.model_dump_json(indent=1),
             rules=_script_rules(topic, board.detail, scene_words(board)),
-            problems=video_check.as_text(problems), numbers=", ".join(map(str, numbers))),
+            problems=video_rules.as_text(problems), numbers=", ".join(map(str, numbers))),
             FixedScenes, "fixing the video script")
     except Exception as e:
         print(f"  (fixing the video script failed: {str(e)[:70]})")
@@ -1718,11 +1314,11 @@ def _check_and_fix(topic, board, on_status=None):
         scenes = list(board.scenes)
         for i, scene in zip(numbers, fixed.scenes):
             scenes[i - 1] = Scene.model_validate(scene.model_dump())
-        board = video_check.use_standard_headers(board.model_copy(update={"scenes": scenes}))
-        problems = video_check.check_storyboard(board, request)
+        board = video_rules.use_standard_headers(board.model_copy(update={"scenes": scenes}))
+        problems = video_rules.check_storyboard(board, request, topic)
     if problems:
-        print("  (still wrong, made safe:\n" + video_check.as_text(problems) + ")", flush=True)
-        board = video_check.make_safe(board, problems, request)
+        print("  (still wrong, made safe:\n" + video_rules.as_text(problems) + ")", flush=True)
+        board = video_rules.make_safe(board, problems, request)
     return board
 
 
@@ -1919,6 +1515,11 @@ def make_scene_diagram(scene, number, anchors=None):
         if scene.diagram_type == "sequence" and scene.sequence_participants and scene.sequence_messages:
             result = diagram_tools.sequence_picture(           # shaped like the card, no title
                 scene.title, scene.sequence_participants, scene.sequence_messages, name, big=True)
+            for points in (17, 19, 21, 23):                    # labels at least MESSAGE_LABEL_PX at 720p
+                if "error" in result or message_label_px(result, scene.title) >= video_rules.MESSAGE_LABEL_PX:
+                    break
+                result = diagram_tools.sequence_picture(scene.title, scene.sequence_participants,
+                                                        scene.sequence_messages, name, big=True, label_points=points)
         elif scene.diagram_type == "packet_header" and scene.header_fields:
             result = diagram_tools.header_picture(scene.title, scene.header_fields, name, big=True)
         elif scene.diagram_type in ("topology", "flowchart") and scene.topology_dot.strip():
@@ -1997,10 +1598,15 @@ def _figure_in_card(scene, number, total, captured):
 SLIDE_WIDTH = 2800         # pixels of a lecture slide in a video: sharp when zoomed in on one line
 
 
-LABEL_PX_GOOD = 18         # a drawn picture's labels are at least this tall at 720p when they can be
-LABEL_PX_LEAST = 14        # a picture whose labels would be smaller is not used
 CARD_USE_LEAST = 0.4       # nor one that fills less than this much of the card's height
 GRAPHVIZ_PX = 96 / 72      # pixels a point at Graphviz's 96 dpi
+
+
+def message_label_px(result, title):
+    """How tall a still message diagram's labels are at 720p in the card (diagram_tools
+    draws them at result["label_points"] points, 150 dpi)."""
+    scale, _ = card_fit(result["saved_to"], title)
+    return result.get("label_points", 15) * 150 / 72 * scale
 
 
 def card_fit(png, title):
@@ -2079,7 +1685,7 @@ def course_slide_png(scene, name):
         return {"error": f"no picture of {scene.slide_file}, slide {scene.slide_number}"}
     img = Image.open(io.BytesIO(png)).convert("RGB")
     w, h = img.size
-    zoom = video_check.zoom_box(scene.slide_zoom) or (0.0, 0.0, 1.0, 1.0)
+    zoom = video_rules.zoom_box(scene.slide_zoom) or (0.0, 0.0, 1.0, 1.0)
     if zoom != (0.0, 0.0, 1.0, 1.0):
         img = img.crop((int(zoom[0] * w), int(zoom[1] * h), int(zoom[2] * w), int(zoom[3] * h)))
     anchors = {}
@@ -2433,6 +2039,7 @@ def _clip_pictures(i, scene, animation, diagram_png, total, tmp, diagram_anchors
     pointing = None
     if timed:
         frame_fn, duration, pointing = timed
+        frame_fn, pointing = _with_notebook(scene, times, frame_fn, pointing)
     elif animation:
         speed, duration = _fit(animation[1], seconds)
     else:
@@ -2449,12 +2056,34 @@ def _clip_pictures(i, scene, animation, diagram_png, total, tmp, diagram_anchors
         _with_voice(silent, mp3, clip)
     elif animation:
         frame_fn = animation[0]
-        animation_tools.render_video(lambda t: frame_fn(t * speed), duration, silent, overlay)
+        sped = (lambda t: frame_fn(t * speed))
+        if scene.beats and times:             # its calculations in the notebook too
+            sped, _ = _with_notebook(scene, times, sped, None)
+        animation_tools.render_video(sped, duration, silent, overlay)
         _with_voice(silent, mp3, clip)
     else:
         png = tmp / f"s{i}.png"
         draw_slide(scene.title, scene.bullets, i, total, png, diagram_png)
         still_clip(png, mp3, clip, overlay=overlay)
+
+
+def _with_notebook(scene, times, frame_fn, pointing):
+    """The scene with the notebook (notebook.py): from its first calculation on, the slide
+    moves left and each calculation is written on a page beside it as it is said; the
+    mascot's hand follows what moved. Unchanged when the scene works nothing out or the
+    notebook is off in Settings."""
+    import notebook
+    if not settings.notebook():
+        return frame_fn, pointing
+    card = slide_card(scene.title)
+    page_bottom = mascot.place()[1] + mascot._offset()[1] - 12 if mascot.enabled() else bottom()
+    framed, q = notebook.with_notebook(scene.beats, times, frame_fn, card, page_bottom)
+    if framed is frame_fn:
+        return frame_fn, pointing
+    print(f"    (notebook: {len(notebook.calculations(scene.beats))} calculations written beside the slide)", flush=True)
+    if pointing is None:
+        return framed, None
+    return framed, lambda t: notebook.moved(pointing(t), card, q(t), (W, H), page_bottom)
 
 
 def _fit(natural, narration_seconds):
@@ -2731,6 +2360,18 @@ def slide_card(title):
     return (80, top, _right(), top + room)
 
 
+ZOOM_LOG = []      # what each line zoom showed, while a video is made (video_rules.write_check reads it)
+
+
+def zoom_record(sentence, name, boxes, camera, card):
+    """{"sentence", "line", "cut"}: the lines a zoom's window cuts at its edge (none: [])."""
+    cw, ch = card[2] - card[0], card[3] - card[1]
+    x0, y0, z = camera[0], camera[1], camera[2]
+    window = (x0, y0, x0 + cw / z, y0 + ch / z)
+    cut = [n for n, b in boxes.items() if n.lower().startswith("line ") and _cuts(window, b)]
+    return {"sentence": sentence, "line": name, "zoom": round(z, 2), "cut": cut}
+
+
 def card_out(card):
     """The camera that shows the whole card."""
     return (float(card[0]), float(card[1]), 1.0, float(card[0]), float(card[1]))
@@ -2809,6 +2450,7 @@ def slide_camera(beats, times, boxes, rows, duration, card=(0, 0, W, H)):
             continue
         others = [b for n, b in boxes.items() if n != name and n.lower().startswith("line ")]
         target = line_camera(boxes[name], rows.get(name, boxes[name][3] - boxes[name][1]), card, others)
+        ZOOM_LOG.append(zoom_record(beat.sentence, name, boxes, target, card))   # for the video's check
         start = times[k][1]
         if target == current:
             continue
@@ -2852,7 +2494,7 @@ def _slide_lens(scene, i, total, diagram_png):
         pic = pic.crop(crop).resize((int((x2 - x1) * CAMERA_HI), int((y2 - y1) * CAMERA_HI)),
                                     Image.Resampling.LANCZOS)
         big.paste(pic, (int(x1 * CAMERA_HI), int(y1 * CAMERA_HI)))
-        zoom = video_check.zoom_box(scene.slide_zoom) or (0.0, 0.0, 1.0, 1.0)
+        zoom = video_rules.zoom_box(scene.slide_zoom) or (0.0, 0.0, 1.0, 1.0)
         shown_h = (zoom[3] - zoom[1])
         scale = layout["picture_scale"] * Image.open(diagram_png).height / max(shown_h, 1e-6)   # frame px per slide
         for k, line in enumerate(slide_lines.lines(scene.slide_file, scene.slide_number), start=1):
@@ -2876,7 +2518,6 @@ def _slide_lens(scene, i, total, diagram_png):
         return last["img"]
     return frame, rows, card
 
-POINTERS_PER_SCENE = 2     # arrows (and circles) in one scene, at most
 HIGHLIGHT_PICTURES = ("packet_header", "explainer", "anim_explainer")   # their parts get a box, never an arrow
 PART_PICTURES = ("course_slide", "topology", "flowchart")   # a box around the line or part being explained, and
                                                             # never around (or an arrow at) the whole picture
@@ -2932,7 +2573,8 @@ def _overlay_items(scene, times, words, duration):
                           "start": start, "end": start + 1.0})
         if highlighted or target.lower() == "title":            # a box already, or the title: no arrow
             continue
-        strength = 0 if _POINTING.search(beat.sentence) else 1 if _POINTING_SOFT.search(beat.sentence) else None
+        strength = 0 if _POINTING.search(beat.sentence) else 1 if _POINTING_SOFT.search(beat.sentence) else \
+            2 if beat.effect in video_beats.POINTERS else None    # (asked for: after the sentences that point)
         if strength is None:                                    # it does not point: the bullet appearing is enough
             continue
         when = video_beats.word_time(scene.narration, words, k, beat.on_word) if beat.on_word else None
@@ -3052,7 +2694,7 @@ def still_clip(png, mp3, clip, pause=0.6, overlay=None):
 # scene is made again in the same way (same text and picture, look, voice, quality and
 # mascot): making a video again, or changing one scene, then takes seconds.
 CACHE_DAYS = 30            # clips not used for this long are deleted
-CACHE_VERSION = 23         # raise it when scenes are drawn differently: old clips are not used
+CACHE_VERSION = 24         # raise it when scenes are drawn differently: old clips are not used
 
 
 def _cache_dir():
@@ -3063,7 +2705,8 @@ def scene_key(scene, number, total):
     """Everything that changes how a scene clip looks or sounds, as one short hash."""
     data = {"version": CACHE_VERSION, "scene": scene.model_dump(), "number": number, "total": total,
             "look": settings.look(), "voices": VOICES, "rate": VOICE_RATE,
-            "quality": settings.video_quality(), "mascot": mascot.enabled(), "captions": settings.captions()}
+            "quality": settings.video_quality(), "mascot": mascot.enabled(), "captions": settings.captions(),
+            "notebook": settings.notebook()}
     return hashlib.sha256(json.dumps(data, sort_keys=True).encode("utf-8")).hexdigest()[:32]
 
 
@@ -3265,15 +2908,15 @@ def _card_clip(name, frame_fn, duration, tmp, mood):
 
 
 def scene_picture(scene, clip, tmp):
-    """The picture of a scene as it looks at its end (every step built, the camera back
-    out), cut to the scene's picture card, for the Predict card that comes before it; None
-    for a scene without a picture or when the frame cannot be read."""
+    """The picture of a scene as it looks at its start (before its steps and its
+    notebook: the end would show the answer the student is asked to guess), cut to the
+    scene's picture card, for the Predict card that comes before it; None for a scene
+    without a picture or when the frame cannot be read."""
     if scene.diagram_type == "none":
         return None
     still = Path(tmp) / f"picture_{Path(clip).stem}.png"
     try:
-        length = _audio_seconds(clip)
-        _ffmpeg(["-ss", f"{max(0.0, length - FADE - 0.9):.2f}", "-i", str(clip), "-frames:v", "1", str(still)])
+        _ffmpeg(["-ss", f"{PREDICT_PICTURE_AT:.2f}", "-i", str(clip), "-frames:v", "1", str(still)])
         frame = Image.open(still).convert("RGB").resize((W, H))
     except Exception as e:
         print(f"  (the prediction card has no picture: {str(e)[:80]})", flush=True)
@@ -3282,6 +2925,7 @@ def scene_picture(scene, clip, tmp):
     return frame.crop((int(left), int(top), int(right), int(bottom)))
 
 
+PREDICT_PICTURE_AT = 0.1     # seconds into the scene: its picture before anything is worked out
 PREDICT = ("Predict", "Make a prediction. ", "Let's see. ")      # the card's heading, what is said before
 THINK = ("Pause and think", "Pause and think. ", "Here's the answer. ")   # the question, and before the answer
 
@@ -3291,7 +2935,7 @@ def _question_clip(question, answer, look, tmp, on_status=None, kind=THINK, pict
     answer. Kept in the scene cache like a scene. The countdown is only drawn: one
     written into the text ("3, 2, 1.") is never shown or said. picture: the figure a
     Predict question is about (a PIL image), on the card while the student guesses."""
-    question, answer = video_check.no_countdown(question), video_check.no_countdown(answer)
+    question, answer = video_rules.no_countdown(question), video_rules.no_countdown(answer)
     heading, ask, tell = kind
     seen = hashlib.sha256(picture.tobytes()).hexdigest()[:16] if picture is not None else ""
     key = hashlib.sha256(json.dumps(["think", CACHE_VERSION, heading, question, answer, look, VOICES, VOICE_RATE,
@@ -3411,7 +3055,7 @@ def scene_captions(scene, clip):
             out.append((text, start, max(min(end + 0.2, nxt), min(nxt, end + 1.0))))
         return out
     seconds = max(1.0, binaries.media_seconds(clip, default=1.0) - PAUSE)
-    counts = [max(1, video_check.words(s)) for s in sentences]
+    counts = [max(1, video_rules.words(s)) for s in sentences]
     out, t = [], 0.0
     for text, n in zip(sentences, counts):
         span = seconds * n / sum(counts)
@@ -3453,7 +3097,7 @@ def caption_width(text):
     return font.getlength(text) if font else len(text) * CAPTION_PX * 0.55
 
 
-def caption_pieces(text, start, end, lines=2):
+def caption_pieces(text, start, end, lines=video_rules.CAPTION_LINES):
     """A caption cut into pieces that each fit on `lines` lines (one after the other, the
     time shared by their length), cut after a comma, colon or semicolon where one is near."""
     words = str(text).split()
@@ -3626,28 +3270,32 @@ def create_video(topic: str, num_scenes: int = 5, detail: str = "", part: int = 
     detail = video_beats.detail_level(asked or None)
     full_scale(detail == FULL)                # Full details: no limits from here on (chapters too)
     length = length_asked(length, asked) or settings.video_length()
+    import plan_router                        # every request: choose or make its lesson plan first
     try:
-        chapter = chapter_plan(topic, part)
-    except Exception as e:                    # never stops an ordinary video
-        print(f"  (chapter outline failed: {str(e)[:80]})", flush=True)
-        chapter = None
-    if chapter and "message" in chapter:
-        return chapter
+        routed = plan_router.route(topic, REQUEST.get() or "", part)
+    except Exception as e:
+        print(f"  (no lesson plan chosen: {str(e)[:120]})", flush=True)
+        return {"error": "Could not plan the video right now. Please try again."}
+    if "message" in routed:                   # not in the course, numbers that do not work, which chapter?
+        return {"message": routed["message"]}
     if detail == FULL:
         length = "full"                       # Full details: no time limit, even for a whole chapter
-    if chapter and asked not in video_beats.DETAILS and length != "full":
-        detail = CHAPTER_DETAIL               # a chapter in about 5 minutes: one short sentence a step
+    if routed["series"].get("chapter") and asked not in video_beats.DETAILS and length != "full":
+        detail = CHAPTER_DETAIL               # a chapter in about 5 minutes a part: one short sentence a step
     if settings.ask_before_video():
-        return plan_video(topic, num_scenes, detail, chapter=chapter, length=length)
-    return make_video(topic, num_scenes, on_status=STATUS.get(), detail=detail, chapter=chapter, length=length)
+        return plan_video(topic, num_scenes, detail, chapter=routed, length=length)
+    return make_video(topic, num_scenes, on_status=STATUS.get(), detail=detail, chapter=routed, length=length)
 
 
 def make_video(topic, num_scenes=5, on_status=None, detail=None, chapter=None, length="fit"):
     """create_video without a plan to approve, with on_status(message) told how far it is."""
     providers.start_record()
+    _say(on_status, "Writing the script...")
     board = _new_board(topic, num_scenes, on_status, detail, chapter, length)
     if board is None:
         return {"error": "Could not write the video script right now. Please try again."}
+    if isinstance(board, dict):               # no video: what the chat says instead
+        return board
     return _make_from_board(topic, board, on_status)
 
 
@@ -3655,35 +3303,34 @@ _ASKED_SCENES = re.compile(r"\b(\d{1,2}|three|four|five|six|seven|eight)[- ]scen
 _NUMBER_NAMES = {"three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8}
 
 
-def asked_scenes(request):
-    """The number of scenes the student's own words ask for ("an 8-scene video", "7
-    scenes"), or 0: it wins over the number the chat passed (or forgot to pass)."""
-    m = _ASKED_SCENES.search(str(request or ""))
-    if not m:
-        return 0
-    word = m.group(1).lower()
-    return int(word) if word.isdigit() else _NUMBER_NAMES[word]
-
-
 def _new_board(topic, num_scenes, on_status=None, detail=None, chapter=None, length="fit"):
-    """A checked script (without beats yet), or None. chapter: a whole-chapter video
-    (chapter_plan), with one scene per main section between an intro and a summary."""
+    """A checked script (without beats yet), or None, or {"message": ...} when no video
+    is made. Every request follows a lesson plan (plan_router.route: a reviewed plan, the
+    student's numbers in it, a chapter's plans joined, only some scenes, or a plan
+    drafted on the spot). chapter: route()'s answer, when create_video has it already.
+    num_scenes is not used: the plan has its scenes."""
+    import lesson_plans
+    import plan_router
     full = video_beats.detail_level(detail) == FULL
     full_scale(full)
     if full:
         length = "full"                       # Full details: never cut short
-    most = FULL_SCENES if full else 8
-    num_scenes = max(3, min(asked_scenes(REQUEST.get() or "") or (most if full else int(num_scenes)), most))
-    _say(on_status, "Writing the script...")
-    if chapter:
-        num_scenes = len(chapter["sections"]) + 2
-        board = write_chapter_storyboard(topic, chapter, detail, length)
-    else:
-        board = write_storyboard(topic, num_scenes, detail, length)
+    routed = chapter if isinstance(chapter, dict) and ("plan" in chapter or "message" in chapter) else \
+        plan_router.route(topic, REQUEST.get() or "")
+    if "message" in routed:
+        return {"message": routed["message"]}
+    plan = routed["plan"].model_copy(update={"notes": routed.get("note", "")})
+    plan = plan.model_copy(update={"key": lesson_plans.remember(plan)})
+    print(f"  (following the lesson plan of {plan.topic!r}, {len(plan.scenes)} scenes)", flush=True)
+    board = lesson_plans.write_board(plan, topic, REQUEST.get() or "", detail)
     if board is None:
         return None
-    board = force_pictures(board.model_copy(update={"scenes": board.scenes[:num_scenes]}))
-    return polish(topic, board, chapter, on_status)       # the passes that make it better (video_script.py)
+    series = routed.get("series") or {}
+    board = board.model_copy(update={"length": length, "chapter": series.get("chapter", ""),
+                                     "part": series.get("part", 0), "parts": series.get("parts", 0),
+                                     "next_part": series.get("next_part", ""),
+                                     "topics": series.get("topics", [])})
+    return polish_plan(topic, board, plan, on_status)
 
 
 def built_step_by_step(board):
@@ -3709,22 +3356,47 @@ def _make_from_board(topic, board, on_status=None, detail=None, prepared=None):
         warm_cards(board)
         board = add_beats(topic, built_step_by_step(board), on_status,
                           on_scene=lambda scene: warm_voice(scene.narration))
-    board = with_prediction(topic, board)     # a worked example: the student guesses its result first
+    import lesson_plans
+    plan = lesson_plans.board_plan(board, REQUEST.get() or "")
+    if plan is None:
+        board = with_prediction(topic, board)     # a worked example: the student guesses its result first
+    else:                                     # the plan's pictures, prediction and pause question
+        board = lesson_plans.follow(plan, board, REQUEST.get() or "")
     Path("videos").mkdir(exist_ok=True)
     safe = re.sub(r"[^A-Za-z0-9]+", "_", board.video_title).strip("_")[:40] or "video"
     out_file = Path("videos") / f"{safe}_{int(time.time())}.mp4"
+    ZOOM_LOG.clear()
     try:
         rendered = _render(board.scenes, out_file, on_status, extras=_extras(board))
     except Exception as e:
         return {"error": f"The video could not be made: {e}"}
     _save_script(out_file, board, rendered)
+    try:                                      # its checks, next to it (name.check.txt)
+        import video_rules
+        video_rules.write_check(out_file, board, plan, REQUEST.get() or "", topic)
+    except Exception as e:
+        print(f"  (video not checked: {str(e)[:100]})", flush=True)
     _open_file(out_file)
+    note = lesson_plans.NO_PLAN_NOTE if plan is None else plan_note(plan)
     return {
         "saved_to": str(out_file),
         "video_title": board.video_title,
         "scenes": [s.title for s in board.scenes],
-        "message": "Video created and opened for the student." + series_offer(board),
+        "message": "Video created and opened for the student." + series_offer(board)
+        + (f" Tell the student, word for word: \"{note}\"" if note else ""),
+        **({"note": note} if note else {}),
     }
+
+
+def plan_note(plan):
+    """What the chat must say about a video's plan: NO_PLAN_NOTE when it is not
+    reviewed, and the topics a chapter video leaves out (plan.notes)."""
+    import lesson_plans
+    said = [] if plan.reviewed else [lesson_plans.NO_PLAN_NOTE]
+    extra = (plan.notes or "").replace(lesson_plans.NO_PLAN_NOTE, "").strip()
+    if extra.startswith("Not in this video"):
+        said.append(extra)
+    return " ".join(said)
 
 
 # ---------- Plans to approve first (plan step F1) ----------
@@ -3850,6 +3522,10 @@ def plan_answer(draft_id, board, message, show=True, topic=""):
                 "minutes)" + (", with no length limit" if board.length == "full" else "")
                 + "; mention it, and that the plan card can change it.")
     message += series_offer(board).replace("Tell the student:", "Tell the student that the video ends with")
+    import lesson_plans
+    note = plan_note(lesson_plans.board_plan(board)) if lesson_plans.board_plan(board) else lesson_plans.NO_PLAN_NOTE
+    if note:
+        message += f" Tell the student, word for word: \"{note}\""
     missing = not_in_course(topic) if topic else []
     if missing:
         message += (f" The course materials do not cover {', '.join(missing)}: tell the student that this is "
@@ -3860,9 +3536,12 @@ def plan_answer(draft_id, board, message, show=True, topic=""):
 def plan_video(topic, num_scenes=5, detail=None, chapter=None, length="fit"):
     """Write and check the script of a video and keep it as a plan (videos/drafts)."""
     providers.start_record()                 # a new video: who answers it is recorded from here
+    _say(STATUS.get(), "Writing the script...")
     board = _new_board(topic, num_scenes, STATUS.get(), detail, chapter, length)
     if board is None:
         return {"error": "Could not write the video script right now. Please try again."}
+    if isinstance(board, dict):               # no video: what the chat says instead
+        return board
     draft_id = save_draft(topic, board)
     prepare_draft(draft_id)
     return plan_answer(draft_id, board, "This is the PLAN of the video, not the video yet. Tell the student in "
@@ -3923,7 +3602,7 @@ def change_video_plan(draft_id: str, request: str, detail: str = "", length: str
                                            "parts", "next_part")}
     new = Storyboard.model_validate({**draft.model_dump(), **keep})
     new = new.model_copy(update={"scenes": _keep_untouched(board.scenes, new.scenes[:8], request)})
-    new = video_check.safe_question(force_pictures(check_and_fix(topic, new, status)))
+    new = video_rules.safe_question(force_pictures(check_and_fix(topic, new, status)))
     save_draft(topic, new, draft_id)
     prepare_draft(draft_id)
     return plan_answer(draft_id, new, "The plan was changed. Tell the student what changed and ask again: "
@@ -4193,12 +3872,11 @@ if __name__ == "__main__":
 
 # the script's passes live in video_script.py (kept importable from here)
 from video_script import (  # noqa: E402,F401
-    polish,
+    polish_plan,
     keep_must_lines,
     ADD_SCENE_PROMPT,
-    Basic,
-    FOUNDATIONS_PROMPT,
-    Foundations,
+    ELSEWHERE_FITS,
+    ELSEWHERE_MOST,
     LESSON_PROMPT,
     Lesson,
     MUST_COVER_SCENES,
@@ -4215,19 +3893,22 @@ from video_script import (  # noqa: E402,F401
     ThinkQuestion,
     _GENERATED,
     _ON_SCREEN,
-    _readable,
-    _with_picture,
     computed_think,
     explain_terms,
-    foundations_needed,
+    key_sentence,
     needs_picture,
+    no_padding,
+    only_on_topic,
+    own_section_slides,
     prefer_slides,
-    same_course_pictures,
-    slide_about,
     slide_match,
-    to_their_pictures,
-    tutor_lesson,
-    with_must_cover,
     with_numeric_think,
     with_prediction,
     without_repeats)
+from video_rules import (  # noqa: E402,F401  (the rules live in video_rules.py)
+    FULL_RULES,
+    _script_rules,
+    LABEL_PX_GOOD,
+    LABEL_PX_LEAST,
+    POINTERS_PER_SCENE,
+)

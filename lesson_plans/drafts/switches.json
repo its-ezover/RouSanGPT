@@ -1,0 +1,188 @@
+{
+  "topic": "Ethernet switches and self-learning",
+  "video_title": "Ethernet switches and self-learning",
+  "aliases": [
+    "switch",
+    "self-learning",
+    "switch table",
+    "switches vs routers"
+  ],
+  "chapter": 6,
+  "course": "Computer Networks",
+  "map_id": "switches",
+  "calculator": "",
+  "inputs": {},
+  "scenes": [
+    {
+      "title": "The Ethernet switch",
+      "slides": [
+        "Chapter_6_V7.01-DrRousan-July2020.pptx#64"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "store and forward, selective by MAC address",
+          "said": [
+            "store",
+            "MAC address"
+          ]
+        },
+        {
+          "say": "transparent, self-learning",
+          "said": [
+            "transparent",
+            "self.learning"
+          ]
+        }
+      ],
+      "bullets": [
+        "Store and forward frames",
+        "Forward selectively by MAC",
+        "Transparent",
+        "Self-learning"
+      ],
+      "narration": "An Ethernet switch is a link-layer device that takes an active role. It stores and forwards Ethernet frames. It examines an incoming frame's MAC address and selectively forwards the frame to one or more outgoing links; when a frame is forwarded on a segment, it uses CSMA/CD to access the segment. It is transparent: hosts are unaware of the presence of switches. And it is plug-and-play and self-learning: switches do not need to be configured."
+    },
+    {
+      "title": "Multiple simultaneous transmissions",
+      "slides": [
+        "Chapter_6_V7.01-DrRousan-July2020.pptx#66"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "each link its own collision domain, simultaneous transmissions",
+          "said": [
+            "collision domain",
+            "simultaneous"
+          ]
+        }
+      ],
+      "bullets": [
+        "Dedicated link per host",
+        "Each link its own collision domain",
+        "A-A' and B-B' at once"
+      ],
+      "narration": "Hosts have a dedicated, direct connection to the switch, and switches buffer packets. The Ethernet protocol is used on each incoming link, but there are no collisions: links are full duplex, and each link is its own collision domain. So on the slide's switch with six interfaces, A to A prime and B to B prime can transmit simultaneously, without collisions."
+    },
+    {
+      "title": "The switch table",
+      "slides": [
+        "Chapter_6_V7.01-DrRousan-July2020.pptx#67"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "entry: MAC address, interface, time stamp",
+          "said": [
+            "interface",
+            "time stamp"
+          ]
+        }
+      ],
+      "bullets": [
+        "Entry: MAC, interface, time stamp",
+        "Built by self-learning"
+      ],
+      "narration": "How does the switch know that A prime is reachable via interface 4, and B prime via interface 5? Each switch has a switch table, and each entry has the MAC address of a host, the interface to reach that host, and a time stamp. It looks like a routing table! Entries are created and maintained by self-learning, not by a routing protocol."
+    },
+    {
+      "title": "Self-learning and forwarding",
+      "slides": [
+        "Chapter_6_V7.01-DrRousan-July2020.pptx#70"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "learn sender, then forward or flood",
+          "said": [
+            "record",
+            "every interface except"
+          ]
+        }
+      ],
+      "bullets": [
+        "1. Learn the sender's interface",
+        "2. Look up the destination",
+        "3. Filter, forward, or flood"
+      ],
+      "narration": "When a frame is received at the switch: first, record the incoming link and the MAC address of the sending host. Second, index the switch table using the MAC destination address. Third, if an entry is found for the destination, then, if the destination is on the segment from which the frame arrived, drop the frame; else forward the frame on the interface indicated by the entry. With no entry for the destination, the switch sends the frame out of every interface except the one it came in on."
+    },
+    {
+      "title": "Self-learning, frame by frame",
+      "slides": [],
+      "picture": "anim_explainer:switch_learning",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "flood when unknown, forward when known",
+          "said": [
+            "floods?",
+            "interface 1 only|interface 4 only"
+          ]
+        }
+      ],
+      "bullets": [
+        "A to A': learn A, flood",
+        "A' to A: learn A', forward on 1",
+        "C to A': forward on 4"
+      ],
+      "narration": "The animation sends three frames. Frame A to A prime: the switch learns that A is on interface 1, and A prime is not in the table, so it floods the frame on every other interface. Frame A prime to A: the switch learns that A prime is on interface 4, and A is in the table, so it forwards on interface 1 only. Frame C to A prime: it learns that C is on interface 3, and forwards on interface 4 only."
+    },
+    {
+      "title": "Switches versus routers",
+      "slides": [
+        "Chapter_6_V7.01-DrRousan-July2020.pptx#75"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "routers: routing algorithms; switches: learning",
+          "said": [
+            "routing algorithms",
+            "learn"
+          ]
+        }
+      ],
+      "bullets": [
+        "Both store-and-forward",
+        "Router: layer 3, routing algorithms",
+        "Switch: layer 2, learning"
+      ],
+      "narration": "Like a router, a switch stores and forwards, and keeps a forwarding table. A router examines network-layer headers, and computes its table with routing algorithms and IP addresses. A switch examines only link-layer headers, and fills its table by flooding and learning from MAC addresses."
+    },
+    {
+      "title": "Summary: Ethernet switches",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "A switch forwards frames by MAC address, transparently to the hosts. It learns where each host is from the source addresses of arriving frames, floods frames to unknown destinations, and filters frames that need not cross. Each link is its own collision domain, so many hosts can send at once."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "",
+  "prediction": {
+    "before_scene": 5,
+    "question": "A frame from A to A' arrives at a self-learning switch with an empty switch table. What does the switch do with it?",
+    "answer": "It records that A is on interface 1 and floods the frame on every other interface."
+  },
+  "pause_question": {
+    "question": "How does a switch build its switch table, compared with how a router builds its forwarding table?",
+    "answer": "An Ethernet switch fills its switch table by flooding and learning source MAC addresses; a router runs routing algorithms."
+  }
+}

@@ -1,0 +1,189 @@
+{
+  "topic": "AES: history and structure",
+  "video_title": "AES: history and structure",
+  "aliases": [
+    "AES",
+    "Rijndael",
+    "advanced encryption standard",
+    "AES structure",
+    "AES rounds",
+    "state array"
+  ],
+  "chapter": 6,
+  "course": "Cryptography",
+  "map_id": "aes_structure",
+  "calculator": "",
+  "inputs": {},
+  "scenes": [
+    {
+      "title": "How AES was chosen",
+      "slides": [
+        "Ch06-AES.pdf#2"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "Rijndael was selected",
+          "said": [
+            "Rijndael"
+          ]
+        },
+        {
+          "say": "replaces DES",
+          "said": [
+            "replace DES"
+          ]
+        }
+      ],
+      "bullets": [
+        "NIST call: 1997",
+        "Rijndael selected: 2000",
+        "FIPS PUB 197: 2001"
+      ],
+      "narration": "NIST issued a call for a standard cipher in 1997, open internationally. 15 of 21 candidates were accepted, and a shortlist of 5 was selected: MARS, RC6, Rijndael, Serpent and Twofish. Rijndael, from Belgium, was selected as the AES in October 2000, and it was issued as the FIPS PUB 197 standard in November 2001. AES is a symmetric block cipher intended to replace DES."
+    },
+    {
+      "title": "The Rijndael cipher",
+      "slides": [
+        "Ch06-AES.pdf#5"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "not a Feistel cipher",
+          "said": [
+            "rather than a Feistel|not a Feistel"
+          ]
+        },
+        {
+          "say": "4 columns of 4 bytes",
+          "said": [
+            "4 columns of 4 bytes"
+          ]
+        }
+      ],
+      "bullets": [
+        "128/192/256-bit keys, 128-bit data",
+        "Not a Feistel cipher",
+        "4 columns of 4 bytes"
+      ],
+      "narration": "Rijndael was designed by Rijmen and Daemen in Belgium. It has 128, 192 or 256-bit keys and 128-bit data. It is an iterative cipher rather than a Feistel cipher: it processes the data as a block of 4 columns of 4 bytes, and operates on the entire data block in every round. It was designed for resistance against known attacks, speed and code compactness on many CPUs, and design simplicity, and it is stronger and faster than triple-DES."
+    },
+    {
+      "title": "The state and the key",
+      "slides": [
+        "Ch06-AES.pdf#8"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "the State array",
+          "said": [
+            "State"
+          ]
+        },
+        {
+          "say": "round keys always 128 bits",
+          "said": [
+            "round keys"
+          ]
+        }
+      ],
+      "bullets": [
+        "State: 4 x 4 bytes",
+        "AES-128, AES-192, AES-256",
+        "Round keys: 128 bits"
+      ],
+      "narration": "The cipher takes a plaintext block of 128 bits, or 16 bytes, depicted as a 4 by 4 square matrix of bytes called the State array. The key length can be 16, 24 or 32 bytes, 128, 192 or 256 bits, and the algorithm is called AES-128, AES-192 or AES-256 depending on the key length. However, the round keys are always 128 bits."
+    },
+    {
+      "title": "Rounds and transformations",
+      "slides": [
+        "Ch06-AES.pdf#12"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "the four transformations",
+          "said": [
+            "SubBytes",
+            "ShiftRows",
+            "MixColumns",
+            "AddRoundKey"
+          ]
+        }
+      ],
+      "bullets": [
+        "SubBytes, ShiftRows, MixColumns, AddRoundKey",
+        "Final round: three steps",
+        "Initial AddRoundKey"
+      ],
+      "narration": "The cipher consists of N rounds, where the number of rounds depends on the key length. The first N minus 1 rounds consist of four distinct transformation functions: SubBytes, ShiftRows, MixColumns and AddRoundKey. The final round contains only three transformations, and there is an initial single transformation, AddRoundKey, before the first round."
+    },
+    {
+      "title": "Why it decrypts",
+      "slides": [
+        "Ch06-AES.pdf#15"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "expanded key in reverse order",
+          "said": [
+            "reverse order"
+          ]
+        },
+        {
+          "say": "only AddRoundKey uses the key",
+          "said": [
+            "do not use the key"
+          ]
+        }
+      ],
+      "bullets": [
+        "Every stage reversible",
+        "Expanded key in reverse order",
+        "Only AddRoundKey uses the key"
+      ],
+      "narration": "Each stage is easily reversible, and XOR is self-reversible for AddRoundKey, so it is easy to verify that decryption recovers the plaintext. The decryption algorithm uses the expanded key in reverse order. AddRoundKey by itself would not be enough, and the other three stages together provide confusion, diffusion and nonlinearity, but by themselves would provide no security, because they do not use the key."
+    },
+    {
+      "title": "Summary: the structure of AES",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "AES, the Rijndael cipher, encrypts 128-bit blocks held as a 4 by 4 State of bytes. After an initial AddRoundKey, each round applies SubBytes, ShiftRows, MixColumns and AddRoundKey, the last round skipping MixColumns. It is not a Feistel cipher: decryption inverts each stage and uses the round keys in reverse."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [
+    {
+      "slide": "Ch06-AES.pdf#5",
+      "shows": "rijmen-daemen in belgium",
+      "correct": "Rijmen and Daemen in Belgium"
+    }
+  ],
+  "notes": "",
+  "prediction": {
+    "before_scene": 2,
+    "question": "Is AES a Feistel cipher like DES?",
+    "answer": "No: AES processes the whole State in every round, with no halves."
+  },
+  "pause_question": {
+    "question": "Which of the four AES stages uses the key?",
+    "answer": "Only AddRoundKey."
+  }
+}

@@ -152,6 +152,7 @@ class SettingsRequest(BaseModel):
     video_detail: str | None = None
     video_length: str | None = None
     captions: bool | None = None
+    notebook: bool | None = None
     mascot: bool | None = None
     ask_before_video: bool | None = None
 
@@ -302,7 +303,8 @@ def run_render(job_id, chat_id, draft_id, detail=None, length=None):
             if "error" in made:
                 finish_job(job_id, "error", error=made["error"])
                 return
-            reply = {"reply": f"Here is your video: **{made['video_title']}**.", "tools": ["make_video_from_plan"],
+            note = f"\n\n_{made['note']}_" if made.get("note") else ""     # no lesson plan for this topic yet
+            reply = {"reply": f"Here is your video: **{made['video_title']}**.{note}", "tools": ["make_video_from_plan"],
                      "sources": [], "media": agent.media_from_paths([made["saved_to"]]), "model": ""}
             title = history_store.add_exchange(chat_id, "Make the video", reply)
         finish_job(job_id, "done", result={**reply, "title": title})
@@ -592,7 +594,7 @@ def get_settings():
             "look": s["look"], "new_models": s["new_models"], "video_quality": settings.video_quality(),
             "video_resolution": settings.video_resolution(), "video_detail": settings.video_detail(),
             "video_length": settings.video_length(),
-            "captions": settings.captions(), "mascot": settings.mascot(),
+            "captions": settings.captions(), "mascot": settings.mascot(), "notebook": settings.notebook(),
             "ask_before_video": settings.ask_before_video(),
             "local_model": agent.local_model(), "app_mode": lifecycle.app_mode,
             "data_dir": str(DATA_DIR)}
@@ -672,6 +674,8 @@ def change_settings(req: SettingsRequest):
         changes["captions"] = bool(req.captions)
     if req.mascot is not None:
         changes["mascot"] = bool(req.mascot)
+    if req.notebook is not None:
+        changes["notebook"] = bool(req.notebook)
     if req.ask_before_video is not None:
         changes["ask_before_video"] = bool(req.ask_before_video)
     settings.save(changes)

@@ -1,0 +1,158 @@
+{
+  "topic": "PRNG algorithms: LCG, BBS and block-cipher PRNGs",
+  "video_title": "PRNG algorithms: LCG, BBS and block-cipher PRNGs",
+  "aliases": [
+    "linear congruential generator",
+    "LCG",
+    "Blum Blum Shub",
+    "BBS",
+    "PRNG from a block cipher"
+  ],
+  "chapter": 8,
+  "course": "Cryptography",
+  "map_id": "prng_algorithms",
+  "calculator": "lcg",
+  "inputs": {
+    "a": 7,
+    "c": 0,
+    "m": 32,
+    "seed": 1,
+    "count": 10
+  },
+  "scenes": [
+    {
+      "title": "PRNG requirements",
+      "slides": [
+        "Ch08-Stream Ciphers and PRNGs.pdf#7"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "forward and backward unpredictability",
+          "said": [
+            "forward",
+            "backward"
+          ]
+        }
+      ],
+      "bullets": [
+        "Uniformity, scalability, consistency",
+        "Forward unpredictability",
+        "Backward unpredictability"
+      ],
+      "narration": "A PRNG must appear random even though it is deterministic. No single test proves it, but the output should show uniformity, where a zero or one is equally likely; scalability, where any subsequence is also random; and consistency across seeds. It must also be unpredictable: forward, if the seed is unknown, the next output bit should be unpredictable, and backward, the seed should not be determinable from the outputs."
+    },
+    {
+      "title": "The linear congruential generator",
+      "slides": [],
+      "picture": "anim_explainer:lcg",
+      "inputs": [
+        "{a}",
+        "{c}",
+        "{m}",
+        "{seed}",
+        "10"
+      ],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "the sequence",
+          "said": [
+            "{seq}"
+          ]
+        }
+      ],
+      "bullets": [
+        "X(n+1) = (a X(n) + c) mod m",
+        "Sequence: {seq}",
+        "Period: {distinct}"
+      ],
+      "narration": "A classic PRNG from the textbook is the linear congruential generator: X_(n+1) = (a X_n + c) mod m. The figure computes it with a = {a}, c = {c}, m = {m} and the seed {seed}: X_1 = {x1}, X_2 = {x2}, and the sequence runs {seq}. Only {distinct} distinct values appear before it repeats, so a, c and m must be chosen carefully, and even then, an attacker who sees a few values can solve for the parameters."
+    },
+    {
+      "title": "Blum Blum Shub",
+      "slides": [],
+      "picture": "anim_explainer:bbs",
+      "inputs": [
+        "383",
+        "503",
+        "101355",
+        "10"
+      ],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "square mod n, least significant bit",
+          "said": [
+            "least significant bit"
+          ]
+        },
+        {
+          "say": "factoring",
+          "said": [
+            "factoring"
+          ]
+        }
+      ],
+      "bullets": [
+        "p, q ≡ 3 mod 4",
+        "X(i) = X(i-1)^2 mod n",
+        "Output: least significant bit"
+      ],
+      "narration": "Blum Blum Shub is a cryptographically secure PRNG. It chooses two large primes p and q, both congruent to 3 mod 4, and n = p times q. Starting from a seed relatively prime to n, it repeats X_i = X_(i minus 1)^2 mod n and outputs the least significant bit of each X_i. The figure runs it with p = 383, q = 503 and the seed 101355, and the bits are 1100111000. Its security rests on the difficulty of factoring n."
+    },
+    {
+      "title": "PRNGs from a block cipher",
+      "slides": [
+        "Ch08-Stream Ciphers and PRNGs.pdf#9"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "AES-CTR as a PRNG",
+          "said": [
+            "CTR mode"
+          ]
+        }
+      ],
+      "bullets": [
+        "CTR: key and counter are the seed",
+        "OFB also works",
+        "One block at a time"
+      ],
+      "narration": "A fast, widely used PRNG uses a block cipher in CTR mode: the key and the initial counter are the seed, and the output is the XOR pad from CTR mode, ignoring the plaintext. If AES-CTR mode is a secure encryption scheme, then this is a secure PRNG. OFB mode can also be used, where the value of V is updated to equal the preceding PRNG block. In both cases, the bits are produced one block at a time."
+    },
+    {
+      "title": "Summary: PRNG algorithms",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "A good PRNG looks uniform and is unpredictable in both directions. The linear congruential generator is simple but predictable; Blum Blum Shub squares mod n and is as hard to predict as factoring; and a block cipher in CTR or OFB mode gives fast, secure pseudorandom blocks."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [
+    {
+      "slide": "Ch08-Stream Ciphers and PRNGs.pdf#10",
+      "shows": "In both CTR ot OFB cases",
+      "correct": "In both CTR or OFB cases"
+    }
+  ],
+  "notes": "The LCG and Blum Blum Shub are textbook section 8.2 (Stallings pp. 255-258); the slides list them in the course map but do not show them.",
+  "prediction": {
+    "before_scene": 2,
+    "question": "A linear congruential generator with m = {m}: can its period be longer than {m}?",
+    "answer": "No: a linear congruential generator mod {m} has at most {m} values; here only {distinct} distinct values appear."
+  },
+  "pause_question": {
+    "question": "What is the seed of a PRNG built from AES in CTR mode?",
+    "answer": "The key and the initial counter."
+  }
+}

@@ -1,0 +1,173 @@
+{
+  "topic": "Multiple access: channel partitioning",
+  "video_title": "Multiple access: channel partitioning",
+  "aliases": [
+    "multiple access protocols",
+    "TDMA",
+    "FDMA",
+    "MAC protocols taxonomy"
+  ],
+  "chapter": 6,
+  "course": "Computer Networks",
+  "map_id": "channel_partitioning",
+  "calculator": "",
+  "inputs": {},
+  "scenes": [
+    {
+      "title": "Two types of links",
+      "slides": [
+        "Chapter_6_V7.01-DrRousan-July2020.pptx#12"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "point-to-point vs broadcast",
+          "said": [
+            "point.to.point",
+            "broadcast"
+          ]
+        }
+      ],
+      "bullets": [
+        "Point-to-point: PPP, switch to host",
+        "Broadcast: shared medium",
+        "A cocktail party"
+      ],
+      "narration": "There are two types of links. A point-to-point link joins two nodes, such as PPP for dial-up access, or the link between an Ethernet switch and a host. A broadcast link is a shared wire or medium: old-fashioned Ethernet, upstream HFC, 802.11 wireless LANs, and satellite. The slide's human analogy is a cocktail party: shared air, acoustical."
+    },
+    {
+      "title": "Multiple access protocols",
+      "slides": [
+        "Chapter_6_V7.01-DrRousan-July2020.pptx#14"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "collision",
+          "said": [
+            "collision"
+          ]
+        },
+        {
+          "say": "a distributed algorithm deciding when nodes transmit",
+          "said": [
+            "distributed"
+          ]
+        }
+      ],
+      "bullets": [
+        "Collision: two signals at once",
+        "Distributed algorithm",
+        "No out-of-band channel"
+      ],
+      "narration": "On a single shared broadcast channel, two or more simultaneous transmissions by nodes interfere: a collision happens if a node receives two or more signals at the same time. A multiple access protocol is a distributed algorithm that determines how nodes share the channel, which means when each node can transmit. Communication about channel sharing must use the channel itself: there is no out-of-band channel for coordination."
+    },
+    {
+      "title": "The ideal multiple access protocol",
+      "slides": [
+        "Chapter_6_V7.01-DrRousan-July2020.pptx#15"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "one node at R, M nodes at R/M",
+          "said": [
+            "rate R",
+            "R over M|R/M"
+          ]
+        },
+        {
+          "say": "fully decentralized",
+          "said": [
+            "decentrali[sz]ed"
+          ]
+        }
+      ],
+      "bullets": [
+        "One node: rate R",
+        "M nodes: R/M each",
+        "Decentralized",
+        "Simple"
+      ],
+      "narration": "Given a broadcast channel of rate R bits per second, an ideal protocol would meet four specifications. When one node wants to transmit, it can send at rate R. When M nodes want to transmit, each can send at an average rate of R over M. It is fully decentralized: no special node coordinates transmissions, and there is no synchronization of clocks or slots. And it is simple."
+    },
+    {
+      "title": "MAC protocols: taxonomy",
+      "slides": [
+        "Chapter_6_V7.01-DrRousan-July2020.pptx#16"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "three classes",
+          "said": [
+            "channel partitioning",
+            "random access",
+            "taking turns"
+          ]
+        }
+      ],
+      "bullets": [
+        "Channel partitioning",
+        "Random access",
+        "Taking turns"
+      ],
+      "narration": "There are three broad classes of MAC protocols. Channel partitioning divides the channel into smaller pieces, time slots, frequency or code, and allocates a piece to a node for exclusive use. Random access does not divide the channel: it allows collisions and recovers from them. And in taking turns protocols, nodes take turns, but nodes with more to send can take longer turns."
+    },
+    {
+      "title": "TDMA and FDMA",
+      "slides": [
+        "Chapter_6_V7.01-DrRousan-July2020.pptx#18"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "TDMA slots, FDMA bands, idle when unused",
+          "said": [
+            "\\bTDMA\\b",
+            "\\bFDMA\\b",
+            "idle"
+          ]
+        }
+      ],
+      "bullets": [
+        "TDMA: fixed time slots",
+        "FDMA: fixed frequency bands",
+        "Unused: idle"
+      ],
+      "narration": "TDMA, time division multiple access, gives access to the channel in rounds: each station gets a fixed length slot, as long as a packet transmission time, in each round, and unused slots go idle. In the example, a 6-station LAN where stations 1, 3 and 4 have packets to send, slots 2, 5 and 6 are idle. FDMA, frequency division multiple access, divides the channel spectrum into frequency bands, and each station is assigned a fixed band; the unused transmission time in frequency bands 2, 5 and 6 goes idle."
+    },
+    {
+      "title": "Summary: channel partitioning",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "On a shared broadcast channel, a multiple access protocol decides who transmits, using the channel itself. Channel partitioning gives each node a fixed piece: a TDMA time slot or an FDMA frequency band. That is fair and collision-free, but pieces sit idle when their owners have nothing to send."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "",
+  "prediction": {
+    "before_scene": 5,
+    "question": "With TDMA channel partitioning on a 6-station LAN, only stations 1, 3 and 4 have packets. What happens to slots 2, 5 and 6?",
+    "answer": "They go idle."
+  },
+  "pause_question": {
+    "question": "What are the three broad classes of MAC protocols?",
+    "answer": "Channel partitioning, random access, and taking turns."
+  }
+}

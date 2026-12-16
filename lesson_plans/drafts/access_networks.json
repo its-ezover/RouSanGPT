@@ -1,0 +1,206 @@
+{
+  "topic": "Access networks",
+  "video_title": "Access networks",
+  "aliases": [
+    "network edge",
+    "DSL",
+    "cable network",
+    "home network",
+    "enterprise access"
+  ],
+  "chapter": 1,
+  "course": "Computer Networks",
+  "map_id": "access_networks",
+  "calculator": "",
+  "inputs": {},
+  "scenes": [
+    {
+      "title": "Access networks: reaching the edge router",
+      "slides": [
+        "Chapter_1_V7.01-DrRousan-July2026.pptx#13"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "residential, institutional, mobile access",
+          "said": [
+            "residential",
+            "institutional",
+            "mobile"
+          ]
+        },
+        {
+          "say": "bandwidth, shared or dedicated",
+          "said": [
+            "shared",
+            "dedicated"
+          ]
+        }
+      ],
+      "bullets": [
+        "Residential, institutional, mobile",
+        "Bandwidth? Shared or dedicated?"
+      ],
+      "narration": "Access networks connect end systems to the edge router, the first router on the path to the rest of the Internet. There are residential access networks, institutional access networks of schools and companies, and mobile access networks. For each, keep two questions in mind: what is its bandwidth, in bits per second, and is it shared or dedicated?"
+    },
+    {
+      "title": "DSL: the telephone line",
+      "slides": [
+        "Chapter_1_V7.01-DrRousan-July2026.pptx#14"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "DSL uses the existing telephone line, dedicated to the central office",
+          "said": [
+            "telephone line",
+            "dedicated"
+          ]
+        },
+        {
+          "say": "the DSLAM",
+          "said": [
+            "DSLAM|access multiplexer"
+          ]
+        }
+      ],
+      "bullets": [
+        "Existing phone line, dedicated",
+        "DSLAM: data to Internet, voice to phone net",
+        "< 2.5 Mbps up, < 24 Mbps down"
+      ],
+      "narration": "Digital subscriber line, DSL, uses the existing telephone line, dedicated to one home, to the central office. Voice and data are transmitted at different frequencies over the same line. At the home, a splitter separates them, and a DSL modem handles the data. At the central office, the DSL access multiplexer, the DSLAM, sends the data to the Internet and the voice to the telephone network. The slide gives rates below 2.5 Mbps upstream and below 24 Mbps downstream."
+    },
+    {
+      "title": "Cable and fiber to the home",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "cable is shared, HFC",
+          "said": [
+            "shared",
+            "hybrid fiber coax|\\bHFC\\b"
+          ]
+        }
+      ],
+      "bullets": [
+        "Cable: hybrid fiber coax (HFC)",
+        "Shared among homes",
+        "FTTH: fiber to the home"
+      ],
+      "narration": "Cable access uses the cable television company's network. Fiber and coaxial cable together form a hybrid fiber coax network, HFC, and the cable modem termination system at the cable headend connects the homes to the Internet. Unlike DSL, cable is a shared medium: many homes share the same cable to the headend, so the rate each home gets depends on how many are sending at the same time. A third option, fiber to the home, FTTH, brings an optical fiber all the way to the house."
+    },
+    {
+      "title": "Home and enterprise networks",
+      "slides": [
+        "Chapter_1_V7.01-DrRousan-July2026.pptx#18"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "enterprise networks: end systems into an Ethernet switch",
+          "said": [
+            "ethernet switch"
+          ]
+        }
+      ],
+      "bullets": [
+        "Home: modem, router, access point",
+        "Enterprise: Ethernet switch, router",
+        "10 Mbps to 10 Gbps"
+      ],
+      "narration": "Inside a home, one box often combines the cable or DSL modem, a router with a firewall and NAT, and a wireless access point; devices connect by WiFi or by wired Ethernet. Companies and universities use enterprise access networks based on Ethernet. End systems connect into an Ethernet switch, the switch connects to the institutional router, and that router links to the ISP. Ethernet rates are 10 Mbps, 100 Mbps, 1 Gbps and 10 Gbps."
+    },
+    {
+      "title": "Wireless access networks",
+      "slides": [
+        "Chapter_1_V7.01-DrRousan-July2026.pptx#19"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "base station, aka access point",
+          "said": [
+            "base station",
+            "access point"
+          ]
+        },
+        {
+          "say": "wireless LANs vs wide-area cellular",
+          "said": [
+            "wireless LANs?|wifi",
+            "cellular"
+          ]
+        }
+      ],
+      "bullets": [
+        "Base station = access point",
+        "WiFi: within a building",
+        "Cellular: 10s of km"
+      ],
+      "narration": "Wireless access networks are shared. They connect an end system to a router through a base station, also known as an access point. Wireless LANs cover a building, around 100 feet, with WiFi, 802.11b, g and n, at 11, 54 and 450 Mbps. Wide-area wireless access is provided by a cellular operator and reaches 10s of kilometers, with 3G, 4G LTE and 5G."
+    },
+    {
+      "title": "A host sends packets",
+      "slides": [
+        "Chapter_1_V7.01-DrRousan-July2026.pptx#20"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "transmission delay = L/R",
+          "said": [
+            "L divided by R|L/R|L over R"
+          ]
+        }
+      ],
+      "bullets": [
+        "Message into packets of L bits",
+        "Rate R = link capacity",
+        "Transmission delay = L/R"
+      ],
+      "narration": "Whatever the access network, the host sends data the same way. It splits the application's message into chunks of L bits each. It transmits each packet into the access network at the transmission rate R, also called the link capacity or the link bandwidth. So the time needed to transmit one packet into the link is L divided by R, the packet transmission delay."
+    },
+    {
+      "title": "Summary: access networks",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "Access networks connect end systems to the edge router. DSL uses a dedicated telephone line, cable is shared among homes, and fiber reaches the home directly. Enterprises use Ethernet switches, and wireless access goes through a base station. On every access link, a packet of L bits takes L over R seconds to transmit."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [
+    {
+      "slide": "Chapter_1_V7.01-DrRousan-July2026.pptx#13",
+      "shows": "coonections",
+      "correct": "connections"
+    }
+  ],
+  "notes": "",
+  "prediction": {
+    "before_scene": 3,
+    "question": "DSL gives each home its own line to the central office. Do you think cable access is shared or dedicated?",
+    "answer": "Shared: many homes share the cable to the headend."
+  },
+  "pause_question": {
+    "question": "How long does it take a host to transmit a packet of L bits into a link of rate R?",
+    "answer": "L divided by R seconds."
+  }
+}

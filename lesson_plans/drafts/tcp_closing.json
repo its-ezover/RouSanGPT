@@ -1,0 +1,112 @@
+{
+  "topic": "Closing a TCP connection",
+  "video_title": "Closing a TCP connection",
+  "aliases": [
+    "TCP close",
+    "FIN",
+    "closing a connection"
+  ],
+  "chapter": 3,
+  "course": "Computer Networks",
+  "map_id": "tcp_closing",
+  "calculator": "",
+  "inputs": {},
+  "scenes": [
+    {
+      "title": "Closing a TCP connection",
+      "slides": [
+        "Chapter_3_V7.01-DRRousan-July2023.pptx#84"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "FIN bit set to 1, answered with an ACK",
+          "said": [
+            "\\bFIN\\b",
+            "\\bACK\\b"
+          ]
+        }
+      ],
+      "bullets": [
+        "Either side may close",
+        "FIN bit = 1",
+        "ACK the FIN"
+      ],
+      "narration": "Either the client or the server can close its side of a TCP connection. It sends a segment with the FIN bit set to 1, and the other side responds to the received FIN with an ACK. Each side closes its own direction of the byte stream, so a full close takes a FIN and an ACK in each direction."
+    },
+    {
+      "title": "The client closes first",
+      "slides": [
+        "Chapter_3_V7.01-DRRousan-July2023.pptx#84"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "FIN WAIT 1, CLOSE WAIT, FIN WAIT 2",
+          "said": [
+            "FIN WAIT 1",
+            "CLOSE WAIT",
+            "FIN WAIT 2"
+          ]
+        }
+      ],
+      "bullets": [
+        "Client: FIN, seq=x; FIN WAIT 1",
+        "Server: ACKnum=x+1; CLOSE WAIT",
+        "Client: FIN WAIT 2"
+      ],
+      "narration": "Both sides start in ESTAB. The client calls clientSocket.close and sends FINbit = 1 with seq = x, and enters FIN WAIT 1: it can no longer send, but it can still receive data. The server answers ACKbit = 1, ACKnum = x plus 1, and enters CLOSE WAIT: it can still send data. On that ACK, the client enters FIN WAIT 2 and waits for the server to close."
+    },
+    {
+      "title": "The server closes, and the timed wait",
+      "slides": [
+        "Chapter_3_V7.01-DRRousan-July2023.pptx#84"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "LAST ACK and TIMED WAIT for 2 max segment lifetimes",
+          "said": [
+            "LAST ACK",
+            "TIMED WAIT",
+            "segment lifetime"
+          ]
+        }
+      ],
+      "bullets": [
+        "Server: FIN, seq=y; LAST ACK",
+        "Client: ACKnum=y+1; TIMED WAIT",
+        "Wait 2 x max segment lifetime"
+      ],
+      "narration": "Later the server closes its own side: its segment has the FIN bit set and sequence number y, and the server moves to LAST ACK, where it can no longer send data. The client acknowledges y plus 1 and moves to TIMED WAIT. It waits for 2 times the maximum segment lifetime, in case its last ACK is lost and the server's FIN arrives again, and then closes. The server closes as soon as it receives that last ACK."
+    },
+    {
+      "title": "Summary: closing a TCP connection",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "Closing a TCP connection takes a FIN and an ACK in each direction. The client passes FIN WAIT 1, FIN WAIT 2 and TIMED WAIT; the server passes CLOSE WAIT and LAST ACK. The timed wait lets the client resend its last ACK if the server's FIN comes back."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "",
+  "prediction": {
+    "before_scene": 3,
+    "question": "After the client's TCP FIN is acknowledged, can the server still send data to the client?",
+    "answer": "Yes: in CLOSE WAIT the server can still send data."
+  },
+  "pause_question": {
+    "question": "Why does the TCP client wait in TIMED WAIT before closing?",
+    "answer": "In case its last ACK is lost and the server resends its FIN: it waits 2 x the maximum segment lifetime."
+  }
+}

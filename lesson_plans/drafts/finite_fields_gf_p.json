@@ -1,0 +1,111 @@
+{
+  "topic": "Finite fields of the form GF(p)",
+  "video_title": "Finite fields of the form GF(p)",
+  "aliases": [
+    "GF(p)",
+    "prime field"
+  ],
+  "chapter": 5,
+  "course": "Cryptography",
+  "map_id": "finite_fields_gf_p",
+  "calculator": "modular_inverse",
+  "inputs": {
+    "a": 3,
+    "n": 7
+  },
+  "scenes": [
+    {
+      "title": "Finite fields",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "order p^n",
+          "said": [
+            "p\\^n"
+          ]
+        }
+      ],
+      "bullets": [
+        "Order must be p^n",
+        "GF(p) and GF(2^n)"
+      ],
+      "narration": "The order of a finite field, its number of elements, must be a power of a prime, p^n. The finite field of order p^n is written GF(p^n), GF for Galois field. Two cases matter in cryptography: GF(p), with n = 1, and GF(2^n)."
+    },
+    {
+      "title": "GF(p)",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "Z_p mod p is a field",
+          "said": [
+            "Z_p"
+          ]
+        },
+        {
+          "say": "Z_8 is not a field",
+          "said": [
+            "Z_8"
+          ]
+        }
+      ],
+      "bullets": [
+        "Z_p with arithmetic mod p",
+        "GF(2): addition is XOR",
+        "Z_8: not a field"
+      ],
+      "narration": "For a prime p, GF(p) is the set Z_p of integers 0 to p minus 1, with addition and multiplication modulo p. It is a field because every nonzero w in Z_p is relatively prime to p, so it has a multiplicative inverse. The simplest is GF(2): addition is XOR, and multiplication is AND. By contrast, Z_8 is not a field: 2, 4 and 6 have no inverses mod 8."
+    },
+    {
+      "title": "The inverse of {a} in GF({n})",
+      "slides": [],
+      "picture": "anim_explainer:modular_inverse",
+      "inputs": [
+        "{a}",
+        "{n}"
+      ],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "the inverse",
+          "said": [
+            "inverse {inv}"
+          ]
+        }
+      ],
+      "bullets": [
+        "Extended Euclid",
+        "{a}^-1 = {inv}",
+        "{a} x {inv} = {prod} ≡ 1"
+      ],
+      "narration": "In GF({n}), the inverse of {a} comes from the extended Euclidean algorithm, and the figure shows its table, with the columns q, r1, r2, r, t1, t2 and t. The table ends with gcd 1 and the inverse {inv}. Check: {a} times {inv} = {prod}, which is 1 mod {n}."
+    },
+    {
+      "title": "Summary: finite fields GF(p)",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "Every finite field has p^n elements. GF(p) is just arithmetic mod a prime p, where every nonzero element has an inverse found with the extended Euclidean algorithm. A composite modulus such as 8 does not give a field."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "Textbook only: Stallings, Cryptography and Network Security, 7th ed., section 5.4 (pp. 150-155); no course slides.",
+  "prediction": {
+    "before_scene": 2,
+    "question": "Is Z_8, the integers mod 8, a finite field?",
+    "answer": "No: 2, 4 and 6 have no multiplicative inverse mod 8."
+  },
+  "pause_question": {
+    "question": "Why does every nonzero element of GF(p) have an inverse?",
+    "answer": "Because p is prime, every nonzero element is relatively prime to p."
+  }
+}

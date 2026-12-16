@@ -1,0 +1,106 @@
+{
+  "topic": "The Chinese remainder theorem",
+  "video_title": "The Chinese remainder theorem",
+  "aliases": [
+    "CRT",
+    "Chinese remainder"
+  ],
+  "chapter": 2,
+  "course": "Cryptography",
+  "map_id": "chinese_remainder",
+  "calculator": "chinese_remainder",
+  "inputs": {
+    "remainders": "2, 3, 2",
+    "moduli": "3, 5, 7"
+  },
+  "scenes": [
+    {
+      "title": "The Chinese remainder theorem",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "pairwise relatively prime",
+          "said": [
+            "pairwise relatively prime"
+          ]
+        }
+      ],
+      "bullets": [
+        "Pairwise relatively prime moduli",
+        "One solution mod M = product"
+      ],
+      "narration": "The Chinese remainder theorem says that if the moduli m_1 to m_k are pairwise relatively prime, then the system x ≡ a_i (mod m_i) has exactly one solution modulo M, the product of all the moduli. It lets us work with large numbers through their small residues."
+    },
+    {
+      "title": "The method",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "M_i and its inverse",
+          "said": [
+            "M_i",
+            "inverse"
+          ]
+        }
+      ],
+      "bullets": [
+        "M_i = M / m_i",
+        "Inverse of M_i mod m_i",
+        "x = sum a_i M_i inv mod M"
+      ],
+      "narration": "To find x, compute M, and for each modulus M_i = M divided by m_i. Then find the inverse of M_i modulo m_i. The solution is x = the sum of a_i times M_i times that inverse, all mod M."
+    },
+    {
+      "title": "Remainders {rs} mod {ms}",
+      "slides": [],
+      "picture": "anim_explainer:chinese_remainder",
+      "inputs": [
+        "{rs}",
+        "{ms}"
+      ],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "x",
+          "said": [
+            "x = {x}"
+          ]
+        }
+      ],
+      "bullets": [
+        "M = {M}",
+        "M_i: {Ms}",
+        "x = {x}"
+      ],
+      "narration": "The table solves x with remainders {rs} for the moduli {ms}. M = {M}, the M_i are {Ms}, and their inverses are {invs}. Adding the products and reducing mod {M} gives x = {x}."
+    },
+    {
+      "title": "Summary: the Chinese remainder theorem",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "With pairwise relatively prime moduli, a set of remainders fixes exactly one number modulo their product. We find it from each M_i, its inverse, and one sum mod M."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "Textbook only: Stallings, Cryptography and Network Security, 7th ed., section 2.7 (pp. 74-76); no course slides.",
+  "prediction": {
+    "before_scene": 2,
+    "question": "By the Chinese remainder theorem, how many solutions does x have between 0 and {M}?",
+    "answer": "Exactly one."
+  },
+  "pause_question": {
+    "question": "What must be true of the moduli for the Chinese remainder theorem?",
+    "answer": "They must be pairwise relatively prime."
+  }
+}

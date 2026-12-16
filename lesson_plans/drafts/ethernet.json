@@ -1,0 +1,206 @@
+{
+  "topic": "Ethernet",
+  "video_title": "Ethernet",
+  "aliases": [
+    "Ethernet frame",
+    "802.3",
+    "Ethernet frame structure"
+  ],
+  "chapter": 6,
+  "course": "Computer Networks",
+  "map_id": "ethernet",
+  "calculator": "",
+  "inputs": {},
+  "scenes": [
+    {
+      "title": "Ethernet",
+      "slides": [
+        "Chapter_6_V7.01-DrRousan-July2020.pptx#55"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "dominant wired LAN, 10 Mbps to 10 Gbps",
+          "said": [
+            "dominant",
+            "10 Gbps"
+          ]
+        }
+      ],
+      "bullets": [
+        "Dominant wired LAN",
+        "Simple, cheap",
+        "10 Mbps to 10 Gbps"
+      ],
+      "narration": "Ethernet is the dominant wired LAN technology. It is the first widely used LAN technology, it is simpler and cheaper, and it has kept up with the speed race, from 10 Mbps to 10 Gbps. A single chip, such as the Broadcom BCM5761, supports multiple speeds. The slide shows Metcalfe's original Ethernet sketch."
+    },
+    {
+      "title": "Physical topology: bus and star",
+      "slides": [
+        "Chapter_6_V7.01-DrRousan-July2020.pptx#56"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "bus: one collision domain; star: switch, no collisions",
+          "said": [
+            "collision domain",
+            "switch"
+          ]
+        }
+      ],
+      "bullets": [
+        "Bus: one collision domain",
+        "Star: switch in the center",
+        "No collisions"
+      ],
+      "narration": "With a bus topology, popular through the mid 90s, all nodes are in the same collision domain, so they can collide with each other; the bus was a coaxial cable. The star topology prevails today: an active switch sits in the center, each spoke runs a separate Ethernet protocol, and the nodes do not collide with each other."
+    },
+    {
+      "title": "The Ethernet frame",
+      "slides": [
+        "Chapter_6_V7.01-DrRousan-July2020.pptx#59"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "preamble 10101010 then 10101011",
+          "said": [
+            "10101010",
+            "10101011"
+          ]
+        },
+        {
+          "say": "synchronize clock rates",
+          "said": [
+            "synchroni[sz]e"
+          ]
+        }
+      ],
+      "bullets": [
+        "Preamble, dest, source, type, data, CRC",
+        "Preamble: 7 x 10101010 + 10101011",
+        "Synchronizes clocks"
+      ],
+      "narration": "The sending adapter encapsulates the IP datagram in an Ethernet frame with the fields preamble, destination address, source address, type, data, the payload, and CRC. The preamble is 7 bytes with the pattern 10101010, followed by one byte with the pattern 10101011, 8 bytes in total. It is used to synchronize the receiver's and sender's clock rates."
+    },
+    {
+      "title": "Addresses, type and CRC",
+      "slides": [
+        "Chapter_6_V7.01-DrRousan-July2020.pptx#60"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "6-byte addresses",
+          "said": [
+            "6.byte"
+          ]
+        },
+        {
+          "say": "CRC error: the frame is dropped",
+          "said": [
+            "dropped"
+          ]
+        }
+      ],
+      "bullets": [
+        "6-byte MAC addresses",
+        "Match or broadcast: pass up",
+        "Type: higher protocol",
+        "CRC: drop on error"
+      ],
+      "narration": "The addresses are the 6-byte source and destination MAC addresses. If the adapter receives a frame with a matching destination address, or with the broadcast address, as an ARP packet has, it passes the data in the frame to the network layer protocol; otherwise it discards the frame. The type field indicates the higher layer protocol, mostly IP, but others are possible, such as Novell IPX and AppleTalk. The CRC, a cyclic redundancy check at the receiver, detects errors: if one is found, the frame is dropped."
+    },
+    {
+      "title": "Unreliable and connectionless",
+      "slides": [
+        "Chapter_6_V7.01-DrRousan-July2020.pptx#61"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "connectionless and unreliable",
+          "said": [
+            "connectionless",
+            "unreliable"
+          ]
+        },
+        {
+          "say": "unslotted CSMA/CD with binary backoff",
+          "said": [
+            "binary backoff"
+          ]
+        }
+      ],
+      "bullets": [
+        "No handshaking",
+        "No ACKs or NAKs",
+        "Unslotted CSMA/CD, binary backoff"
+      ],
+      "narration": "Ethernet is connectionless: there is no handshaking between the sending and receiving NICs. It is unreliable: the receiving NIC doesn't send ACKs or NAKs to the sending NIC. Data in dropped frames is recovered only if the initial sender uses a higher layer reliable data transfer, such as TCP; otherwise the dropped data is lost. Ethernet's MAC protocol is unslotted CSMA/CD with binary backoff."
+    },
+    {
+      "title": "802.3 Ethernet standards",
+      "slides": [
+        "Chapter_6_V7.01-DrRousan-July2020.pptx#62"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "common MAC protocol and frame format, different speeds and media",
+          "said": [
+            "frame format",
+            "40 Gbps"
+          ]
+        }
+      ],
+      "bullets": [
+        "Common MAC protocol and frame",
+        "2 Mbps to 40 Gbps",
+        "Fiber or copper"
+      ],
+      "narration": "There are many different Ethernet standards, with a common MAC protocol and frame format. They differ in speed, from 2 Mbps, 10 Mbps and 100 Mbps to 1 Gbps, 10 Gbps and 40 Gbps, and in the physical layer media: fiber or copper cable, as in 100BASE-TX, 100BASE-T4 and 100BASE-FX."
+    },
+    {
+      "title": "Summary: Ethernet",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "Ethernet is the dominant wired LAN: today a star around a switch. Its frame carries a preamble, 6-byte MAC addresses, a type field and a CRC. It is connectionless and unreliable, leaving recovery to TCP, and it shares a medium with unslotted CSMA/CD and binary backoff."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [
+    {
+      "slide": "Chapter_6_V7.01-DrRousan-July2020.pptx#57",
+      "shows": "Bus etehrnet",
+      "correct": "Bus Ethernet"
+    }
+  ],
+  "notes": "",
+  "prediction": {
+    "before_scene": 4,
+    "question": "An Ethernet adapter receives a frame whose destination is another adapter's MAC address, not broadcast. What does it do?",
+    "answer": "It discards the frame."
+  },
+  "pause_question": {
+    "question": "What is the Ethernet preamble used for?",
+    "answer": "To synchronize the receiver's and the sender's clock rates."
+  }
+}

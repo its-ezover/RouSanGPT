@@ -1,0 +1,176 @@
+{
+  "topic": "Delay in packet-switched networks",
+  "video_title": "Delay in packet-switched networks",
+  "aliases": [
+    "four sources of packet delay",
+    "nodal delay",
+    "queueing delay",
+    "transmission delay",
+    "propagation delay",
+    "traffic intensity"
+  ],
+  "chapter": 1,
+  "course": "Computer Networks",
+  "map_id": "packet_delay",
+  "calculator": "packet_delay",
+  "inputs": {
+    "L_bits": 1000,
+    "R_bps": 1000000,
+    "distance_km": 2000,
+    "speed": 200000000.0,
+    "rate_pps": 500
+  },
+  "scenes": [
+    {
+      "title": "How loss and delay occur",
+      "slides": [
+        "Chapter_1_V7.01-DrRousan-July2026.pptx#43"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "arrival rate exceeds output link capacity",
+          "said": [
+            "arrival rate",
+            "capacity"
+          ]
+        }
+      ],
+      "bullets": [
+        "Arrival rate > link capacity",
+        "Packets wait: delay",
+        "No free buffer: loss"
+      ],
+      "narration": "Packets queue in router buffers. When the packet arrival rate to a link temporarily exceeds the output link capacity, packets queue and wait for their turn. The packet being transmitted suffers delay, and the packets queueing behind it suffer delay too. If no free buffers are left, arriving packets are dropped, which is loss."
+    },
+    {
+      "title": "Processing and queueing delay",
+      "slides": [
+        "Chapter_1_V7.01-DrRousan-July2026.pptx#44"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "four sources of delay",
+          "said": [
+            "processing",
+            "queueing|queuing",
+            "transmission",
+            "propagation"
+          ]
+        },
+        {
+          "say": "queueing delay depends on congestion",
+          "said": [
+            "congestion"
+          ]
+        }
+      ],
+      "bullets": [
+        "d_nodal = d_proc + d_queue + d_trans + d_prop",
+        "Processing: bit errors, output link",
+        "Queueing: depends on congestion"
+      ],
+      "narration": "The total nodal delay is the sum of four parts: processing, queueing, transmission and propagation delay. The first is nodal processing: the router checks for bit errors and determines the output link, typically in less than a millisecond. The second is queueing delay: the time waiting at the output link for transmission. It depends on the congestion level of the router."
+    },
+    {
+      "title": "Transmission and propagation delay",
+      "slides": [
+        "Chapter_1_V7.01-DrRousan-July2026.pptx#45"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "d_trans = L/R and d_prop = d/s",
+          "said": [
+            "L over R|L/R|L divided by R",
+            "d over s|d/s|d divided by s"
+          ]
+        }
+      ],
+      "bullets": [
+        "d_trans = L/R",
+        "d_prop = d/s",
+        "Very different!"
+      ],
+      "narration": "The third part is the transmission delay: L over R, where L is the packet length in bits and R the link bandwidth in bits per second. The fourth is the propagation delay: d over s, where d is the length of the physical link and s the propagation speed, about 2 times 10 to the 8 meters per second. The two are very different. Transmission delay is the time to push the bits onto the link. Propagation delay is the time for one bit to travel along the link."
+    },
+    {
+      "title": "Worked example: the four delays",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "d_trans and d_prop computed",
+          "said": [
+            "\\b{trans} milliseconds",
+            "\\b{prop} milliseconds"
+          ]
+        }
+      ],
+      "bullets": [
+        "d_trans = {trans} ms",
+        "d_prop = {prop} ms"
+      ],
+      "narration": "Take a packet of {L} bits on a {R_mbps} Mbps link that is {dist} kilometers long, with a propagation speed of {speed} meters per second. The transmission delay is L over R: {L} divided by {R}, which is {trans} milliseconds. The propagation delay is d over s: {dist} kilometers divided by the speed, which is {prop} milliseconds. So here the bits travel for longer than it takes to push them onto the link. If {a} packets per second arrive at this link, the traffic intensity, L times a over R, is {rho}."
+    },
+    {
+      "title": "Traffic intensity",
+      "slides": [
+        "Chapter_1_V7.01-DrRousan-July2026.pptx#49"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "traffic intensity La/R",
+          "said": [
+            "traffic intensity"
+          ]
+        },
+        {
+          "say": "greater than 1: infinite delay",
+          "said": [
+            "infinite"
+          ]
+        }
+      ],
+      "bullets": [
+        "Traffic intensity = La/R",
+        "~0 small, ~1 large, > 1 infinite"
+      ],
+      "narration": "How large is the queueing delay? With a the average packet arrival rate in packets per second, the traffic intensity is L times a divided by R. When La over R is close to 0, the average queueing delay is small. When it approaches 1, the average queueing delay becomes large. When it is greater than 1, more work arrives than can be served, and the average delay is infinite."
+    },
+    {
+      "title": "Summary: the four delays",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "A packet's nodal delay is the sum of processing, queueing, transmission and propagation delay. Transmission is L over R, propagation is d over s, and queueing depends on the traffic intensity La over R, growing without bound as it passes 1."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "",
+  "prediction": {
+    "before_scene": 4,
+    "question": "A {L}-bit packet on a {R_mbps} Mbps link {dist} km long: which is larger, the transmission or the propagation delay?",
+    "answer": "The propagation delay: {prop} ms against {trans} ms."
+  },
+  "pause_question": {
+    "question": "What happens to the average queueing delay when the traffic intensity La/R is greater than 1?",
+    "answer": "The average queueing delay is infinite: more work arrives than the link can serve."
+  }
+}

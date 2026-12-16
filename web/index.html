@@ -1125,11 +1125,11 @@ function planCard(plan) {
     detail.appendChild(opt);
   });
   detail.value = plan.detail || "detailed";
-  // how long it may be: kept to time, or no limit (a Detailed choice lifts the limit)
+  // how much each scene covers (no length limit either way: video_rules.VIDEO_RULES)
   const lengthLabel = el("label", null, "Length");
   const length = el("select");
   length.setAttribute("aria-label", "How long the video may be");
-  [["fit", "Keep to time"], ["full", "No limit (explain everything)"]].forEach(function (o) {
+  [["fit", "Standard"], ["full", "Explain everything (every heading)"]].forEach(function (o) {
     const opt = el("option", null, o[1]); opt.value = o[0]; length.appendChild(opt);
   });
   length.value = plan.detail === "full" ? "full" : (plan.length || "fit");
@@ -2449,13 +2449,15 @@ async function openSettings(note) {
                                        ["detailed", "Detailed (every step explained fully, longest videos)"],
                                        ["full", "Full details (everything and extras, in depth, no limits: an hour or more is fine)"]],
                         s.video_detail || "detailed");
-  const len = selectBox(vd, "Length", [["fit", "Keep to time (short scenes; a whole chapter in about 5 minutes)"],
-                                       ["full", "No limit (every scene explains everything, however long it takes)"]],
+  const len = selectBox(vd, "Length", [["fit", "Standard (no time limit: each scene takes what it needs)"],
+                                       ["full", "Explain everything (every heading of a chapter, in depth)"]],
                         s.video_length || "fit");
   const caps = selectBox(vd, "Captions in videos", [["on", "On (the narration as captions)"], ["off", "Off"]],
                          s.captions === false ? "off" : "on");
   const masc = selectBox(vd, "Mascot", [["on", "On (a little teacher robot talks and points)"], ["off", "Off"]],
                          s.mascot === false ? "off" : "on");
+  const note = selectBox(vd, "Notebook", [["on", "On (calculations are written on a page beside the slide)"], ["off", "Off"]],
+                         s.notebook === false ? "off" : "on");
   const ask = selectBox(vd, "Ask before making a video", [["on", "On (show the plan first)"], ["off", "Off"]],
                         s.ask_before_video === false ? "off" : "on");
   const vmsg = el("p", "muted", "");
@@ -2463,11 +2465,11 @@ async function openSettings(note) {
   async function saveVideos() {
     try {
       await api("POST", "/api/settings", { video_quality: quality.value, video_resolution: res.value, video_detail: det.value, video_length: len.value, captions: caps.value === "on",
-                                           mascot: masc.value === "on", ask_before_video: ask.value === "on" });
+                                           mascot: masc.value === "on", notebook: note.value === "on", ask_before_video: ask.value === "on" });
       vmsg.className = "ok"; vmsg.textContent = "Saved.";
     } catch (e) { vmsg.className = "err"; vmsg.textContent = e.message; }
   }
-  quality.onchange = saveVideos; res.onchange = saveVideos; det.onchange = saveVideos; caps.onchange = saveVideos; masc.onchange = saveVideos; ask.onchange = saveVideos;
+  quality.onchange = saveVideos; res.onchange = saveVideos; det.onchange = saveVideos; caps.onchange = saveVideos; masc.onchange = saveVideos; note.onchange = saveVideos; ask.onchange = saveVideos;
 
   // Local model
   const box = section("Local model (Ollama)", "Answers without the internet, on your own computer. Slower than Gemini and needs a few GB of disk space.");

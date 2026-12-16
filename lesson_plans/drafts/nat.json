@@ -1,0 +1,174 @@
+{
+  "topic": "NAT: network address translation",
+  "video_title": "NAT: network address translation",
+  "aliases": [
+    "NAT",
+    "network address translation"
+  ],
+  "chapter": 4,
+  "course": "Computer Networks",
+  "map_id": "nat",
+  "calculator": "nat",
+  "inputs": {
+    "private": "10.0.0.1:3345",
+    "public": "138.76.29.7:5001",
+    "server": "128.119.40.186:80"
+  },
+  "scenes": [
+    {
+      "title": "A home network with one address",
+      "slides": [
+        "Chapter_4_V7.01-DRRousan-July2023.pptx#74"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "one public address with different port numbers",
+          "said": [
+            "138\\.76\\.29\\.7",
+            "port"
+          ]
+        }
+      ],
+      "bullets": [
+        "Inside: 10.0.0/24",
+        "Outside: one address 138.76.29.7",
+        "Different source ports"
+      ],
+      "narration": "NAT, network address translation, lets a local network, such as a home network, use one address for the outside world. Inside, the devices use addresses from 10.0.0/24, such as 10.0.0.1, 10.0.0.2 and 10.0.0.3, and datagrams within the network use these addresses as usual. But all datagrams leaving the local network have the same single source NAT IP address, 138.76.29.7, with different source port numbers."
+    },
+    {
+      "title": "Why NAT",
+      "slides": [
+        "Chapter_4_V7.01-DRRousan-July2023.pptx#75"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "devices inside are not visible from outside",
+          "said": [
+            "visible|addressable"
+          ]
+        }
+      ],
+      "bullets": [
+        "One address from the ISP",
+        "Change inside addresses freely",
+        "Change ISP freely",
+        "Not visible outside"
+      ],
+      "narration": "The motivation is that the local network uses just one IP address for the outside world. A range of addresses is not needed from the ISP, just one for all devices. The addresses of the devices in the local network can change without notifying the outside world. The network can change ISP without changing the devices' addresses. And devices inside the local network are not explicitly addressable or visible from the outside world, which is a security plus."
+    },
+    {
+      "title": "What a NAT router does",
+      "slides": [
+        "Chapter_4_V7.01-DRRousan-July2023.pptx#76"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "NAT translation table",
+          "said": [
+            "translation table"
+          ]
+        },
+        {
+          "say": "replace source on the way out, destination on the way in",
+          "said": [
+            "source",
+            "destination"
+          ]
+        }
+      ],
+      "bullets": [
+        "Outgoing: rewrite source",
+        "Remember the pair in the table",
+        "Incoming: rewrite destination"
+      ],
+      "narration": "A NAT router must do three things. For outgoing datagrams, it replaces the source IP address and port number of every datagram with the NAT IP address and a new port number; remote clients and servers will respond using that pair as the destination. It remembers, in the NAT translation table, every pair of source address and port to NAT address and new port. For incoming datagrams, it replaces the NAT address and new port in the destination fields with the matching source IP address and port number stored in the table."
+    },
+    {
+      "title": "NAT in action",
+      "slides": [],
+      "picture": "anim_explainer:nat",
+      "inputs": [
+        "{priv}:{priv_port}",
+        "{pub}:{pub_port}",
+        "{server}:{server_port}"
+      ],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "the translation pair",
+          "said": [
+            "{pub_port}",
+            "{priv_port}"
+          ]
+        }
+      ],
+      "bullets": [
+        "Out: {priv}:{priv_port} becomes {pub}:{pub_port}",
+        "Table entry",
+        "In: back to {priv}:{priv_port}"
+      ],
+      "narration": "In the home network, host {priv} sends a datagram from port {priv_port} to the server {server}, port {server_port}. The NAT router changes the source to its public address, {pub}, with a new port, {pub_port}, and writes the pair in its NAT translation table: {pub}, {pub_port} on the WAN side for {priv}, {priv_port} on the LAN side. The reply comes back to {pub}, port {pub_port}. The router looks up port {pub_port} in the table and changes the destination back to {priv}, port {priv_port}."
+    },
+    {
+      "title": "NAT is controversial",
+      "slides": [
+        "Chapter_4_V7.01-DRRousan-July2023.pptx#78"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "60,000 connections with one address",
+          "said": [
+            "60,000"
+          ]
+        },
+        {
+          "say": "NAT traversal",
+          "said": [
+            "traversal"
+          ]
+        }
+      ],
+      "bullets": [
+        "16-bit ports: 60,000 connections",
+        "Routers should stop at layer 3",
+        "IPv6, end-to-end, traversal"
+      ],
+      "narration": "With a 16-bit port-number field, a NAT can handle 60,000 simultaneous connections with a single LAN-side address. But NAT is controversial. Routers should only process up to layer 3. The address shortage should be solved by IPv6. NAT violates the end-to-end argument, so app designers, for example of P2P applications, must take NAT into account. And there is NAT traversal: what if a client wants to connect to a server behind a NAT?"
+    },
+    {
+      "title": "Summary: NAT",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "NAT hides a whole local network behind one public address. The NAT router rewrites the source address and port of outgoing datagrams, remembers each pair in its translation table, and rewrites the destination of replies. It saves addresses, but breaks the end-to-end model."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "",
+  "prediction": {
+    "before_scene": 4,
+    "question": "Host {priv} sends from port {priv_port} through the NAT router. Which source address and port does the server see?",
+    "answer": "{pub}, port {pub_port}."
+  },
+  "pause_question": {
+    "question": "Where does the NAT router remember which inside host a reply belongs to?",
+    "answer": "In its NAT translation table, by the new port number."
+  }
+}

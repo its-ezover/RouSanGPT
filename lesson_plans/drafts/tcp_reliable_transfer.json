@@ -1,0 +1,167 @@
+{
+  "topic": "TCP reliable data transfer and fast retransmit",
+  "video_title": "TCP reliable data transfer and fast retransmit",
+  "aliases": [
+    "TCP retransmission",
+    "fast retransmit",
+    "duplicate ACKs",
+    "cumulative ACK"
+  ],
+  "chapter": 3,
+  "course": "Computer Networks",
+  "map_id": "tcp_reliable_transfer",
+  "calculator": "",
+  "inputs": {},
+  "scenes": [
+    {
+      "title": "TCP reliable data transfer",
+      "slides": [
+        "Chapter_3_V7.01-DRRousan-July2023.pptx#74"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "a single retransmission timer",
+          "said": [
+            "single (?:retransmission )?timer"
+          ]
+        },
+        {
+          "say": "triggered by timeouts and duplicate ACKs",
+          "said": [
+            "timeouts?",
+            "duplicate ACKs?"
+          ]
+        }
+      ],
+      "bullets": [
+        "Pipelined segments, cumulative ACKs",
+        "Single retransmission timer",
+        "Timeouts and duplicate ACKs"
+      ],
+      "narration": "TCP creates a reliable data transfer service on top of IP's unreliable service. It uses pipelined segments, cumulative ACKs and a single retransmission timer. Retransmissions are triggered by two events: timeouts and duplicate ACKs. To keep things simple at first, we consider a TCP sender that ignores duplicate ACKs, flow control and congestion control."
+    },
+    {
+      "title": "TCP sender events",
+      "slides": [
+        "Chapter_3_V7.01-DRRousan-July2023.pptx#75"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "timeout: retransmit the segment that caused it",
+          "said": [
+            "retransmits? the segment"
+          ]
+        }
+      ],
+      "bullets": [
+        "Data from app: segment, start timer",
+        "Timeout: retransmit, restart",
+        "ACK: update, restart if needed"
+      ],
+      "narration": "The sender reacts to three events. When data comes from the app, it creates a segment whose sequence number is the byte-stream number of the first data byte, and starts the timer if it is not already running; think of the timer as belonging to the oldest unacked segment, with an expiration interval of TimeOutInterval. On a timeout, it retransmits the segment that caused the timeout and restarts the timer. When an ACK acknowledges previously unacked segments, it updates what is known to be ACKed, and starts the timer if there are still unacked segments."
+    },
+    {
+      "title": "Retransmission scenarios",
+      "slides": [
+        "Chapter_3_V7.01-DRRousan-July2023.pptx#76"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "ACK=100 lost, resend Seq=92",
+          "said": [
+            "\\b92\\b",
+            "\\b100\\b"
+          ]
+        },
+        {
+          "say": "ACK=120 covers both",
+          "said": [
+            "\\b120\\b"
+          ]
+        }
+      ],
+      "bullets": [
+        "Lost ACK: resend Seq=92",
+        "Premature timeout: ACK=120 covers both"
+      ],
+      "narration": "In the lost ACK scenario, host A sends Seq = 92 with 8 bytes of data. B's ACK = 100 is lost, so A times out and resends Seq = 92; B answers ACK = 100 again. In the premature timeout scenario, A sends Seq = 92 and Seq = 100 with 20 bytes. Both ACKs are delayed, so A's timer expires and it resends Seq = 92. Then ACK = 120 arrives, a cumulative ACK covering both segments, so SendBase moves to 120 and A does not resend the second segment."
+    },
+    {
+      "title": "Cumulative ACK",
+      "slides": [
+        "Chapter_3_V7.01-DRRousan-July2023.pptx#77"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "ACK 120 covers the lost ACK 100",
+          "said": [
+            "\\b120\\b"
+          ]
+        }
+      ],
+      "bullets": [
+        "ACK=100 lost",
+        "ACK=120 arrives in time",
+        "Go on with Seq=120"
+      ],
+      "narration": "Cumulative ACKs can also save a retransmission. A sends Seq = 92 with 8 bytes and Seq = 100 with 20 bytes. The ACK = 100 is lost, but ACK = 120 arrives before the timeout. Because ACK 120 says every byte before 120 was received, A knows both segments arrived and simply goes on with Seq = 120 and 15 bytes of data."
+    },
+    {
+      "title": "TCP ACK generation and fast retransmit",
+      "slides": [
+        "Chapter_3_V7.01-DRRousan-July2023.pptx#79"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "fast retransmit after 3 duplicate ACKs",
+          "said": [
+            "fast retransmit",
+            "\\b3\\b|three"
+          ]
+        }
+      ],
+      "bullets": [
+        "Out of order: duplicate ACK",
+        "3 duplicate ACKs: resend now"
+      ],
+      "narration": "The receiver delays an ACK when it can, and it sends a duplicate ACK immediately when a segment arrives out of order, naming the next byte it expects. The time-out period is often relatively long, which delays resending a lost packet. But the sender often sends many segments back to back, so a lost segment usually causes many duplicate ACKs. TCP fast retransmit: if the sender receives 3 ACKs for the same data, a triple duplicate ACK, it resends the unacked segment with the smallest sequence number, without waiting for the timeout."
+    },
+    {
+      "title": "Summary: TCP reliable data transfer",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "TCP builds reliability with pipelined segments, cumulative ACKs and one timer for the oldest unacked segment. A timeout resends that one segment, cumulative ACKs avoid needless resends, and three duplicate ACKs trigger a fast retransmit before the timer expires."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "",
+  "prediction": {
+    "before_scene": 5,
+    "question": "The TCP sender gets three duplicate ACKs for the same data. Does it wait for the timeout?",
+    "answer": "No: fast retransmit resends the unacked segment with the smallest sequence number at once."
+  },
+  "pause_question": {
+    "question": "In TCP's premature timeout scenario, why does the sender not resend the Seq=100 segment?",
+    "answer": "The cumulative ACK=120 shows both segments arrived."
+  }
+}

@@ -1,0 +1,127 @@
+{
+  "topic": "Divisibility and the Euclidean algorithm",
+  "video_title": "Divisibility and the Euclidean algorithm",
+  "aliases": [
+    "gcd",
+    "Euclidean algorithm",
+    "divisibility"
+  ],
+  "chapter": 2,
+  "course": "Cryptography",
+  "map_id": "divisibility_gcd",
+  "calculator": "euclid",
+  "inputs": {
+    "a": 710,
+    "b": 310
+  },
+  "scenes": [
+    {
+      "title": "Divisibility and the division algorithm",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "a = qn + r",
+          "said": [
+            "quotient",
+            "remainder"
+          ]
+        }
+      ],
+      "bullets": [
+        "b divides a: a = m x b",
+        "a = qn + r, 0 <= r < n"
+      ],
+      "narration": "We say that a nonzero b divides a if a = m times b for some integer m; then b is a divisor of a. For example, the positive divisors of 24 are 1, 2, 3, 4, 6, 8, 12 and 24. The division algorithm says that for any integer a and positive integer n, we can write a = q n + r, with a quotient q and a remainder r where 0 is less than or equal to r, and r is less than n. For example, 11 = 1 times 7 plus 4."
+    },
+    {
+      "title": "The greatest common divisor",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "relatively prime means gcd 1",
+          "said": [
+            "relatively prime"
+          ]
+        }
+      ],
+      "bullets": [
+        "gcd: the largest common divisor",
+        "Relatively prime: gcd = 1"
+      ],
+      "narration": "The greatest common divisor of a and b, gcd(a, b), is the largest integer that divides both a and b. For example, gcd(60, 24) = 12. Two integers are relatively prime if their only common positive divisor is 1, so gcd(a, b) = 1: 8 and 15 are relatively prime, although neither is prime."
+    },
+    {
+      "title": "The Euclidean algorithm",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "gcd(a, b) = gcd(b, a mod b)",
+          "said": [
+            "a mod b"
+          ]
+        }
+      ],
+      "bullets": [
+        "gcd(a, b) = gcd(b, a mod b)",
+        "Repeat until remainder 0",
+        "Last nonzero remainder = gcd"
+      ],
+      "narration": "The Euclidean algorithm finds the gcd quickly, using one fact: gcd(a, b) = gcd(b, a mod b). So we divide, keep the divisor and the remainder, and divide again, until the remainder is 0. The last nonzero remainder is the gcd."
+    },
+    {
+      "title": "Euclid's table for gcd({a}, {b})",
+      "slides": [],
+      "picture": "anim_explainer:gcd",
+      "inputs": [
+        "{a}",
+        "{b}"
+      ],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "the gcd",
+          "said": [
+            "gcd\\({a}, {b}\\) = {gcd}"
+          ]
+        }
+      ],
+      "bullets": [
+        "{first_step}",
+        "{steps} divisions",
+        "gcd = {gcd}"
+      ],
+      "narration": "The table computes gcd({a}, {b}) one division per row. First, {first_step}. Then the divisor and the remainder move down, and we divide again: {story}. After {steps} divisions, the remainder is 0, so the gcd is the last nonzero remainder: gcd({a}, {b}) = {gcd}."
+    },
+    {
+      "title": "Summary: divisibility and the gcd",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "Every division gives a quotient and a remainder smaller than the divisor. The gcd is the largest common divisor, and the Euclidean algorithm finds it by replacing the pair a, b with b, a mod b until the remainder is 0."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "Textbook only: Stallings, Cryptography and Network Security, 7th ed., section 2.1-2.2 (pp. 47-53); no course slides.",
+  "prediction": {
+    "before_scene": 3,
+    "question": "How would you find gcd({a}, {b}) faster than listing all divisors?",
+    "answer": "Euclid: gcd(a, b) = gcd(b, a mod b), repeated until the remainder is 0."
+  },
+  "pause_question": {
+    "question": "In the Euclidean algorithm, which number is the gcd?",
+    "answer": "The last nonzero remainder."
+  }
+}

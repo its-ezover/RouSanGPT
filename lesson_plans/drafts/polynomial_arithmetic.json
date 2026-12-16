@@ -1,0 +1,127 @@
+{
+  "topic": "Polynomial arithmetic",
+  "video_title": "Polynomial arithmetic",
+  "aliases": [
+    "polynomial arithmetic",
+    "polynomials over GF(2)"
+  ],
+  "chapter": 5,
+  "course": "Cryptography",
+  "map_id": "polynomial_arithmetic",
+  "calculator": "gf_multiply",
+  "inputs": {
+    "a": "x^5 + x^2 + x",
+    "b": "x^7 + x^4 + x^3 + x^2 + x"
+  },
+  "scenes": [
+    {
+      "title": "Three kinds of polynomial arithmetic",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "coefficients mod p; modulo m(x)",
+          "said": [
+            "coefficients",
+            "m\\(x\\)"
+          ]
+        }
+      ],
+      "bullets": [
+        "Ordinary",
+        "Coefficients mod p",
+        "Modulo a polynomial m(x)"
+      ],
+      "narration": "Polynomial arithmetic comes in three kinds: ordinary polynomial arithmetic; polynomial arithmetic with coefficients computed modulo p, that is, coefficients in GF(p); and modular polynomial arithmetic, where the coefficients are in GF(p) and the polynomials are reduced modulo a polynomial m(x) whose highest power is some n."
+    },
+    {
+      "title": "Coefficients in GF(2)",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "addition is XOR",
+          "said": [
+            "\\bXOR\\b"
+          ]
+        }
+      ],
+      "bullets": [
+        "Add = XOR",
+        "Subtract = add",
+        "One bit per power"
+      ],
+      "narration": "With coefficients in GF(2), adding is XOR on the coefficients, and subtraction is the same as addition. For example, (x^7 + x^5 + x^4 + x^3 + x + 1) plus (x^3 + x + 1) = x^7 + x^5 + x^4: the x^3, x and 1 terms cancel. A polynomial over GF(2) can be written as bits, one per power of x."
+    },
+    {
+      "title": "Irreducible polynomials and gcd",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "irreducible polynomials",
+          "said": [
+            "irreducible"
+          ]
+        }
+      ],
+      "bullets": [
+        "Irreducible: like a prime",
+        "x^3 + x + 1 irreducible",
+        "Polynomial gcd by Euclid"
+      ],
+      "narration": "A polynomial is irreducible if it cannot be written as a product of two polynomials of lower degree over the same field: it plays the role of a prime number. For example, x^3 + x + 1 is irreducible over GF(2), while x^4 + 1 = (x + 1)^4 is not. Division gives a quotient and a remainder, and the Euclidean algorithm finds the gcd of two polynomials."
+    },
+    {
+      "title": "Multiplying ({a}) by ({b})",
+      "slides": [],
+      "picture": "anim_explainer:gf2n_multiply",
+      "inputs": [
+        "{a}",
+        "{b}"
+      ],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "the product",
+          "said": [
+            "{result_hex}"
+          ]
+        }
+      ],
+      "bullets": [
+        "Shift left, XOR the modulus",
+        "{a_hex} x {b_hex} = {result_hex}"
+      ],
+      "narration": "The figure multiplies {a} by {b} modulo AES's irreducible polynomial x^8 + x^4 + x^3 + x + 1. It multiplies by x one step at a time, shifting left and XORing with the modulus when the degree reaches 8, and adds the terms the second polynomial selects. In hexadecimal, {a_hex} times {b_hex} = {result_hex}: the product is {result}."
+    },
+    {
+      "title": "Summary: polynomial arithmetic",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "Polynomial arithmetic can work with coefficients mod p and with polynomials reduced modulo an irreducible m(x). Over GF(2), addition is XOR, and multiplication is shifting and XORing, which is how AES computes on bytes."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "Textbook only: Stallings, Cryptography and Network Security, 7th ed., section 5.5 (pp. 155-163); no course slides.",
+  "prediction": {
+    "before_scene": 2,
+    "question": "In polynomial arithmetic over GF(2), what is x^3 + x^3?",
+    "answer": "0: the coefficients add with XOR, so equal terms cancel."
+  },
+  "pause_question": {
+    "question": "What plays the role of a prime number in polynomial arithmetic?",
+    "answer": "An irreducible polynomial."
+  }
+}

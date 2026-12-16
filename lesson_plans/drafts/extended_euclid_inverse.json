@@ -1,0 +1,106 @@
+{
+  "topic": "Extended Euclidean algorithm and modular inverses",
+  "video_title": "Extended Euclidean algorithm and modular inverses",
+  "aliases": [
+    "extended Euclidean",
+    "multiplicative inverse",
+    "modular inverse"
+  ],
+  "chapter": 2,
+  "course": "Cryptography",
+  "map_id": "extended_euclid_inverse",
+  "calculator": "extended_euclid",
+  "inputs": {
+    "a": 1759,
+    "b": 550
+  },
+  "scenes": [
+    {
+      "title": "The extended Euclidean algorithm",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "ax + by = gcd(a, b)",
+          "said": [
+            "a x \\+ b y|ax \\+ by"
+          ]
+        }
+      ],
+      "bullets": [
+        "ax + by = gcd(a, b)",
+        "Euclid plus columns x and y"
+      ],
+      "narration": "The extended Euclidean algorithm finds the gcd and also two integers x and y such that a x + b y = gcd(a, b). It runs the same divisions as Euclid, and keeps two more columns, x and y, that write each remainder as a combination of a and b."
+    },
+    {
+      "title": "The table for {a} and {b}",
+      "slides": [],
+      "picture": "anim_explainer:extended_euclid",
+      "inputs": [
+        "{a}",
+        "{b}"
+      ],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "x and y",
+          "said": [
+            "x = {x}",
+            "y = {y}"
+          ]
+        }
+      ],
+      "bullets": [
+        "gcd = {gcd}",
+        "x = {x}, y = {y}"
+      ],
+      "narration": "The extended Euclidean table for a = {a} and b = {b} has the columns r, q, x and y. Each new row is the row two above minus q times the row above. The remainders end with gcd = {gcd}, and that row's x and y are x = {x} and y = {y}. Check: {check}."
+    },
+    {
+      "title": "From the table to an inverse",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "y mod a is the inverse of b",
+          "said": [
+            "inverse of {b} modulo {a}"
+          ]
+        }
+      ],
+      "bullets": [
+        "ax + by = 1",
+        "b y ≡ 1 (mod a)",
+        "y mod a is the inverse of b"
+      ],
+      "narration": "When gcd(a, b) = 1, the same equation gives a modular inverse. a x + b y = 1 means that b y is congruent to 1 modulo a, so y mod a is the multiplicative inverse of b modulo a. Here, gcd = {gcd}, and the inverse of {b} modulo {a} is {y} mod {a}. RSA finds its private exponent d the same way."
+    },
+    {
+      "title": "Summary: extended Euclid and inverses",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "The extended Euclidean algorithm writes the gcd as a x + b y. When the gcd is 1, y mod a is the multiplicative inverse of b modulo a, which is how RSA, and AES's S-box over GF(2^8), find their inverses."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "Textbook only: Stallings, Cryptography and Network Security, 7th ed., section 2.2 (pp. 58-60); no course slides.",
+  "prediction": {
+    "before_scene": 2,
+    "question": "With the extended Euclidean algorithm for {a} and {b}, what will the gcd be?",
+    "answer": "{gcd}."
+  },
+  "pause_question": {
+    "question": "When does a modular inverse of b modulo a exist?",
+    "answer": "Only when gcd(a, b) = 1."
+  }
+}

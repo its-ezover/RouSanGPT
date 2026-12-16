@@ -1,0 +1,103 @@
+{
+  "topic": "Principles of congestion control",
+  "video_title": "Principles of congestion control",
+  "aliases": [
+    "causes of congestion",
+    "costs of congestion"
+  ],
+  "chapter": 3,
+  "course": "Computer Networks",
+  "map_id": "congestion_principles",
+  "calculator": "",
+  "inputs": {},
+  "scenes": [
+    {
+      "title": "What congestion is",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "congestion: long delays and lost packets",
+          "said": [
+            "delays?",
+            "lost packets|loss"
+          ]
+        }
+      ],
+      "bullets": [
+        "Too much data, too fast, for the network",
+        "Not flow control",
+        "Long delays, lost packets"
+      ],
+      "narration": "Informally, congestion means too many sources sending too much data too fast for the network to handle. It is different from flow control, which protects one receiver. Congestion shows up as long delays, from queueing in router buffers, and as lost packets, from buffer overflow at the routers."
+    },
+    {
+      "title": "The costs of congestion",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "costs: large delays, unneeded retransmissions, wasted upstream capacity",
+          "said": [
+            "R over 2",
+            "retransmi",
+            "wastes?"
+          ]
+        }
+      ],
+      "bullets": [
+        "Delay grows near capacity",
+        "Retransmissions waste capacity",
+        "Dropped late: upstream work wasted"
+      ],
+      "narration": "The textbook builds three scenarios. With two senders and an infinite buffer, the throughput per connection can never exceed R over 2, and as the sending rate approaches R over 2, the queueing delay grows without bound. With finite buffers, the sender must retransmit lost packets, and some retransmissions are of packets that were only delayed, so the link carries useless copies. With many hops, a packet dropped at a later router wastes the capacity every earlier router spent on it."
+    },
+    {
+      "title": "Approaches to congestion control",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "end-to-end vs network-assisted",
+          "said": [
+            "end.to.end",
+            "network.assisted"
+          ]
+        }
+      ],
+      "bullets": [
+        "End-to-end: infer from loss and delay",
+        "Network-assisted: routers give feedback"
+      ],
+      "narration": "There are two broad approaches. In end-to-end congestion control, the network gives no explicit feedback; the end systems infer congestion from observed loss and delay. TCP takes this approach. In network-assisted congestion control, routers give direct feedback to the senders, for example a bit that marks congestion, or an explicit sending rate; ATM and the newer explicit congestion notification, ECN, in TCP/IP are examples."
+    },
+    {
+      "title": "Summary: congestion principles",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "Congestion is too much traffic for the network: it brings long queueing delays, retransmissions of delayed packets, and wasted upstream capacity when packets are dropped late. Senders can infer it end to end, as TCP does, or routers can signal it."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "Textbook section 3.6 (Kurose 7th ed. pp. 291-298); the slides skip it.",
+  "prediction": {
+    "before_scene": 2,
+    "question": "With congestion on a link of rate R shared by two senders, at what throughput per connection does the delay explode?",
+    "answer": "R/2 per connection."
+  },
+  "pause_question": {
+    "question": "Which congestion control approach does TCP use: end-to-end or network-assisted?",
+    "answer": "End-to-end: it infers congestion from loss and delay."
+  }
+}

@@ -28,6 +28,7 @@ DEFAULTS = {
     "video_length": "fit",            # fit (scenes kept to a time, a chapter about 5 minutes) or full (no limit)
     "captions": True,                 # captions burnt into new videos
     "mascot": True,                   # the talking mascot in new videos (mascot.py)
+    "notebook": True,                 # calculations written on a notebook page beside the slide (notebook.py)
     "ask_before_video": True,         # show the video's plan first (video_tools.plan_video)
     "groq_enabled": False,            # Groq as a backup when Gemini is busy or out of quota (providers.py)
     "groq_model": "auto",             # auto (the best one available) or a Groq model's id
@@ -146,6 +147,12 @@ def ask_before_video():
 def mascot():
     """Settings > Videos > Mascot (on by default)."""
     return get("mascot") is not False
+
+
+def notebook():
+    """Settings > Videos > Notebook (on by default): calculations are written on a page
+    beside the slide while they are said."""
+    return get("notebook") is not False
 
 
 def captions():

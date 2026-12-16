@@ -1,0 +1,105 @@
+{
+  "topic": "ICMP",
+  "video_title": "ICMP",
+  "aliases": [
+    "internet control message protocol",
+    "ping"
+  ],
+  "chapter": 5,
+  "course": "Computer Networks",
+  "map_id": "icmp",
+  "calculator": "",
+  "inputs": {},
+  "scenes": [
+    {
+      "title": "ICMP: the Internet Control Message Protocol",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "ICMP: error reporting, carried in IP",
+          "said": [
+            "error",
+            "\\bIP\\b"
+          ]
+        }
+      ],
+      "bullets": [
+        "Error reporting",
+        "Echo request and reply: ping",
+        "Carried inside IP"
+      ],
+      "narration": "ICMP, the Internet Control Message Protocol, is used by hosts and routers to communicate network-layer information to each other, mostly error reporting, such as an unreachable host, network, port or protocol. It also carries echo request and reply, used by ping. ICMP sits just above IP: its messages are carried as IP payload."
+    },
+    {
+      "title": "ICMP message types",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "type and code; echo 8/0, unreachable 3, TTL expired 11",
+          "said": [
+            "type",
+            "code",
+            "\\b11\\b"
+          ]
+        }
+      ],
+      "bullets": [
+        "Type and code",
+        "0/8: echo reply/request",
+        "3: unreachable",
+        "11: TTL expired"
+      ],
+      "narration": "An ICMP message has a type field and a code field, and it carries the header and the first 8 bytes of the IP datagram that caused it. Type 0, code 0 is an echo reply, and type 8, code 0 is an echo request. Type 3 is destination unreachable: code 0 network, 1 host, 2 protocol, 3 port. Type 11, code 0 is TTL expired, and type 4, code 0, source quench, is a congestion control message that is not used."
+    },
+    {
+      "title": "Traceroute and ICMP",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "TTL expired from each router, port unreachable at the end",
+          "said": [
+            "TTL",
+            "port unreachable"
+          ]
+        }
+      ],
+      "bullets": [
+        "UDP with TTL 1, 2, 3...",
+        "Router: ICMP TTL expired",
+        "Destination: port unreachable"
+      ],
+      "narration": "Traceroute is built on ICMP. The source sends a series of UDP segments to the destination, the first with TTL 1, the second with TTL 2, and so on, to an unlikely port number. When the n-th datagram reaches the n-th router, its TTL expires, and the router discards it and sends the source an ICMP message, type 11 code 0, which includes the router's name and IP address. The source times the reply. When a segment finally reaches the destination, the destination returns an ICMP port unreachable message, type 3 code 3, and the source stops."
+    },
+    {
+      "title": "Summary: ICMP",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "ICMP carries network-layer error and control messages inside IP datagrams, each identified by a type and a code. Ping uses its echo request and reply, and traceroute uses its TTL expired and port unreachable messages to discover every router on the path."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "Textbook section 5.6 (Kurose 7th ed. pp. 449-450); the slides skip it.",
+  "prediction": {
+    "before_scene": 3,
+    "question": "Traceroute sends a UDP segment with TTL 1. What does the first router send back?",
+    "answer": "An ICMP TTL expired message, type 11 code 0."
+  },
+  "pause_question": {
+    "question": "Which ICMP message tells the traceroute source that it has reached the destination?",
+    "answer": "Port unreachable, type 3 code 3."
+  }
+}

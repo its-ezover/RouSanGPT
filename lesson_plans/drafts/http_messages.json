@@ -1,0 +1,205 @@
+{
+  "topic": "HTTP request and response messages",
+  "video_title": "HTTP request and response messages",
+  "aliases": [
+    "HTTP request message",
+    "HTTP response message",
+    "status codes",
+    "GET POST"
+  ],
+  "chapter": 2,
+  "course": "Computer Networks",
+  "map_id": "http_messages",
+  "calculator": "",
+  "inputs": {},
+  "scenes": [
+    {
+      "title": "The HTTP request message",
+      "slides": [
+        "Chapter_2_V7.01-DrRousan-July2023.pptx#38"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "request line with method, URL, version",
+          "said": [
+            "request line",
+            "\\bGET\\b"
+          ]
+        },
+        {
+          "say": "header lines",
+          "said": [
+            "header lines"
+          ]
+        }
+      ],
+      "bullets": [
+        "ASCII: human-readable",
+        "Request line: GET /index.html HTTP/1.1",
+        "Header lines",
+        "Blank line ends headers"
+      ],
+      "narration": "There are two types of HTTP messages: request and response. The HTTP request message is in ASCII, a human-readable format. Its first line is the request line, such as GET /index.html HTTP/1.1, with the method, the URL and the version. Then come header lines, such as Host: www-net.cs.umass.edu, the User-Agent, the accepted languages, and Connection: keep-alive. A carriage return and a line feed character end each header, and one more pair of them marks the end of the header lines."
+    },
+    {
+      "title": "The general format",
+      "slides": [
+        "Chapter_2_V7.01-DrRousan-July2023.pptx#39"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "method, URL, version",
+          "said": [
+            "method",
+            "version"
+          ]
+        },
+        {
+          "say": "entity body",
+          "said": [
+            "entity body"
+          ]
+        }
+      ],
+      "bullets": [
+        "method, URL, version",
+        "Header: name, value",
+        "Entity body"
+      ],
+      "narration": "In general, a request message has a request line with three fields separated by spaces: the method, the URL and the version. Then come the header lines, each with a header field name and its value. After the blank line comes the entity body, which carries data sent to the server."
+    },
+    {
+      "title": "Uploading form input",
+      "slides": [
+        "Chapter_2_V7.01-DrRousan-July2023.pptx#40"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "POST puts input in the entity body; GET puts it in the URL",
+          "said": [
+            "\\bPOST\\b",
+            "entity body",
+            "\\bURL\\b"
+          ]
+        }
+      ],
+      "bullets": [
+        "POST: input in the entity body",
+        "GET: input in the URL"
+      ],
+      "narration": "A web page often includes form input. With the POST method, the input is uploaded to the server in the entity body. With the URL method, which uses GET, the input is uploaded in the URL field of the request line, as in www.somesite.com/animalsearch?monkeys&banana."
+    },
+    {
+      "title": "Method types",
+      "slides": [
+        "Chapter_2_V7.01-DrRousan-July2023.pptx#41"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "HEAD leaves the object out",
+          "said": [
+            "\\bHEAD\\b"
+          ]
+        },
+        {
+          "say": "PUT uploads, DELETE deletes",
+          "said": [
+            "\\bPUT\\b",
+            "\\bDELETE\\b"
+          ]
+        }
+      ],
+      "bullets": [
+        "1.0: GET, POST, HEAD",
+        "1.1: + PUT, DELETE",
+        "PUT: client picks the URI"
+      ],
+      "narration": "HTTP/1.0 has the methods GET, POST and HEAD. HEAD asks the server to leave the requested object out of the response. HTTP/1.1 adds PUT, which uploads a file in the entity body to the path given in the URL field, and DELETE, which deletes the file given in the URL field. PUT updates a resource on the server: it replaces whatever exists at the target URL. With PUT, the client decides which URI the resource gets; with POST, the server decides."
+    },
+    {
+      "title": "The HTTP response message",
+      "slides": [
+        "Chapter_2_V7.01-DrRousan-July2023.pptx#42"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "status line: protocol, status code, status phrase",
+          "said": [
+            "status line",
+            "200 OK"
+          ]
+        }
+      ],
+      "bullets": [
+        "Status line: HTTP/1.1 200 OK",
+        "Header lines",
+        "Data: the requested file"
+      ],
+      "narration": "The HTTP response message starts with a status line: the protocol, a status code and a status phrase, such as HTTP/1.1 200 OK. Header lines follow: the Date, the Server, Last-Modified, Content-Length: 2652, Keep-Alive, Connection: Keep-Alive, and the Content-Type, text/html. After the blank line comes the data, such as the requested HTML file. Connection: Keep-Alive is the instruction that keeps a single TCP connection open for multiple requests and responses."
+    },
+    {
+      "title": "Status codes",
+      "slides": [
+        "Chapter_2_V7.01-DrRousan-July2023.pptx#44"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "200, 301, 400, 404, 505",
+          "said": [
+            "\\b200\\b",
+            "\\b301\\b",
+            "\\b404\\b"
+          ]
+        }
+      ],
+      "bullets": [
+        "200 OK",
+        "301 Moved Permanently",
+        "400 Bad Request",
+        "404 Not Found",
+        "505 Version Not Supported"
+      ],
+      "narration": "The server's response begins with the status code. 200 OK means the request succeeded and the requested object is later in the message. 301 Moved Permanently means the object moved, and the new location is given by the Location header. 400 Bad Request means the server did not understand the request. 404 Not Found means the requested document is not on this server. 505 means the HTTP version is not supported."
+    },
+    {
+      "title": "Summary: HTTP messages",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "HTTP messages are human-readable ASCII. A request has a request line with method, URL and version, header lines and an optional body. A response has a status line with a status code, header lines and the data. GET, POST, HEAD, PUT and DELETE are the methods, and codes like 200 and 404 report the outcome."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "",
+  "prediction": {
+    "before_scene": 6,
+    "question": "A browser asks for a page that is not on the server. Which status code do you think comes back?",
+    "answer": "404 Not Found."
+  },
+  "pause_question": {
+    "question": "Where does the POST method put the form input in the HTTP request message?",
+    "answer": "In the entity body."
+  }
+}

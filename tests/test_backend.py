@@ -706,7 +706,7 @@ scene = video_tools.Scene.model_validate({**video_tools._BLANK_SCENE, "title": "
 check("videos can use the explainers, built step by step", video_tools.make_scene_animation(scene) is not None)
 
 # ---- the storyboard is checked before a video is made (plan step A2) ----
-import video_check  # noqa: E402
+import video_rules  # noqa: E402
 
 TALK = " ".join(["word"] * 40) + "."
 
@@ -721,7 +721,7 @@ def vscene(**fields):
 
 
 def vproblems(*scenes):     # the Quick limits (35 to 60 words): TALK has 40
-    return video_check.check_storyboard(video_tools.Storyboard(video_title="v", scenes=list(scenes), detail="quick"))
+    return video_rules.check_storyboard(video_tools.Storyboard(video_title="v", scenes=list(scenes), detail="quick"))
 
 
 good = [vscene(),
@@ -755,7 +755,6 @@ broken = {
     "an unknown explainer": vscene(diagram_type="explainer", explainer_kind="no_such_kind"),
     "a sliding window that is too big": vscene(diagram_type="anim_sliding_window", window_total=40, window_size=3),
     "a too short narration": vscene(narration="Too short."),
-    "a too long narration": vscene(narration=" ".join(["word"] * 80)),
     "a known course mistake": vscene(narration=TALK + " A Go-Back-N receiver buffers out-of-order packets."),
 }
 missed = [name for name, s in broken.items() if not vproblems(s)]
@@ -764,17 +763,17 @@ twice = vproblems(vscene(diagram_type="explainer", explainer_kind="crc"),
                   vscene(diagram_type="explainer", explainer_kind="crc"),
                   vscene(diagram_type="explainer", explainer_kind="go_back_n"), vscene())
 check(f"storyboard check: the same picture twice is caught, in the second scene only {twice}",
-      [(i, kind) for i, kind, _ in twice] == [(2, video_check.PICTURE)])
+      [(i, kind) for i, kind, _ in twice] == [(2, video_rules.PICTURE)])
 board = video_tools.Storyboard(video_title="v", scenes=[broken["a Dijkstra start node that is not in the graph"],
                                                         broken["a known course mistake"]], detail="quick")
-safe = video_check.make_safe(board, video_check.check_storyboard(board))
+safe = video_rules.make_safe(board, video_rules.check_storyboard(board))
 check("storyboard check: a picture that cannot be drawn becomes bullets",
       safe.scenes[0].diagram_type == "none" and safe.scenes[0].graph_edges == []
       and board.scenes[0].diagram_type == "anim_dijkstra")
 check("storyboard check: a sentence with a known mistake is left out",
       "Go-Back-N" not in safe.scenes[1].narration and safe.scenes[1].narration.startswith("word"))
 check("storyboard check: a safe script has no picture or mistake problems",
-      all(kind == video_check.WORDS for _, kind, _ in video_check.check_storyboard(safe)))
+      all(kind == video_rules.WORDS for _, kind, _ in video_rules.check_storyboard(safe)))
 
 # ---- device icons ----
 import device_icons  # noqa: E402

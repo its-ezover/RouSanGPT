@@ -1,0 +1,107 @@
+{
+  "topic": "Vernam cipher and the one-time pad",
+  "video_title": "Vernam cipher and the one-time pad",
+  "aliases": [
+    "one-time pad",
+    "Vernam"
+  ],
+  "chapter": 3,
+  "course": "Cryptography",
+  "map_id": "one_time_pad",
+  "calculator": "",
+  "inputs": {},
+  "scenes": [
+    {
+      "title": "The Vernam cipher",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "c = p XOR k",
+          "said": [
+            "\\bXOR\\b"
+          ]
+        }
+      ],
+      "bullets": [
+        "c_i = p_i XOR k_i",
+        "Decrypt: XOR again",
+        "Repeating key: breakable"
+      ],
+      "narration": "In 1918, Gilbert Vernam designed a cipher that works on binary data: c_i = p_i XOR k_i, the i-th ciphertext bit is the i-th plaintext bit XOR the i-th key bit. Decryption is the same operation, p_i = c_i XOR k_i, because XOR with the same bit twice gives back the original. Vernam's key was a long but repeating tape, so it could still be broken with enough ciphertext."
+    },
+    {
+      "title": "The one-time pad",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "random key as long as the message, used once",
+          "said": [
+            "as long as the message",
+            "single message"
+          ]
+        },
+        {
+          "say": "unconditionally secure",
+          "said": [
+            "unconditionally secure"
+          ]
+        }
+      ],
+      "bullets": [
+        "Random key as long as the message",
+        "Used once, then discarded",
+        "Unconditionally secure"
+      ],
+      "narration": "Joseph Mauborgne improved it into the one-time pad: a random key as long as the message, used to encrypt and decrypt a single message and then discarded. Each new message needs a new key of the same length. The result is unbreakable: the ciphertext has no statistical relationship to the plaintext, and for any ciphertext, every plaintext of that length is equally possible under some key. It is unconditionally secure."
+    },
+    {
+      "title": "Practical difficulties",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "key distribution",
+          "said": [
+            "key distribution"
+          ]
+        }
+      ],
+      "bullets": [
+        "Making random keys",
+        "Distributing equal-length keys",
+        "Only for low-bandwidth, high-security links"
+      ],
+      "narration": "The one-time pad has two fundamental difficulties. Making large quantities of truly random keys is a practical problem: a heavily used system may need millions of random characters. And key distribution and protection is mammoth: for every message, the sender and receiver need a key of equal length. So the one-time pad is useful only for low-bandwidth channels that need very high security."
+    },
+    {
+      "title": "Summary: the one-time pad",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "Vernam's cipher XORs the data with a key, and the one-time pad makes that key truly random, as long as the message, and never reused. That gives perfect, unconditional security, at the price of generating and distributing enormous amounts of key."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "Textbook only: Stallings, Cryptography and Network Security, 7th ed., section 3.2 (pp. 111-113); no course slides.",
+  "prediction": {
+    "before_scene": 2,
+    "question": "If a one-time pad key is reused for a second message, is the system still unconditionally secure?",
+    "answer": "No: the one-time pad key must never be reused."
+  },
+  "pause_question": {
+    "question": "What are the two practical difficulties of the one-time pad?",
+    "answer": "Making large quantities of random keys, and distributing and protecting them."
+  }
+}

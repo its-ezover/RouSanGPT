@@ -1,0 +1,175 @@
+{
+  "topic": "Reliable data transfer: rdt1.0 to rdt2.2",
+  "video_title": "Reliable data transfer: rdt1.0 to rdt2.2",
+  "aliases": [
+    "rdt",
+    "rdt1.0",
+    "rdt2.0",
+    "rdt2.1",
+    "rdt2.2",
+    "ACK NAK"
+  ],
+  "chapter": 3,
+  "course": "Computer Networks",
+  "map_id": "rdt_basics",
+  "calculator": "",
+  "inputs": {},
+  "scenes": [
+    {
+      "title": "Principles of reliable data transfer",
+      "slides": [
+        "Chapter_3_V7.01-DRRousan-July2023.pptx#24"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "the unreliable channel decides rdt's complexity",
+          "said": [
+            "unreliable channel",
+            "complex"
+          ]
+        }
+      ],
+      "bullets": [
+        "Reliable service over an unreliable channel",
+        "The channel decides the complexity"
+      ],
+      "narration": "Reliable data transfer matters in the application, transport and link layers; it is on the top-10 list of important networking topics. The service offered is a reliable channel, but it is built on an unreliable channel below. The characteristics of the unreliable channel determine how complex the reliable data transfer protocol, rdt, must be."
+    },
+    {
+      "title": "The rdt interfaces",
+      "slides": [
+        "Chapter_3_V7.01-DRRousan-July2023.pptx#27"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "rdt_send, udt_send, rdt_rcv, deliver_data",
+          "said": [
+            "rdt.send",
+            "udt.send",
+            "deliver.data"
+          ]
+        },
+        {
+          "say": "finite state machines",
+          "said": [
+            "finite state machine|\\bFSM"
+          ]
+        }
+      ],
+      "bullets": [
+        "rdt_send, udt_send",
+        "rdt_rcv, deliver_data",
+        "Finite state machines"
+      ],
+      "narration": "The protocol has four interfaces. rdt send is called from above, by the app, with the data to send. udt send is called by rdt to transfer a packet over the unreliable channel to the receiver. rdt rcv is called when a packet arrives on the receive side of the channel. deliver data is called by rdt to deliver data to the upper layer. We develop the sender and receiver step by step, for one-way data transfer, and describe each with a finite state machine, FSM: in each state, the next state is uniquely set by the next event."
+    },
+    {
+      "title": "rdt1.0 and rdt2.0",
+      "slides": [
+        "Chapter_3_V7.01-DRRousan-July2023.pptx#31"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "ACKs and NAKs, retransmit on NAK",
+          "said": [
+            "\\bACKs?\\b",
+            "\\bNAKs?\\b",
+            "retransmits?"
+          ]
+        }
+      ],
+      "bullets": [
+        "rdt1.0: perfect channel",
+        "rdt2.0: bit errors",
+        "Checksum + ACK/NAK",
+        "Retransmit on NAK"
+      ],
+      "narration": "In rdt1.0, the channel is perfectly reliable: no bit errors and no loss. The sender just sends data into the channel, and the receiver reads it. In rdt2.0, the channel may flip bits in a packet, and a checksum detects the bit errors. How do we recover from errors? Acknowledgements, ACKs: the receiver explicitly tells the sender that a packet was received OK. Negative acknowledgements, NAKs: the receiver explicitly tells the sender that a packet had errors, and the sender retransmits it. So rdt2.0 adds error detection and feedback."
+    },
+    {
+      "title": "rdt2.0's fatal flaw",
+      "slides": [
+        "Chapter_3_V7.01-DRRousan-July2023.pptx#35"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "sequence numbers to detect duplicates",
+          "said": [
+            "sequence number",
+            "duplicate"
+          ]
+        }
+      ],
+      "bullets": [
+        "Garbled ACK/NAK: what now?",
+        "Add a sequence number",
+        "Receiver discards duplicates",
+        "Stop and wait"
+      ],
+      "narration": "rdt2.0 has a fatal flaw: what happens if the ACK or NAK itself is corrupted? The sender doesn't know what happened at the receiver, and it can't just retransmit: the packet may be a duplicate. The fix is a sequence number. The sender retransmits the current packet if the ACK or NAK is garbled, it adds a sequence number to each packet, and the receiver discards, which means doesn't deliver up, a duplicate packet. This is a stop and wait protocol: the sender sends one packet, then waits for the receiver's response."
+    },
+    {
+      "title": "rdt2.1 and rdt2.2",
+      "slides": [
+        "Chapter_3_V7.01-DRRousan-July2023.pptx#39"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "two sequence numbers, 0 and 1",
+          "said": [
+            "\\b0 and 1\\b"
+          ]
+        },
+        {
+          "say": "duplicate ACK acts like a NAK",
+          "said": [
+            "duplicate ACK"
+          ]
+        }
+      ],
+      "bullets": [
+        "rdt2.1: seq # 0 and 1",
+        "rdt2.2: NAK-free",
+        "Duplicate ACK = NAK"
+      ],
+      "narration": "rdt2.1 uses two sequence numbers, 0 and 1, which are enough for stop and wait, because only one packet is outstanding at a time. rdt2.2 has the same function using ACKs only. Instead of a NAK, the receiver sends an ACK for the last packet received OK, and it must include the sequence number of the packet being ACKed. A duplicate ACK at the sender then has the same effect as a NAK: the sender retransmits the current packet."
+    },
+    {
+      "title": "Summary: reliable data transfer",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "Reliable data transfer is built step by step. With bit errors, checksums and ACKs or NAKs let the receiver ask for a retransmission. Sequence numbers 0 and 1 catch duplicates when an ACK is garbled, and rdt2.2 replaces NAKs with duplicate ACKs. Loss comes next, in rdt3.0."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "",
+  "prediction": {
+    "before_scene": 4,
+    "question": "In rdt2.0, what goes wrong if the receiver's ACK or NAK is itself corrupted?",
+    "answer": "The sender cannot tell what happened, and a retransmission may be a duplicate."
+  },
+  "pause_question": {
+    "question": "In rdt2.2, which receiver message replaces the NAK?",
+    "answer": "A duplicate ACK for the last packet received OK."
+  }
+}

@@ -1,0 +1,129 @@
+{
+  "topic": "Longest prefix matching",
+  "video_title": "Longest prefix matching",
+  "aliases": [
+    "longest prefix match",
+    "destination-based forwarding",
+    "forwarding table"
+  ],
+  "chapter": 4,
+  "course": "Computer Networks",
+  "map_id": "longest_prefix_matching",
+  "calculator": "",
+  "inputs": {},
+  "scenes": [
+    {
+      "title": "Destination-based forwarding",
+      "slides": [
+        "Chapter_4_V7.01-DRRousan-July2023.pptx#20"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "ranges of destination addresses",
+          "said": [
+            "200\\.23\\.16\\.0",
+            "200\\.23\\.23\\.255"
+          ]
+        }
+      ],
+      "bullets": [
+        "Address ranges to links",
+        "Otherwise: link 3"
+      ],
+      "narration": "With destination-based forwarding, the router's forwarding table maps ranges of destination addresses to link interfaces. On the slide, addresses 200.23.16.0 through 200.23.23.255 go to link 0, 200.23.24.0 through 200.23.24.255 go to link 1, 200.23.25.0 through 200.23.31.255 go to link 2, and otherwise to link 3. But what happens if the ranges don't divide up so nicely?"
+    },
+    {
+      "title": "Longest prefix matching",
+      "slides": [
+        "Chapter_4_V7.01-DRRousan-July2023.pptx#21"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "use the longest address prefix that matches",
+          "said": [
+            "longest (?:address )?prefix"
+          ]
+        }
+      ],
+      "bullets": [
+        "Use the longest matching prefix",
+        "Stars: bits that don't matter"
+      ],
+      "narration": "The rule is longest prefix matching: when looking for the forwarding table entry for a given destination address, use the longest address prefix that matches the destination address. In the slide's table, the prefixes are written in binary, with stars for the bits that don't matter. Prefix 11001000 00010111 00010 goes to link 0, prefix 11001000 00010111 00011000 goes to link 1, and prefix 11001000 00010111 00011 goes to link 2."
+    },
+    {
+      "title": "Longest prefix match: two lookups",
+      "slides": [],
+      "picture": "anim_explainer:longest_prefix_match",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "the /24 wins: link 1",
+          "said": [
+            "/24|24 bits",
+            "link 1"
+          ]
+        }
+      ],
+      "bullets": [
+        "200.23.24.170: /24 and /21 match",
+        "Longest: /24, link 1",
+        "200.23.22.161: link 0"
+      ],
+      "narration": "Take the slide's second example, 200.23.24.170. Its first 21 bits are different from the entry for link 0, so that entry does not match. Its first 24 bits are the same as the entry 200.23.24.0/24 for link 1, so that matches. Its first 21 bits are also the same as the entry for link 2, which matches too, as does the default. Three entries match, and the longest is the /24, so the datagram goes to link 1. The first example, 200.23.22.161, matches only the entry for link 0, besides the default, so it goes to link 0."
+    },
+    {
+      "title": "TCAMs",
+      "slides": [
+        "Chapter_4_V7.01-DRRousan-July2023.pptx#22"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "TCAM: one clock cycle regardless of table size",
+          "said": [
+            "TCAM|ternary content",
+            "one clock cycle"
+          ]
+        }
+      ],
+      "bullets": [
+        "TCAM: one clock cycle",
+        "Any table size",
+        "~1M entries"
+      ],
+      "narration": "Longest prefix matching is often performed using ternary content addressable memories, TCAMs. Content addressable means: present an address to the TCAM, and it retrieves the address in one clock cycle, regardless of the table size. A Cisco Catalyst can hold up to about 1 million routing table entries in TCAM."
+    },
+    {
+      "title": "Summary: longest prefix matching",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "A forwarding table lists prefixes, not single addresses. When several prefixes match a destination, the router uses the longest one, here the /24 for 200.23.24.170, and fast routers find it in one clock cycle with TCAMs."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "",
+  "prediction": {
+    "before_scene": 3,
+    "question": "200.23.24.170 matches both a /21 and a /24 entry of the forwarding table. Which link does longest prefix matching pick?",
+    "answer": "Link 1, the entry with the /24 prefix."
+  },
+  "pause_question": {
+    "question": "In longest prefix matching, which entry wins when several prefixes match the destination?",
+    "answer": "The one with the longest prefix."
+  }
+}

@@ -1,0 +1,142 @@
+{
+  "topic": "Autonomous systems and intra-AS routing",
+  "video_title": "Autonomous systems and intra-AS routing",
+  "aliases": [
+    "autonomous system",
+    "intra-AS",
+    "inter-AS",
+    "scalable routing",
+    "AS"
+  ],
+  "chapter": 5,
+  "course": "Computer Networks",
+  "map_id": "intra_as_routing",
+  "calculator": "",
+  "inputs": {},
+  "scenes": [
+    {
+      "title": "Making routing scalable",
+      "slides": [
+        "Chapter_5_V7.01-DrRousan-July2023.pptx#33"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "scale and administrative autonomy",
+          "said": [
+            "scale|billions",
+            "autonomy"
+          ]
+        }
+      ],
+      "bullets": [
+        "Idealized: flat, identical routers",
+        "Scale: billions of destinations",
+        "Administrative autonomy"
+      ],
+      "narration": "Our routing study so far was idealized: all routers identical, and the network flat. That is not true in practice. Scale: with billions of destinations, we can't store all destinations in routing tables, and routing table exchange would swamp the links. Administrative autonomy: the Internet is a network of networks, and each network admin may want to control routing in its own network."
+    },
+    {
+      "title": "Autonomous systems",
+      "slides": [
+        "Chapter_5_V7.01-DrRousan-July2023.pptx#34"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "intra-AS vs inter-AS routing",
+          "said": [
+            "intra.AS|intra.domain",
+            "inter.AS|inter.domain"
+          ]
+        },
+        {
+          "say": "gateway routers",
+          "said": [
+            "gateway"
+          ]
+        }
+      ],
+      "bullets": [
+        "Autonomous systems (domains)",
+        "Intra-AS: same protocol inside",
+        "Inter-AS: gateways"
+      ],
+      "narration": "The Internet's approach is to aggregate routers into regions known as autonomous systems, ASes, also called domains. Intra-AS routing is routing among routers in the same AS: all routers in an AS must run the same intra-domain protocol, while routers in different ASes can run different ones. Inter-AS routing is routing among ASes. Gateway routers, at the edge of an AS, perform inter-domain routing as well as intra-domain routing."
+    },
+    {
+      "title": "Interconnected ASes",
+      "slides": [
+        "Chapter_5_V7.01-DrRousan-July2023.pptx#35"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "forwarding table configured by intra- and inter-AS routing",
+          "said": [
+            "both",
+            "external"
+          ]
+        }
+      ],
+      "bullets": [
+        "AS1, AS2, AS3",
+        "Intra-AS: inside destinations",
+        "Both: external destinations"
+      ],
+      "narration": "On the slide, three ASes, AS1, AS2 and AS3, are interconnected through their gateway routers, such as 1c, 2a and 3a. Each router's forwarding table is configured by both the intra-AS and the inter-AS routing algorithms. Intra-AS routing determines the entries for destinations within the AS. Inter-AS and intra-AS routing together determine the entries for external destinations."
+    },
+    {
+      "title": "Intra-AS routing protocols",
+      "slides": [
+        "Chapter_5_V7.01-DrRousan-July2023.pptx#38"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "RIP, OSPF, IGRP",
+          "said": [
+            "\\bRIP\\b",
+            "\\bOSPF\\b",
+            "\\bIGRP\\b"
+          ]
+        }
+      ],
+      "bullets": [
+        "Interior gateway protocols",
+        "RIP, OSPF, IGRP"
+      ],
+      "narration": "Intra-AS routing protocols are also known as interior gateway protocols, IGPs. The most common are RIP, the Routing Information Protocol; OSPF, Open Shortest Path First; and IGRP, the Interior Gateway Routing Protocol, which is Cisco proprietary."
+    },
+    {
+      "title": "Summary: intra-AS routing",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "The Internet scales routing by grouping routers into autonomous systems. Inside an AS, all routers run one interior gateway protocol, such as RIP or OSPF; between ASes, gateway routers run inter-AS routing, and both together fill each forwarding table."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "The course marks slides 38 to the end of chapter 5 as reading, not included in the final exam.",
+  "prediction": {
+    "before_scene": 3,
+    "question": "Must routers in two different autonomous systems run the same intra-AS routing protocol?",
+    "answer": "No: only routers inside the same AS must."
+  },
+  "pause_question": {
+    "question": "Name the most common intra-AS routing protocols.",
+    "answer": "RIP, OSPF and IGRP."
+  }
+}

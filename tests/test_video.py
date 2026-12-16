@@ -59,8 +59,17 @@ os.chdir(work)                               # make_video saves in ./videos
 
 # ---- A1: progress messages ----
 three = board(scene("Welcome"), scene("The middle part"), scene("Summary"))
-REAL_WRITE_STORYBOARD = video_tools.write_storyboard
-video_tools.write_storyboard = lambda topic, n, detail=None, length="fit": three
+# every request follows a lesson plan (plan_router.route); here the boards are given ready-made, so the
+# route says "a plan" and _new_board hands over the test's board
+import plan_router  # noqa: E402
+plan_router.route = lambda topic, request="", part=0: {"plan": None, "note": "", "series": {}}
+
+
+def given(made):
+    video_tools._new_board = lambda topic, num_scenes, on_status=None, detail=None, chapter=None, length="fit": made
+
+
+given(three)
 said = []
 token = video_tools.STATUS.set(said.append)
 try:
@@ -94,7 +103,7 @@ check("a failing progress function never stops the video", "saved_to" in result)
 check("without a progress function it works as before", "saved_to" in video_tools.make_video("anything", 3))
 
 # ---- A2: the script is checked, fixed once by Gemini, or made safe ----
-LONG = "It's a lovely idea, and we'll see why. " * 6          # 48 words
+LONG = "The header is a lovely idea, and we'll see why. " * 6   # 60 words (a sentence with its subject)
 INTRO = "Every TCP segment carries a header. It says which program the data is for."   # an intro: 2 sentences
 
 
@@ -132,11 +141,10 @@ asked.clear()
 good = board(scene("Welcome", LONG), scene("Summary", LONG))
 check("check: a good script is not sent to Gemini again",
       video_tools.check_and_fix("TCP", good) is good and not asked)
-video_tools.write_storyboard = lambda topic, n, detail=None, length="fit": bad
+given(good)
 result = video_tools.make_video("TCP", 3)
-saved = video_tools.Storyboard.model_validate_json(Path(result["saved_to"]).with_suffix(".json").read_text())
-check("check: make_video uses the checked script, and saves it",
-      "saved_to" in result and saved.scenes[1].diagram_type == "none")
+check("check: make_video saves the script next to the video",
+      "saved_to" in result and Path(result["saved_to"]).with_suffix(".json").exists())
 
 # ---- A3: scene cache ----
 
@@ -146,7 +154,7 @@ shutil.rmtree(video_tools._cache_dir(), ignore_errors=True)
 four = board(scene("Cache one"), scene("Cache two", diagram_type="packet_header",
                                        header_fields=["Source port:16", "Destination port:16"]),
              scene("Cache three"), scene("Cache four"))
-video_tools.write_storyboard = lambda topic, n, detail=None, length="fit": four
+given(four)
 started = time.time()
 first = video_tools.make_video("cache", 4)
 first_time = time.time() - started
@@ -164,7 +172,7 @@ check("cache: the progress still counts every scene", "Scene 4 of 4 ready" in sa
 check("cache: the second video is as long as the first",
       abs(binaries.media_seconds(first["saved_to"]) - binaries.media_seconds(second["saved_to"])) < 0.2)
 changed = board(*four.scenes[:2], scene("Cache three, changed"), four.scenes[3])
-video_tools.write_storyboard = lambda topic, n, detail=None, length="fit": changed
+given(changed)
 voiced.clear()
 video_tools.make_video("cache", 4)
 check(f"cache: changing one scene makes only that scene again ({len(voiced)})", len(voiced) == 1)
@@ -741,7 +749,7 @@ settings.save({"captions": True})
 # ---- E1: real lecture slides ----
 import knowledge  # noqa: E402
 import slide_images  # noqa: E402
-import video_check  # noqa: E402
+import video_rules  # noqa: E402
 from PIL import ImageDraw  # noqa: E402
 
 settings.save({"mascot": False})
@@ -754,15 +762,15 @@ for k in range(3):
     pages.append(page)
 pages[0].save(slide_images.MATERIALS / "lecture.pdf", save_all=True, append_images=pages[1:])
 cs = scene("A slide", diagram_type="course_slide", slide_file="lecture.pdf", slide_number=2)
-check("slides: a slide of a lecture file can be shown", video_check.picture_problems(cs) == [])
+check("slides: a slide of a lecture file can be shown", video_rules.picture_problems(cs) == [])
 wrong_slides = [cs.model_copy(update=u) for u in ({"slide_file": "missing.pdf"}, {"slide_number": 9},
                                                   {"slide_zoom": [0.5, 0.5, 0.4, 1]})]
 check("slides: a missing file, a slide that does not exist or a wrong zoom is a picture problem",
-      all(video_check.picture_problems(w) for w in wrong_slides))
+      all(video_rules.picture_problems(w) for w in wrong_slides))
 other = cs.model_copy(update={"slide_number": 3})
 check("slides: two different slides are two different pictures",
-      not [p for p in video_check.check_storyboard(board(cs, other)) if p[1] == video_check.PICTURE])
-safe = video_check.make_safe(board(wrong_slides[0]), video_check.check_storyboard(board(wrong_slides[0])))
+      not [p for p in video_rules.check_storyboard(board(cs, other)) if p[1] == video_rules.PICTURE])
+safe = video_rules.make_safe(board(wrong_slides[0]), video_rules.check_storyboard(board(wrong_slides[0])))
 check("slides: a slide that cannot be shown becomes bullets", safe.scenes[0].diagram_type == "none")
 red = lambda img: sum(1 for r, g, b in img.convert("RGB").getdata() if r > 180 and g < 80 and b < 80)
 whole = Image.open(video_tools.make_scene_diagram(cs, 1))
@@ -821,9 +829,9 @@ check("cards: the intro fades in, then holds still",
 ok_board = board(scene("One")).model_copy(update={"think_question": "Why is TCP reliable?",
                                                   "think_answer": "It numbers and acknowledges every byte."})
 check("think: a good question is kept, an empty or too long one is dropped",
-      video_check.safe_question(ok_board).think_question
-      and not video_check.safe_question(ok_board.model_copy(update={"think_answer": ""})).think_question
-      and not video_check.safe_question(ok_board.model_copy(update={"think_answer": "word " * 60})).think_question)
+      video_rules.safe_question(ok_board).think_question
+      and not video_rules.safe_question(ok_board.model_copy(update={"think_answer": ""})).think_question
+      and not video_rules.safe_question(ok_board.model_copy(update={"think_answer": "word " * 60})).think_question)
 
 voiced = []
 video_tools.text_to_speech = lambda text, out: (voiced.append(text), tone_voice(text, out))
@@ -864,7 +872,7 @@ check("plan: 'Ask before making a video' is on by default", settings.ask_before_
 planned = board(scene("Plan one"), scene("Plan two", diagram_type="course_slide", slide_file="lecture.pdf",
                                          slide_number=2), scene("Plan three")).model_copy(
     update={"video_title": "Planned video", "think_question": "Why plan?", "think_answer": "To approve it first."})
-video_tools.write_storyboard = lambda topic, n, detail=None, length="fit": planned
+given(planned)
 before_videos = set(Path("videos").glob("*.mp4"))
 shown_plans = []
 video_tools._show_plan = shown_plans.append
@@ -933,7 +941,7 @@ redo_board = board(scene("Redo one", "The first scene stays. It has two sentence
                    scene("Redo two", "The second scene is too hard. It will be redone."),
                    scene("Redo three", "The third scene stays too. That is all.")).model_copy(
     update={"video_title": "Redo test video"})
-video_tools.write_storyboard = lambda topic, n, detail=None, length="fit": redo_board
+given(redo_board)
 voiced = []
 video_tools.text_to_speech = lambda text, out: (voiced.append(text), silent_voice(text, out))
 first_video = Path(video_tools.create_video("redo", 3)["saved_to"])
@@ -987,25 +995,11 @@ for look_name in ("classic", "aero"):
     check(f"{look_name}: the title's box is the title, not the whole top {lay['title']}", lay["title"][2] < 500)
 settings.save({"look": look_was}); settings._look_cache[0] = 0.0
 
-# the script follows the student's own words, not only the short topic Gemini passes
-seen_prompts = []
-kept_ask_json = video_tools._ask_json
-video_tools._ask_json = lambda prompt, schema, what, **_: seen_prompts.append(prompt) or None
-asked = ("Make an 8-scene video about TCP: the handshake with client ISN = 100 and server ISN = 300, "
-         "then Go-Back-N with a window of 4 sending 10 packets where packet 3 is lost")
-token = video_tools.REQUEST.set(asked)
-REAL_WRITE_STORYBOARD("TCP file transfer", 8)
-video_tools.REQUEST.reset(token)
-check("script: the student's own request reaches the script writer", seen_prompts and asked in seen_prompts[-1])
-REAL_WRITE_STORYBOARD("TCP file transfer", 8)
-check("script: without a request only the topic is used", "STUDENT'S OWN REQUEST" not in seen_prompts[-1])
-video_tools._ask_json = kept_ask_json
-
 # ---- F3: scene buttons and thumbnails ----
 settings.save({"ask_before_video": False, "video_quality": "light", "captions": False})
 three_titles = board(scene("Starts one"), scene("Starts two"), scene("Starts three")).model_copy(
     update={"video_title": "Scene starts"})
-video_tools.write_storyboard = lambda topic, n, detail=None, length="fit": three_titles
+given(three_titles)
 since = time.time() - 1
 made = Path(video_tools.create_video("starts", 3)["saved_to"])
 data = json.loads(made.with_suffix(".json").read_text(encoding="utf-8"))

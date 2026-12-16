@@ -1,0 +1,3029 @@
+{
+ "about": "Every topic of the course, in course order (course_map.py keeps the plan status up to date). sources: slides (file, slide numbers), PDF pages, or the textbook chapter when the course has no material for it ('textbook needed').",
+ "topics": [
+  {
+   "id": "what_is_the_internet",
+   "title": "What is the Internet",
+   "course": "networks",
+   "chapter": 1,
+   "chapter_title": "Introduction",
+   "section": "1.1",
+   "sources": [
+    {
+     "file": "Chapter_1_V7.01-DrRousan-July2026.pptx",
+     "slides": "6-8"
+    }
+   ],
+   "aliases": [
+    "nuts and bolts",
+    "internet service view"
+   ],
+   "tools": [],
+   "order": 1,
+   "status": "draft"
+  },
+  {
+   "id": "protocols",
+   "title": "What is a protocol",
+   "course": "networks",
+   "chapter": 1,
+   "chapter_title": "Introduction",
+   "section": "1.1",
+   "sources": [
+    {
+     "file": "Chapter_1_V7.01-DrRousan-July2026.pptx",
+     "slides": "9-10"
+    }
+   ],
+   "aliases": [
+    "network protocol"
+   ],
+   "tools": [],
+   "order": 2,
+   "status": "draft"
+  },
+  {
+   "id": "access_networks",
+   "title": "Access networks",
+   "course": "networks",
+   "chapter": 1,
+   "chapter_title": "Introduction",
+   "section": "1.2",
+   "sources": [
+    {
+     "file": "Chapter_1_V7.01-DrRousan-July2026.pptx",
+     "slides": "12-20"
+    },
+    {
+     "file": "my-approved-Kurose - Computer Networking_ A Top-Down Approach 7th ed Global 2017.pdf",
+     "pages": "42-47",
+     "section": "1.2.1 Access Networks"
+    }
+   ],
+   "aliases": [
+    "network edge",
+    "DSL",
+    "cable network",
+    "home network",
+    "enterprise access"
+   ],
+   "tools": [],
+   "order": 3,
+   "status": "draft"
+  },
+  {
+   "id": "physical_media",
+   "title": "Physical media",
+   "course": "networks",
+   "chapter": 1,
+   "chapter_title": "Introduction",
+   "section": "1.2",
+   "sources": [
+    {
+     "file": "my-approved-Kurose - Computer Networking_ A Top-Down Approach 7th ed Global 2017.pdf",
+     "pages": "48-50",
+     "section": "1.2.2 Physical Media"
+    }
+   ],
+   "aliases": [
+    "twisted pair",
+    "coaxial cable",
+    "fiber optics",
+    "radio channels"
+   ],
+   "tools": [],
+   "order": 4,
+   "status": "draft"
+  },
+  {
+   "id": "packet_switching",
+   "title": "Packet switching: store and forward",
+   "course": "networks",
+   "chapter": 1,
+   "chapter_title": "Introduction",
+   "section": "1.3",
+   "sources": [
+    {
+     "file": "Chapter_1_V7.01-DrRousan-July2026.pptx",
+     "slides": "22-28"
+    }
+   ],
+   "aliases": [
+    "store and forward",
+    "store-and-forward",
+    "forwarding and routing",
+    "network core"
+   ],
+   "tools": [
+    "end_to_end_delay"
+   ],
+   "order": 5,
+   "status": "draft"
+  },
+  {
+   "id": "circuit_switching",
+   "title": "Circuit switching vs packet switching",
+   "course": "networks",
+   "chapter": 1,
+   "chapter_title": "Introduction",
+   "section": "1.3",
+   "sources": [
+    {
+     "file": "Chapter_1_V7.01-DrRousan-July2026.pptx",
+     "slides": "29-35"
+    }
+   ],
+   "aliases": [
+    "circuit switching",
+    "FDM and TDM",
+    "FDM",
+    "TDM",
+    "packet switching versus circuit switching"
+   ],
+   "tools": [
+    "packet_vs_circuit"
+   ],
+   "order": 6,
+   "status": "draft"
+  },
+  {
+   "id": "internet_structure",
+   "title": "Internet structure: a network of networks",
+   "course": "networks",
+   "chapter": 1,
+   "chapter_title": "Introduction",
+   "section": "1.3",
+   "sources": [
+    {
+     "file": "Chapter_1_V7.01-DrRousan-July2026.pptx",
+     "slides": "37-41"
+    }
+   ],
+   "aliases": [
+    "network of networks",
+    "tier-1 ISP",
+    "IXP",
+    "content provider network"
+   ],
+   "tools": [],
+   "order": 7,
+   "status": "draft"
+  },
+  {
+   "id": "packet_delay",
+   "title": "Delay in packet-switched networks",
+   "course": "networks",
+   "chapter": 1,
+   "chapter_title": "Introduction",
+   "section": "1.4",
+   "sources": [
+    {
+     "file": "Chapter_1_V7.01-DrRousan-July2026.pptx",
+     "slides": "43-50"
+    }
+   ],
+   "aliases": [
+    "four sources of packet delay",
+    "nodal delay",
+    "queueing delay",
+    "transmission delay",
+    "propagation delay",
+    "traffic intensity"
+   ],
+   "tools": [
+    "end_to_end_delay"
+   ],
+   "order": 8,
+   "status": "draft"
+  },
+  {
+   "id": "loss_and_traceroute",
+   "title": "Packet loss and traceroute",
+   "course": "networks",
+   "chapter": 1,
+   "chapter_title": "Introduction",
+   "section": "1.4",
+   "sources": [
+    {
+     "file": "Chapter_1_V7.01-DrRousan-July2026.pptx",
+     "slides": "51-53"
+    }
+   ],
+   "aliases": [
+    "traceroute",
+    "packet loss"
+   ],
+   "tools": [],
+   "order": 9,
+   "status": "draft"
+  },
+  {
+   "id": "throughput",
+   "title": "Throughput",
+   "course": "networks",
+   "chapter": 1,
+   "chapter_title": "Introduction",
+   "section": "1.4",
+   "sources": [
+    {
+     "file": "Chapter_1_V7.01-DrRousan-July2026.pptx",
+     "slides": "54-56"
+    }
+   ],
+   "aliases": [
+    "bottleneck link",
+    "end-to-end throughput"
+   ],
+   "tools": [],
+   "order": 10,
+   "status": "draft"
+  },
+  {
+   "id": "protocol_layers",
+   "title": "Protocol layers and the Internet stack",
+   "course": "networks",
+   "chapter": 1,
+   "chapter_title": "Introduction",
+   "section": "1.5",
+   "sources": [
+    {
+     "file": "Chapter_1_V7.01-DrRousan-July2026.pptx",
+     "slides": "58-61"
+    }
+   ],
+   "aliases": [
+    "layering",
+    "protocol stack",
+    "OSI model",
+    "ISO/OSI",
+    "five-layer"
+   ],
+   "tools": [],
+   "order": 11,
+   "status": "draft"
+  },
+  {
+   "id": "encapsulation",
+   "title": "Encapsulation",
+   "course": "networks",
+   "chapter": 1,
+   "chapter_title": "Introduction",
+   "section": "1.5",
+   "sources": [
+    {
+     "file": "Chapter_1_V7.01-DrRousan-July2026.pptx",
+     "slides": "62"
+    }
+   ],
+   "aliases": [
+    "encapsulation",
+    "segment datagram frame"
+   ],
+   "tools": [
+    "encapsulation"
+   ],
+   "order": 12,
+   "status": "draft"
+  },
+  {
+   "id": "networks_under_attack",
+   "title": "Networks under attack",
+   "course": "networks",
+   "chapter": 1,
+   "chapter_title": "Introduction",
+   "section": "1.6",
+   "sources": [
+    {
+     "file": "my-approved-Kurose - Computer Networking_ A Top-Down Approach 7th ed Global 2017.pdf",
+     "pages": "85-88",
+     "section": "1.6 Networks Under Attack"
+    }
+   ],
+   "aliases": [
+    "malware",
+    "denial of service",
+    "DoS",
+    "packet sniffing",
+    "IP spoofing"
+   ],
+   "tools": [],
+   "order": 13,
+   "status": "draft"
+  },
+  {
+   "id": "app_architectures",
+   "title": "Network application architectures",
+   "course": "networks",
+   "chapter": 2,
+   "chapter_title": "Application Layer",
+   "section": "2.1",
+   "sources": [
+    {
+     "file": "Chapter_2_V7.01-DrRousan-July2023.pptx",
+     "slides": "5-9"
+    }
+   ],
+   "aliases": [
+    "client-server architecture",
+    "P2P architecture",
+    "peer-to-peer architecture"
+   ],
+   "tools": [],
+   "order": 14,
+   "status": "draft"
+  },
+  {
+   "id": "processes_and_sockets",
+   "title": "Processes, sockets and addressing",
+   "course": "networks",
+   "chapter": 2,
+   "chapter_title": "Application Layer",
+   "section": "2.1",
+   "sources": [
+    {
+     "file": "Chapter_2_V7.01-DrRousan-July2023.pptx",
+     "slides": "10-14"
+    }
+   ],
+   "aliases": [
+    "process communication",
+    "sockets",
+    "port numbers",
+    "addressing processes"
+   ],
+   "tools": [],
+   "order": 15,
+   "status": "draft"
+  },
+  {
+   "id": "transport_for_apps",
+   "title": "Transport services for applications",
+   "course": "networks",
+   "chapter": 2,
+   "chapter_title": "Application Layer",
+   "section": "2.1",
+   "sources": [
+    {
+     "file": "Chapter_2_V7.01-DrRousan-July2023.pptx",
+     "slides": "15-21"
+    }
+   ],
+   "aliases": [
+    "transport service requirements",
+    "TCP vs UDP services",
+    "TLS",
+    "securing TCP",
+    "SSL"
+   ],
+   "tools": [],
+   "order": 16,
+   "status": "draft"
+  },
+  {
+   "id": "http_overview",
+   "title": "HTTP overview",
+   "course": "networks",
+   "chapter": 2,
+   "chapter_title": "Application Layer",
+   "section": "2.2",
+   "sources": [
+    {
+     "file": "Chapter_2_V7.01-DrRousan-July2023.pptx",
+     "slides": "23-25"
+    }
+   ],
+   "aliases": [
+    "HTTP",
+    "web and HTTP",
+    "stateless"
+   ],
+   "tools": [],
+   "order": 17,
+   "status": "draft"
+  },
+  {
+   "id": "persistent_http",
+   "title": "Non-persistent and persistent HTTP",
+   "course": "networks",
+   "chapter": 2,
+   "chapter_title": "Application Layer",
+   "section": "2.2",
+   "sources": [
+    {
+     "file": "Chapter_2_V7.01-DrRousan-July2023.pptx",
+     "slides": "26-37"
+    }
+   ],
+   "aliases": [
+    "non-persistent HTTP",
+    "persistent HTTP",
+    "HTTP response time",
+    "pipelining",
+    "RTT"
+   ],
+   "tools": [
+    "http_response_time"
+   ],
+   "order": 18,
+   "status": "draft"
+  },
+  {
+   "id": "http_messages",
+   "title": "HTTP request and response messages",
+   "course": "networks",
+   "chapter": 2,
+   "chapter_title": "Application Layer",
+   "section": "2.2",
+   "sources": [
+    {
+     "file": "Chapter_2_V7.01-DrRousan-July2023.pptx",
+     "slides": "38-44"
+    }
+   ],
+   "aliases": [
+    "HTTP request message",
+    "HTTP response message",
+    "status codes",
+    "GET POST"
+   ],
+   "tools": [],
+   "order": 19,
+   "status": "draft"
+  },
+  {
+   "id": "cookies",
+   "title": "Cookies",
+   "course": "networks",
+   "chapter": 2,
+   "chapter_title": "Application Layer",
+   "section": "2.2",
+   "sources": [
+    {
+     "file": "Chapter_2_V7.01-DrRousan-July2023.pptx",
+     "slides": "45-48"
+    }
+   ],
+   "aliases": [
+    "cookie",
+    "user-server state"
+   ],
+   "tools": [],
+   "order": 20,
+   "status": "draft"
+  },
+  {
+   "id": "web_caching",
+   "title": "Web caching",
+   "course": "networks",
+   "chapter": 2,
+   "chapter_title": "Application Layer",
+   "section": "2.2",
+   "sources": [
+    {
+     "file": "Chapter_2_V7.01-DrRousan-July2023.pptx",
+     "slides": "49-57"
+    }
+   ],
+   "aliases": [
+    "web cache",
+    "proxy server",
+    "conditional GET",
+    "caching example"
+   ],
+   "tools": [],
+   "order": 21,
+   "status": "reviewed"
+  },
+  {
+   "id": "email",
+   "title": "Electronic mail: SMTP",
+   "course": "networks",
+   "chapter": 2,
+   "chapter_title": "Application Layer",
+   "section": "2.3",
+   "sources": [
+    {
+     "file": "my-approved-Kurose - Computer Networking_ A Top-Down Approach 7th ed Global 2017.pdf",
+     "pages": "146-155",
+     "section": "2.3 Electronic Mail"
+    }
+   ],
+   "aliases": [
+    "email",
+    "e-mail",
+    "SMTP",
+    "mail access protocols",
+    "POP3",
+    "IMAP"
+   ],
+   "tools": [],
+   "order": 22,
+   "status": "draft"
+  },
+  {
+   "id": "dns",
+   "title": "DNS",
+   "course": "networks",
+   "chapter": 2,
+   "chapter_title": "Application Layer",
+   "section": "2.4",
+   "sources": [
+    {
+     "file": "my-approved-Kurose - Computer Networking_ A Top-Down Approach 7th ed Global 2017.pdf",
+     "pages": "156-169",
+     "section": "2.4 DNS"
+    }
+   ],
+   "aliases": [
+    "domain name system",
+    "DNS records",
+    "iterated query",
+    "recursive query",
+    "name resolution"
+   ],
+   "tools": [],
+   "order": 23,
+   "status": "reviewed"
+  },
+  {
+   "id": "p2p_file_distribution",
+   "title": "Peer-to-peer file distribution",
+   "course": "networks",
+   "chapter": 2,
+   "chapter_title": "Application Layer",
+   "section": "2.5",
+   "sources": [
+    {
+     "file": "my-approved-Kurose - Computer Networking_ A Top-Down Approach 7th ed Global 2017.pdf",
+     "pages": "170-176",
+     "section": "2.5 Peer-to-Peer"
+    }
+   ],
+   "aliases": [
+    "P2P file distribution",
+    "BitTorrent",
+    "distribution time"
+   ],
+   "tools": [],
+   "order": 24,
+   "status": "draft"
+  },
+  {
+   "id": "video_streaming_cdn",
+   "title": "Video streaming and CDNs",
+   "course": "networks",
+   "chapter": 2,
+   "chapter_title": "Application Layer",
+   "section": "2.6",
+   "sources": [
+    {
+     "file": "my-approved-Kurose - Computer Networking_ A Top-Down Approach 7th ed Global 2017.pdf",
+     "pages": "177-186",
+     "section": "2.6 Video Streaming"
+    }
+   ],
+   "aliases": [
+    "video streaming",
+    "DASH",
+    "content distribution networks",
+    "CDN"
+   ],
+   "tools": [],
+   "order": 25,
+   "status": "draft"
+  },
+  {
+   "id": "socket_programming",
+   "title": "Socket programming",
+   "course": "networks",
+   "chapter": 2,
+   "chapter_title": "Application Layer",
+   "section": "2.7",
+   "sources": [
+    {
+     "file": "Chapter_2_V7.01-DrRousan-July2023.pptx",
+     "slides": "70"
+    },
+    {
+     "file": "my-approved-Kurose - Computer Networking_ A Top-Down Approach 7th ed Global 2017.pdf",
+     "pages": "187-199",
+     "section": "2.7 Socket Programming"
+    }
+   ],
+   "aliases": [
+    "socket programming",
+    "UDP socket",
+    "TCP socket"
+   ],
+   "tools": [],
+   "order": 26,
+   "status": "draft"
+  },
+  {
+   "id": "transport_services",
+   "title": "Transport-layer services",
+   "course": "networks",
+   "chapter": 3,
+   "chapter_title": "Transport Layer",
+   "section": "3.1",
+   "sources": [
+    {
+     "file": "Chapter_3_V7.01-DRRousan-July2023.pptx",
+     "slides": "4-6"
+    }
+   ],
+   "aliases": [
+    "transport vs network layer",
+    "transport layer services"
+   ],
+   "tools": [],
+   "order": 27,
+   "status": "draft"
+  },
+  {
+   "id": "multiplexing",
+   "title": "Multiplexing and demultiplexing",
+   "course": "networks",
+   "chapter": 3,
+   "chapter_title": "Transport Layer",
+   "section": "3.2",
+   "sources": [
+    {
+     "file": "Chapter_3_V7.01-DRRousan-July2023.pptx",
+     "slides": "8-17"
+    }
+   ],
+   "aliases": [
+    "demultiplexing",
+    "connectionless demux",
+    "connection-oriented demux"
+   ],
+   "tools": [],
+   "order": 28,
+   "status": "draft"
+  },
+  {
+   "id": "udp",
+   "title": "UDP",
+   "course": "networks",
+   "chapter": 3,
+   "chapter_title": "Transport Layer",
+   "section": "3.3",
+   "sources": [
+    {
+     "file": "Chapter_3_V7.01-DRRousan-July2023.pptx",
+     "slides": "19-21"
+    }
+   ],
+   "aliases": [
+    "user datagram protocol",
+    "UDP segment",
+    "UDP checksum"
+   ],
+   "tools": [
+    "internet_checksum"
+   ],
+   "order": 29,
+   "status": "draft"
+  },
+  {
+   "id": "rdt_basics",
+   "title": "Reliable data transfer: rdt1.0 to rdt2.2",
+   "course": "networks",
+   "chapter": 3,
+   "chapter_title": "Transport Layer",
+   "section": "3.4",
+   "sources": [
+    {
+     "file": "Chapter_3_V7.01-DRRousan-July2023.pptx",
+     "slides": "24-40"
+    }
+   ],
+   "aliases": [
+    "rdt",
+    "rdt1.0",
+    "rdt2.0",
+    "rdt2.1",
+    "rdt2.2",
+    "ACK NAK"
+   ],
+   "tools": [],
+   "order": 30,
+   "status": "draft"
+  },
+  {
+   "id": "rdt3_stop_and_wait",
+   "title": "rdt3.0 and stop-and-wait performance",
+   "course": "networks",
+   "chapter": 3,
+   "chapter_title": "Transport Layer",
+   "section": "3.4",
+   "sources": [
+    {
+     "file": "Chapter_3_V7.01-DRRousan-July2023.pptx",
+     "slides": "41-46"
+    }
+   ],
+   "aliases": [
+    "rdt3.0",
+    "stop-and-wait",
+    "sender utilization"
+   ],
+   "tools": [
+    "stop_and_wait"
+   ],
+   "order": 31,
+   "status": "draft"
+  },
+  {
+   "id": "go_back_n",
+   "title": "Pipelining and Go-Back-N",
+   "course": "networks",
+   "chapter": 3,
+   "chapter_title": "Transport Layer",
+   "section": "3.4",
+   "sources": [
+    {
+     "file": "Chapter_3_V7.01-DRRousan-July2023.pptx",
+     "slides": "47-52"
+    }
+   ],
+   "aliases": [
+    "pipelined protocols",
+    "GBN",
+    "go-back-n"
+   ],
+   "tools": [
+    "go_back_n"
+   ],
+   "order": 32,
+   "status": "draft"
+  },
+  {
+   "id": "selective_repeat",
+   "title": "Selective repeat",
+   "course": "networks",
+   "chapter": 3,
+   "chapter_title": "Transport Layer",
+   "section": "3.4",
+   "sources": [
+    {
+     "file": "Chapter_3_V7.01-DRRousan-July2023.pptx",
+     "slides": "53-58"
+    }
+   ],
+   "aliases": [
+    "SR",
+    "selective repeat dilemma",
+    "window size"
+   ],
+   "tools": [
+    "selective_repeat"
+   ],
+   "order": 33,
+   "status": "draft"
+  },
+  {
+   "id": "tcp_segments",
+   "title": "TCP segment structure, sequence numbers and ACKs",
+   "course": "networks",
+   "chapter": 3,
+   "chapter_title": "Transport Layer",
+   "section": "3.5",
+   "sources": [
+    {
+     "file": "Chapter_3_V7.01-DRRousan-July2023.pptx",
+     "slides": "60-68"
+    }
+   ],
+   "aliases": [
+    "TCP segment",
+    "TCP sequence numbers",
+    "TCP ACK",
+    "TCP header"
+   ],
+   "tools": [],
+   "order": 34,
+   "status": "draft"
+  },
+  {
+   "id": "tcp_rtt_timeout",
+   "title": "TCP round-trip time and timeout",
+   "course": "networks",
+   "chapter": 3,
+   "chapter_title": "Transport Layer",
+   "section": "3.5",
+   "sources": [
+    {
+     "file": "Chapter_3_V7.01-DRRousan-July2023.pptx",
+     "slides": "69-72"
+    }
+   ],
+   "aliases": [
+    "EstimatedRTT",
+    "DevRTT",
+    "TimeoutInterval",
+    "TCP timeout"
+   ],
+   "tools": [
+    "tcp_rtt"
+   ],
+   "order": 35,
+   "status": "draft"
+  },
+  {
+   "id": "tcp_reliable_transfer",
+   "title": "TCP reliable data transfer and fast retransmit",
+   "course": "networks",
+   "chapter": 3,
+   "chapter_title": "Transport Layer",
+   "section": "3.5",
+   "sources": [
+    {
+     "file": "Chapter_3_V7.01-DRRousan-July2023.pptx",
+     "slides": "74-80"
+    }
+   ],
+   "aliases": [
+    "TCP retransmission",
+    "fast retransmit",
+    "duplicate ACKs",
+    "cumulative ACK"
+   ],
+   "tools": [],
+   "order": 36,
+   "status": "draft"
+  },
+  {
+   "id": "tcp_flow_control",
+   "title": "TCP flow control",
+   "course": "networks",
+   "chapter": 3,
+   "chapter_title": "Transport Layer",
+   "section": "3.5",
+   "sources": [
+    {
+     "file": "my-approved-Kurose - Computer Networking_ A Top-Down Approach 7th ed Global 2017.pdf",
+     "pages": "282-284",
+     "section": "3.5.5 Flow Control"
+    }
+   ],
+   "aliases": [
+    "flow control",
+    "receive window",
+    "rwnd"
+   ],
+   "tools": [],
+   "order": 37,
+   "status": "draft"
+  },
+  {
+   "id": "tcp_3_way_handshake",
+   "title": "TCP 3-way handshake",
+   "course": "networks",
+   "chapter": 3,
+   "chapter_title": "Transport Layer",
+   "section": "3.5",
+   "sources": [
+    {
+     "file": "Chapter_3_V7.01-DRRousan-July2023.pptx",
+     "slides": "82-83"
+    }
+   ],
+   "aliases": [
+    "three-way handshake",
+    "3-way handshake",
+    "SYN SYNACK"
+   ],
+   "tools": [],
+   "order": 38,
+   "status": "reviewed"
+  },
+  {
+   "id": "tcp_closing",
+   "title": "Closing a TCP connection",
+   "course": "networks",
+   "chapter": 3,
+   "chapter_title": "Transport Layer",
+   "section": "3.5",
+   "sources": [
+    {
+     "file": "Chapter_3_V7.01-DRRousan-July2023.pptx",
+     "slides": "84"
+    }
+   ],
+   "aliases": [
+    "TCP close",
+    "FIN",
+    "closing a connection"
+   ],
+   "tools": [],
+   "order": 39,
+   "status": "draft"
+  },
+  {
+   "id": "congestion_principles",
+   "title": "Principles of congestion control",
+   "course": "networks",
+   "chapter": 3,
+   "chapter_title": "Transport Layer",
+   "section": "3.6",
+   "sources": [
+    {
+     "file": "my-approved-Kurose - Computer Networking_ A Top-Down Approach 7th ed Global 2017.pdf",
+     "pages": "291-298",
+     "section": "3.6 Principles of Congestion"
+    }
+   ],
+   "aliases": [
+    "causes of congestion",
+    "costs of congestion"
+   ],
+   "tools": [],
+   "order": 40,
+   "status": "draft"
+  },
+  {
+   "id": "tcp_congestion_control",
+   "title": "TCP congestion control",
+   "course": "networks",
+   "chapter": 3,
+   "chapter_title": "Transport Layer",
+   "section": "3.7",
+   "sources": [
+    {
+     "file": "my-approved-Kurose - Computer Networking_ A Top-Down Approach 7th ed Global 2017.pdf",
+     "pages": "299-313",
+     "section": "3.7 TCP Congestion"
+    }
+   ],
+   "aliases": [
+    "congestion control",
+    "slow start",
+    "AIMD",
+    "congestion avoidance",
+    "TCP Reno",
+    "TCP Tahoe",
+    "cwnd"
+   ],
+   "tools": [
+    "tcp_congestion"
+   ],
+   "order": 41,
+   "status": "draft"
+  },
+  {
+   "id": "network_layer_overview",
+   "title": "Forwarding and routing: data plane and control plane",
+   "course": "networks",
+   "chapter": 4,
+   "chapter_title": "Network Layer: Data Plane",
+   "section": "4.1",
+   "sources": [
+    {
+     "file": "Chapter_4_V7.01-DRRousan-July2023.pptx",
+     "slides": "4-9"
+    }
+   ],
+   "aliases": [
+    "forwarding vs routing",
+    "data plane",
+    "control plane",
+    "network layer functions"
+   ],
+   "tools": [
+    "forwarding_routing"
+   ],
+   "order": 42,
+   "status": "draft"
+  },
+  {
+   "id": "network_service_model",
+   "title": "Network service model",
+   "course": "networks",
+   "chapter": 4,
+   "chapter_title": "Network Layer: Data Plane",
+   "section": "4.1",
+   "sources": [
+    {
+     "file": "Chapter_4_V7.01-DRRousan-July2023.pptx",
+     "slides": "10-12"
+    }
+   ],
+   "aliases": [
+    "best effort",
+    "service model"
+   ],
+   "tools": [],
+   "order": 43,
+   "status": "draft"
+  },
+  {
+   "id": "router_architecture",
+   "title": "Router architecture and input ports",
+   "course": "networks",
+   "chapter": 4,
+   "chapter_title": "Network Layer: Data Plane",
+   "section": "4.2",
+   "sources": [
+    {
+     "file": "Chapter_4_V7.01-DRRousan-July2023.pptx",
+     "slides": "14-20"
+    }
+   ],
+   "aliases": [
+    "inside a router",
+    "input port",
+    "router architecture"
+   ],
+   "tools": [
+    "router_architecture"
+   ],
+   "order": 44,
+   "status": "draft"
+  },
+  {
+   "id": "longest_prefix_matching",
+   "title": "Longest prefix matching",
+   "course": "networks",
+   "chapter": 4,
+   "chapter_title": "Network Layer: Data Plane",
+   "section": "4.2",
+   "sources": [
+    {
+     "file": "Chapter_4_V7.01-DRRousan-July2023.pptx",
+     "slides": "21-22"
+    }
+   ],
+   "aliases": [
+    "longest prefix match",
+    "destination-based forwarding",
+    "forwarding table"
+   ],
+   "tools": [
+    "longest_prefix_match"
+   ],
+   "order": 45,
+   "status": "draft"
+  },
+  {
+   "id": "switching_fabrics",
+   "title": "Switching fabrics",
+   "course": "networks",
+   "chapter": 4,
+   "chapter_title": "Network Layer: Data Plane",
+   "section": "4.2",
+   "sources": [
+    {
+     "file": "Chapter_4_V7.01-DRRousan-July2023.pptx",
+     "slides": "23-26"
+    }
+   ],
+   "aliases": [
+    "switching via memory",
+    "switching via bus",
+    "crossbar"
+   ],
+   "tools": [
+    "switching_fabrics"
+   ],
+   "order": 46,
+   "status": "draft"
+  },
+  {
+   "id": "router_queueing",
+   "title": "Input and output port queueing",
+   "course": "networks",
+   "chapter": 4,
+   "chapter_title": "Network Layer: Data Plane",
+   "section": "4.2",
+   "sources": [
+    {
+     "file": "Chapter_4_V7.01-DRRousan-July2023.pptx",
+     "slides": "27-30"
+    }
+   ],
+   "aliases": [
+    "head-of-the-line blocking",
+    "HOL blocking",
+    "output port queueing",
+    "buffer size"
+   ],
+   "tools": [
+    "hol_blocking"
+   ],
+   "order": 47,
+   "status": "draft"
+  },
+  {
+   "id": "packet_scheduling",
+   "title": "Packet scheduling",
+   "course": "networks",
+   "chapter": 4,
+   "chapter_title": "Network Layer: Data Plane",
+   "section": "4.2",
+   "sources": [
+    {
+     "file": "Chapter_4_V7.01-DRRousan-July2023.pptx",
+     "slides": "31-34"
+    }
+   ],
+   "aliases": [
+    "FIFO",
+    "priority scheduling",
+    "round robin",
+    "WFQ"
+   ],
+   "tools": [
+    "packet_scheduling"
+   ],
+   "order": 48,
+   "status": "draft"
+  },
+  {
+   "id": "ipv4_datagram",
+   "title": "IPv4 datagram format",
+   "course": "networks",
+   "chapter": 4,
+   "chapter_title": "Network Layer: Data Plane",
+   "section": "4.3",
+   "sources": [
+    {
+     "file": "Chapter_4_V7.01-DRRousan-July2023.pptx",
+     "slides": "38-39"
+    }
+   ],
+   "aliases": [
+    "IP datagram format",
+    "IPv4 header",
+    "TTL"
+   ],
+   "tools": [],
+   "order": 49,
+   "status": "draft"
+  },
+  {
+   "id": "ip_fragmentation",
+   "title": "IP fragmentation and reassembly",
+   "course": "networks",
+   "chapter": 4,
+   "chapter_title": "Network Layer: Data Plane",
+   "section": "4.3",
+   "sources": [
+    {
+     "file": "Chapter_4_V7.01-DRRousan-July2023.pptx",
+     "slides": "40-42"
+    }
+   ],
+   "aliases": [
+    "fragmentation",
+    "MTU",
+    "fragment offset"
+   ],
+   "tools": [
+    "ip_fragmentation"
+   ],
+   "order": 50,
+   "status": "draft"
+  },
+  {
+   "id": "ip_subnetting",
+   "title": "IP subnetting",
+   "course": "networks",
+   "chapter": 4,
+   "chapter_title": "Network Layer: Data Plane",
+   "section": "4.3",
+   "sources": [
+    {
+     "file": "Chapter_4_V7.01-DRRousan-July2023.pptx",
+     "slides": "44-50"
+    }
+   ],
+   "aliases": [
+    "subnet",
+    "subnets",
+    "subnetting",
+    "CIDR",
+    "subnet mask",
+    "IP addressing",
+    "route aggregation"
+   ],
+   "tools": [
+    "ip_address"
+   ],
+   "order": 51,
+   "status": "reviewed"
+  },
+  {
+   "id": "dhcp",
+   "title": "DHCP",
+   "course": "networks",
+   "chapter": 4,
+   "chapter_title": "Network Layer: Data Plane",
+   "section": "4.3",
+   "sources": [
+    {
+     "file": "Chapter_4_V7.01-DRRousan-July2023.pptx",
+     "slides": "51-62"
+    }
+   ],
+   "aliases": [
+    "dynamic host configuration protocol",
+    "DHCP discover"
+   ],
+   "tools": [],
+   "order": 52,
+   "status": "draft"
+  },
+  {
+   "id": "address_allocation",
+   "title": "Getting addresses: ISPs, ICANN and more specific routes",
+   "course": "networks",
+   "chapter": 4,
+   "chapter_title": "Network Layer: Data Plane",
+   "section": "4.3",
+   "sources": [
+    {
+     "file": "Chapter_4_V7.01-DRRousan-July2023.pptx",
+     "slides": "64-67"
+    }
+   ],
+   "aliases": [
+    "hierarchical addressing",
+    "ICANN",
+    "more specific routes",
+    "how an ISP gets addresses"
+   ],
+   "tools": [],
+   "order": 53,
+   "status": "draft"
+  },
+  {
+   "id": "nat",
+   "title": "NAT: network address translation",
+   "course": "networks",
+   "chapter": 4,
+   "chapter_title": "Network Layer: Data Plane",
+   "section": "4.3",
+   "sources": [
+    {
+     "file": "Chapter_4_V7.01-DRRousan-July2023.pptx",
+     "slides": "74-78"
+    }
+   ],
+   "aliases": [
+    "NAT",
+    "network address translation"
+   ],
+   "tools": [
+    "nat"
+   ],
+   "order": 54,
+   "status": "draft"
+  },
+  {
+   "id": "ipv6",
+   "title": "IPv6 and tunneling",
+   "course": "networks",
+   "chapter": 4,
+   "chapter_title": "Network Layer: Data Plane",
+   "section": "4.3",
+   "sources": [
+    {
+     "file": "Chapter_4_V7.01-DRRousan-July2023.pptx",
+     "slides": "80-86"
+    }
+   ],
+   "aliases": [
+    "IPv6",
+    "IPv6 datagram",
+    "tunneling",
+    "dual stack"
+   ],
+   "tools": [
+    "ipv6_tunneling"
+   ],
+   "order": 55,
+   "status": "draft"
+  },
+  {
+   "id": "generalized_forwarding",
+   "title": "Generalized forwarding and OpenFlow",
+   "course": "networks",
+   "chapter": 4,
+   "chapter_title": "Network Layer: Data Plane",
+   "section": "4.4",
+   "sources": [
+    {
+     "file": "Chapter_4_V7.01-DRRousan-July2023.pptx",
+     "slides": "89-97"
+    }
+   ],
+   "aliases": [
+    "OpenFlow",
+    "match plus action",
+    "flow table",
+    "SDN data plane"
+   ],
+   "tools": [
+    "flow_table"
+   ],
+   "order": 56,
+   "status": "draft"
+  },
+  {
+   "id": "control_plane_intro",
+   "title": "Per-router and logically centralized control",
+   "course": "networks",
+   "chapter": 5,
+   "chapter_title": "Network Layer: Control Plane",
+   "section": "5.1",
+   "sources": [
+    {
+     "file": "Chapter_5_V7.01-DrRousan-July2023.pptx",
+     "slides": "4-6"
+    }
+   ],
+   "aliases": [
+    "per-router control",
+    "logically centralized control",
+    "control plane"
+   ],
+   "tools": [],
+   "order": 57,
+   "status": "draft"
+  },
+  {
+   "id": "routing_algorithms",
+   "title": "Routing algorithms and the graph abstraction",
+   "course": "networks",
+   "chapter": 5,
+   "chapter_title": "Network Layer: Control Plane",
+   "section": "5.2",
+   "sources": [
+    {
+     "file": "Chapter_5_V7.01-DrRousan-July2023.pptx",
+     "slides": "8-11"
+    }
+   ],
+   "aliases": [
+    "graph abstraction",
+    "routing algorithm classification",
+    "link costs"
+   ],
+   "tools": [],
+   "order": 58,
+   "status": "draft"
+  },
+  {
+   "id": "dijkstra",
+   "title": "Link-state routing: Dijkstra's algorithm",
+   "course": "networks",
+   "chapter": 5,
+   "chapter_title": "Network Layer: Control Plane",
+   "section": "5.2",
+   "sources": [
+    {
+     "file": "Chapter_5_V7.01-DrRousan-July2023.pptx",
+     "slides": "12-18"
+    }
+   ],
+   "aliases": [
+    "Dijkstra",
+    "link state",
+    "link-state routing",
+    "shortest path"
+   ],
+   "tools": [
+    "dijkstra_table"
+   ],
+   "order": 59,
+   "status": "draft"
+  },
+  {
+   "id": "distance_vector",
+   "title": "Distance-vector routing: Bellman-Ford",
+   "course": "networks",
+   "chapter": 5,
+   "chapter_title": "Network Layer: Control Plane",
+   "section": "5.2",
+   "sources": [
+    {
+     "file": "Chapter_5_V7.01-DrRousan-July2023.pptx",
+     "slides": "21-28"
+    }
+   ],
+   "aliases": [
+    "distance vector",
+    "Bellman-Ford",
+    "DV algorithm"
+   ],
+   "tools": [
+    "distance_vector"
+   ],
+   "order": 60,
+   "status": "draft"
+  },
+  {
+   "id": "dv_link_cost_changes",
+   "title": "Distance vector: link cost changes and count to infinity",
+   "course": "networks",
+   "chapter": 5,
+   "chapter_title": "Network Layer: Control Plane",
+   "section": "5.2",
+   "sources": [
+    {
+     "file": "Chapter_5_V7.01-DrRousan-July2023.pptx",
+     "slides": "29-31"
+    }
+   ],
+   "aliases": [
+    "count to infinity",
+    "poisoned reverse",
+    "LS vs DV",
+    "comparison of LS and DV"
+   ],
+   "tools": [],
+   "order": 61,
+   "status": "draft"
+  },
+  {
+   "id": "intra_as_routing",
+   "title": "Autonomous systems and intra-AS routing",
+   "course": "networks",
+   "chapter": 5,
+   "chapter_title": "Network Layer: Control Plane",
+   "section": "5.3",
+   "sources": [
+    {
+     "file": "Chapter_5_V7.01-DrRousan-July2023.pptx",
+     "slides": "33-35"
+    }
+   ],
+   "aliases": [
+    "autonomous system",
+    "intra-AS",
+    "inter-AS",
+    "scalable routing",
+    "AS"
+   ],
+   "tools": [],
+   "order": 62,
+   "status": "draft"
+  },
+  {
+   "id": "rip_ospf",
+   "title": "RIP and OSPF",
+   "course": "networks",
+   "chapter": 5,
+   "chapter_title": "Network Layer: Control Plane",
+   "section": "5.3",
+   "sources": [
+    {
+     "file": "Chapter_5_V7.01-DrRousan-July2023.pptx",
+     "slides": "39-48"
+    }
+   ],
+   "aliases": [
+    "RIP",
+    "OSPF",
+    "routing information protocol"
+   ],
+   "tools": [],
+   "order": 63,
+   "status": "draft"
+  },
+  {
+   "id": "bgp",
+   "title": "BGP",
+   "course": "networks",
+   "chapter": 5,
+   "chapter_title": "Network Layer: Control Plane",
+   "section": "5.4",
+   "sources": [
+    {
+     "file": "Chapter_5_V7.01-DrRousan-July2023.pptx",
+     "slides": "49-55"
+    }
+   ],
+   "aliases": [
+    "border gateway protocol",
+    "eBGP",
+    "iBGP",
+    "BGP route selection",
+    "hot potato"
+   ],
+   "tools": [],
+   "order": 64,
+   "status": "draft"
+  },
+  {
+   "id": "sdn_control_plane",
+   "title": "The SDN control plane",
+   "course": "networks",
+   "chapter": 5,
+   "chapter_title": "Network Layer: Control Plane",
+   "section": "5.5",
+   "sources": [
+    {
+     "file": "my-approved-Kurose - Computer Networking_ A Top-Down Approach 7th ed Global 2017.pdf",
+     "pages": "437-448",
+     "section": "5.5 The SDN"
+    }
+   ],
+   "aliases": [
+    "SDN",
+    "software defined networking",
+    "SDN controller",
+    "OpenFlow protocol"
+   ],
+   "tools": [],
+   "order": 65,
+   "status": "draft"
+  },
+  {
+   "id": "icmp",
+   "title": "ICMP",
+   "course": "networks",
+   "chapter": 5,
+   "chapter_title": "Network Layer: Control Plane",
+   "section": "5.6",
+   "sources": [
+    {
+     "file": "my-approved-Kurose - Computer Networking_ A Top-Down Approach 7th ed Global 2017.pdf",
+     "pages": "449-450",
+     "section": "5.6 ICMP"
+    }
+   ],
+   "aliases": [
+    "internet control message protocol",
+    "ping"
+   ],
+   "tools": [],
+   "order": 66,
+   "status": "draft"
+  },
+  {
+   "id": "network_management",
+   "title": "Network management and SNMP",
+   "course": "networks",
+   "chapter": 5,
+   "chapter_title": "Network Layer: Control Plane",
+   "section": "5.7",
+   "sources": [
+    {
+     "file": "my-approved-Kurose - Computer Networking_ A Top-Down Approach 7th ed Global 2017.pdf",
+     "pages": "451-456",
+     "section": "5.7 Network Management"
+    }
+   ],
+   "aliases": [
+    "SNMP",
+    "MIB",
+    "network management"
+   ],
+   "tools": [],
+   "order": 67,
+   "status": "draft"
+  },
+  {
+   "id": "link_layer_services",
+   "title": "Link layer services",
+   "course": "networks",
+   "chapter": 6,
+   "chapter_title": "The Link Layer and LANs",
+   "section": "6.1",
+   "sources": [
+    {
+     "file": "Chapter_6_V7.01-DrRousan-July2020.pptx",
+     "slides": "5-10"
+    }
+   ],
+   "aliases": [
+    "link layer",
+    "adaptors",
+    "NIC",
+    "framing"
+   ],
+   "tools": [],
+   "order": 68,
+   "status": "draft"
+  },
+  {
+   "id": "error_detection",
+   "title": "Error detection: parity, checksums and CRC",
+   "course": "networks",
+   "chapter": 6,
+   "chapter_title": "The Link Layer and LANs",
+   "section": "6.2",
+   "sources": [
+    {
+     "file": "my-approved-Kurose - Computer Networking_ A Top-Down Approach 7th ed Global 2017.pdf",
+     "pages": "474-480",
+     "section": "6.2 Error-Detection"
+    }
+   ],
+   "aliases": [
+    "parity",
+    "two-dimensional parity",
+    "CRC",
+    "cyclic redundancy check",
+    "error detection"
+   ],
+   "tools": [
+    "crc"
+   ],
+   "order": 69,
+   "status": "draft"
+  },
+  {
+   "id": "channel_partitioning",
+   "title": "Multiple access: channel partitioning",
+   "course": "networks",
+   "chapter": 6,
+   "chapter_title": "The Link Layer and LANs",
+   "section": "6.3",
+   "sources": [
+    {
+     "file": "Chapter_6_V7.01-DrRousan-July2020.pptx",
+     "slides": "12-18"
+    }
+   ],
+   "aliases": [
+    "multiple access protocols",
+    "TDMA",
+    "FDMA",
+    "MAC protocols taxonomy"
+   ],
+   "tools": [],
+   "order": 70,
+   "status": "draft"
+  },
+  {
+   "id": "aloha",
+   "title": "Random access: slotted and pure ALOHA",
+   "course": "networks",
+   "chapter": 6,
+   "chapter_title": "The Link Layer and LANs",
+   "section": "6.3",
+   "sources": [
+    {
+     "file": "Chapter_6_V7.01-DrRousan-July2020.pptx",
+     "slides": "19-27"
+    }
+   ],
+   "aliases": [
+    "ALOHA",
+    "slotted ALOHA",
+    "pure ALOHA"
+   ],
+   "tools": [
+    "aloha"
+   ],
+   "order": 71,
+   "status": "draft"
+  },
+  {
+   "id": "csma_cd",
+   "title": "CSMA and CSMA/CD",
+   "course": "networks",
+   "chapter": 6,
+   "chapter_title": "The Link Layer and LANs",
+   "section": "6.3",
+   "sources": [
+    {
+     "file": "Chapter_6_V7.01-DrRousan-July2020.pptx",
+     "slides": "28-33"
+    }
+   ],
+   "aliases": [
+    "CSMA",
+    "CSMA/CD",
+    "carrier sense",
+    "collision detection",
+    "binary backoff"
+   ],
+   "tools": [],
+   "order": 72,
+   "status": "draft"
+  },
+  {
+   "id": "taking_turns",
+   "title": "Taking-turns protocols and DOCSIS",
+   "course": "networks",
+   "chapter": 6,
+   "chapter_title": "The Link Layer and LANs",
+   "section": "6.3",
+   "sources": [
+    {
+     "file": "Chapter_6_V7.01-DrRousan-July2020.pptx",
+     "slides": "13,34-38"
+    }
+   ],
+   "aliases": [
+    "polling",
+    "token passing",
+    "taking turns",
+    "cable access network",
+    "DOCSIS"
+   ],
+   "tools": [],
+   "order": 73,
+   "status": "draft"
+  },
+  {
+   "id": "mac_and_arp",
+   "title": "MAC addresses and ARP",
+   "course": "networks",
+   "chapter": 6,
+   "chapter_title": "The Link Layer and LANs",
+   "section": "6.4",
+   "sources": [
+    {
+     "file": "Chapter_6_V7.01-DrRousan-July2020.pptx",
+     "slides": "41-47"
+    }
+   ],
+   "aliases": [
+    "MAC address",
+    "ARP",
+    "address resolution protocol",
+    "LAN address"
+   ],
+   "tools": [],
+   "order": 74,
+   "status": "draft"
+  },
+  {
+   "id": "routing_to_another_subnet",
+   "title": "Sending a datagram to another subnet",
+   "course": "networks",
+   "chapter": 6,
+   "chapter_title": "The Link Layer and LANs",
+   "section": "6.4",
+   "sources": [
+    {
+     "file": "Chapter_6_V7.01-DrRousan-July2020.pptx",
+     "slides": "48-53"
+    }
+   ],
+   "aliases": [
+    "routing to another subnet",
+    "addressing routing to another LAN"
+   ],
+   "tools": [],
+   "order": 75,
+   "status": "draft"
+  },
+  {
+   "id": "ethernet",
+   "title": "Ethernet",
+   "course": "networks",
+   "chapter": 6,
+   "chapter_title": "The Link Layer and LANs",
+   "section": "6.4",
+   "sources": [
+    {
+     "file": "Chapter_6_V7.01-DrRousan-July2020.pptx",
+     "slides": "55-62"
+    }
+   ],
+   "aliases": [
+    "Ethernet frame",
+    "802.3",
+    "Ethernet frame structure"
+   ],
+   "tools": [],
+   "order": 76,
+   "status": "draft"
+  },
+  {
+   "id": "switches",
+   "title": "Ethernet switches and self-learning",
+   "course": "networks",
+   "chapter": 6,
+   "chapter_title": "The Link Layer and LANs",
+   "section": "6.4",
+   "sources": [
+    {
+     "file": "Chapter_6_V7.01-DrRousan-July2020.pptx",
+     "slides": "64-75"
+    }
+   ],
+   "aliases": [
+    "switch",
+    "self-learning",
+    "switch table",
+    "switches vs routers"
+   ],
+   "tools": [
+    "switch_learning"
+   ],
+   "order": 77,
+   "status": "draft"
+  },
+  {
+   "id": "vlans",
+   "title": "VLANs",
+   "course": "networks",
+   "chapter": 6,
+   "chapter_title": "The Link Layer and LANs",
+   "section": "6.4",
+   "sources": [
+    {
+     "file": "Chapter_6_V7.01-DrRousan-July2020.pptx",
+     "slides": "77-82"
+    }
+   ],
+   "aliases": [
+    "VLAN",
+    "virtual LAN",
+    "802.1Q",
+    "trunk port"
+   ],
+   "tools": [],
+   "order": 78,
+   "status": "draft"
+  },
+  {
+   "id": "mpls",
+   "title": "MPLS",
+   "course": "networks",
+   "chapter": 6,
+   "chapter_title": "The Link Layer and LANs",
+   "section": "6.5",
+   "sources": [
+    {
+     "file": "Chapter_6_V7.01-DrRousan-July2020.pptx",
+     "slides": "85-102"
+    }
+   ],
+   "aliases": [
+    "multiprotocol label switching",
+    "label switched router"
+   ],
+   "tools": [],
+   "order": 79,
+   "status": "draft"
+  },
+  {
+   "id": "data_center_networks",
+   "title": "Data center networks",
+   "course": "networks",
+   "chapter": 6,
+   "chapter_title": "The Link Layer and LANs",
+   "section": "6.6",
+   "sources": [
+    {
+     "file": "Chapter_6_V7.01-DrRousan-July2020.pptx",
+     "slides": "105-107"
+    }
+   ],
+   "aliases": [
+    "data center"
+   ],
+   "tools": [],
+   "order": 80,
+   "status": "draft"
+  },
+  {
+   "id": "day_in_the_life",
+   "title": "A day in the life of a web request",
+   "course": "networks",
+   "chapter": 6,
+   "chapter_title": "The Link Layer and LANs",
+   "section": "6.7",
+   "sources": [
+    {
+     "file": "Chapter_6_V7.01-DrRousan-July2020.pptx",
+     "slides": "109-116"
+    }
+   ],
+   "aliases": [
+    "day in the life",
+    "synthesis",
+    "web request"
+   ],
+   "tools": [],
+   "order": 81,
+   "status": "draft"
+  },
+  {
+   "id": "security_concepts",
+   "title": "Cybersecurity, information and network security",
+   "course": "crypto",
+   "chapter": 1,
+   "chapter_title": "Security Concepts",
+   "section": "1.1",
+   "sources": [
+    {
+     "textbook": "Stallings, Cryptography and Network Security (7th ed.), chapter 1",
+     "status": "textbook needed",
+     "notes": "Crypto Ch1 - Security Concepts (RouSanGPT study notes).md"
+    }
+   ],
+   "aliases": [
+    "computer security",
+    "network security"
+   ],
+   "tools": [],
+   "order": 82,
+   "status": "draft"
+  },
+  {
+   "id": "cia_triad",
+   "title": "Security objectives: the CIA triad",
+   "course": "crypto",
+   "chapter": 1,
+   "chapter_title": "Security Concepts",
+   "section": "1.2",
+   "sources": [
+    {
+     "textbook": "Stallings, Cryptography and Network Security (7th ed.), chapter 1",
+     "status": "textbook needed",
+     "notes": "Crypto Ch1 - Security Concepts (RouSanGPT study notes).md"
+    }
+   ],
+   "aliases": [
+    "confidentiality integrity availability",
+    "CIA"
+   ],
+   "tools": [
+    "cia_triad"
+   ],
+   "order": 83,
+   "status": "draft"
+  },
+  {
+   "id": "security_attacks",
+   "title": "Security attacks: passive and active",
+   "course": "crypto",
+   "chapter": 1,
+   "chapter_title": "Security Concepts",
+   "section": "1.3",
+   "sources": [
+    {
+     "textbook": "Stallings, Cryptography and Network Security (7th ed.), chapter 1",
+     "status": "textbook needed",
+     "notes": "Crypto Ch1 - Security Concepts (RouSanGPT study notes).md"
+    }
+   ],
+   "aliases": [
+    "passive attack",
+    "active attack",
+    "masquerade",
+    "replay",
+    "traffic analysis"
+   ],
+   "tools": [
+    "security_attacks"
+   ],
+   "order": 84,
+   "status": "draft"
+  },
+  {
+   "id": "security_services_mechanisms",
+   "title": "Security services and mechanisms",
+   "course": "crypto",
+   "chapter": 1,
+   "chapter_title": "Security Concepts",
+   "section": "1.4",
+   "sources": [
+    {
+     "textbook": "Stallings, Cryptography and Network Security (7th ed.), chapter 1",
+     "status": "textbook needed",
+     "notes": "Crypto Ch1 - Security Concepts (RouSanGPT study notes).md"
+    }
+   ],
+   "aliases": [
+    "security services",
+    "security mechanisms",
+    "OSI security architecture",
+    "X.800"
+   ],
+   "tools": [],
+   "order": 85,
+   "status": "draft"
+  },
+  {
+   "id": "network_security_model",
+   "title": "A model for network security",
+   "course": "crypto",
+   "chapter": 1,
+   "chapter_title": "Security Concepts",
+   "section": "1.5",
+   "sources": [
+    {
+     "textbook": "Stallings, Cryptography and Network Security (7th ed.), chapter 1",
+     "status": "textbook needed",
+     "notes": "Crypto Ch1 - Security Concepts (RouSanGPT study notes).md"
+    }
+   ],
+   "aliases": [
+    "network security model"
+   ],
+   "tools": [],
+   "order": 86,
+   "status": "draft"
+  },
+  {
+   "id": "divisibility_gcd",
+   "title": "Divisibility and the Euclidean algorithm",
+   "course": "crypto",
+   "chapter": 2,
+   "chapter_title": "Introduction to Number Theory",
+   "section": "2.1",
+   "sources": [
+    {
+     "textbook": "Stallings, Cryptography and Network Security (7th ed.), chapter 2",
+     "status": "textbook needed",
+     "notes": "Crypto Ch2 - Number Theory (RouSanGPT study notes).md"
+    }
+   ],
+   "aliases": [
+    "gcd",
+    "Euclidean algorithm",
+    "divisibility"
+   ],
+   "tools": [
+    "gcd"
+   ],
+   "order": 87,
+   "status": "draft"
+  },
+  {
+   "id": "modular_arithmetic",
+   "title": "Modular arithmetic",
+   "course": "crypto",
+   "chapter": 2,
+   "chapter_title": "Introduction to Number Theory",
+   "section": "2.2",
+   "sources": [
+    {
+     "textbook": "Stallings, Cryptography and Network Security (7th ed.), chapter 2",
+     "status": "textbook needed",
+     "notes": "Crypto Ch2 - Number Theory (RouSanGPT study notes).md"
+    }
+   ],
+   "aliases": [
+    "mod",
+    "congruence",
+    "modular arithmetic"
+   ],
+   "tools": [],
+   "order": 88,
+   "status": "draft"
+  },
+  {
+   "id": "extended_euclid_inverse",
+   "title": "Extended Euclidean algorithm and modular inverses",
+   "course": "crypto",
+   "chapter": 2,
+   "chapter_title": "Introduction to Number Theory",
+   "section": "2.2",
+   "sources": [
+    {
+     "textbook": "Stallings, Cryptography and Network Security (7th ed.), chapter 2",
+     "status": "textbook needed",
+     "notes": "Crypto Ch2 - Number Theory (RouSanGPT study notes).md"
+    }
+   ],
+   "aliases": [
+    "extended Euclidean",
+    "multiplicative inverse",
+    "modular inverse"
+   ],
+   "tools": [
+    "extended_euclid",
+    "modular_inverse"
+   ],
+   "order": 89,
+   "status": "draft"
+  },
+  {
+   "id": "prime_numbers",
+   "title": "Prime numbers and factorization",
+   "course": "crypto",
+   "chapter": 2,
+   "chapter_title": "Introduction to Number Theory",
+   "section": "2.3",
+   "sources": [
+    {
+     "textbook": "Stallings, Cryptography and Network Security (7th ed.), chapter 2",
+     "status": "textbook needed",
+     "notes": "Crypto Ch2 - Number Theory (RouSanGPT study notes).md"
+    }
+   ],
+   "aliases": [
+    "primes",
+    "prime factorization",
+    "relatively prime"
+   ],
+   "tools": [],
+   "order": 90,
+   "status": "draft"
+  },
+  {
+   "id": "fermat_euler",
+   "title": "Fermat's and Euler's theorems",
+   "course": "crypto",
+   "chapter": 2,
+   "chapter_title": "Introduction to Number Theory",
+   "section": "2.4",
+   "sources": [
+    {
+     "textbook": "Stallings, Cryptography and Network Security (7th ed.), chapter 2",
+     "status": "textbook needed",
+     "notes": "Crypto Ch2 - Number Theory (RouSanGPT study notes).md"
+    }
+   ],
+   "aliases": [
+    "Fermat's theorem",
+    "Euler's theorem",
+    "Euler totient",
+    "totient"
+   ],
+   "tools": [
+    "modular_power"
+   ],
+   "order": 91,
+   "status": "draft"
+  },
+  {
+   "id": "miller_rabin",
+   "title": "Testing for primality: Miller-Rabin",
+   "course": "crypto",
+   "chapter": 2,
+   "chapter_title": "Introduction to Number Theory",
+   "section": "2.5",
+   "sources": [
+    {
+     "textbook": "Stallings, Cryptography and Network Security (7th ed.), chapter 2",
+     "status": "textbook needed",
+     "notes": "Crypto Ch2 - Number Theory (RouSanGPT study notes).md"
+    }
+   ],
+   "aliases": [
+    "primality test",
+    "Miller-Rabin"
+   ],
+   "tools": [
+    "miller_rabin"
+   ],
+   "order": 92,
+   "status": "draft"
+  },
+  {
+   "id": "chinese_remainder",
+   "title": "The Chinese remainder theorem",
+   "course": "crypto",
+   "chapter": 2,
+   "chapter_title": "Introduction to Number Theory",
+   "section": "2.6",
+   "sources": [
+    {
+     "textbook": "Stallings, Cryptography and Network Security (7th ed.), chapter 2",
+     "status": "textbook needed",
+     "notes": "Crypto Ch2 - Number Theory (RouSanGPT study notes).md"
+    }
+   ],
+   "aliases": [
+    "CRT",
+    "Chinese remainder"
+   ],
+   "tools": [
+    "chinese_remainder"
+   ],
+   "order": 93,
+   "status": "draft"
+  },
+  {
+   "id": "discrete_logarithms",
+   "title": "Primitive roots and discrete logarithms",
+   "course": "crypto",
+   "chapter": 2,
+   "chapter_title": "Introduction to Number Theory",
+   "section": "2.7",
+   "sources": [
+    {
+     "textbook": "Stallings, Cryptography and Network Security (7th ed.), chapter 2",
+     "status": "textbook needed",
+     "notes": "Crypto Ch2 - Number Theory (RouSanGPT study notes).md"
+    }
+   ],
+   "aliases": [
+    "discrete logarithm",
+    "primitive root"
+   ],
+   "tools": [],
+   "order": 94,
+   "status": "draft"
+  },
+  {
+   "id": "symmetric_cipher_model",
+   "title": "The symmetric cipher model",
+   "course": "crypto",
+   "chapter": 3,
+   "chapter_title": "Classical Encryption Techniques",
+   "section": "3.1",
+   "sources": [
+    {
+     "textbook": "Stallings, Cryptography and Network Security (7th ed.), chapter 3",
+     "status": "textbook needed",
+     "notes": "Crypto Ch3 - Classical Encryption Techniques (RouSanGPT study notes).md"
+    }
+   ],
+   "aliases": [
+    "symmetric encryption",
+    "cryptanalysis",
+    "brute force attack",
+    "plaintext ciphertext key"
+   ],
+   "tools": [],
+   "order": 95,
+   "status": "draft"
+  },
+  {
+   "id": "caesar_cipher",
+   "title": "The Caesar cipher",
+   "course": "crypto",
+   "chapter": 3,
+   "chapter_title": "Classical Encryption Techniques",
+   "section": "3.2",
+   "sources": [
+    {
+     "textbook": "Stallings, Cryptography and Network Security (7th ed.), chapter 3",
+     "status": "textbook needed",
+     "notes": "Crypto Ch3 - Classical Encryption Techniques (RouSanGPT study notes).md"
+    }
+   ],
+   "aliases": [
+    "Caesar",
+    "shift cipher"
+   ],
+   "tools": [
+    "caesar"
+   ],
+   "order": 96,
+   "status": "draft"
+  },
+  {
+   "id": "monoalphabetic_cipher",
+   "title": "Monoalphabetic ciphers and frequency analysis",
+   "course": "crypto",
+   "chapter": 3,
+   "chapter_title": "Classical Encryption Techniques",
+   "section": "3.2",
+   "sources": [
+    {
+     "textbook": "Stallings, Cryptography and Network Security (7th ed.), chapter 3",
+     "status": "textbook needed",
+     "notes": "Crypto Ch3 - Classical Encryption Techniques (RouSanGPT study notes).md"
+    }
+   ],
+   "aliases": [
+    "monoalphabetic",
+    "substitution cipher",
+    "letter frequency"
+   ],
+   "tools": [],
+   "order": 97,
+   "status": "draft"
+  },
+  {
+   "id": "playfair_cipher",
+   "title": "The Playfair cipher",
+   "course": "crypto",
+   "chapter": 3,
+   "chapter_title": "Classical Encryption Techniques",
+   "section": "3.2",
+   "sources": [
+    {
+     "textbook": "Stallings, Cryptography and Network Security (7th ed.), chapter 3",
+     "status": "textbook needed",
+     "notes": "Crypto Ch3 - Classical Encryption Techniques (RouSanGPT study notes).md"
+    }
+   ],
+   "aliases": [
+    "Playfair"
+   ],
+   "tools": [
+    "playfair"
+   ],
+   "order": 98,
+   "status": "draft"
+  },
+  {
+   "id": "hill_cipher",
+   "title": "The Hill cipher",
+   "course": "crypto",
+   "chapter": 3,
+   "chapter_title": "Classical Encryption Techniques",
+   "section": "3.2",
+   "sources": [
+    {
+     "textbook": "Stallings, Cryptography and Network Security (7th ed.), chapter 3",
+     "status": "textbook needed",
+     "notes": "Crypto Ch3 - Classical Encryption Techniques (RouSanGPT study notes).md"
+    }
+   ],
+   "aliases": [
+    "Hill cipher",
+    "matrix cipher"
+   ],
+   "tools": [],
+   "order": 99,
+   "status": "draft"
+  },
+  {
+   "id": "vigenere_cipher",
+   "title": "Polyalphabetic ciphers: Vigenere",
+   "course": "crypto",
+   "chapter": 3,
+   "chapter_title": "Classical Encryption Techniques",
+   "section": "3.2",
+   "sources": [
+    {
+     "textbook": "Stallings, Cryptography and Network Security (7th ed.), chapter 3",
+     "status": "textbook needed",
+     "notes": "Crypto Ch3 - Classical Encryption Techniques (RouSanGPT study notes).md"
+    }
+   ],
+   "aliases": [
+    "Vigenere",
+    "polyalphabetic",
+    "autokey"
+   ],
+   "tools": [
+    "vigenere"
+   ],
+   "order": 100,
+   "status": "draft"
+  },
+  {
+   "id": "one_time_pad",
+   "title": "Vernam cipher and the one-time pad",
+   "course": "crypto",
+   "chapter": 3,
+   "chapter_title": "Classical Encryption Techniques",
+   "section": "3.2",
+   "sources": [
+    {
+     "textbook": "Stallings, Cryptography and Network Security (7th ed.), chapter 3",
+     "status": "textbook needed",
+     "notes": "Crypto Ch3 - Classical Encryption Techniques (RouSanGPT study notes).md"
+    }
+   ],
+   "aliases": [
+    "one-time pad",
+    "Vernam"
+   ],
+   "tools": [
+    "vernam"
+   ],
+   "order": 101,
+   "status": "draft"
+  },
+  {
+   "id": "transposition_ciphers",
+   "title": "Transposition: rail fence and row transposition",
+   "course": "crypto",
+   "chapter": 3,
+   "chapter_title": "Classical Encryption Techniques",
+   "section": "3.3",
+   "sources": [
+    {
+     "textbook": "Stallings, Cryptography and Network Security (7th ed.), chapter 3",
+     "status": "textbook needed",
+     "notes": "Crypto Ch3 - Classical Encryption Techniques (RouSanGPT study notes).md"
+    }
+   ],
+   "aliases": [
+    "transposition",
+    "rail fence",
+    "row transposition",
+    "columnar transposition"
+   ],
+   "tools": [
+    "rail_fence",
+    "row_transposition"
+   ],
+   "order": 102,
+   "status": "draft"
+  },
+  {
+   "id": "block_vs_stream",
+   "title": "Block ciphers and stream ciphers",
+   "course": "crypto",
+   "chapter": 4,
+   "chapter_title": "Block Ciphers and DES",
+   "section": "4.1",
+   "sources": [
+    {
+     "textbook": "Stallings, Cryptography and Network Security (7th ed.), chapter 4",
+     "status": "textbook needed",
+     "notes": "Crypto Ch4 - Block Cipher Concepts (RouSanGPT study notes).md"
+    }
+   ],
+   "aliases": [
+    "block cipher",
+    "stream vs block"
+   ],
+   "tools": [],
+   "order": 103,
+   "status": "draft"
+  },
+  {
+   "id": "feistel_structure",
+   "title": "The Feistel cipher structure",
+   "course": "crypto",
+   "chapter": 4,
+   "chapter_title": "Block Ciphers and DES",
+   "section": "4.1",
+   "sources": [
+    {
+     "textbook": "Stallings, Cryptography and Network Security (7th ed.), chapter 4",
+     "status": "textbook needed",
+     "notes": "Crypto Ch4 - Block Cipher Concepts (RouSanGPT study notes).md"
+    }
+   ],
+   "aliases": [
+    "Feistel",
+    "confusion and diffusion"
+   ],
+   "tools": [
+    "feistel"
+   ],
+   "order": 104,
+   "status": "draft"
+  },
+  {
+   "id": "des",
+   "title": "The Data Encryption Standard (DES)",
+   "course": "crypto",
+   "chapter": 4,
+   "chapter_title": "Block Ciphers and DES",
+   "section": "4.2",
+   "sources": [
+    {
+     "textbook": "Stallings, Cryptography and Network Security (7th ed.), chapter 4",
+     "status": "textbook needed",
+     "notes": "Crypto Ch4 - Block Cipher Concepts (RouSanGPT study notes).md"
+    }
+   ],
+   "aliases": [
+    "DES",
+    "data encryption standard"
+   ],
+   "tools": [],
+   "order": 105,
+   "status": "draft"
+  },
+  {
+   "id": "avalanche_and_strength",
+   "title": "The avalanche effect and the strength of DES",
+   "course": "crypto",
+   "chapter": 4,
+   "chapter_title": "Block Ciphers and DES",
+   "section": "4.3",
+   "sources": [
+    {
+     "textbook": "Stallings, Cryptography and Network Security (7th ed.), chapter 4",
+     "status": "textbook needed",
+     "notes": "Crypto Ch4 - Block Cipher Concepts (RouSanGPT study notes).md"
+    }
+   ],
+   "aliases": [
+    "avalanche effect",
+    "strength of DES",
+    "block cipher design principles"
+   ],
+   "tools": [],
+   "order": 106,
+   "status": "draft"
+  },
+  {
+   "id": "groups_rings_fields",
+   "title": "Groups, rings and fields",
+   "course": "crypto",
+   "chapter": 5,
+   "chapter_title": "Finite Fields",
+   "section": "5.1",
+   "sources": [
+    {
+     "textbook": "Stallings, Cryptography and Network Security (7th ed.), chapter 5",
+     "status": "textbook needed",
+     "notes": "Crypto Ch5 - Finite Fields (RouSanGPT study notes).md"
+    }
+   ],
+   "aliases": [
+    "group",
+    "ring",
+    "field",
+    "abelian group"
+   ],
+   "tools": [],
+   "order": 107,
+   "status": "draft"
+  },
+  {
+   "id": "finite_fields_gf_p",
+   "title": "Finite fields of the form GF(p)",
+   "course": "crypto",
+   "chapter": 5,
+   "chapter_title": "Finite Fields",
+   "section": "5.2",
+   "sources": [
+    {
+     "textbook": "Stallings, Cryptography and Network Security (7th ed.), chapter 5",
+     "status": "textbook needed",
+     "notes": "Crypto Ch5 - Finite Fields (RouSanGPT study notes).md"
+    }
+   ],
+   "aliases": [
+    "GF(p)",
+    "prime field"
+   ],
+   "tools": [
+    "modular_inverse"
+   ],
+   "order": 108,
+   "status": "draft"
+  },
+  {
+   "id": "polynomial_arithmetic",
+   "title": "Polynomial arithmetic",
+   "course": "crypto",
+   "chapter": 5,
+   "chapter_title": "Finite Fields",
+   "section": "5.3",
+   "sources": [
+    {
+     "textbook": "Stallings, Cryptography and Network Security (7th ed.), chapter 5",
+     "status": "textbook needed",
+     "notes": "Crypto Ch5 - Finite Fields (RouSanGPT study notes).md"
+    }
+   ],
+   "aliases": [
+    "polynomial arithmetic",
+    "polynomials over GF(2)"
+   ],
+   "tools": [
+    "gf2n_multiply"
+   ],
+   "order": 109,
+   "status": "draft"
+  },
+  {
+   "id": "finite_fields_gf_2n",
+   "title": "Finite fields of the form GF(2^n)",
+   "course": "crypto",
+   "chapter": 5,
+   "chapter_title": "Finite Fields",
+   "section": "5.4",
+   "sources": [
+    {
+     "textbook": "Stallings, Cryptography and Network Security (7th ed.), chapter 5",
+     "status": "textbook needed",
+     "notes": "Crypto Ch5 - Finite Fields (RouSanGPT study notes).md"
+    }
+   ],
+   "aliases": [
+    "GF(2^n)",
+    "GF(2^8)",
+    "GF(2^3)"
+   ],
+   "tools": [
+    "gf2n_multiply",
+    "gf2n_inverse"
+   ],
+   "order": 110,
+   "status": "draft"
+  },
+  {
+   "id": "aes_structure",
+   "title": "AES: history and structure",
+   "course": "crypto",
+   "chapter": 6,
+   "chapter_title": "Advanced Encryption Standard (AES)",
+   "section": "6.1",
+   "sources": [
+    {
+     "file": "Ch06-AES.pdf",
+     "pages": "2-16"
+    }
+   ],
+   "aliases": [
+    "AES",
+    "Rijndael",
+    "advanced encryption standard",
+    "AES structure",
+    "AES rounds",
+    "state array"
+   ],
+   "tools": [],
+   "order": 111,
+   "status": "draft"
+  },
+  {
+   "id": "aes_subbytes",
+   "title": "AES SubBytes and the S-box",
+   "course": "crypto",
+   "chapter": 6,
+   "chapter_title": "Advanced Encryption Standard (AES)",
+   "section": "6.2",
+   "sources": [
+    {
+     "file": "Ch06-AES.pdf",
+     "pages": "17-19"
+    }
+   ],
+   "aliases": [
+    "SubBytes",
+    "S-box",
+    "substitute bytes"
+   ],
+   "tools": [
+    "aes_subbytes"
+   ],
+   "order": 112,
+   "status": "draft"
+  },
+  {
+   "id": "aes_shiftrows",
+   "title": "AES ShiftRows",
+   "course": "crypto",
+   "chapter": 6,
+   "chapter_title": "Advanced Encryption Standard (AES)",
+   "section": "6.3",
+   "sources": [
+    {
+     "file": "Ch06-AES.pdf",
+     "pages": "20-21"
+    }
+   ],
+   "aliases": [
+    "ShiftRows",
+    "InvShiftRows"
+   ],
+   "tools": [
+    "aes_shiftrows"
+   ],
+   "order": 113,
+   "status": "draft"
+  },
+  {
+   "id": "aes_mixcolumns",
+   "title": "AES MixColumns",
+   "course": "crypto",
+   "chapter": 6,
+   "chapter_title": "Advanced Encryption Standard (AES)",
+   "section": "6.4",
+   "sources": [
+    {
+     "file": "Ch06-AES.pdf",
+     "pages": "22-26"
+    }
+   ],
+   "aliases": [
+    "MixColumns",
+    "mix columns"
+   ],
+   "tools": [
+    "aes_mixcolumns"
+   ],
+   "order": 114,
+   "status": "draft"
+  },
+  {
+   "id": "aes_addroundkey_key_expansion",
+   "title": "AES AddRoundKey and key expansion",
+   "course": "crypto",
+   "chapter": 6,
+   "chapter_title": "Advanced Encryption Standard (AES)",
+   "section": "6.5",
+   "sources": [
+    {
+     "file": "Ch06-AES.pdf",
+     "pages": "27-32"
+    }
+   ],
+   "aliases": [
+    "AddRoundKey",
+    "key expansion",
+    "round keys",
+    "AES key schedule"
+   ],
+   "tools": [
+    "aes_key_expansion"
+   ],
+   "order": 115,
+   "status": "draft"
+  },
+  {
+   "id": "ecb_cbc",
+   "title": "Modes of operation: ECB and CBC",
+   "course": "crypto",
+   "chapter": 7,
+   "chapter_title": "Block Cipher Operation (Modes)",
+   "section": "7.1",
+   "sources": [
+    {
+     "file": "Ch07-Modes of Operation.pdf",
+     "pages": "2-12"
+    }
+   ],
+   "aliases": [
+    "modes of operation",
+    "ECB",
+    "CBC",
+    "electronic codebook",
+    "cipher block chaining",
+    "IV"
+   ],
+   "tools": [
+    "block_modes"
+   ],
+   "order": 116,
+   "status": "draft"
+  },
+  {
+   "id": "cfb_ofb",
+   "title": "Stream modes: CFB and OFB",
+   "course": "crypto",
+   "chapter": 7,
+   "chapter_title": "Block Cipher Operation (Modes)",
+   "section": "7.2",
+   "sources": [
+    {
+     "file": "Ch07-Modes of Operation.pdf",
+     "pages": "13-23"
+    }
+   ],
+   "aliases": [
+    "CFB",
+    "OFB",
+    "cipher feedback",
+    "output feedback",
+    "nonce"
+   ],
+   "tools": [
+    "block_modes"
+   ],
+   "order": 117,
+   "status": "draft"
+  },
+  {
+   "id": "ctr_mode",
+   "title": "Counter (CTR) mode",
+   "course": "crypto",
+   "chapter": 7,
+   "chapter_title": "Block Cipher Operation (Modes)",
+   "section": "7.3",
+   "sources": [
+    {
+     "file": "Ch07-Modes of Operation.pdf",
+     "pages": "24-28"
+    }
+   ],
+   "aliases": [
+    "CTR",
+    "counter mode"
+   ],
+   "tools": [
+    "block_modes"
+   ],
+   "order": 118,
+   "status": "draft"
+  },
+  {
+   "id": "random_numbers",
+   "title": "Random and pseudorandom numbers",
+   "course": "crypto",
+   "chapter": 8,
+   "chapter_title": "Random Bit Generation and Stream Ciphers",
+   "section": "8.1",
+   "sources": [
+    {
+     "file": "Ch08-Stream Ciphers and PRNGs.pdf",
+     "pages": "1-8"
+    }
+   ],
+   "aliases": [
+    "PRNG",
+    "TRNG",
+    "random numbers",
+    "pseudorandom",
+    "PRNG requirements"
+   ],
+   "tools": [],
+   "order": 119,
+   "status": "draft"
+  },
+  {
+   "id": "prng_algorithms",
+   "title": "PRNG algorithms: LCG, BBS and block-cipher PRNGs",
+   "course": "crypto",
+   "chapter": 8,
+   "chapter_title": "Random Bit Generation and Stream Ciphers",
+   "section": "8.2",
+   "sources": [
+    {
+     "file": "Ch08-Stream Ciphers and PRNGs.pdf",
+     "pages": "9-11"
+    },
+    {
+     "textbook": "Stallings, Cryptography and Network Security (7th ed.), chapter 8",
+     "status": "textbook needed (LCG and BBS are not on the slides)"
+    }
+   ],
+   "aliases": [
+    "linear congruential generator",
+    "LCG",
+    "Blum Blum Shub",
+    "BBS",
+    "PRNG from a block cipher"
+   ],
+   "tools": [
+    "lcg",
+    "bbs"
+   ],
+   "order": 120,
+   "status": "draft"
+  },
+  {
+   "id": "stream_ciphers",
+   "title": "Stream ciphers and the one-time pad",
+   "course": "crypto",
+   "chapter": 8,
+   "chapter_title": "Random Bit Generation and Stream Ciphers",
+   "section": "8.3",
+   "sources": [
+    {
+     "file": "Ch08-Stream Ciphers and PRNGs.pdf",
+     "pages": "12-19"
+    }
+   ],
+   "aliases": [
+    "stream cipher",
+    "keystream",
+    "synchronous stream cipher"
+   ],
+   "tools": [
+    "stream_cipher"
+   ],
+   "order": 121,
+   "status": "draft"
+  },
+  {
+   "id": "lfsr",
+   "title": "Linear feedback shift registers",
+   "course": "crypto",
+   "chapter": 8,
+   "chapter_title": "Random Bit Generation and Stream Ciphers",
+   "section": "8.4",
+   "sources": [
+    {
+     "file": "Ch08-Stream Ciphers and PRNGs.pdf",
+     "pages": "20-29"
+    }
+   ],
+   "aliases": [
+    "LFSR",
+    "feedback shift register",
+    "NLFSR"
+   ],
+   "tools": [
+    "lfsr"
+   ],
+   "order": 122,
+   "status": "draft"
+  },
+  {
+   "id": "rc4",
+   "title": "RC4",
+   "course": "crypto",
+   "chapter": 8,
+   "chapter_title": "Random Bit Generation and Stream Ciphers",
+   "section": "8.5",
+   "sources": [
+    {
+     "file": "Ch08-Stream Ciphers and PRNGs.pdf",
+     "pages": "30-34"
+    },
+    {
+     "file": "rc4-example.pdf",
+     "pages": "1-3"
+    }
+   ],
+   "aliases": [
+    "RC4"
+   ],
+   "tools": [
+    "rc4_init",
+    "rc4_stream"
+   ],
+   "order": 123,
+   "status": "draft"
+  },
+  {
+   "id": "public_key_principles",
+   "title": "Principles of public-key cryptosystems",
+   "course": "crypto",
+   "chapter": 9,
+   "chapter_title": "Public-Key Cryptography and RSA",
+   "section": "9.1",
+   "sources": [
+    {
+     "file": "Ch09-Public-Key Cryptography and RSA.pdf",
+     "pages": "2-17"
+    }
+   ],
+   "aliases": [
+    "public-key cryptography",
+    "public key",
+    "asymmetric encryption",
+    "public-key applications",
+    "public-key requirements"
+   ],
+   "tools": [],
+   "order": 124,
+   "status": "draft"
+  },
+  {
+   "id": "rsa",
+   "title": "RSA",
+   "course": "crypto",
+   "chapter": 9,
+   "chapter_title": "Public-Key Cryptography and RSA",
+   "section": "9.2",
+   "sources": [
+    {
+     "file": "Ch09-Public-Key Cryptography and RSA.pdf",
+     "pages": "18-24"
+    }
+   ],
+   "aliases": [
+    "RSA algorithm",
+    "RSA encryption",
+    "Rivest Shamir Adleman"
+   ],
+   "tools": [
+    "rsa_keygen",
+    "modular_power",
+    "modular_inverse"
+   ],
+   "order": 125,
+   "status": "reviewed"
+  },
+  {
+   "id": "rsa_computation",
+   "title": "Computing RSA: fast exponentiation and key generation",
+   "course": "crypto",
+   "chapter": 9,
+   "chapter_title": "Public-Key Cryptography and RSA",
+   "section": "9.3",
+   "sources": [
+    {
+     "file": "Ch09-Public-Key Cryptography and RSA.pdf",
+     "pages": "25-29"
+    }
+   ],
+   "aliases": [
+    "fast modular exponentiation",
+    "square and multiply",
+    "RSA key generation",
+    "picking a prime"
+   ],
+   "tools": [
+    "modular_power",
+    "miller_rabin"
+   ],
+   "order": 126,
+   "status": "draft"
+  },
+  {
+   "id": "rsa_security",
+   "title": "The security of RSA",
+   "course": "crypto",
+   "chapter": 9,
+   "chapter_title": "Public-Key Cryptography and RSA",
+   "section": "9.4",
+   "sources": [
+    {
+     "file": "Ch09-Public-Key Cryptography and RSA.pdf",
+     "pages": "30-36"
+    }
+   ],
+   "aliases": [
+    "factoring problem",
+    "timing attack",
+    "chosen ciphertext attack",
+    "RSA security"
+   ],
+   "tools": [],
+   "order": 127,
+   "status": "draft"
+  }
+ ]
+}

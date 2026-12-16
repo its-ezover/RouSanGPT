@@ -1,0 +1,161 @@
+{
+  "topic": "Processes, sockets and addressing",
+  "video_title": "Processes, sockets and addressing",
+  "aliases": [
+    "process communication",
+    "sockets",
+    "port numbers",
+    "addressing processes"
+  ],
+  "chapter": 2,
+  "course": "Computer Networks",
+  "map_id": "processes_and_sockets",
+  "calculator": "",
+  "inputs": {},
+  "scenes": [
+    {
+      "title": "Processes communicating",
+      "slides": [
+        "Chapter_2_V7.01-DrRousan-July2023.pptx#10"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "client process initiates, server process waits",
+          "said": [
+            "initiates",
+            "waits"
+          ]
+        }
+      ],
+      "bullets": [
+        "Process: program running in a host",
+        "Different hosts: exchange messages",
+        "Client initiates, server waits"
+      ],
+      "narration": "What actually communicates is not a host but a process: a program running within a host. Within the same host, two processes communicate using inter-process communication, defined by the operating system. Processes in different hosts communicate by exchanging messages. The client process is the process that initiates communication, and the server process is the process that waits to be contacted. Applications with a P2P architecture have both client processes and server processes."
+    },
+    {
+      "title": "Sockets",
+      "slides": [
+        "Chapter_2_V7.01-DrRousan-July2023.pptx#11"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "a socket is analogous to a door",
+          "said": [
+            "door"
+          ]
+        },
+        {
+          "say": "the socket separates app developer from OS",
+          "said": [
+            "operating system|\\bOS\\b"
+          ]
+        }
+      ],
+      "bullets": [
+        "Socket = door",
+        "Shove the message out the door",
+        "Above: app developer; below: OS"
+      ],
+      "narration": "A process sends messages into, and receives messages from, its socket. The slide compares a socket to a door. The sending process shoves the message out the door, and relies on the transport infrastructure on the other side of the door to deliver the message to the socket at the receiving process. The app developer controls everything above the socket, and the operating system controls the transport layer below it."
+    },
+    {
+      "title": "Addressing processes",
+      "slides": [
+        "Chapter_2_V7.01-DrRousan-July2023.pptx#12"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "identifier: IP address and port number",
+          "said": [
+            "port numbers?"
+          ]
+        },
+        {
+          "say": "HTTP 80, mail 25",
+          "said": [
+            "\\b80\\b",
+            "\\b25\\b"
+          ]
+        }
+      ],
+      "bullets": [
+        "Identifier = IP address + port",
+        "HTTP server: 80, mail server: 25",
+        "128.119.245.12, port 80"
+      ],
+      "narration": "To receive messages, a process must have an identifier. Is the IP address of the host enough? No: many processes can be running on the same host. So the identifier includes both the host's IP address and a port number associated with the process. Examples are port 80 for an HTTP server and port 25 for a mail server. To send an HTTP message to the web server gaia.cs.umass.edu, the identifier is IP address 128.119.245.12 with port number 80."
+    },
+    {
+      "title": "What an application-layer protocol defines",
+      "slides": [
+        "Chapter_2_V7.01-DrRousan-July2023.pptx#13"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "types, syntax, semantics, rules",
+          "said": [
+            "syntax",
+            "semantics",
+            "rules"
+          ]
+        },
+        {
+          "say": "open protocols in RFCs",
+          "said": [
+            "\\bRFCs?\\b"
+          ]
+        }
+      ],
+      "bullets": [
+        "Message types",
+        "Syntax",
+        "Semantics",
+        "Rules",
+        "Open (RFC) vs proprietary"
+      ],
+      "narration": "An application-layer protocol defines four things. First, the types of messages exchanged, such as request and response. Second, the message syntax: what fields are in the messages, and how the fields are delineated. Third, the message semantics: the meaning of the information in the fields. Fourth, the rules for when and how processes send and respond to messages. Open protocols, such as HTTP and SMTP, are defined in RFCs and allow interoperability. Proprietary protocols, such as Skype's, are not."
+    },
+    {
+      "title": "Summary: processes and sockets",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "Processes on different hosts communicate through sockets, the doors between the application and the transport layer. A process is identified by its host's IP address plus a port number. The application-layer protocol fixes the message types, their syntax and meaning, and the rules for sending them."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [
+    {
+      "slide": "Chapter_2_V7.01-DrRousan-July2023.pptx#13",
+      "shows": "Appliciation-layer",
+      "correct": "Application-layer"
+    }
+  ],
+  "notes": "",
+  "prediction": {
+    "before_scene": 3,
+    "question": "Is a host's IP address enough to identify the process that should receive a message?",
+    "answer": "No: many processes run on the same host, so a port number is needed too."
+  },
+  "pause_question": {
+    "question": "Which port number does an HTTP server process usually use?",
+    "answer": "Port 80."
+  }
+}

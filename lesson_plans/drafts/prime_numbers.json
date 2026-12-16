@@ -1,0 +1,106 @@
+{
+  "topic": "Prime numbers and factorization",
+  "video_title": "Prime numbers and factorization",
+  "aliases": [
+    "primes",
+    "prime factorization",
+    "relatively prime"
+  ],
+  "chapter": 2,
+  "course": "Cryptography",
+  "map_id": "prime_numbers",
+  "calculator": "",
+  "inputs": {},
+  "scenes": [
+    {
+      "title": "Prime numbers",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "divisors only 1 and p",
+          "said": [
+            "only divisors"
+          ]
+        }
+      ],
+      "bullets": [
+        "Only divisors: 1 and p",
+        "25 primes under 100"
+      ],
+      "narration": "An integer p greater than 1 is a prime number if and only if its only divisors are plus or minus 1 and plus or minus p. Prime numbers play a critical role in number theory and in cryptography: the primes under 100 begin 2, 3, 5, 7, 11, 13, and there are 25 of them."
+    },
+    {
+      "title": "Unique factorization",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "unique factorization",
+          "said": [
+            "fundamental theorem of arithmetic"
+          ]
+        },
+        {
+          "say": "91 = 7 x 13",
+          "said": [
+            "91"
+          ]
+        }
+      ],
+      "bullets": [
+        "Fundamental theorem of arithmetic",
+        "91 = 7 x 13",
+        "3600 = 2^4 x 3^2 x 5^2"
+      ],
+      "narration": "Any integer a greater than 1 can be factored in a unique way as a product of primes, each raised to a positive power: this is the fundamental theorem of arithmetic. For example, 91 = 7 times 13, and 3600 = 2^4 times 3^2 times 5^2. Factoring is easy to verify, but finding the factors of a large number is hard, and RSA's security rests on that."
+    },
+    {
+      "title": "gcd from the factors",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "the smaller exponent of each prime",
+          "said": [
+            "smaller"
+          ]
+        }
+      ],
+      "bullets": [
+        "300 = 2^2 x 3 x 5^2",
+        "18 = 2 x 3^2",
+        "gcd = 2 x 3 = 6"
+      ],
+      "narration": "Factorizations make the gcd easy to see: for each prime, take the smaller of the two exponents. For example, 300 = 2^2 times 3 times 5^2, and 18 = 2 times 3^2, so gcd(18, 300) = 2 times 3 = 6. And a number k divides a if every prime's exponent in k is at most its exponent in a."
+    },
+    {
+      "title": "Summary: prime numbers",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "A prime has no divisors but 1 and itself. Every integer above 1 factors into primes in exactly one way, and the gcd of two numbers takes each prime with its smaller exponent. Multiplying primes is easy; factoring large products is hard."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "Textbook only: Stallings, Cryptography and Network Security, 7th ed., section 2.4 (pp. 62-65); no course slides.",
+  "prediction": {
+    "before_scene": 2,
+    "question": "Can 3600 be written as a product of prime numbers in two different ways?",
+    "answer": "No: the prime factorization is unique."
+  },
+  "pause_question": {
+    "question": "Using prime factorizations, what is gcd(18, 300)?",
+    "answer": "6 = 2 x 3."
+  }
+}

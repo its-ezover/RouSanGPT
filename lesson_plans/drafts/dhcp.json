@@ -1,0 +1,179 @@
+{
+  "topic": "DHCP",
+  "video_title": "DHCP",
+  "aliases": [
+    "dynamic host configuration protocol",
+    "DHCP discover"
+  ],
+  "chapter": 4,
+  "course": "Computer Networks",
+  "map_id": "dhcp",
+  "calculator": "",
+  "inputs": {},
+  "scenes": [
+    {
+      "title": "How a host gets an IP address",
+      "slides": [
+        "Chapter_4_V7.01-DRRousan-July2023.pptx#51"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "DHCP: Dynamic Host Configuration Protocol",
+          "said": [
+            "dynamic host configuration protocol"
+          ]
+        }
+      ],
+      "bullets": [
+        "Hard-coded by the admin",
+        "DHCP: dynamic, plug-and-play"
+      ],
+      "narration": "How does a host get an IP address? There are two ways. It can be hard-coded by the system admin in a file; on Windows through the control panel, and on UNIX in /etc/rc.config. Or it can use DHCP, the Dynamic Host Configuration Protocol, to dynamically get an address from a server: plug-and-play."
+    },
+    {
+      "title": "DHCP's goal",
+      "slides": [
+        "Chapter_4_V7.01-DRRousan-July2023.pptx#52"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "discover, offer, request, ack",
+          "said": [
+            "discover",
+            "offer",
+            "request",
+            "\\back\\b"
+          ]
+        }
+      ],
+      "bullets": [
+        "Lease, renew, reuse",
+        "Mobile users",
+        "Discover, offer, request, ack"
+      ],
+      "narration": "The goal of DHCP is to allow a host to dynamically obtain its IP address from a network server when it joins the network. The host can renew its lease on an address in use. Addresses are reused, because a host only holds an address while it is connected. DHCP also supports mobile users who want to join a network. It works in four messages: the host broadcasts a DHCP discover message; the DHCP server responds with a DHCP offer; the host requests an IP address with a DHCP request; and the server sends the address with a DHCP ack."
+    },
+    {
+      "title": "The four messages",
+      "slides": [],
+      "picture": "anim_message_exchange:dhcp",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "from 0.0.0.0 to 255.255.255.255",
+          "said": [
+            "0\\.0\\.0\\.0",
+            "255\\.255\\.255\\.255"
+          ]
+        },
+        {
+          "say": "yiaddr 223.1.2.4",
+          "said": [
+            "223\\.1\\.2\\.4"
+          ]
+        }
+      ],
+      "bullets": [
+        "Discover: 0.0.0.0 to broadcast",
+        "Offer: yiaddr 223.1.2.4",
+        "Request, ACK"
+      ],
+      "narration": "Here is the exchange from the slide's scenario. The arriving client sends a DHCP discover from source 0.0.0.0, port 68, to the broadcast address 255.255.255.255, port 67: is there a DHCP server out there? The server, 223.1.2.5, broadcasts a DHCP offer: yiaddr 223.1.2.4, an IP address you can use, with transaction ID 654 and a lifetime of 3600 seconds. The client broadcasts a DHCP request: OK, I'll take that IP address. And the server confirms it with a DHCP ACK."
+    },
+    {
+      "title": "More than an IP address",
+      "slides": [
+        "Chapter_4_V7.01-DRRousan-July2023.pptx#56"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "first-hop router, DNS server, network mask",
+          "said": [
+            "first.hop router",
+            "\\bDNS\\b",
+            "mask"
+          ]
+        }
+      ],
+      "bullets": [
+        "First-hop router",
+        "DNS server",
+        "Network mask"
+      ],
+      "narration": "DHCP can return more than just the allocated IP address on the subnet. It also returns the address of the first-hop router for the client, the name and IP address of the DNS server, and the network mask, which shows the network versus the host portion of the address."
+    },
+    {
+      "title": "DHCP down and up the stack",
+      "slides": [
+        "Chapter_4_V7.01-DRRousan-July2023.pptx#57"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "DHCP in UDP in IP in Ethernet",
+          "said": [
+            "\\bUDP\\b",
+            "Ethernet"
+          ]
+        },
+        {
+          "say": "broadcast",
+          "said": [
+            "broadcast"
+          ]
+        }
+      ],
+      "bullets": [
+        "DHCP in UDP in IP in Ethernet",
+        "Broadcast FFFFFFFFFFFF",
+        "The server unwraps it layer by layer"
+      ],
+      "narration": "A connecting laptop needs its IP address, the address of its first-hop router, and the address of a DNS server. Its DHCP request is encapsulated in UDP, encapsulated in IP, encapsulated in an Ethernet frame. The frame is broadcast on the LAN, with destination FFFFFFFFFFFF, and received at the router running the DHCP server. There, Ethernet is demultiplexed to IP, IP to UDP, and UDP to DHCP. The server's DHCP ACK travels back the same way, and the client then knows its IP address, the DNS server and its first-hop router."
+    },
+    {
+      "title": "Summary: DHCP",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "DHCP gives a joining host its IP address with a lease, in four messages: discover, offer, request and ack, sent by broadcast because the client has no address yet. It also hands out the first-hop router, the DNS server and the network mask."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [
+    {
+      "slide": "Chapter_4_V7.01-DRRousan-July2023.pptx#54",
+      "shows": "yiaddrr",
+      "correct": "yiaddr"
+    },
+    {
+      "slide": "Chapter_4_V7.01-DRRousan-July2023.pptx#58",
+      "shows": "DCP server ... DSN server",
+      "correct": "DHCP server ... DNS server"
+    }
+  ],
+  "notes": "",
+  "prediction": {
+    "before_scene": 3,
+    "question": "A DHCP client has no IP address yet. Which source address do you think its discover message uses?",
+    "answer": "0.0.0.0, sent to the broadcast address 255.255.255.255."
+  },
+  "pause_question": {
+    "question": "Besides the IP address, what else does DHCP give the client?",
+    "answer": "The first-hop router's address, the DNS server's name and address, and the network mask."
+  }
+}

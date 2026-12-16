@@ -1,0 +1,270 @@
+{
+  "topic": "IP subnetting",
+  "aliases": [
+    "subnetting",
+    "subnets",
+    "subnet mask",
+    "CIDR",
+    "IP subnet",
+    "subnet an IP address"
+  ],
+  "chapter": 4,
+  "course": "Computer Networks",
+  "calculator": "ip_subnet",
+  "scenes": [
+    {
+      "title": "IP addresses and interfaces",
+      "slides": [
+        "Chapter_4_V7.01-DRRousan-July2023.pptx#44"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "an IP address is a 32-bit identifier for a host or router interface",
+          "said": [
+            "\\b32.bits?\\b",
+            "interface"
+          ]
+        },
+        {
+          "say": "223.1.1.1 is 11011111 00000001 00000001 00000001",
+          "said": [
+            "11011111"
+          ]
+        }
+      ],
+      "bullets": [
+        "32-bit identifier",
+        "One for each interface"
+      ],
+      "narration": "An IP address is a 32-bit identifier for a host or router interface. An interface is the connection between a host or router and a physical link. A router typically has several interfaces, and a host one or two, such as wired Ethernet and wireless 802.11. Each interface has its own IP address. The 32 bits are written as four decimal numbers, one for each byte: 223.1.1.1 is 11011111 00000001 00000001 00000001 in binary."
+    },
+    {
+      "title": "What a subnet is",
+      "slides": [
+        "Chapter_4_V7.01-DRRousan-July2023.pptx#46"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "the subnet part is the high-order bits, the host part the low-order bits",
+          "said": [
+            "high.order|first bits|leftmost",
+            "low.order|last bits|rightmost"
+          ]
+        },
+        {
+          "say": "interfaces of one subnet reach each other without an intervening router",
+          "said": [
+            "without[^.]*router"
+          ]
+        }
+      ],
+      "bullets": [
+        "Subnet part, host part",
+        "Reach each other without a router"
+      ],
+      "narration": "An IP address has two parts. The subnet part is the high-order bits, and the host part is the low-order bits. A subnet is a set of device interfaces with the same subnet part in their IP addresses. Interfaces of one subnet can physically reach each other without an intervening router. Without a router, an interface can reach only the interfaces of its own subnet. In the network shown, 223.1.1.1, 223.1.1.2, 223.1.1.3 and 223.1.1.4 share the subnet part 223.1.1, so they form one subnet. The whole network shown has 3 subnets, under the network address 223.1.0.0/16."
+    },
+    {
+      "title": "Finding the subnets",
+      "slides": [
+        "Chapter_4_V7.01-DRRousan-July2023.pptx#48"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "detach each interface from its host or router: each isolated island is a subnet",
+          "said": [
+            "detach",
+            "island|isolated"
+          ]
+        },
+        {
+          "say": "223.1.1.0/24, 223.1.2.0/24 and 223.1.3.0/24, with the subnet mask /24",
+          "said": [
+            "223\\.1\\.1\\.0",
+            "/24|slash 24"
+          ]
+        }
+      ],
+      "bullets": [
+        "Each island is a subnet",
+        "Subnet mask /24"
+      ],
+      "narration": "The course gives a recipe to find the subnets of a network. Detach each interface from its host or router, which creates islands of isolated networks. Each isolated island is a subnet. Here the islands are 223.1.1.0/24, 223.1.2.0/24 and 223.1.3.0/24, with the subnet mask /24. The subnet mask /24 means that the first 24 bits are the subnet part, so all interfaces of one island share their first three numbers."
+    },
+    {
+      "title": "How many subnets?",
+      "slides": [
+        "Chapter_4_V7.01-DRRousan-July2023.pptx#49"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "this network has 6 subnets: 3 networks of hosts and 3 links between the routers",
+          "said": [
+            "\\b6\\b|\\bsix\\b",
+            "router"
+          ]
+        }
+      ],
+      "bullets": [
+        "3 networks of hosts",
+        "3 links between routers"
+      ],
+      "narration": "The same recipe works on a larger network with three routers. Three islands are networks of hosts: 223.1.1.0, 223.1.2.0 and 223.1.3.0. Three more islands are the links between the routers: 223.1.7.0, 223.1.8.0 and 223.1.9.0. Each of those links joins two router interfaces and no host, but each link is still a subnet. So this network has 6 subnets: 3 networks of hosts and 3 links between the routers."
+    },
+    {
+      "title": "CIDR notation",
+      "slides": [
+        "Chapter_4_V7.01-DRRousan-July2023.pptx#50"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "a.b.c.d/x: x is the number of bits in the subnet part",
+          "said": [
+            "\\bx\\b|slash",
+            "subnet part|subnet portion|network part"
+          ]
+        },
+        {
+          "say": "200.23.16.0/23 has 23 subnet bits and 9 host bits",
+          "said": [
+            "\\b23\\b",
+            "\\b9\\b"
+          ]
+        }
+      ],
+      "bullets": [
+        "a.b.c.d/x",
+        "/23: 23 subnet bits, 9 host bits"
+      ],
+      "narration": "CIDR, Classless InterDomain Routing, lets the subnet part of an address have any length. The address format is a.b.c.d/x, where x is the number of bits in the subnet part of the address. Take 200.23.16.0/23: the first 23 bits are the subnet part, and the remaining 9 bits are the host part. The shorter x is, the bigger the subnet, because more bits are left for hosts. With CIDR, an organization gets a block that fits the number of hosts it has."
+    },
+    {
+      "title": "Worked example: {cidr}",
+      "slides": [],
+      "picture": "anim_explainer:ip_address",
+      "inputs": [
+        "{cidr}"
+      ],
+      "calculator": "ip_subnet",
+      "must_say": [
+        {
+          "say": "the mask is {mask}",
+          "said": [
+            "{mask}"
+          ]
+        },
+        {
+          "say": "the network address is {network}, all host bits 0",
+          "said": [
+            "{network}\\b"
+          ]
+        },
+        {
+          "say": "the broadcast address is {broadcast}, all host bits 1",
+          "said": [
+            "{broadcast}"
+          ]
+        },
+        {
+          "say": "2^{host_bits} - 2 = {hosts} usable hosts",
+          "said": [
+            "\\b{hosts}\\b"
+          ]
+        }
+      ],
+      "bullets": [
+        "Mask {mask}",
+        "Network {network}",
+        "Broadcast {broadcast}"
+      ],
+      "narration": "The worked example is the address {cidr}. The /{prefix} gives the mask {mask}: {prefix} ones followed by {host_bits} zeros. The mask {mask} tells a router which bits of an address are the subnet part. Setting all {host_bits} host bits to 0 gives the network address, {network}. Setting all {host_bits} host bits to 1 gives the broadcast address, {broadcast}. The host range is every address between the network address and the broadcast address. With {host_bits} host bits, the subnet has 2 to the power {host_bits}, which is {addresses} addresses. No host may use the network address or the broadcast address, so 2 to the power {host_bits}, minus 2, leaves {hosts} usable hosts."
+    },
+    {
+      "title": "Route aggregation",
+      "slides": [
+        "Chapter_4_V7.01-DRRousan-July2023.pptx#65"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "ip_subnet",
+      "must_say": [
+        {
+          "say": "the ISP's {isp_block} is cut into /{org_prefix} blocks: {org_bits} more bits give {orgs} organizations",
+          "said": [
+            "\\b{orgs}\\b",
+            "organi[sz]ations?"
+          ]
+        },
+        {
+          "say": "Organization 1 gets {org_1}",
+          "said": [
+            "{org_1}"
+          ]
+        },
+        {
+          "say": "the ISP advertises one route: send me anything beginning {isp_block}",
+          "said": [
+            "{isp_block}|{isp_block_said}"
+          ]
+        }
+      ],
+      "bullets": [
+        "{orgs} blocks of /{org_prefix}",
+        "One advertised route"
+      ],
+      "narration": "Subnetting also works one level up, between an ISP and its customers. The ISP Fly-By-Night-ISP holds the block {isp_block}. The ISP cuts the block into /{org_prefix} blocks: the {org_bits} extra bits give {orgs} organizations, from {org_0} to {org_7}. Organization 1, for example, gets {org_1}. Instead of one route per organization, the ISP advertises one route to the rest of the Internet: send me anything with addresses beginning {isp_block}. Advertising one route instead of {orgs} is called route aggregation, or hierarchical addressing, and it keeps the Internet's routing tables small."
+    },
+    {
+      "title": "Summary: subnetting",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [
+        "Subnet part and host part",
+        "CIDR: a.b.c.d/x",
+        "Mask, network, broadcast"
+      ],
+      "narration": "To sum up, an IP address has a subnet part, the high-order bits, and a host part, the low-order bits. A subnet is an island of interfaces that reach each other without a router. CIDR writes the length of the subnet part as /x. For {cidr}, the mask is {mask}, the network address is {network}, the broadcast address is {broadcast}, and {hosts} hosts fit. An ISP aggregates the blocks of its customers into one route."
+    }
+  ],
+  "prediction": {
+    "before_scene": 4,
+    "question": "How many subnets does this network have?",
+    "answer": "6 subnets: 3 networks of hosts and 3 links between the routers."
+  },
+  "pause_question": {
+    "question": "How many addresses does each organization's /{org_prefix} block hold?",
+    "answer": "{addresses} addresses (2^{host_bits}), so {hosts} usable hosts.",
+    "answer_from": "calculator"
+  },
+  "never_say": [
+    "re:\\b512 (?:usable )?hosts\\b",
+    "re:\\b(?:network|broadcast) address\\b[^.]*\\b(?:assigned|given) to (?:a )?host",
+    "re:\\bdhcp\\b"
+  ],
+  "slide_typos": [],
+  "notes": "The DHCP slides of chapter 4 are another topic: never in this video.",
+  "video_title": "IP subnetting",
+  "inputs": {
+    "cidr": "200.23.16.42/23",
+    "isp_block": "200.23.16.0/20",
+    "org_prefix": 23
+  }
+}

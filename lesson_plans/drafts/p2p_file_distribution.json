@@ -1,0 +1,150 @@
+{
+  "topic": "Peer-to-peer file distribution",
+  "video_title": "Peer-to-peer file distribution",
+  "aliases": [
+    "P2P file distribution",
+    "BitTorrent",
+    "distribution time"
+  ],
+  "chapter": 2,
+  "course": "Computer Networks",
+  "map_id": "p2p_file_distribution",
+  "calculator": "file_distribution",
+  "inputs": {
+    "F_gbits": 15,
+    "us_mbps": 30,
+    "d_mbps": 2,
+    "u_mbps": 1,
+    "N": 100
+  },
+  "scenes": [
+    {
+      "title": "Distributing a file",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "distribution time to N peers",
+          "said": [
+            "distribution time"
+          ]
+        }
+      ],
+      "bullets": [
+        "File of F bits, N peers",
+        "Server upload us, peer upload u",
+        "Slowest download dmin"
+      ],
+      "narration": "How long does it take to distribute a large file of F bits from one server to N peers? The textbook compares the client-server architecture with the P2P architecture. The server uploads at rate us, peer i uploads at rate ui, and the slowest peer downloads at rate dmin. The distribution time is the time until all N peers have a copy."
+    },
+    {
+      "title": "Client-server distribution time",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "D_cs = max(NF/us, F/dmin), linear in N",
+          "said": [
+            "linear"
+          ]
+        }
+      ],
+      "bullets": [
+        "Server sends N copies: NF/us",
+        "Slowest download: F/dmin",
+        "Grows linearly in N"
+      ],
+      "narration": "In the client-server architecture, the server must send N copies of the file, which takes at least N F over us. And the slowest peer needs at least F over dmin to download it. So the distribution time is the larger of N F over us and F over dmin. It grows linearly with N: ten times as many peers take ten times as long."
+    },
+    {
+      "title": "P2P distribution time",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "D_p2p uses the peers' upload capacity",
+          "said": [
+            "upload"
+          ]
+        }
+      ],
+      "bullets": [
+        "One copy from the server: F/us",
+        "Total upload: us + sum of ui",
+        "Peers add capacity"
+      ],
+      "narration": "In P2P, the server still uploads the file once: F over us. The slowest peer still needs F over dmin. But now every peer uploads too: the total upload rate is us plus the sum of the peers' upload rates, and N F bits must be uploaded in total. So the distribution time is the largest of F over us, F over dmin, and N F over us plus the sum of the ui. Each new peer brings new demand, and also new upload capacity."
+    },
+    {
+      "title": "Worked example: {N} peers",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "the two distribution times",
+          "said": [
+            "\\b{cs} seconds",
+            "\\b{p2p} seconds"
+          ]
+        }
+      ],
+      "bullets": [
+        "Client-server: {cs} s",
+        "P2P: {p2p} s"
+      ],
+      "narration": "Take a file of {F} gigabits, that is {F_mb} megabits, a server upload rate of {us} Mbps, a peer upload rate of {u} Mbps, and a download rate of {d} Mbps, with {N} peers. Client-server: N F over us is {cs_upload} seconds, and F over dmin is {cs_down} seconds, so the distribution time is {cs} seconds. P2P: N F divided by us plus N u is {p2p_all} seconds, F over us is {p2p_seed}, and F over dmin is {cs_down}, so the distribution time is {p2p} seconds."
+    },
+    {
+      "title": "BitTorrent",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "rarest first and tit-for-tat",
+          "said": [
+            "rarest",
+            "tit.for.tat"
+          ]
+        }
+      ],
+      "bullets": [
+        "Torrent, tracker, 256 KB chunks",
+        "Rarest first",
+        "Tit-for-tat: top 4, optimistic unchoke"
+      ],
+      "narration": "BitTorrent is a popular P2P protocol for file distribution. The peers sharing a file form a torrent, and they trade the file in chunks of 256 kilobytes. A tracker keeps the list of peers in the torrent. A new peer asks for the rarest chunks first, so rare chunks spread quickly. It sends chunks to the 4 peers currently sending to it at the highest rate, and every 10 seconds it optimistically unchokes one more peer at random. This tit-for-tat rewards peers that upload."
+    },
+    {
+      "title": "Summary: P2P file distribution",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "Client-server distribution time grows linearly with the number of peers, because the server must upload every copy. In P2P, each peer also uploads, so capacity grows with demand. BitTorrent makes this work with chunks, a tracker, rarest first and tit-for-tat."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "Textbook section 2.5 (Kurose 7th ed. pp. 170-176); the slides skip it.",
+  "prediction": {
+    "before_scene": 4,
+    "question": "With {N} peers, which do you expect to distribute the file faster: client-server or P2P?",
+    "answer": "P2P: {p2p} s against {cs} s."
+  },
+  "pause_question": {
+    "question": "In BitTorrent, which chunks does a peer ask for first?",
+    "answer": "The rarest chunks among its neighbours."
+  }
+}

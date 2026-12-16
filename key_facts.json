@@ -1,5 +1,5 @@
 {
- "_about": "Facts a video about a topic must SAY (checked after the narration is written; see course_facts.py). topic: a regex on the video's topic. Each fact: say (the sentence used when Gemini cannot add it), said (regexes that must ALL match the scene's narration), scene (regexes, tried in order, on a scene's title, bullets and slide text, to find the scene it belongs to). conclusion: the 'what it means' sentence that ends that worked example. prediction: the question asked before the scene of the result (3-2-1 countdown), and its answer.",
+ "_about": "Facts a video about a topic must SAY (checked after the narration is written; see course_facts.py). topic: a regex on the video's topic. Each fact: say (the sentence used when Gemini cannot add it), said (regexes that must ALL match the scene's narration), scene (regexes, tried in order, on a scene's title, bullets and slide text, to find the scene it belongs to). conclusion: the 'what it means' sentence that ends that worked example. prediction: the question asked before the scene of the result (3-2-1 countdown), and its answer. must_cover: the sub-topics a video must teach (each gets a scene when no scene says all its 'said' patterns); 'picture' draws that scene: {'kind', 'inputs'} an explainer, or {'sequence': name} a message exchange of video_tools.SEQUENCES. A sub-topic with 'place': 'start' is what the topic BUILDS ON: never a scene, only its 'remind' sentences (at most 2) at the start of the first scene after the introduction.",
  "web_caching": {
   "topic": "(?:web\\s*)?cach|proxy",
   "facts": [
@@ -122,6 +122,10 @@
      "\\b255\\b",
      "\\b128\\b",
      "\\binterface"
+    ],
+    "remind": [
+     "Remember: an IP address is 32 bits, written as 4 octets of 8 bits, each from 0 to 255.",
+     "The bits of an octet are worth 128, 64, 32, 16, 8, 4, 2 and 1, and each address belongs to one interface."
     ]
    },
    {
@@ -186,5 +190,83 @@
     "223\\.1\\.[123]\\.0\\s*/\\s*24"
    ]
   }
+ },
+ "dns": {
+  "topic": "\\bdns\\b|domain name system|name resolution|\\bhostnames? to ip",
+  "facts": [
+   {
+    "name": "DNS maps hostnames to IP addresses",
+    "said": [
+     "host ?names?|domain names?",
+     "\\bip address"
+    ],
+    "say": "DNS maps hostnames, such as gaia.cs.umass.edu, to IP addresses.",
+    "scene": [
+     "hostname|host name|translat|\\bmaps?\\b|what (?:is )?dns|directory",
+     "\\bdns\\b"
+    ]
+   },
+   {
+    "name": "DNS runs over UDP, port 53",
+    "said": [
+     "\\budp\\b",
+     "\\b53\\b"
+    ],
+    "say": "DNS queries and replies travel over UDP, to port 53.",
+    "scene": [
+     "hostname|host name|translat|\\bmaps?\\b|what (?:is )?dns|query|quer",
+     "\\bdns\\b"
+    ]
+   }
+  ],
+  "must_cover": [
+   {
+    "name": "the DNS hierarchy",
+    "about": "the distributed, hierarchical database: root DNS servers at the top, then top-level domain (TLD) servers (.com, .org, .edu), then authoritative DNS servers of each organization; the local DNS server (the resolver), close to the host, which the host asks first",
+    "said": [
+     "\\broot\\b",
+     "\\btld\\b|top.level domain",
+     "authoritative",
+     "local dns|resolver"
+    ],
+    "search": "DNS hierarchy root servers top-level domain TLD authoritative local DNS name server"
+   },
+   {
+    "name": "iterated and recursive queries: cis.poly.edu asks for gaia.cs.umass.edu",
+    "about": "name resolution, with the example of host cis.poly.edu that wants the IP address of gaia.cs.umass.edu. ITERATED query: the host asks its local DNS server; the local server asks the root (which answers: ask the .edu TLD server), then the TLD server (ask dns.umass.edu), then the authoritative server, which gives the address; the local server answers the host. Each contacted server replies with the name of the server to ask next. RECURSIVE query: each server asks the next one itself and passes the answer back, which puts the load on the servers higher up. One sentence for each arrow of the exchange",
+    "said": [
+     "iterat",
+     "recursive",
+     "cis\\.poly\\.edu",
+     "gaia\\.cs\\.umass\\.edu"
+    ],
+    "picture": {
+     "sequence": "dns"
+    },
+    "search": "DNS name resolution iterated query recursive query cis.poly.edu gaia.cs.umass.edu"
+   },
+   {
+    "name": "DNS caching with a TTL",
+    "about": "once a DNS server learns a mapping it caches it; cached entries time out (disappear) after their time to live (TTL); TLD server addresses are usually cached in local DNS servers, so root servers are not often visited",
+    "said": [
+     "cach",
+     "\\bttl\\b|time to live",
+     "expir|time ?out|times out|disappear"
+    ],
+    "search": "DNS caching TTL cached entries timeout"
+   },
+   {
+    "name": "DNS resource records: A, NS, CNAME, MX",
+    "about": "DNS stores resource records (RR) of the form (name, value, type, ttl). type A: name is a hostname, value its IP address; type NS: name is a domain, value the hostname of its authoritative name server; type CNAME: name is an alias, value the canonical (real) name; type MX: value is the name of the mail server of name",
+    "said": [
+     "\\b(?:type\\s*=?\\s*a|an a record|a records?)\\b",
+     "\\bns\\b",
+     "\\bcname\\b",
+     "\\bmx\\b",
+     "\\bttl\\b|time to live"
+    ],
+    "search": "DNS records RR format name value type ttl A NS CNAME MX"
+   }
+  ]
  }
 }

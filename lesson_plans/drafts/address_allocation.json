@@ -1,0 +1,140 @@
+{
+  "topic": "Getting addresses: ISPs, ICANN and more specific routes",
+  "video_title": "Getting addresses: ISPs, ICANN and more specific routes",
+  "aliases": [
+    "hierarchical addressing",
+    "ICANN",
+    "more specific routes",
+    "how an ISP gets addresses"
+  ],
+  "chapter": 4,
+  "course": "Computer Networks",
+  "map_id": "address_allocation",
+  "calculator": "",
+  "inputs": {},
+  "scenes": [
+    {
+      "title": "How a network gets its addresses",
+      "slides": [
+        "Chapter_4_V7.01-DRRousan-July2023.pptx#64"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "ISP block /20 split into eight /23",
+          "said": [
+            "200\\.23\\.16\\.0/20",
+            "/23"
+          ]
+        },
+        {
+          "say": "3 bits give 8",
+          "said": [
+            "3 bits|three bits",
+            "\\b8\\b"
+          ]
+        }
+      ],
+      "bullets": [
+        "ISP block: 200.23.16.0/20",
+        "8 blocks of /23",
+        "3 bits: 2^3 = 8"
+      ],
+      "narration": "How does a network get the subnet part of its IP addresses? It gets an allocated portion of its provider ISP's address space. On the slide, the ISP's block is 200.23.16.0/20. The ISP divides it into 8 blocks of /23 for 8 organizations: Organization 0 gets 200.23.16.0/23, Organization 1 gets 200.23.18.0/23, Organization 2 gets 200.23.20.0/23, and so on up to Organization 7, with 200.23.30.0/23. Why 3 bits? Going from /20 to /23 uses 3 more bits, and 2 to the 3 is 8 organizations."
+    },
+    {
+      "title": "Route aggregation",
+      "slides": [
+        "Chapter_4_V7.01-DRRousan-July2023.pptx#65"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "route aggregation: one advertisement",
+          "said": [
+            "aggregat",
+            "200\\.23\\.16\\.0/20"
+          ]
+        }
+      ],
+      "bullets": [
+        "One route for 8 organizations",
+        "Fly-By-Night: 200.23.16.0/20",
+        "ISPs-R-Us: 199.31.0.0/16"
+      ],
+      "narration": "Hierarchical addressing allows efficient advertisement of routing information. The ISP Fly-By-Night-ISP tells the Internet: send me anything with addresses beginning 200.23.16.0/20. One advertisement covers all eight organizations. Another ISP, ISPs-R-Us, advertises send me anything with addresses beginning 199.31.0.0/16. This is route aggregation."
+    },
+    {
+      "title": "More specific routes",
+      "slides": [
+        "Chapter_4_V7.01-DRRousan-July2023.pptx#66"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "the more specific route wins by longest prefix matching",
+          "said": [
+            "more specific|longest prefix",
+            "200\\.23\\.18\\.0/23"
+          ]
+        }
+      ],
+      "bullets": [
+        "Organization 1 moves",
+        "ISPs-R-Us adds 200.23.18.0/23",
+        "Longest prefix wins"
+      ],
+      "narration": "Now Organization 1 moves to ISPs-R-Us, keeping its addresses. ISPs-R-Us now advertises 199.31.0.0/16 or 200.23.18.0/23. Fly-By-Night still advertises 200.23.16.0/20, which also covers 200.23.18.0/23. Routers use longest prefix matching, so datagrams to Organization 1 follow the more specific /23 route to ISPs-R-Us."
+    },
+    {
+      "title": "Where ISPs get their addresses",
+      "slides": [
+        "Chapter_4_V7.01-DRRousan-July2023.pptx#67"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "ICANN",
+          "said": [
+            "\\bICANN\\b|Internet Corporation for Assigned Names"
+          ]
+        }
+      ],
+      "bullets": [
+        "ICANN allocates addresses",
+        "Manages DNS, domain names"
+      ],
+      "narration": "And how does an ISP get its block of addresses? From ICANN, the Internet Corporation for Assigned Names and Numbers. ICANN allocates addresses, manages DNS, assigns domain names, and resolves disputes."
+    },
+    {
+      "title": "Summary: address allocation",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "Organizations get blocks from their ISP's address space, and ISPs get theirs from ICANN. Hierarchical blocks let an ISP advertise one aggregated route for all its customers, and a customer that moves is reached through a more specific route, thanks to longest prefix matching."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "",
+  "prediction": {
+    "before_scene": 3,
+    "question": "The ISP owns 200.23.16.0/20 and gives /23 blocks to organizations. How many routes does it need to advertise to the Internet for them?",
+    "answer": "One: 200.23.16.0/20 covers all eight (route aggregation)."
+  },
+  "pause_question": {
+    "question": "An ISP's /20 block is split into /23 blocks by address allocation. How many organizations get a block?",
+    "answer": "2^3 = 8."
+  }
+}

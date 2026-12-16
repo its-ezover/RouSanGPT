@@ -1,0 +1,157 @@
+{
+  "topic": "TCP round-trip time and timeout",
+  "video_title": "TCP round-trip time and timeout",
+  "aliases": [
+    "EstimatedRTT",
+    "DevRTT",
+    "TimeoutInterval",
+    "TCP timeout"
+  ],
+  "chapter": 3,
+  "course": "Computer Networks",
+  "map_id": "tcp_rtt_timeout",
+  "calculator": "tcp_rtt",
+  "inputs": {
+    "samples": "106, 120, 140, 90, 115",
+    "est": 100,
+    "dev": 5,
+    "alpha": 0.125,
+    "beta": 0.25
+  },
+  "scenes": [
+    {
+      "title": "Setting the TCP timeout",
+      "slides": [
+        "Chapter_3_V7.01-DRRousan-July2023.pptx#70"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "too short: premature timeout; too long: slow reaction",
+          "said": [
+            "premature|too short",
+            "too long"
+          ]
+        },
+        {
+          "say": "SampleRTT: transmission until ACK receipt",
+          "said": [
+            "SampleRTT"
+          ]
+        }
+      ],
+      "bullets": [
+        "Longer than RTT",
+        "Too short: needless retransmissions",
+        "Too long: slow reaction",
+        "SampleRTT, averaged"
+      ],
+      "narration": "How should TCP set its timeout value? It must be longer than the RTT, but the RTT varies. If it is too short, the timeout is premature, which causes unnecessary retransmissions. If it is too long, TCP reacts slowly to segment loss. To estimate the RTT, TCP measures a SampleRTT: the time from a segment's transmission until its ACK is received, ignoring retransmissions. SampleRTT will vary, so TCP averages several recent measurements, not just the current one."
+    },
+    {
+      "title": "EstimatedRTT",
+      "slides": [
+        "Chapter_3_V7.01-DRRousan-July2023.pptx#71"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "exponential weighted moving average, alpha = 0.125",
+          "said": [
+            "exponential weighted moving average|moving average",
+            "0\\.125"
+          ]
+        }
+      ],
+      "bullets": [
+        "EWMA of SampleRTT",
+        "alpha = 0.125",
+        "Smoother than the samples"
+      ],
+      "narration": "TCP keeps EstimatedRTT, an exponential weighted moving average: EstimatedRTT = 1 minus alpha, times EstimatedRTT, plus alpha times SampleRTT. The influence of a past sample decreases exponentially fast. A typical value of alpha is 0.125. The slide's graph shows RTTs from gaia.cs.umass.edu to fantasia.eurecom.fr: the samples jump around, and EstimatedRTT follows them as a smoother curve."
+    },
+    {
+      "title": "DevRTT and the timeout interval",
+      "slides": [
+        "Chapter_3_V7.01-DRRousan-July2023.pptx#72"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "TimeoutInterval = EstimatedRTT + 4 DevRTT",
+          "said": [
+            "4 times DevRTT|4 DevRTT|four times"
+          ]
+        },
+        {
+          "say": "beta 0.25",
+          "said": [
+            "0\\.25"
+          ]
+        }
+      ],
+      "bullets": [
+        "DevRTT: deviation, beta = 0.25",
+        "Timeout = EstimatedRTT + 4 DevRTT"
+      ],
+      "narration": "The timeout interval is EstimatedRTT plus a safety margin, and a large variation in the samples needs a larger margin. So TCP also estimates how far SampleRTT deviates from EstimatedRTT: DevRTT = 1 minus beta, times DevRTT, plus beta times the absolute value of SampleRTT minus EstimatedRTT, with beta typically 0.25. Then TimeoutInterval = EstimatedRTT plus 4 times DevRTT."
+    },
+    {
+      "title": "Worked example",
+      "slides": [],
+      "picture": "explainer:tcp_rtt",
+      "inputs": [
+        "{samples}",
+        "{est0}",
+        "{dev0}",
+        "{alpha}",
+        "{beta}"
+      ],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "the first row computed",
+          "said": [
+            "{dev1}",
+            "{est1}",
+            "{to1}"
+          ]
+        }
+      ],
+      "bullets": [
+        "Dev = {dev1}, Est = {est1}",
+        "Timeout = {to1} ms",
+        "After {n} samples: {toN} ms"
+      ],
+      "narration": "The table starts with EstimatedRTT = {est0} and DevRTT = {dev0} milliseconds, and the samples {samples}. The first sample is {s1}, which is {diff1} away from the estimate. So DevRTT becomes {b_keep} times {dev0} plus {beta} times {diff1}, which is {dev1}. EstimatedRTT becomes {a_keep} times {est0} plus {alpha} times {s1}, which is {est1}. The timeout is {est1} plus 4 times {dev1}: {to1} milliseconds. After all {n} samples, the timeout is {toN} milliseconds."
+    },
+    {
+      "title": "Summary: TCP RTT and timeout",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "TCP times its segments to get SampleRTTs, smooths them into EstimatedRTT with alpha = 0.125, and tracks their spread in DevRTT with beta = 0.25. The timeout is EstimatedRTT plus 4 DevRTT: long enough to avoid needless retransmissions, short enough to react to loss."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "",
+  "prediction": {
+    "before_scene": 4,
+    "question": "EstimatedRTT is {est0} ms and the next SampleRTT is {s1} ms. Will the new EstimatedRTT be closer to {est0} or to {s1}?",
+    "answer": "Closer to {est0}: it becomes {est1}, because alpha is only {alpha}."
+  },
+  "pause_question": {
+    "question": "How does TCP compute TimeoutInterval?",
+    "answer": "TimeoutInterval = EstimatedRTT + 4 x DevRTT."
+  }
+}

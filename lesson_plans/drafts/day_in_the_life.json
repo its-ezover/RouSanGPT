@@ -1,0 +1,148 @@
+{
+  "topic": "A day in the life of a web request",
+  "video_title": "A day in the life of a web request",
+  "aliases": [
+    "day in the life",
+    "synthesis",
+    "web request"
+  ],
+  "chapter": 6,
+  "course": "Computer Networks",
+  "map_id": "day_in_the_life",
+  "calculator": "",
+  "inputs": {},
+  "scenes": [
+    {
+      "title": "A day in the life of a web request",
+      "slides": [
+        "Chapter_6_V7.01-DrRousan-July2020.pptx#110"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "the scenario networks",
+          "said": [
+            "68\\.80\\.2\\.0/24",
+            "64\\.233\\.169\\.105"
+          ]
+        }
+      ],
+      "bullets": [
+        "Laptop on the campus network",
+        "Request www.google.com",
+        "Every layer involved"
+      ],
+      "narration": "The journey down the protocol stack is complete, so let's put it all together. The scenario: a student attaches a laptop to the campus network, the school network 68.80.2.0/24, inside the Comcast network 68.80.0.0/13, and requests www.google.com, which is in Google's network 64.233.160.0/19, at 64.233.169.105."
+    },
+    {
+      "title": "Connecting: DHCP",
+      "slides": [
+        "Chapter_6_V7.01-DrRousan-July2020.pptx#111"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "DHCP gives the IP address, first-hop router and DNS server",
+          "said": [
+            "DHCP",
+            "first.hop router",
+            "DNS server"
+          ]
+        }
+      ],
+      "bullets": [
+        "DHCP in UDP in IP in Ethernet",
+        "Broadcast",
+        "ACK: IP, router, DNS server"
+      ],
+      "narration": "The connecting laptop needs its own IP address, the address of its first-hop router, and the address of its DNS server, so it uses DHCP. The DHCP request is encapsulated in UDP, encapsulated in IP, encapsulated in 802.3 Ethernet. The Ethernet frame is broadcast, to destination FFFFFFFFFFFF, on the LAN, and received at the router running DHCP. The router's DHCP server answers with a DHCP ACK containing the client's IP address, the first-hop router's IP address, and the name and IP address of the DNS server. The frame is forwarded through the LAN by switch learning, and demultiplexed up to DHCP at the client."
+    },
+    {
+      "title": "The router's MAC address, then DNS",
+      "slides": [
+        "Chapter_6_V7.01-DrRousan-July2020.pptx#114"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "ARP for the router's MAC address before the DNS query",
+          "said": [
+            "\\bARP\\b",
+            "MAC address"
+          ]
+        },
+        {
+          "say": "DNS query",
+          "said": [
+            "DNS query"
+          ]
+        }
+      ],
+      "bullets": [
+        "ARP for the router's MAC",
+        "DNS query in UDP",
+        "Routed through Comcast"
+      ],
+      "narration": "Before sending the HTTP request, the laptop needs the IP address of www.google.com: DNS. It creates a DNS query, encapsulated in UDP, encapsulated in IP, encapsulated in Ethernet. To send the frame to the router, it needs the MAC address of the router's interface: ARP. The ARP query is broadcast, the router replies with an ARP reply giving its MAC address, and the client can now send the frame with the DNS query. The IP datagram is forwarded from the campus network into the Comcast network, routed by tables created by RIP, OSPF, IS-IS and BGP, to the DNS server, which replies to the client with the IP address of www.google.com."
+    },
+    {
+      "title": "TCP, then HTTP",
+      "slides": [
+        "Chapter_6_V7.01-DrRousan-July2020.pptx#116"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "SYN and SYNACK",
+          "said": [
+            "\\bSYN\\b",
+            "SYNACK"
+          ]
+        },
+        {
+          "say": "HTTP request and reply",
+          "said": [
+            "HTTP request",
+            "HTTP reply"
+          ]
+        }
+      ],
+      "bullets": [
+        "SYN, SYNACK: TCP connection",
+        "HTTP request",
+        "Reply: the page"
+      ],
+      "narration": "To send the HTTP request, the client first opens a TCP socket to the web server. The TCP SYN segment, step 1 of the 3-way handshake, is inter-domain routed to the web server. The web server responds with a TCP SYNACK, step 2, and the TCP connection is established. Then the HTTP request is sent into the TCP socket, and the IP datagram containing it is routed to www.google.com. The web server responds with an HTTP reply containing the web page, the datagram is routed back to the client, and the web page is finally displayed."
+    },
+    {
+      "title": "Summary: a day in the life",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "One click on a web link uses the whole stack: DHCP to get an address, ARP to find the router's MAC address, DNS over UDP to find the server's IP address, routing by OSPF and BGP across ISPs, a TCP handshake, and finally the HTTP request and reply."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "Slide 103: sections 6.6 and 6.7 are reading, with no videos provided, and not included in the final exam.",
+  "prediction": {
+    "before_scene": 3,
+    "question": "Before sending its first DNS query, which protocol does the laptop need to reach its first-hop router?",
+    "answer": "ARP, to learn the router's MAC address."
+  },
+  "pause_question": {
+    "question": "In a day in the life of a web request, in which order are DHCP, ARP, DNS, TCP and HTTP used?",
+    "answer": "DHCP, ARP, DNS, TCP, HTTP."
+  }
+}

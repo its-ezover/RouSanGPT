@@ -1,0 +1,120 @@
+{
+  "topic": "Security attacks: passive and active",
+  "video_title": "Security attacks: passive and active",
+  "aliases": [
+    "passive attack",
+    "active attack",
+    "masquerade",
+    "replay",
+    "traffic analysis"
+  ],
+  "chapter": 1,
+  "course": "Cryptography",
+  "map_id": "security_attacks",
+  "calculator": "",
+  "inputs": {},
+  "scenes": [
+    {
+      "title": "Passive and active attacks",
+      "slides": [],
+      "picture": "explainer:security_attacks",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "passive reads, active alters",
+          "said": [
+            "passive",
+            "active"
+          ]
+        }
+      ],
+      "bullets": [
+        "Passive: Eve reads",
+        "Active: Eve changes"
+      ],
+      "narration": "The figure contrasts the two kinds of security attacks. In a passive attack, Eve only reads Alice's message to Bob; in an active attack, she changes it. A passive attack tries to learn or use information from the system without affecting its resources."
+    },
+    {
+      "title": "Passive attacks",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "traffic analysis",
+          "said": [
+            "traffic analysis"
+          ]
+        },
+        {
+          "say": "prevent, by encryption",
+          "said": [
+            "prevent",
+            "encryption"
+          ]
+        }
+      ],
+      "bullets": [
+        "Release of message contents",
+        "Traffic analysis",
+        "Hard to detect: prevent with encryption"
+      ],
+      "narration": "Passive attacks eavesdrop on, or monitor, transmissions. There are two types. Release of message contents: a telephone conversation, an email or a file may hold sensitive information. Traffic analysis: even when the contents are encrypted, an opponent can observe the pattern of messages, the location and identity of the communicating hosts, and the frequency and length of messages, and guess the nature of the communication. Passive attacks are very difficult to detect, because they do not alter the data, so the emphasis is on prevention, usually by means of encryption."
+    },
+    {
+      "title": "Active attacks",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "masquerade, replay, modification, denial of service",
+          "said": [
+            "masquerade",
+            "replay",
+            "denial of service"
+          ]
+        },
+        {
+          "say": "detect and recover",
+          "said": [
+            "detect",
+            "recover"
+          ]
+        }
+      ],
+      "bullets": [
+        "Masquerade",
+        "Replay",
+        "Modification of messages",
+        "Denial of service"
+      ],
+      "narration": "Active attacks modify the data stream or create a false stream, in four categories. Masquerade: one entity pretends to be a different entity. Replay: data is captured passively and retransmitted later to produce an unauthorized effect. Modification of messages: some portion of a legitimate message is altered, delayed or reordered. Denial of service: the normal use or management of communications facilities is prevented or inhibited. Active attacks are difficult to prevent absolutely, so the goal is to detect them and recover from any disruption."
+    },
+    {
+      "title": "Summary: security attacks",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "A passive attack only listens, by reading message contents or analyzing traffic; it is hard to detect, so we prevent it with encryption. An active attack changes things, by masquerade, replay, modification or denial of service; it is hard to prevent, so we detect it and recover."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "Textbook only: Stallings, Cryptography and Network Security, 7th ed., section 1.3 (pp. 28-30); no course slides.",
+  "prediction": {
+    "before_scene": 2,
+    "question": "An opponent cannot read encrypted messages but notes who talks to whom and how often. Which passive attack is this?",
+    "answer": "Traffic analysis."
+  },
+  "pause_question": {
+    "question": "Why is the emphasis on prevention for passive attacks but on detection for active attacks?",
+    "answer": "Passive attacks alter nothing, so they are hard to detect; active attacks are hard to prevent absolutely."
+  }
+}

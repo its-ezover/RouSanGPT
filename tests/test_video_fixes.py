@@ -25,7 +25,7 @@ import device_icons  # noqa: E402
 import diagram_tools  # noqa: E402
 import explainers  # noqa: E402,F401  (registers the figure kinds)
 import video_beats  # noqa: E402
-import video_check  # noqa: E402
+import video_rules  # noqa: E402
 import video_tools  # noqa: E402
 import visual_kit  # noqa: E402
 
@@ -66,31 +66,31 @@ check("every node has an icon", dot.count("<IMG"), 4)
 check("label written apart", "ISP Router 1" in dot and "Home Router" in dot and "Web Server" in dot, True)
 
 # headers: the real layout, whatever Gemini wrote; a header scene without a picture gets one
-for kind, fields in video_check.STANDARD_HEADERS.items():
-    check(f"{kind} header fills rows of 32 bits", video_check._header(scene(header_fields=fields)), [])
+for kind, fields in video_rules.STANDARD_HEADERS.items():
+    check(f"{kind} header fills rows of 32 bits", video_rules._header(scene(header_fields=fields)), [])
 wrong = scene(diagram_type="packet_header", title="The TCP Header", header_fields=["Source port:16", "Flags:6"])
-fixed = video_check.use_standard_headers(board(wrong)).scenes[0]
-check("wrong TCP header replaced", fixed.header_fields, video_check.STANDARD_HEADERS["TCP"])
+fixed = video_rules.use_standard_headers(board(wrong)).scenes[0]
+check("wrong TCP header replaced", fixed.header_fields, video_rules.STANDARD_HEADERS["TCP"])
 bare_title = scene(title="Inspecting the TCP Header", bullets=["Sequence and acknowledgment numbers"])
-fixed = video_check.use_standard_headers(board(bare_title)).scenes[0]
+fixed = video_rules.use_standard_headers(board(bare_title)).scenes[0]
 check("bullets about a TCP header get the picture", (fixed.diagram_type, fixed.header_fields[0]),
       ("packet_header", "Source port:16"))
-check("UDP", video_check.standard_header(scene(title="UDP segment header")), "UDP")
-check("IPv6 before IP", video_check.standard_header(scene(title="The IPv6 header")), "IPv6")
-check("IP datagram", video_check.standard_header(scene(title="IP datagram header")), "IPv4")
+check("UDP", video_rules.standard_header(scene(title="UDP segment header")), "UDP")
+check("IPv6 before IP", video_rules.standard_header(scene(title="The IPv6 header")), "IPv6")
+check("IP datagram", video_rules.standard_header(scene(title="IP datagram header")), "IPv4")
 other = scene(title="Welcome to TCP", bullets=["TCP is reliable"])
-check("a TCP scene that is not about the header is left", video_check.use_standard_headers(board(other)).scenes[0].diagram_type, "none")
+check("a TCP scene that is not about the header is left", video_rules.use_standard_headers(board(other)).scenes[0].diagram_type, "none")
 
 # the code's word never reaches the student
-check("explainer table", video_check.plain_words("Look at the explainer table for delay."), "Look at the figure for delay.")
-check("explainer", video_check.plain_words("Watch this Go-Back-N explainer in action."),
+check("explainer table", video_rules.plain_words("Look at the explainer table for delay."), "Look at the figure for delay.")
+check("explainer", video_rules.plain_words("Watch this Go-Back-N explainer in action."),
       "Watch this Go-Back-N figure in action.")
-check("explainer said: a problem", bool(video_check.bullet_problems(scene(narration="See the explainer."))), True)
+check("explainer said: a problem", bool(video_rules.bullet_problems(scene(narration="See the explainer."))), True)
 
 # bullets that stop in the middle of a phrase
-check("up to byte", len(video_check.bullet_problems(scene(bullets=["Cumulative ACKs acknowledge up to byte"]))), 1)
-check("ends with 'the'", len(video_check.bullet_problems(scene(bullets=["Packets travel across the"]))), 1)
-check("complete bullets pass", video_check.bullet_problems(scene(bullets=[
+check("up to byte", len(video_rules.bullet_problems(scene(bullets=["Cumulative ACKs acknowledge up to byte"]))), 1)
+check("ends with 'the'", len(video_rules.bullet_problems(scene(bullets=["Packets travel across the"]))), 1)
+check("complete bullets pass", video_rules.bullet_problems(scene(bullets=[
     "One ACK covers every byte before it", "Keep your notes up to date", "Window of up to 4"])), [])
 
 # beats: no arrow to the title; a figure's numbers go to Gemini

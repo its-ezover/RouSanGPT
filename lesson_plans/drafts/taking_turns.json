@@ -1,0 +1,141 @@
+{
+  "topic": "Taking-turns protocols and DOCSIS",
+  "video_title": "Taking-turns protocols and DOCSIS",
+  "aliases": [
+    "polling",
+    "token passing",
+    "taking turns",
+    "cable access network",
+    "DOCSIS"
+  ],
+  "chapter": 6,
+  "course": "Computer Networks",
+  "map_id": "taking_turns",
+  "calculator": "",
+  "inputs": {},
+  "scenes": [
+    {
+      "title": "Why taking turns",
+      "slides": [
+        "Chapter_6_V7.01-DrRousan-July2020.pptx#34"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "partitioning inefficient at low load; random access collides at high load",
+          "said": [
+            "low load",
+            "high load"
+          ]
+        }
+      ],
+      "bullets": [
+        "Partitioning: bad at low load",
+        "Random access: bad at high load",
+        "Taking turns: best of both"
+      ],
+      "narration": "Channel partitioning MAC protocols share the channel efficiently and fairly at high load, but they are inefficient at low load: there is delay in channel access, and 1 over N of the bandwidth is allocated even if only 1 node is active. Random access MAC protocols are efficient at low load, since a single node can fully use the channel, but at high load they suffer collision overhead. Taking turns protocols look for the best of both worlds."
+    },
+    {
+      "title": "Polling",
+      "slides": [
+        "Chapter_6_V7.01-DrRousan-July2020.pptx#35"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "master polls; single point of failure",
+          "said": [
+            "master",
+            "single point of failure"
+          ]
+        }
+      ],
+      "bullets": [
+        "Master invites slaves",
+        "Overhead, latency",
+        "Master: single point of failure"
+      ],
+      "narration": "In polling, a master node invites the slave nodes to transmit in turn. It is typically used with dumb slave devices. Its concerns are the polling overhead, latency, and a single point of failure: the master."
+    },
+    {
+      "title": "Token passing",
+      "slides": [
+        "Chapter_6_V7.01-DrRousan-July2020.pptx#36"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "token passed sequentially",
+          "said": [
+            "token"
+          ]
+        }
+      ],
+      "bullets": [
+        "Token passed in order",
+        "Holder sends",
+        "Token: single point of failure"
+      ],
+      "narration": "In token passing, a control token is passed from one node to the next, sequentially, and only the node holding the token may send data. Its concerns are the token overhead, latency, and a single point of failure: the token."
+    },
+    {
+      "title": "Summary of MAC protocols",
+      "slides": [
+        "Chapter_6_V7.01-DrRousan-July2020.pptx#38"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "CSMA/CD in Ethernet, CSMA/CA in 802.11",
+          "said": [
+            "CSMA/CA",
+            "802\\.11"
+          ]
+        },
+        {
+          "say": "Bluetooth, token ring",
+          "said": [
+            "Bluetooth|token ring"
+          ]
+        }
+      ],
+      "bullets": [
+        "Partitioning: TDMA, FDMA",
+        "Random: ALOHA, CSMA/CD (Ethernet), CSMA/CA (WiFi)",
+        "Turns: polling, token passing"
+      ],
+      "narration": "To sum up the MAC protocols: channel partitioning works by time, frequency or code, as in time division and frequency division. Random access is dynamic: ALOHA, S-ALOHA, CSMA and CSMA/CD. Carrier sensing is easy in some technologies, such as wires, and hard in others, such as wireless. CSMA/CD is used in Ethernet, and CSMA/CA in 802.11. Taking turns uses polling from a central site, or token passing, as in Bluetooth, FDDI and token ring."
+    },
+    {
+      "title": "Summary: taking turns protocols",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "Taking turns protocols aim for efficiency at both low and high load. Polling has a master invite each node, and token passing hands a token around; both add overhead and latency, and both have a single point of failure."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "",
+  "prediction": {
+    "before_scene": 2,
+    "question": "With taking turns by polling, what happens if the master node fails?",
+    "answer": "No one can transmit: the master is a single point of failure."
+  },
+  "pause_question": {
+    "question": "Which taking turns protocol passes a control token from node to node?",
+    "answer": "Token passing."
+  }
+}

@@ -1,0 +1,150 @@
+{
+  "topic": "Selective repeat",
+  "video_title": "Selective repeat",
+  "aliases": [
+    "SR",
+    "selective repeat dilemma",
+    "window size"
+  ],
+  "chapter": 3,
+  "course": "Computer Networks",
+  "map_id": "selective_repeat",
+  "calculator": "window_protocols",
+  "inputs": {
+    "window": 4,
+    "packets": 9,
+    "lost": 2
+  },
+  "scenes": [
+    {
+      "title": "Selective repeat",
+      "slides": [
+        "Chapter_3_V7.01-DRRousan-July2023.pptx#53"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "individual ACKs and buffering",
+          "said": [
+            "individually",
+            "buffers?"
+          ]
+        },
+        {
+          "say": "a timer for each unacked packet",
+          "said": [
+            "timer for each"
+          ]
+        }
+      ],
+      "bullets": [
+        "Individual ACKs",
+        "Receiver buffers out-of-order packets",
+        "Timer per packet; resend only those"
+      ],
+      "narration": "In selective repeat, the receiver individually acknowledges all correctly received packets. It buffers packets as needed, for their eventual in-order delivery to the upper layer. The sender only resends packets for which no ACK was received, and it keeps a timer for each unacked packet. The sender window is N consecutive sequence numbers, and it limits the sequence numbers of sent, unacked packets."
+    },
+    {
+      "title": "Sender and receiver rules",
+      "slides": [
+        "Chapter_3_V7.01-DRRousan-July2023.pptx#55"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "timeout(n): resend only n",
+          "said": [
+            "resends? packet n"
+          ]
+        },
+        {
+          "say": "buffer out-of-order, deliver in-order",
+          "said": [
+            "buffered",
+            "delivered"
+          ]
+        }
+      ],
+      "bullets": [
+        "Sender: timeout(n) resends n",
+        "Receiver: buffer out of order",
+        "Re-ACK old packets"
+      ],
+      "narration": "The sender: when data comes from above, if the next sequence number is in the window, it sends the packet. On timeout n, it resends packet n and restarts its timer. On ACK n, it marks packet n as received, and if n is the smallest unacked packet, it advances the window. The receiver: a packet n in its window is ACKed; if it is out of order it is buffered; if it is in order it is delivered, with any buffered in-order packets, and the window advances. A packet n from the previous window is ACKed again, because it was ACKed before."
+    },
+    {
+      "title": "Selective repeat in action",
+      "slides": [],
+      "picture": "anim_explainer:selective_repeat",
+      "inputs": [
+        "{window}",
+        "{packets}",
+        "{lost}"
+      ],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "only the lost packet is resent",
+          "said": [
+            "only packet {lost}|only {lost}"
+          ]
+        }
+      ],
+      "bullets": [
+        "Packets after {lost} buffered",
+        "Only {lost} resent",
+        "Then all delivered in order"
+      ],
+      "narration": "The figure uses the same case: a window of {window}, packets 0 to {last}, and packet {lost} lost. Now the receiver buffers the packets after {lost} and ACKs each one. When packet {lost}'s timer expires, the sender resends only packet {lost}. The receiver then delivers packet {lost} together with the buffered packets, in order, and its window moves forward."
+    },
+    {
+      "title": "The selective repeat dilemma",
+      "slides": [
+        "Chapter_3_V7.01-DRRousan-July2023.pptx#57"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "the receiver cannot tell old from new: window at most half",
+          "said": [
+            "half"
+          ]
+        }
+      ],
+      "bullets": [
+        "Seq # 0-3, window 3",
+        "Old packet 0 looks new",
+        "Window <= half the seq # space"
+      ],
+      "narration": "The window size has a limit. The slide's example uses sequence numbers 0, 1, 2 and 3, with a window size of 3. In one scenario all the ACKs are lost and the sender retransmits the old packet 0. In the other, everything arrives and the sender sends a new packet 0. The receiver can't see the sender's side: its behavior is identical in both cases, and it accepts the old duplicate as new data. That is why the selective repeat window must be at most half of the sequence number space."
+    },
+    {
+      "title": "Summary: selective repeat",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "Selective repeat ACKs every packet on its own, buffers out-of-order packets at the receiver, and retransmits only the packets whose own timer expires. It wastes less than Go-Back-N, but its window can be at most half of the sequence number space."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "",
+  "prediction": {
+    "before_scene": 3,
+    "question": "With selective repeat, packet {lost} is lost in a window of {window}. Which packets does the sender resend?",
+    "answer": "Only packet {lost}."
+  },
+  "pause_question": {
+    "question": "Why must the selective repeat window be at most half of the sequence number space?",
+    "answer": "Otherwise the receiver cannot tell a retransmitted old packet from a new one with the same number."
+  }
+}

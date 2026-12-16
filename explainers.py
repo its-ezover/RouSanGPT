@@ -5,6 +5,7 @@ tools for all of them keep the request to the AI small; their descriptions list
 every kind with the inputs it needs.
 """
 import crypto_visuals  # noqa: F401  (registers the cryptography kinds)
+import cipher_steps  # noqa: F401  (AES, modes, PRNGs, RC4, RSA: chapters 6 to 9)
 import net_visuals  # noqa: F401  (registers the networking kinds)
 import visual_kit as vk
 

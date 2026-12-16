@@ -1,0 +1,147 @@
+{
+  "topic": "What is the Internet",
+  "video_title": "What is the Internet",
+  "aliases": [
+    "nuts and bolts",
+    "internet service view"
+  ],
+  "chapter": 1,
+  "course": "Computer Networks",
+  "map_id": "what_is_the_internet",
+  "calculator": "",
+  "inputs": {},
+  "scenes": [
+    {
+      "title": "Two views of the Internet",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [
+        "Nuts and bolts: its parts",
+        "Service view: what it gives apps"
+      ],
+      "narration": "What is the Internet? The course answers this question in two ways. The first view looks at its parts, the nuts and bolts that make the Internet. The second view looks at what the Internet does for us: the services it gives to applications. Both views describe the same network."
+    },
+    {
+      "title": "The nuts and bolts view",
+      "slides": [
+        "Chapter_1_V7.01-DrRousan-July2026.pptx#6"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "end systems run network apps",
+          "said": [
+            "end systems?"
+          ]
+        },
+        {
+          "say": "links: fiber, copper, radio, satellite",
+          "said": [
+            "fiber",
+            "copper"
+          ]
+        },
+        {
+          "say": "routers and switches forward packets",
+          "said": [
+            "routers?",
+            "forward"
+          ]
+        }
+      ],
+      "bullets": [
+        "End systems run network apps",
+        "Links: fiber, copper, radio, satellite",
+        "Routers and switches forward packets"
+      ],
+      "narration": "In the nuts and bolts view, the Internet is billions of connected computing devices: laptops, smartphones, servers and PCs. The course calls these devices hosts, or end systems, and they run the network apps. The end systems are joined by communication links made of fiber, copper, radio or satellite. A link sends bits at a transmission rate, also called its bandwidth. Between the links, routers and switches forward packets, the chunks of data, toward their destination."
+    },
+    {
+      "title": "A network of networks",
+      "slides": [
+        "Chapter_1_V7.01-DrRousan-July2026.pptx#7"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "a network of networks: interconnected ISPs",
+          "said": [
+            "network of networks",
+            "\\bISPs?\\b"
+          ]
+        },
+        {
+          "say": "RFC: Request for comments, IETF",
+          "said": [
+            "\\bRFCs?\\b|request for comments",
+            "IETF|engineering task force"
+          ]
+        }
+      ],
+      "bullets": [
+        "Interconnected ISPs",
+        "Protocols: TCP, IP, HTTP, 802.11",
+        "Standards: RFC, IETF"
+      ],
+      "narration": "Seen from further away, the Internet is a network of networks: interconnected ISPs, the Internet Service Providers, from a home network up to regional and global ISPs. Protocols control how messages are sent and received; TCP, IP, HTTP, Skype and 802.11, the WiFi protocol, are examples. For all these parts to work together, they follow Internet standards: RFCs, Requests for Comments, written by the IETF, the Internet Engineering Task Force."
+    },
+    {
+      "title": "The service view",
+      "slides": [
+        "Chapter_1_V7.01-DrRousan-July2026.pptx#8"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "infrastructure that provides services to applications",
+          "said": [
+            "infrastructure"
+          ]
+        },
+        {
+          "say": "programming interface with hooks",
+          "said": [
+            "programming interface",
+            "hooks?"
+          ]
+        }
+      ],
+      "bullets": [
+        "Infrastructure that serves apps",
+        "A programming interface for apps"
+      ],
+      "narration": "In the service view, the Internet is an infrastructure that provides services to applications: the Web, voice over IP, email, games, e-commerce and social networks. The Internet also gives these apps a programming interface. The interface provides hooks that let a sending app program connect to the Internet and hand over its data, and that let the receiving app program get it. It also offers service options, as the next chapters show."
+    },
+    {
+      "title": "Summary: what the Internet is",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "So the Internet has two faces. In the nuts and bolts view it is end systems, links and packet switches, organized as a network of networks of ISPs, held together by protocols and standards. In the service view it is an infrastructure that serves applications through a programming interface."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "",
+  "prediction": {
+    "before_scene": 2,
+    "question": "What do you think the Internet is made of?",
+    "answer": "End systems, communication links and packet switches."
+  },
+  "pause_question": {
+    "question": "In the service view, what does the Internet give to applications?",
+    "answer": "Services, such as the Web and email, and a programming interface to send and receive data."
+  }
+}

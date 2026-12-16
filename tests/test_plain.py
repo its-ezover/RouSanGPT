@@ -76,23 +76,6 @@ import video_tools  # noqa: E402
 check("one style: the tutor and the video script rules use the same teaching style",
       teaching_style.BEGINNER in agent.TUTOR_PERSONALITY and teaching_style.BEGINNER in
       video_tools._script_rules("IP subnetting"))
-chat_answer = ("Subnetting splits one big network into smaller ones. " * 20).strip()
-video_tools.LESSON.set(chat_answer)
-asked = []
-real_ask = video_tools._ask_json
-video_tools._ask_json = lambda prompt, schema, what, fast=False: asked.append(prompt) or (
-    video_tools.Lesson(lesson="A fresh lesson about CRC.") if schema is video_tools.Lesson else None)
-check("lesson: the tutor's answer in the chat is used when it is about the video's topic",
-      video_tools.tutor_lesson("IP subnetting", "") == chat_answer and not asked)
-check("lesson: else the tutor writes one now, in its own style",
-      video_tools.tutor_lesson("CRC error detection", "") == "A fresh lesson about CRC."
-      and teaching_style.BEGINNER in asked[-1])
-video_tools.write_storyboard("CRC error detection", 5)
-check("lesson: the video script is written from the tutor's lesson",
-      "THE TUTOR'S LESSON" in asked[-1] and "A fresh lesson about CRC." in asked[-1])
-video_tools._ask_json = real_ask
-video_tools.LESSON.set("")
-
 
 # the whole answer is shown: what the tutor wrote before it called a tool is kept
 P = lambda **k: SimpleNamespace(**{"text": None, "function_call": None, "function_response": None, "thought": False, **k})

@@ -1,0 +1,158 @@
+{
+  "topic": "Computing RSA: fast exponentiation and key generation",
+  "video_title": "Computing RSA: fast exponentiation and key generation",
+  "aliases": [
+    "fast modular exponentiation",
+    "square and multiply",
+    "RSA key generation",
+    "picking a prime"
+  ],
+  "chapter": 9,
+  "course": "Cryptography",
+  "map_id": "rsa_computation",
+  "calculator": "modular_power",
+  "inputs": {
+    "base": 7,
+    "exponent": 560,
+    "modulus": 561
+  },
+  "scenes": [
+    {
+      "title": "Exponentiation mod n",
+      "slides": [
+        "Ch09-Public-Key Cryptography and RSA.pdf#25"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "square and multiply",
+          "said": [
+            "square and multiply"
+          ]
+        }
+      ],
+      "bullets": [
+        "Reduce after every multiplication",
+        "Square and multiply"
+      ],
+      "narration": "Both encryption and decryption in RSA raise an integer to an integer power, mod n. They use a property of modular arithmetic: [(a mod n) times (b mod n)] mod n = (a times b) mod n, so we can reduce after every multiplication. With potentially large exponents, efficiency matters, so we square and multiply, instead of n multiplications for x^n."
+    },
+    {
+      "title": "Fast modular exponentiation",
+      "slides": [
+        "Ch09-Public-Key Cryptography and RSA.pdf#26"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "b in binary",
+          "said": [
+            "binary"
+          ]
+        }
+      ],
+      "bullets": [
+        "Write b in binary",
+        "Square for every bit",
+        "Multiply on 1 bits"
+      ],
+      "narration": "To find a^b mod n, express b as a binary number, b_k b_(k minus 1) down to b_0, so b is a sum of powers of 2. The algorithm then walks the bits from left to right: square for every bit, and multiply by a when the bit is 1, reducing mod n each time."
+    },
+    {
+      "title": "{base}^{e} mod {n}",
+      "slides": [],
+      "picture": "anim_explainer:modular_power",
+      "inputs": [
+        "{base}",
+        "{e}",
+        "{n}"
+      ],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "the result",
+          "said": [
+            "result is {result}"
+          ]
+        }
+      ],
+      "bullets": [
+        "{e} = {bits}",
+        "Result: {result}"
+      ],
+      "narration": "The figure computes {base}^{e} mod {n}. The exponent {e} is {bits} in binary, {nbits} bits. The table squares once per bit and multiplies on the 1 bits, {squares} squarings and {mults} multiplications in all, reducing mod {n} after each, and the result is {result}."
+    },
+    {
+      "title": "Key generation",
+      "slides": [
+        "Ch09-Public-Key Cryptography and RSA.pdf#28"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "primes p and q, e and d",
+          "said": [
+            "prime numbers p and q"
+          ]
+        }
+      ],
+      "bullets": [
+        "Pick primes p and q",
+        "Choose e, compute d",
+        "Large, efficient primes"
+      ],
+      "narration": "Before using a public-key cryptosystem, each participant must generate a pair of keys: determine two prime numbers p and q, select either e or d, and calculate the other. Because n = p q will be known to any potential adversary, the primes must be chosen from a sufficiently large set, and the method for finding large primes must be reasonably efficient."
+    },
+    {
+      "title": "Picking a prime",
+      "slides": [
+        "Ch09-Public-Key Cryptography and RSA.pdf#29"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "probabilistic primality test",
+          "said": [
+            "probabilistic"
+          ]
+        }
+      ],
+      "bullets": [
+        "Random odd n",
+        "Random a < n",
+        "Probabilistic test, repeated"
+      ],
+      "narration": "To pick a prime: pick an odd integer n at random; pick an integer a less than n at random; perform the probabilistic primality test, such as Miller-Rabin, with a as a parameter, and if n fails, reject it and go back to step 1. If n has passed a sufficient number of tests, accept n; otherwise, go to step 2."
+    },
+    {
+      "title": "Summary: computing RSA",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "RSA's powers are computed by square and multiply, walking the exponent's bits and reducing mod n at every step. Its keys start from two large random primes, found by testing random odd numbers with a probabilistic test such as Miller-Rabin until one passes enough rounds."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "",
+  "prediction": {
+    "before_scene": 3,
+    "question": "How many squarings will fast exponentiation need for the exponent {e} = {bits}?",
+    "answer": "One per bit after the first, about {nbits}."
+  },
+  "pause_question": {
+    "question": "In fast modular exponentiation for RSA, when does the algorithm multiply instead of only squaring?",
+    "answer": "When the exponent's bit is 1: fast exponentiation squares for every bit and multiplies on the 1 bits."
+  }
+}

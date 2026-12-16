@@ -1,0 +1,208 @@
+{
+  "topic": "Packet switching: store and forward",
+  "video_title": "Packet switching: store and forward",
+  "aliases": [
+    "store and forward",
+    "store-and-forward",
+    "forwarding and routing",
+    "network core"
+  ],
+  "chapter": 1,
+  "course": "Computer Networks",
+  "map_id": "packet_switching",
+  "calculator": "store_forward",
+  "inputs": {
+    "L_bits": 12000,
+    "R_bps": 10000000,
+    "prop_ms": 2,
+    "links": 3
+  },
+  "scenes": [
+    {
+      "title": "The network core",
+      "slides": [
+        "Chapter_1_V7.01-DrRousan-July2026.pptx#22"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "hosts break messages into packets, forwarded router to router",
+          "said": [
+            "packets?",
+            "forward"
+          ]
+        }
+      ],
+      "bullets": [
+        "Mesh of interconnected routers",
+        "Messages broken into packets",
+        "Full link capacity"
+      ],
+      "narration": "The network core is a mesh of interconnected routers. It uses packet switching: hosts break application-layer messages into packets, and the network forwards each packet from one router to the next, across the links on the path from the source to the destination. Each packet is transmitted at the full link capacity."
+    },
+    {
+      "title": "Store and forward",
+      "slides": [
+        "Chapter_1_V7.01-DrRousan-July2026.pptx#23"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "store and forward: entire packet before the next link",
+          "said": [
+            "entire packet|whole packet"
+          ]
+        },
+        {
+          "say": "7.5 / 1.5 = 5 seconds",
+          "said": [
+            "7\\.5",
+            "1\\.5",
+            "\\b5 seconds"
+          ]
+        },
+        {
+          "say": "end-to-end delay 2L/R",
+          "said": [
+            "2 ?L|2L"
+          ]
+        }
+      ],
+      "bullets": [
+        "Whole packet arrives first",
+        "One hop: L/R = 7.5/1.5 = 5 sec",
+        "Two links: 2L/R"
+      ],
+      "narration": "A router uses store and forward: the entire packet must arrive at the router before it can be transmitted on the next link. Transmitting a packet of L bits into a link of R bits per second takes L over R seconds. In the slide's one-hop example, L is 7.5 Mbits and R is 1.5 Mbps, so the transmission delay is 7.5 divided by 1.5, which is 5 seconds. With one router between source and destination, the packet is transmitted twice, so the end-to-end delay is 2L over R, assuming zero propagation delay."
+    },
+    {
+      "title": "Worked example: {links} links",
+      "slides": [],
+      "picture": "anim_explainer:end_to_end_delay",
+      "inputs": [
+        "{fig_L}",
+        "{fig_R}",
+        "{d}",
+        "{links}"
+      ],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "L/R per link and the total",
+          "said": [
+            "\\b{trans}\\b",
+            "\\b{total}\\b"
+          ]
+        }
+      ],
+      "bullets": [
+        "L/R = {trans} ms per link",
+        "Each link adds L/R + d",
+        "Total: {total} ms"
+      ],
+      "narration": "Now take one packet of {L} bits over {links} links of {R_mbps} Mbps, with {routers} routers between the sender and the receiver, and a propagation delay of {d} milliseconds on each link. On the first link, pushing all {L} bits out takes L over R, {trans} milliseconds, and then the last bit travels for {d} milliseconds. Each router waits for the whole packet before it sends it on, so every link adds the same {hop} milliseconds again. The packet arrives after {links} times {hop}, which is {total} milliseconds."
+    },
+    {
+      "title": "Many packets in a pipeline",
+      "slides": [
+        "Chapter_1_V7.01-DrRousan-July2026.pptx#25"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "first packet at 3 ms, then 1 ms each: 5002 ms",
+          "said": [
+            "\\b3 milliseconds|\\b3 ms",
+            "5002"
+          ]
+        }
+      ],
+      "bullets": [
+        "L/R = 5000 bits / 5 Mbps = 1 ms",
+        "First packet at 3 ms",
+        "Total: 3 + 4999 x 1 = 5002 ms"
+      ],
+      "narration": "When many packets are sent one after another, the links work at the same time, like a pipeline. In the slide's example, each packet has 5000 bits and every link runs at 5 Mbps, so L over R is 1 millisecond for each packet across any link. The first packet reaches the destination at t equals 3 milliseconds, after three links. After that, a new packet arrives every millisecond. So 5000 packets take 3 plus 4999 times 1 millisecond, which is 5002 milliseconds."
+    },
+    {
+      "title": "Queueing and loss",
+      "slides": [
+        "Chapter_1_V7.01-DrRousan-July2026.pptx#27"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "queue when arrival rate exceeds transmission rate",
+          "said": [
+            "arrival rate",
+            "queue"
+          ]
+        },
+        {
+          "say": "dropped when the buffer fills",
+          "said": [
+            "dropped|lost"
+          ]
+        }
+      ],
+      "bullets": [
+        "Arrival rate > link rate: queue",
+        "Full buffer: packets dropped"
+      ],
+      "narration": "Packets can also wait. On the slide, two hosts send on 100 Mb per second links into a router whose output link runs at only 1.5 Mb per second. If the arrival rate of bits to a link exceeds its transmission rate for a period of time, packets queue in the router's memory and wait to be transmitted. If that memory, the buffer, fills up, arriving packets are dropped, which means they are lost."
+    },
+    {
+      "title": "Routing and forwarding",
+      "slides": [
+        "Chapter_1_V7.01-DrRousan-July2026.pptx#28"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "routing determines the route; forwarding moves from input to output",
+          "said": [
+            "routing",
+            "forwarding table|forwarding"
+          ]
+        }
+      ],
+      "bullets": [
+        "Routing: the path, by algorithms",
+        "Forwarding: input to output, by table"
+      ],
+      "narration": "Two key functions make the network core work. Routing determines the source to destination route taken by packets, using routing algorithms. Forwarding moves a packet from the router's input to the right output: the router looks up a header value, the destination address, in its local forwarding table, which gives the output link. Routing is a network-wide decision, and forwarding is a local action in each router."
+    },
+    {
+      "title": "Summary: packet switching",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "Packet switching splits messages into packets that routers store and forward. Each link costs L over R to transmit a packet, plus its propagation delay. When packets arrive faster than a link can send them, they queue, and a full buffer drops them. Routing picks the path, and forwarding sends each packet to the right output."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "",
+  "prediction": {
+    "before_scene": 3,
+    "question": "A {L}-bit packet crosses {links} links of {R_mbps} Mbps with {d} ms of propagation each. How long does the whole trip take?",
+    "answer": "{links} x ({trans} + {d}) = {total} ms."
+  },
+  "pause_question": {
+    "question": "With store and forward, how long does a packet of L bits take over two links of R bps, with no propagation delay?",
+    "answer": "2L/R."
+  }
+}

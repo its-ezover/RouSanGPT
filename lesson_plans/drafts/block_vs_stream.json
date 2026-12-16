@@ -1,0 +1,106 @@
+{
+  "topic": "Block ciphers and stream ciphers",
+  "video_title": "Block ciphers and stream ciphers",
+  "aliases": [
+    "block cipher",
+    "stream vs block"
+  ],
+  "chapter": 4,
+  "course": "Cryptography",
+  "map_id": "block_vs_stream",
+  "calculator": "",
+  "inputs": {},
+  "scenes": [
+    {
+      "title": "Stream ciphers",
+      "slides": [],
+      "picture": "explainer:stream_cipher",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "keystream XORed with the plaintext",
+          "said": [
+            "keystream",
+            "\\bXOR"
+          ]
+        }
+      ],
+      "bullets": [
+        "One bit or byte at a time",
+        "Keystream XOR plaintext"
+      ],
+      "narration": "A stream cipher encrypts a digital data stream one bit or one byte at a time. The figure shows the key feeding a keystream generator, and the keystream XORed bit by bit with the plaintext to give the ciphertext. The autokeyed Vigenere and the Vernam cipher are examples; with a truly random keystream as long as the message, it becomes a one-time pad."
+    },
+    {
+      "title": "Block ciphers",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "64 or 128 bits",
+          "said": [
+            "64 or 128"
+          ]
+        }
+      ],
+      "bullets": [
+        "A whole block at once",
+        "Typically 64 or 128 bits",
+        "Most network applications"
+      ],
+      "narration": "A block cipher treats a block of plaintext as a whole and produces a ciphertext block of equal length, typically 64 or 128 bits. Block ciphers apply to a broader range of applications than stream ciphers, and most network-based symmetric cryptographic applications use them."
+    },
+    {
+      "title": "The ideal block cipher",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "key of n x 2^n bits",
+          "said": [
+            "n times 2\\^n"
+          ]
+        },
+        {
+          "say": "product cipher",
+          "said": [
+            "product cipher"
+          ]
+        }
+      ],
+      "bullets": [
+        "Reversible: 2^n unique blocks",
+        "Key: n x 2^n bits",
+        "Feistel: a product cipher"
+      ],
+      "narration": "An n-bit block cipher must be reversible: each of the 2^n plaintext blocks maps to a unique ciphertext block. The ideal block cipher allows the arbitrary reversible substitution, the largest number of mappings. But its key is the mapping table itself: n times 2^n bits. For n = 4, that is 64 bits; for n = 64, it is about 10^21 bits, which is impractical. Feistel proposed an approximation: a product cipher, executing two or more simple ciphers in sequence."
+    },
+    {
+      "title": "Summary: block and stream ciphers",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "A stream cipher XORs data with a keystream, a bit or byte at a time; a block cipher transforms whole blocks of 64 or 128 bits. The ideal block cipher's key would be impractically large, so real block ciphers approximate it with product ciphers such as Feistel's."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "Textbook only: Stallings, Cryptography and Network Security, 7th ed., section 4.1 (pp. 121-125); no course slides.",
+  "prediction": {
+    "before_scene": 3,
+    "question": "How long would the key of an ideal 64-bit block cipher be?",
+    "answer": "64 x 2^64 bits, about 10^21 bits."
+  },
+  "pause_question": {
+    "question": "What does a stream cipher combine with the plaintext?",
+    "answer": "A keystream, using XOR."
+  }
+}

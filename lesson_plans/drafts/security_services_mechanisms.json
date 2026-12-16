@@ -1,0 +1,132 @@
+{
+  "topic": "Security services and mechanisms",
+  "video_title": "Security services and mechanisms",
+  "aliases": [
+    "security services",
+    "security mechanisms",
+    "OSI security architecture",
+    "X.800"
+  ],
+  "chapter": 1,
+  "course": "Cryptography",
+  "map_id": "security_services_mechanisms",
+  "calculator": "",
+  "inputs": {},
+  "scenes": [
+    {
+      "title": "Security services",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "services are implemented by mechanisms",
+          "said": [
+            "implemented by security mechanisms"
+          ]
+        }
+      ],
+      "bullets": [
+        "Provided by a protocol layer",
+        "Implements security policies",
+        "Built from mechanisms"
+      ],
+      "narration": "X.800 defines a security service as a service provided by a protocol layer of communicating open systems that ensures adequate security of the systems or of data transfers. RFC 4949 calls it a processing or communication service that a system provides to give a specific kind of protection to system resources. Security services implement security policies, and they are implemented by security mechanisms."
+    },
+    {
+      "title": "Authentication and access control",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "peer entity and data origin authentication",
+          "said": [
+            "peer entity",
+            "data origin"
+          ]
+        }
+      ],
+      "bullets": [
+        "Peer entity authentication",
+        "Data origin authentication",
+        "Access control"
+      ],
+      "narration": "Authentication assures that a communicating entity is the one it claims to be. Peer entity authentication confirms the identity of a peer in a connection, and data origin authentication confirms the source of a data unit. Access control prevents the unauthorized use of a resource: who can have access, under what conditions, and what they may do."
+    },
+    {
+      "title": "Confidentiality, integrity and nonrepudiation",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "nonrepudiation",
+          "said": [
+            "nonrepudiation"
+          ]
+        }
+      ],
+      "bullets": [
+        "Data confidentiality",
+        "Data integrity",
+        "Nonrepudiation",
+        "Availability service"
+      ],
+      "narration": "Data confidentiality protects data from unauthorized disclosure, including traffic flow confidentiality. Data integrity assures that data received is exactly as sent by an authorized entity, with no modification, insertion, deletion or replay. Nonrepudiation protects against denial by one of the entities in a communication: the receiver can prove that the alleged sender sent the message, and the sender can prove that the alleged receiver received it. The availability service protects a system so that it stays available."
+    },
+    {
+      "title": "Security mechanisms",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "specific and pervasive mechanisms",
+          "said": [
+            "specific",
+            "pervasive"
+          ]
+        },
+        {
+          "say": "encipherment, digital signature",
+          "said": [
+            "encipherment",
+            "digital signature"
+          ]
+        }
+      ],
+      "bullets": [
+        "Specific: encipherment, digital signature, traffic padding",
+        "Pervasive: audit trail, recovery"
+      ],
+      "narration": "X.800 lists the mechanisms that provide these services. Specific security mechanisms include encipherment, digital signature, access control, data integrity, authentication exchange, traffic padding, routing control and notarization. Pervasive security mechanisms are not specific to any protocol layer: trusted functionality, security labels, event detection, security audit trail and security recovery."
+    },
+    {
+      "title": "Summary: security services and mechanisms",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "Security services say what protection is given: authentication, access control, data confidentiality, data integrity, nonrepudiation and availability. Security mechanisms say how: encipherment, digital signatures, traffic padding, notarization and more, plus pervasive mechanisms such as audit trails."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "Textbook only: Stallings, Cryptography and Network Security, 7th ed., section 1.4-1.5 (pp. 31-35); no course slides.",
+  "prediction": {
+    "before_scene": 3,
+    "question": "Which security service, among the X.800 security services, protects against a sender who denies sending a message?",
+    "answer": "Nonrepudiation, a security service."
+  },
+  "pause_question": {
+    "question": "Which security service confirms the source of a data unit?",
+    "answer": "Data origin authentication."
+  }
+}

@@ -23,6 +23,7 @@ has most of the question's important words (see compare notes in the README).
 """
 import math
 import re
+import sys
 import sqlite3
 import threading
 
@@ -200,6 +201,8 @@ def refresh_sources():
         SOURCES.update(groups)
         PIECES.clear()
         PIECES.update(counts)
+    if "topic_scope" in sys.modules:          # its topic sections and decks were made from the old files
+        sys.modules["topic_scope"].reset()
 
 
 def materials():

@@ -1,0 +1,127 @@
+{
+  "topic": "Video streaming and CDNs",
+  "video_title": "Video streaming and CDNs",
+  "aliases": [
+    "video streaming",
+    "DASH",
+    "content distribution networks",
+    "CDN"
+  ],
+  "chapter": 2,
+  "course": "Computer Networks",
+  "map_id": "video_streaming_cdn",
+  "calculator": "",
+  "inputs": {},
+  "scenes": [
+    {
+      "title": "Video traffic",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "throughput at least the bit rate",
+          "said": [
+            "bit rate",
+            "throughput"
+          ]
+        }
+      ],
+      "bullets": [
+        "Images at a constant rate",
+        "Compressed: several bit rates",
+        "Throughput >= bit rate"
+      ],
+      "narration": "Streaming video is the largest share of Internet traffic. A video is a sequence of images, displayed at a constant rate, such as 24 or 30 images per second. Video can be compressed, trading quality for bit rate, so the same video comes in several versions, from about 100 kbps to over 3 Mbps for high definition. The most important performance measure is the average end to end throughput: it must be at least the video's bit rate."
+    },
+    {
+      "title": "HTTP streaming and DASH",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "DASH: dynamic adaptive streaming, manifest file",
+          "said": [
+            "\\bDASH\\b",
+            "manifest"
+          ]
+        }
+      ],
+      "bullets": [
+        "HTTP streaming: one encoding",
+        "DASH: several versions, chunks",
+        "Manifest file; client picks the rate"
+      ],
+      "narration": "In HTTP streaming, the video is a file on an HTTP server, fetched with a GET request; the client buffers the bytes and plays them once the buffer has enough. But every client gets the same encoding, whatever its bandwidth. DASH, Dynamic Adaptive Streaming over HTTP, fixes this. The video is encoded into several versions, cut into chunks of a few seconds. A manifest file gives the URL of each version. The client measures its bandwidth and asks for each chunk at the highest rate it can sustain."
+    },
+    {
+      "title": "Content distribution networks",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "CDN philosophies: enter deep and bring home",
+          "said": [
+            "enter deep",
+            "bring home"
+          ]
+        }
+      ],
+      "bullets": [
+        "One data center: single point of failure",
+        "CDN: copies in many places",
+        "Enter deep vs bring home"
+      ],
+      "narration": "One giant data center for all the videos would be a single point of failure, far from many clients, and would send the same popular video over the same links again and again. So companies use content distribution networks, CDNs, that copy the content to servers in many places. Enter deep puts servers inside access ISPs, close to users, as Akamai does. Bring home puts larger clusters at a smaller number of Internet exchange points."
+    },
+    {
+      "title": "How a CDN redirects a request",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "DNS redirects the request to the CDN",
+          "said": [
+            "\\bDNS\\b",
+            "\\bCDN\\b"
+          ]
+        }
+      ],
+      "bullets": [
+        "DNS redirects to the CDN",
+        "CDN's DNS picks a server",
+        "Closest or measured cluster"
+      ],
+      "narration": "How does a request reach a nearby CDN server? With DNS. The user clicks a video link, and the local DNS server asks the video site's authoritative DNS server. That server answers with a host name in the CDN's domain, so the query goes on to the CDN's own authoritative DNS server, which returns the IP address of a suitable CDN server. Choosing the cluster is the CDN's strategy: the geographically closest cluster, or one chosen from real-time measurements of delay and loss."
+    },
+    {
+      "title": "Summary: video streaming and CDNs",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "Streaming needs a throughput at least as high as the video's bit rate. DASH lets the client pick the rate chunk by chunk from a manifest, and CDNs bring copies close to the users, with DNS sending each request to a good cluster."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "Textbook section 2.6 (Kurose 7th ed. pp. 177-186); the slides skip it.",
+  "prediction": {
+    "before_scene": 3,
+    "question": "Why not serve all the videos from one giant data center?",
+    "answer": "It would be a single point of failure, far from many clients, and would send the same video over the same links again and again."
+  },
+  "pause_question": {
+    "question": "In DASH, who decides which bit rate each chunk of the video is fetched at?",
+    "answer": "The client, from its measured bandwidth."
+  }
+}

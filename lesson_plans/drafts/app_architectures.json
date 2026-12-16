@@ -1,0 +1,146 @@
+{
+  "topic": "Network application architectures",
+  "video_title": "Network application architectures",
+  "aliases": [
+    "client-server architecture",
+    "P2P architecture",
+    "peer-to-peer architecture"
+  ],
+  "chapter": 2,
+  "course": "Computer Networks",
+  "map_id": "app_architectures",
+  "calculator": "",
+  "inputs": {},
+  "scenes": [
+    {
+      "title": "Creating a network app",
+      "slides": [
+        "Chapter_2_V7.01-DrRousan-July2023.pptx#5"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "apps run on end systems, not on network-core devices",
+          "said": [
+            "end systems?",
+            "network.core"
+          ]
+        }
+      ],
+      "bullets": [
+        "Programs on end systems",
+        "No software for the network core",
+        "Rapid development"
+      ],
+      "narration": "Creating a network app means writing programs that run on different end systems and communicate over the network, such as web server software that communicates with browser software. There is no need to write software for the network-core devices: they do not run user applications. Keeping applications on the end systems allows for rapid app development and propagation."
+    },
+    {
+      "title": "Two possible structures",
+      "slides": [
+        "Chapter_2_V7.01-DrRousan-July2023.pptx#6"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "client-server and peer-to-peer",
+          "said": [
+            "client.server",
+            "peer.to.peer|\\bP2P\\b"
+          ]
+        }
+      ],
+      "bullets": [
+        "Client-server",
+        "Peer-to-peer (P2P)"
+      ],
+      "narration": "An application can have one of two possible structures, called application architectures: client-server, and peer-to-peer, P2P. The architecture decides which end systems run which part of the app, and who talks to whom."
+    },
+    {
+      "title": "Client-server architecture",
+      "slides": [
+        "Chapter_2_V7.01-DrRousan-July2023.pptx#7"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "server always on with a permanent IP address",
+          "said": [
+            "always.on",
+            "permanent"
+          ]
+        },
+        {
+          "say": "clients do not communicate directly",
+          "said": [
+            "directly"
+          ]
+        }
+      ],
+      "bullets": [
+        "Server: always on, permanent address",
+        "Clients: dynamic addresses",
+        "Clients never talk directly"
+      ],
+      "narration": "In the client-server architecture, the server is an always-on host with a permanent IP address, often placed in data centers for scaling. Clients communicate with the server. They may be connected only occasionally and may have dynamic IP addresses, and they do not communicate directly with each other. The Web is an example: browsers talk only to web servers."
+    },
+    {
+      "title": "P2P architecture",
+      "slides": [
+        "Chapter_2_V7.01-DrRousan-July2023.pptx#8"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "self scalability: new peers bring capacity and demand",
+          "said": [
+            "self.scalab",
+            "capacity"
+          ]
+        },
+        {
+          "say": "complex management",
+          "said": [
+            "complex management|management"
+          ]
+        }
+      ],
+      "bullets": [
+        "No always-on server",
+        "Peers request and provide service",
+        "Self scalability",
+        "Complex management"
+      ],
+      "narration": "In the P2P architecture there is no always-on server. Arbitrary end systems, the peers, communicate directly. Peers request service from other peers and provide service in return to other peers. This gives self scalability: new peers bring new service capacity, as well as new service demands. But peers are irregularly connected and change IP addresses, which makes management complex. Gnutella and Kazaa are examples."
+    },
+    {
+      "title": "Summary: application architectures",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "Network apps run only on end systems. In the client-server architecture, clients talk to an always-on server with a permanent address. In the P2P architecture, peers serve each other directly, which scales by itself but is complex to manage."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "",
+  "prediction": {
+    "before_scene": 4,
+    "question": "In a peer-to-peer app, what happens to the service capacity when new peers join?",
+    "answer": "It grows: new peers bring new service capacity, as well as new demands."
+  },
+  "pause_question": {
+    "question": "In the client-server architecture, do clients communicate directly with each other?",
+    "answer": "No: clients communicate only with the server."
+  }
+}

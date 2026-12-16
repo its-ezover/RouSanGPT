@@ -1,0 +1,152 @@
+{
+  "topic": "Packet scheduling",
+  "video_title": "Packet scheduling",
+  "aliases": [
+    "FIFO",
+    "priority scheduling",
+    "round robin",
+    "WFQ"
+  ],
+  "chapter": 4,
+  "course": "Computer Networks",
+  "map_id": "packet_scheduling",
+  "calculator": "",
+  "inputs": {},
+  "scenes": [
+    {
+      "title": "FIFO scheduling and discard policies",
+      "slides": [
+        "Chapter_4_V7.01-DRRousan-July2023.pptx#31"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "FIFO sends in order of arrival",
+          "said": [
+            "\\bFIFO\\b|first in first out"
+          ]
+        },
+        {
+          "say": "tail drop",
+          "said": [
+            "tail drop"
+          ]
+        }
+      ],
+      "bullets": [
+        "FIFO: order of arrival",
+        "Tail drop",
+        "Priority drop",
+        "Random drop"
+      ],
+      "narration": "Scheduling means choosing the next packet to send on a link. FIFO, first in first out, scheduling sends packets in the order of their arrival to the queue. If a packet arrives to a full queue, a discard policy decides which packet to discard. With tail drop, the arriving packet is dropped. With priority, packets are dropped or removed on a priority basis. With random, a packet is dropped or removed at random."
+    },
+    {
+      "title": "Priority scheduling",
+      "slides": [
+        "Chapter_4_V7.01-DRRousan-July2023.pptx#32"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "send the highest-priority packet",
+          "said": [
+            "highest priority"
+          ]
+        },
+        {
+          "say": "VoIP high, email low",
+          "said": [
+            "VoIP",
+            "email"
+          ]
+        }
+      ],
+      "bullets": [
+        "Highest priority first",
+        "Classes from header info",
+        "VoIP high, email low"
+      ],
+      "narration": "Priority scheduling sends the highest priority queued packet. Arriving packets are classified into multiple classes with different priorities. The class may depend on marking or other header information, such as the IP source or destination addresses and the port numbers. The slide's real world example: VoIP packets get high priority, and SMTP email gets low priority."
+    },
+    {
+      "title": "Round robin and WFQ",
+      "slides": [
+        "Chapter_4_V7.01-DRRousan-July2023.pptx#34"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "round robin scans the classes",
+          "said": [
+            "round robin"
+          ]
+        },
+        {
+          "say": "WFQ by weight",
+          "said": [
+            "weighted fair",
+            "weight"
+          ]
+        }
+      ],
+      "bullets": [
+        "RR: one packet per class in turn",
+        "WFQ: by weight Wi"
+      ],
+      "narration": "Round robin, RR, scheduling has multiple classes too. It cyclically scans the class queues, sending one complete packet from each class, if one is available. Weighted fair queuing, WFQ, is a generalized round robin: each class gets a weighted amount of service in each cycle, according to its weight, Wi."
+    },
+    {
+      "title": "Five packets, four policies",
+      "slides": [],
+      "picture": "anim_explainer:packet_scheduling",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "the four orders",
+          "said": [
+            "1, 3, 4, 2, 5",
+            "1, 2, 3, 5, 4",
+            "1, 3, 2, 4, 5"
+          ]
+        }
+      ],
+      "bullets": [
+        "FIFO: 1 2 3 4 5",
+        "Priority: 1 3 4 2 5",
+        "RR: 1 2 3 5 4",
+        "WFQ: 1 3 2 4 5"
+      ],
+      "narration": "The figure shows the same five arrivals, from two classes, sent with each policy. FIFO sends them in the order they arrived: 1, 2, 3, 4, 5. Priority scheduling sends class A first: 1, 3, 4, 2, 5. Round robin takes one packet from each class in turn: 1, 2, 3, 5, 4. Weighted fair queueing gives class A twice the share of class B, so the WFQ order is 1, 3, 2, 4, 5."
+    },
+    {
+      "title": "Summary: packet scheduling",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "A scheduler picks the next packet to send. FIFO goes by arrival, priority by class, round robin takes classes in turn, and WFQ gives each class a share by weight. When the queue is full, tail drop, priority or random discard decides who is lost."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "",
+  "prediction": {
+    "before_scene": 4,
+    "question": "Class A has priority over class B. In what order does priority scheduling send the five packets?",
+    "answer": "1, 3, 4, 2, 5."
+  },
+  "pause_question": {
+    "question": "How does weighted fair queuing generalize round robin scheduling?",
+    "answer": "Each class gets service in each cycle in proportion to its weight."
+  }
+}

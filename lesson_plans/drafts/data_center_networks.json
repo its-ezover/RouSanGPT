@@ -1,0 +1,113 @@
+{
+  "topic": "Data center networks",
+  "video_title": "Data center networks",
+  "aliases": [
+    "data center"
+  ],
+  "chapter": 6,
+  "course": "Computer Networks",
+  "map_id": "data_center_networks",
+  "calculator": "",
+  "inputs": {},
+  "scenes": [
+    {
+      "title": "Data center networks",
+      "slides": [
+        "Chapter_6_V7.01-DrRousan-July2020.pptx#105"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "thousands of hosts; balancing load",
+          "said": [
+            "thousands",
+            "load"
+          ]
+        }
+      ],
+      "bullets": [
+        "10s to 100s of thousands of hosts",
+        "e-business, content, search",
+        "Load and bottlenecks"
+      ],
+      "narration": "Data centers hold 10s to 100s of thousands of hosts, often closely coupled, in close proximity. They serve e-business, such as Amazon; content servers, such as YouTube, Akamai, Apple and Microsoft; and search engines and data mining, such as Google. The challenges: multiple applications, each serving massive numbers of clients, and managing and balancing load while avoiding processing, networking and data bottlenecks."
+    },
+    {
+      "title": "Load balancers and the switch hierarchy",
+      "slides": [
+        "Chapter_6_V7.01-DrRousan-July2020.pptx#106"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "load balancer",
+          "said": [
+            "load balancer"
+          ]
+        },
+        {
+          "say": "TOR switches",
+          "said": [
+            "top of rack|\\bTOR\\b"
+          ]
+        }
+      ],
+      "bullets": [
+        "Load balancer: application-layer routing",
+        "Border and access routers",
+        "Tier-1, tier-2, TOR switches"
+      ],
+      "narration": "A load balancer does application-layer routing: it receives external client requests, directs the workload within the data center, and returns results to the external client, hiding the data center's internals from the client. Inside, a border router and access routers connect to tier-1 switches, then tier-2 switches, then top of rack switches, TOR switches, above the server racks."
+    },
+    {
+      "title": "Rich interconnection",
+      "slides": [
+        "Chapter_6_V7.01-DrRousan-July2020.pptx#107"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "more throughput and reliability",
+          "said": [
+            "throughput",
+            "reliability|redundancy"
+          ]
+        }
+      ],
+      "bullets": [
+        "Many paths between racks",
+        "Higher throughput",
+        "Redundancy"
+      ],
+      "narration": "The switches and racks have a rich interconnection. This increases the throughput between racks, because multiple routing paths are possible, and it increases the reliability through redundancy."
+    },
+    {
+      "title": "Summary: data center networks",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "A data center network connects tens of thousands of servers through top of rack, tier-2 and tier-1 switches, with load balancers spreading client requests. Rich interconnection gives many paths between racks, for throughput and reliability."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "Slide 103: sections 6.6 and 6.7 are reading, with no videos provided, and not included in the final exam.",
+  "prediction": {
+    "before_scene": 2,
+    "question": "In a data center network, what hides the data center's internals from the external clients?",
+    "answer": "The load balancer."
+  },
+  "pause_question": {
+    "question": "Why do data center networks interconnect switches and racks richly?",
+    "answer": "More throughput between racks (multiple paths) and reliability through redundancy."
+  }
+}

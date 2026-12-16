@@ -1,0 +1,109 @@
+{
+  "topic": "TCP flow control",
+  "video_title": "TCP flow control",
+  "aliases": [
+    "flow control",
+    "receive window",
+    "rwnd"
+  ],
+  "chapter": 3,
+  "course": "Computer Networks",
+  "map_id": "tcp_flow_control",
+  "calculator": "",
+  "inputs": {},
+  "scenes": [
+    {
+      "title": "Why TCP needs flow control",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "flow control: the sender won't overflow the receiver's buffer",
+          "said": [
+            "buffer",
+            "overwhelm|overflow"
+          ]
+        }
+      ],
+      "bullets": [
+        "Receive buffer",
+        "Slow reader, fast sender: overflow",
+        "Flow control: speed matching"
+      ],
+      "narration": "TCP's receiver puts arriving bytes in a receive buffer, and the application reads them from it, maybe much later. If the app reads slowly and the sender sends fast, the buffer overflows. Flow control is a speed-matching service: the sender will not overwhelm the receiver by sending too much, too fast."
+    },
+    {
+      "title": "The receive window",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "rwnd = free buffer space",
+          "said": [
+            "\\brwnd\\b",
+            "RcvBuffer"
+          ]
+        },
+        {
+          "say": "unacked data at most rwnd",
+          "said": [
+            "LastByteSent"
+          ]
+        }
+      ],
+      "bullets": [
+        "rwnd in every segment",
+        "rwnd = RcvBuffer - (LastByteRcvd - LastByteRead)",
+        "Unacked data <= rwnd"
+      ],
+      "narration": "The receiver advertises how much free buffer space it has in the receive window field, rwnd, of every segment it sends back. RcvBuffer is the size of the buffer, LastByteRcvd and LastByteRead mark what arrived and what was read, and rwnd = RcvBuffer minus the bytes still waiting, LastByteRcvd minus LastByteRead. The sender keeps its unacknowledged data, LastByteSent minus LastByteAcked, at most rwnd."
+    },
+    {
+      "title": "When rwnd reaches 0",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "when rwnd is 0 the sender sends one-byte segments",
+          "said": [
+            "one data byte|one byte"
+          ]
+        }
+      ],
+      "bullets": [
+        "rwnd = 0: sender probes",
+        "One data byte per probe",
+        "ACK brings the new rwnd"
+      ],
+      "narration": "What if rwnd reaches 0, and the receiver has nothing to send back? Then the sender would never learn that space has freed up. So when rwnd is 0, the TCP sender keeps sending segments with one data byte. The receiver acknowledges them, and once the app has read some data, the ACK carries a nonzero rwnd, and the transfer goes on."
+    },
+    {
+      "title": "Summary: TCP flow control",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "Flow control matches the sender's speed to the receiving app. The receiver advertises its free buffer space as rwnd, the sender keeps its unacknowledged bytes within rwnd, and with a zero window it keeps probing with one-byte segments."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "Textbook section 3.5.5 (Kurose 7th ed. pp. 282-284); the slides skip it.",
+  "prediction": {
+    "before_scene": 3,
+    "question": "The TCP receiver advertises rwnd = 0 and has no data of its own to send. What should the sender do?",
+    "answer": "Keep sending one-byte segments: their ACKs carry the receive window, so flow control can resume."
+  },
+  "pause_question": {
+    "question": "What does the TCP receiver put in the receive window field rwnd?",
+    "answer": "The free space in its receive buffer."
+  }
+}

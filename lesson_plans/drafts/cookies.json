@@ -1,0 +1,137 @@
+{
+  "topic": "Cookies",
+  "video_title": "Cookies",
+  "aliases": [
+    "cookie",
+    "user-server state"
+  ],
+  "chapter": 2,
+  "course": "Computer Networks",
+  "map_id": "cookies",
+  "calculator": "",
+  "inputs": {},
+  "scenes": [
+    {
+      "title": "Keeping state with cookies",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [
+        "HTTP is stateless",
+        "Sites still want to remember users"
+      ],
+      "narration": "HTTP is stateless: the server keeps no information about past requests. Yet many web sites want to remember their users, for example to keep a shopping cart. They do it with cookies."
+    },
+    {
+      "title": "The four components",
+      "slides": [
+        "Chapter_2_V7.01-DrRousan-July2023.pptx#45"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "four components: set-cookie, cookie header, cookie file, back-end database",
+          "said": [
+            "set.cookie",
+            "cookie file",
+            "database"
+          ]
+        }
+      ],
+      "bullets": [
+        "1. set-cookie in the response",
+        "2. cookie in the next request",
+        "3. Cookie file in the browser",
+        "4. Back-end database"
+      ],
+      "narration": "Cookies have four components: a set-cookie header line in the HTTP response, a cookie header line in the later HTTP requests, a cookie file kept on the user's host and managed by the user's browser, and a back-end database at the web site."
+    },
+    {
+      "title": "A cookie in action",
+      "slides": [
+        "Chapter_2_V7.01-DrRousan-July2023.pptx#46"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "set-cookie: 1678 then cookie: 1678",
+          "said": [
+            "set.cookie",
+            "1678"
+          ]
+        },
+        {
+          "say": "one week later",
+          "said": [
+            "week"
+          ]
+        }
+      ],
+      "bullets": [
+        "Server creates ID 1678",
+        "Response: set-cookie: 1678",
+        "Requests: cookie: 1678",
+        "Still known a week later"
+      ],
+      "narration": "On the slide, the user's cookie file already holds ebay 8734. The user's browser sends a usual HTTP request to the Amazon server. The server creates the ID 1678 for the user, creates an entry for it in its back-end database, and answers with set-cookie: 1678. The browser adds amazon 1678 to the cookie file. From then on, each request the browser sends to Amazon carries 1678 too, and the server takes a cookie-specific action, using the database entry. One week later, the browser still sends cookie: 1678, and the server recognizes the user again."
+    },
+    {
+      "title": "What cookies are used for",
+      "slides": [
+        "Chapter_2_V7.01-DrRousan-July2023.pptx#47"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "uses: authorization, shopping carts, recommendations",
+          "said": [
+            "authori[sz]ation",
+            "shopping carts?"
+          ]
+        },
+        {
+          "say": "cookies and privacy",
+          "said": [
+            "privacy"
+          ]
+        }
+      ],
+      "bullets": [
+        "Authorization, shopping carts, recommendations",
+        "HTTP messages carry state",
+        "Privacy: sites learn about you"
+      ],
+      "narration": "Cookies can be used for authorization, shopping carts, recommendations, and user session state, as in web email. How is state kept? The protocol endpoints keep state at the sender and receiver over multiple transactions, and the HTTP messages carry the state in cookies. There is a privacy side too: cookies permit sites to learn a lot about you, and you may supply your name and email to the sites."
+    },
+    {
+      "title": "Summary: cookies",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "Cookies give stateless HTTP a memory. The server sets an ID with set-cookie, the browser stores it and sends it back in every later request, and the server looks it up in its back-end database. That enables carts and logins, and also lets sites learn about you."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "",
+  "prediction": {
+    "before_scene": 3,
+    "question": "After the server answers with set-cookie: 1678, what do you think the browser sends in its next request to the same site?",
+    "answer": "The header line cookie: 1678."
+  },
+  "pause_question": {
+    "question": "What are the four components of cookies?",
+    "answer": "A set-cookie header in the response, a cookie header in later requests, a cookie file in the browser, and a back-end database."
+  }
+}

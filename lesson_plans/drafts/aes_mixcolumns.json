@@ -1,0 +1,132 @@
+{
+  "topic": "AES MixColumns",
+  "video_title": "AES MixColumns",
+  "aliases": [
+    "MixColumns",
+    "mix columns"
+  ],
+  "chapter": 6,
+  "course": "Cryptography",
+  "map_id": "aes_mixcolumns",
+  "calculator": "aes_byte",
+  "inputs": {
+    "byte": "95",
+    "column": "87 6e 46 a6"
+  },
+  "scenes": [
+    {
+      "title": "MixColumns",
+      "slides": [
+        "Ch06-AES.pdf#22"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "a function of all four bytes",
+          "said": [
+            "all four bytes"
+          ]
+        }
+      ],
+      "bullets": [
+        "One column at a time",
+        "Each byte depends on all four"
+      ],
+      "narration": "MixColumns operates on each column individually. Each byte of a column is mapped into a new value that is a function of all four bytes in that column."
+    },
+    {
+      "title": "The constant matrix",
+      "slides": [
+        "Ch06-AES.pdf#23"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "matrix multiplication in GF(2^8)",
+          "said": [
+            "constant matrix",
+            "GF\\(2\\^8\\)"
+          ]
+        }
+      ],
+      "bullets": [
+        "Constant matrix times the column",
+        "Add: XOR",
+        "Multiply: in GF(2^8)"
+      ],
+      "narration": "The MixColumns transformation on a single column of State can be expressed as a matrix multiplication: the column is multiplied by a constant matrix whose rows are 02 03 01 01, 01 02 03 01, 01 01 02 03 and 03 01 01 02. The additions are XORs and the multiplications are in GF(2^8), with the AES polynomial. InvMixColumns uses a different constant matrix."
+    },
+    {
+      "title": "Mixing the column {column}",
+      "slides": [],
+      "picture": "anim_explainer:aes_mixcolumns",
+      "inputs": [
+        "{column}"
+      ],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "the new column",
+          "said": [
+            "{mixed}"
+          ]
+        }
+      ],
+      "bullets": [
+        "Coefficients 02 03 01 01",
+        "Terms XORed",
+        "New column: {mixed}"
+      ],
+      "narration": "The figure mixes the column {column}. For the first output byte, the coefficients 02 03 01 01 multiply the four bytes, 02 times the first, 03 times the second, and the last two unchanged, and the four terms are XORed. Multiplying by 02 is a shift with a conditional XOR with 1B, and multiplying by 03 adds the byte itself. The new column is {mixed}."
+    },
+    {
+      "title": "Why MixColumns",
+      "slides": [
+        "Ch06-AES.pdf#26"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "all output bits depend on all input bits",
+          "said": [
+            "all output bits depend on all input bits"
+          ]
+        }
+      ],
+      "bullets": [
+        "Maximal distance code",
+        "Good mixing in each column",
+        "With ShiftRows: full diffusion"
+      ],
+      "narration": "The coefficients of the matrix are based on a linear code with maximal distance between code words, which ensures a good mixing among the bytes of each column. The MixColumns transformation combined with the ShiftRows transformation ensures that, after a few rounds, all output bits depend on all input bits."
+    },
+    {
+      "title": "Summary: AES MixColumns",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "MixColumns multiplies each State column by a constant matrix in GF(2^8), so every output byte depends on all four bytes of its column. Together with ShiftRows, which moves bytes between columns, it spreads every input bit over the whole block within a few rounds."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "",
+  "prediction": {
+    "before_scene": 3,
+    "question": "In AES MixColumns, what is the first new byte of the column {column}?",
+    "answer": "{m0}."
+  },
+  "pause_question": {
+    "question": "Which AES transformation combines with MixColumns so that all output bits depend on all input bits?",
+    "answer": "ShiftRows."
+  }
+}

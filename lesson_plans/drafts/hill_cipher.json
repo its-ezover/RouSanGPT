@@ -1,0 +1,106 @@
+{
+  "topic": "The Hill cipher",
+  "video_title": "The Hill cipher",
+  "aliases": [
+    "Hill cipher",
+    "matrix cipher"
+  ],
+  "chapter": 3,
+  "course": "Cryptography",
+  "map_id": "hill_cipher",
+  "calculator": "",
+  "inputs": {},
+  "scenes": [
+    {
+      "title": "The Hill cipher",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "C = P K mod 26",
+          "said": [
+            "P K mod 26"
+          ]
+        }
+      ],
+      "bullets": [
+        "Encrypt m letters at once",
+        "C = P K mod 26",
+        "K: m x m key matrix"
+      ],
+      "narration": "The Hill cipher, developed by the mathematician Lester Hill in 1929, encrypts m successive plaintext letters at once, replacing them with m ciphertext letters by a linear transformation. With the letters as numbers 0 to 25, C = P K mod 26, where P and C are row vectors of length m and K is an m by m key matrix."
+    },
+    {
+      "title": "A worked block",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "RRL",
+          "said": [
+            "\\bR R L\\b|RRL"
+          ]
+        }
+      ],
+      "bullets": [
+        "pay = 15 0 24",
+        "x K = 303 303 531",
+        "mod 26 = 17 17 11: RRL"
+      ],
+      "narration": "The textbook's 3 by 3 key K is 17 17 5, 21 18 21, 2 2 19, taken in order across the matrix. The plaintext paymoremoney is split into pay, mor, emo and ney. The first block, pay, is 15 0 24. Multiplying by K gives 303, 303 and 531, and mod 26 these are 17, 17 and 11: R R L. The whole ciphertext is RRLMWBKASPDH."
+    },
+    {
+      "title": "Decryption and strength",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "inverse matrix",
+          "said": [
+            "inverse"
+          ]
+        },
+        {
+          "say": "known plaintext attack",
+          "said": [
+            "known plaintext"
+          ]
+        }
+      ],
+      "bullets": [
+        "P = C K^-1 mod 26",
+        "Hides letter frequencies",
+        "Falls to known plaintext"
+      ],
+      "narration": "Decryption needs the inverse matrix: P = C K^(minus 1) mod 26, so K must be invertible modulo 26. The Hill cipher completely hides single-letter frequencies, and a larger matrix hides more frequency information. But it is easily broken with a known plaintext attack: with m plaintext-ciphertext pairs of length m, the attacker can solve for K."
+    },
+    {
+      "title": "Summary: the Hill cipher",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "The Hill cipher multiplies blocks of m letters by an invertible m by m key matrix mod 26, and decrypts with the inverse matrix. It hides letter frequencies well, but its linearity makes it easy to break with known plaintext."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "Textbook only: Stallings, Cryptography and Network Security, 7th ed., section 3.2 (pp. 103-107); no course slides.",
+  "prediction": {
+    "before_scene": 2,
+    "question": "In the Hill cipher, which operation turns the plaintext block pay into ciphertext?",
+    "answer": "Multiplying the plaintext vector by the key matrix K, mod 26."
+  },
+  "pause_question": {
+    "question": "Which attack breaks the Hill cipher easily?",
+    "answer": "A known plaintext attack on the Hill cipher: solve for the key matrix K."
+  }
+}

@@ -1,0 +1,178 @@
+{
+  "topic": "MPLS",
+  "video_title": "MPLS",
+  "aliases": [
+    "multiprotocol label switching",
+    "label switched router"
+  ],
+  "chapter": 6,
+  "course": "Computer Networks",
+  "map_id": "mpls",
+  "calculator": "",
+  "inputs": {},
+  "scenes": [
+    {
+      "title": "MPLS between layers 2 and 3",
+      "slides": [
+        "Chapter_6_V7.01-DrRousan-July2020.pptx#85"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "layer 2.5",
+          "said": [
+            "2\\.5"
+          ]
+        }
+      ],
+      "bullets": [
+        "Layer 2.5",
+        "Over ATM, Frame Relay, SONET, Ethernet"
+      ],
+      "narration": "Multiprotocol label switching, MPLS, operates between layer 2, the data link layer, and layer 3, the network layer: a layer 2.5 protocol. It supports layer 2 technologies such as Asynchronous Transfer Mode, Frame Relay, SONET or Ethernet, and it eliminates the need for multiple layer-2 networks to satisfy different types of traffic. MPLS is a packet-switched network."
+    },
+    {
+      "title": "The MPLS header",
+      "slides": [
+        "Chapter_6_V7.01-DrRousan-July2020.pptx#86"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "fixed-length label instead of longest prefix matching",
+          "said": [
+            "label",
+            "prefix"
+          ]
+        },
+        {
+          "say": "20-bit label",
+          "said": [
+            "20.bit"
+          ]
+        }
+      ],
+      "bullets": [
+        "Fixed-length label, fast lookup",
+        "Between link and IP headers",
+        "20-bit label, Exp, S, TTL"
+      ],
+      "narration": "The initial goal of MPLS was high-speed IP forwarding using a fixed length label instead of the IP address: a fast lookup with a fixed length identifier, rather than longest prefix matching. It borrows ideas from the virtual circuit approach, but the IP datagram still keeps its IP address. The MPLS header sits between the link-layer header, PPP or Ethernet, and the IP header. It has a 20-bit label, the Exp bits, reserved for experimental use, an S bit, and a TTL."
+    },
+    {
+      "title": "Label-switched routers",
+      "slides": [
+        "Chapter_6_V7.01-DrRousan-July2020.pptx#90"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "forward based only on the label",
+          "said": [
+            "only on the label"
+          ]
+        },
+        {
+          "say": "traffic engineering",
+          "said": [
+            "traffic engineering"
+          ]
+        }
+      ],
+      "bullets": [
+        "Forward by label only",
+        "Separate MPLS table",
+        "Traffic engineering, fast reroute"
+      ],
+      "narration": "MPLS capable routers are known as label-switched routers. They forward packets to the outgoing interface based only on the label value, without inspecting the IP address. The MPLS forwarding table is distinct from the IP forwarding table. This gives flexibility: MPLS forwarding decisions can differ from those of IP. They can use the destination and source addresses to route flows to the same destination differently, which is traffic engineering, and they can re-route flows quickly if a link fails, with pre-computed backup paths."
+    },
+    {
+      "title": "MPLS versus IP paths",
+      "slides": [
+        "Chapter_6_V7.01-DrRousan-July2020.pptx#92"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "IP by destination only; MPLS by source and destination",
+          "said": [
+            "destination address alone|destination address",
+            "source"
+          ]
+        }
+      ],
+      "bullets": [
+        "IP: destination only",
+        "MPLS: source and destination",
+        "Fast reroute"
+      ],
+      "narration": "With IP routing, the path to a destination is determined by the destination address alone. With MPLS routing, the path to a destination can be based on the source and destination addresses: the entry router, R4, can use different MPLS routes to A, for example based on the source address. Fast reroute precomputes backup routes in case of a link failure."
+    },
+    {
+      "title": "MPLS signaling and forwarding tables",
+      "slides": [
+        "Chapter_6_V7.01-DrRousan-July2020.pptx#93"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "RSVP-TE",
+          "said": [
+            "RSVP.TE"
+          ]
+        },
+        {
+          "say": "in label to out label",
+          "said": [
+            "in label",
+            "out label"
+          ]
+        }
+      ],
+      "bullets": [
+        "Modified OSPF, IS-IS",
+        "RSVP-TE sets up forwarding",
+        "In label to out label"
+      ],
+      "narration": "MPLS signaling modifies the link-state flooding protocols OSPF and IS-IS to carry information used by MPLS routing, such as the link bandwidth and the amount of reserved link bandwidth. The entry MPLS router uses the RSVP-TE signaling protocol to set up MPLS forwarding at the downstream routers. Each router's MPLS forwarding table maps an in label to an out label and an out interface, so the label changes at every hop."
+    },
+    {
+      "title": "Summary: MPLS",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "MPLS adds a short fixed-length label between the link and IP headers. Label-switched routers forward by label alone, along paths set up with RSVP-TE, which allows traffic engineering on source and destination, and fast reroute around failures."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [
+    {
+      "slide": "Chapter_6_V7.01-DrRousan-July2020.pptx#85",
+      "shows": "MLPS is a packet-switched networks",
+      "correct": "MPLS is a packet-switched network"
+    }
+  ],
+  "notes": "",
+  "prediction": {
+    "before_scene": 3,
+    "question": "An MPLS label-switched router receives a packet. Does it look at the IP address to forward it?",
+    "answer": "No: it forwards on the label value only."
+  },
+  "pause_question": {
+    "question": "Where does the MPLS header sit in a frame?",
+    "answer": "Between the link-layer header and the IP header."
+  }
+}

@@ -1,0 +1,173 @@
+{
+  "topic": "Generalized forwarding and OpenFlow",
+  "video_title": "Generalized forwarding and OpenFlow",
+  "aliases": [
+    "OpenFlow",
+    "match plus action",
+    "flow table",
+    "SDN data plane"
+  ],
+  "chapter": 4,
+  "course": "Computer Networks",
+  "map_id": "generalized_forwarding",
+  "calculator": "",
+  "inputs": {},
+  "scenes": [
+    {
+      "title": "Generalized forwarding and SDN",
+      "slides": [
+        "Chapter_4_V7.01-DRRousan-July2023.pptx#89"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "flow table computed by a logically centralized controller",
+          "said": [
+            "flow table",
+            "controller"
+          ]
+        }
+      ],
+      "bullets": [
+        "Flow table in each router",
+        "From a central controller",
+        "Match, counters, actions"
+      ],
+      "narration": "In generalized forwarding, each router contains a flow table that is computed and distributed by a logically centralized routing controller. Each entry of the flow table has headers to match, counters, and actions, applied to the values in the arriving packet's header."
+    },
+    {
+      "title": "The OpenFlow abstraction",
+      "slides": [
+        "Chapter_4_V7.01-DRRousan-July2023.pptx#90"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "match plus action",
+          "said": [
+            "match",
+            "actions?"
+          ]
+        },
+        {
+          "say": "drop, forward, modify, send to controller",
+          "said": [
+            "drop",
+            "modify"
+          ]
+        }
+      ],
+      "bullets": [
+        "Pattern: match header fields",
+        "Actions: drop, forward, modify, to controller",
+        "Priority, counters"
+      ],
+      "narration": "OpenFlow 1.0, from 2009, is a standard for forwarding packets. A flow is defined by header fields, such as IP addresses, MAC addresses and port numbers. Generalized forwarding uses simple packet-handling rules. The pattern matches values in the packet header fields. The actions, for a matched packet, are to drop it, forward it, modify it, or send it to the controller. A priority disambiguates overlapping patterns, and counters keep the number of bytes and packets."
+    },
+    {
+      "title": "Rules that make different devices",
+      "slides": [],
+      "picture": "explainer:flow_table",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "port 22 is dropped",
+          "said": [
+            "\\b22\\b",
+            "drop"
+          ]
+        }
+      ],
+      "bullets": [
+        "Dest IP: router",
+        "TCP port 22: firewall",
+        "Dest MAC: switch"
+      ],
+      "narration": "The figure lists four rules. Rule 1 matches destination IP 51.6.0.8 and forwards to port 6: destination-based forwarding. Rule 2 matches TCP destination port 22 and drops it, so SSH is blocked. Rule 3 matches source IP 128.119.1.1 and drops it, so that host is blocked. Rule 4 matches destination MAC 22:A7:23:11:E1:02 and forwards to port 3: forwarding by MAC address."
+    },
+    {
+      "title": "One abstraction, many devices",
+      "slides": [
+        "Chapter_4_V7.01-DRRousan-July2023.pptx#96"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "router, switch, firewall, NAT",
+          "said": [
+            "router",
+            "switch",
+            "firewall",
+            "\\bNAT\\b"
+          ]
+        }
+      ],
+      "bullets": [
+        "Router: prefix, forward",
+        "Switch: MAC, forward or flood",
+        "Firewall: permit or deny",
+        "NAT: rewrite"
+      ],
+      "narration": "Match plus action unifies different kinds of devices in one. A router matches the longest destination IP prefix and forwards out a link. A switch matches the destination MAC address and forwards or floods. A firewall matches IP addresses and TCP or UDP port numbers and permits or denies. A NAT matches an IP address and port and rewrites the address and port."
+    },
+    {
+      "title": "An OpenFlow network",
+      "slides": [
+        "Chapter_4_V7.01-DRRousan-July2023.pptx#97"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "the s3, s1, s2 rules",
+          "said": [
+            "10\\.3",
+            "10\\.2\\.0\\.3"
+          ]
+        }
+      ],
+      "bullets": [
+        "s3: 10.3.*.* to 10.2.*.*",
+        "s1: forward(4)",
+        "s2: to h3 or h4"
+      ],
+      "narration": "In the slide's example, datagrams from hosts h5 and h6 should be sent to h3 or h4, via s1 and from there to s2. Switch s3 matches IP source 10.3.*.* and IP destination 10.2.*.*, and forwards to port 3. Switch s1 matches ingress port 1 with source 10.3.*.* and destination 10.2.*.*, and forwards to port 4. Switch s2 matches ingress port 2 and destination 10.2.0.3, and forwards to port 3; destination 10.2.0.4 goes to port 4."
+    },
+    {
+      "title": "Summary: generalized forwarding",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "Generalized forwarding replaces destination-only lookups with flow tables of match plus action rules, installed by a central controller. With OpenFlow, one kind of device does the jobs of routers, switches, firewalls and NATs, depending only on its rules."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [
+    {
+      "slide": "Chapter_4_V7.01-DRRousan-July2023.pptx#95",
+      "shows": "should be forwarded to output port 6",
+      "correct": "should be forwarded to output port 3 (the action column says port3)"
+    }
+  ],
+  "notes": "",
+  "prediction": {
+    "before_scene": 3,
+    "question": "An OpenFlow flow table rule matches TCP destination port 22 with the action drop. Which device does that rule act like?",
+    "answer": "It blocks SSH, as a firewall does."
+  },
+  "pause_question": {
+    "question": "Which four actions can an OpenFlow rule apply to a matched packet?",
+    "answer": "Drop, forward, modify, or send it to the controller."
+  }
+}

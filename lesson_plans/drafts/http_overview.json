@@ -1,0 +1,123 @@
+{
+  "topic": "HTTP overview",
+  "video_title": "HTTP overview",
+  "aliases": [
+    "HTTP",
+    "web and HTTP",
+    "stateless"
+  ],
+  "chapter": 2,
+  "course": "Computer Networks",
+  "map_id": "http_overview",
+  "calculator": "",
+  "inputs": {},
+  "scenes": [
+    {
+      "title": "Web pages and objects",
+      "slides": [
+        "Chapter_2_V7.01-DrRousan-July2023.pptx#23"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "base HTML file with referenced objects",
+          "said": [
+            "base HTML|HTML file",
+            "objects?"
+          ]
+        },
+        {
+          "say": "host name and path name",
+          "said": [
+            "host name",
+            "path name"
+          ]
+        }
+      ],
+      "bullets": [
+        "A page = base HTML + objects",
+        "Each object has a URL",
+        "URL = host name + path name"
+      ],
+      "narration": "First, a review. A web page consists of objects. An object can be an HTML file, a JPEG image, a Java applet or an audio file. A web page consists of a base HTML file which includes several referenced objects. Each object is addressable by a URL. In www.someschool.edu/someDept/pic.gif, the host name is www.someschool.edu, and the path name is /someDept/pic.gif."
+    },
+    {
+      "title": "HTTP: the Web's protocol",
+      "slides": [
+        "Chapter_2_V7.01-DrRousan-July2023.pptx#24"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "HTTP: hypertext transfer protocol, client/server",
+          "said": [
+            "hypertext transfer protocol",
+            "browser"
+          ]
+        }
+      ],
+      "bullets": [
+        "Hypertext transfer protocol",
+        "Client: browser",
+        "Server: web server"
+      ],
+      "narration": "HTTP, the hypertext transfer protocol, is the Web's application layer protocol. It follows the client server model. The client is a browser that requests, receives, and displays web objects, such as Firefox on a PC or Safari on an iPhone. The server is a web server, such as Apache, that sends objects in response to requests. Both use the HTTP protocol."
+    },
+    {
+      "title": "HTTP uses TCP, and is stateless",
+      "slides": [
+        "Chapter_2_V7.01-DrRousan-July2023.pptx#25"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "TCP connection to port 80",
+          "said": [
+            "\\bport 80\\b"
+          ]
+        },
+        {
+          "say": "stateless: no information about past requests",
+          "said": [
+            "stateless"
+          ]
+        }
+      ],
+      "bullets": [
+        "TCP connection to port 80",
+        "Exchange HTTP messages",
+        "Close",
+        "Stateless"
+      ],
+      "narration": "HTTP uses TCP. First, the client initiates a TCP connection, creating a socket, to the server on port 80. Second, the server accepts the TCP connection from the client. Third, HTTP messages are exchanged between the browser and the web server. Fourth, the TCP connection is closed. HTTP is stateless: the server maintains no information about past client requests."
+    },
+    {
+      "title": "Summary: HTTP overview",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "A web page is a base HTML file plus referenced objects, each with its own URL. HTTP carries them between browsers and web servers over TCP, on port 80, and the server keeps no memory of past requests: HTTP is stateless."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "",
+  "prediction": {
+    "before_scene": 3,
+    "question": "Does a web server remember what a client asked for in its previous HTTP request?",
+    "answer": "No: HTTP is stateless."
+  },
+  "pause_question": {
+    "question": "Which transport protocol and port does HTTP use?",
+    "answer": "TCP, port 80."
+  }
+}

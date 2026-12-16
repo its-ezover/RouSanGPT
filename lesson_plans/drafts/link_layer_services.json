@@ -1,0 +1,182 @@
+{
+  "topic": "Link layer services",
+  "video_title": "Link layer services",
+  "aliases": [
+    "link layer",
+    "adaptors",
+    "NIC",
+    "framing"
+  ],
+  "chapter": 6,
+  "course": "Computer Networks",
+  "map_id": "link_layer_services",
+  "calculator": "",
+  "inputs": {},
+  "scenes": [
+    {
+      "title": "Link layer terminology",
+      "slides": [
+        "Chapter_6_V7.01-DrRousan-July2020.pptx#5"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "nodes, links, frames",
+          "said": [
+            "nodes",
+            "links",
+            "frame"
+          ]
+        },
+        {
+          "say": "to a physically adjacent node",
+          "said": [
+            "adjacent"
+          ]
+        }
+      ],
+      "bullets": [
+        "Nodes: hosts and routers",
+        "Links: wired, wireless, LANs",
+        "Frame encapsulates a datagram"
+      ],
+      "narration": "In the link layer, hosts and routers are called nodes, and the communication channels that connect adjacent nodes along a communication path are called links: wired links, wireless links, and LANs. The layer-2 packet is a frame, which encapsulates a datagram. The data-link layer has the responsibility of transferring a datagram from one node to a physically adjacent node over a link."
+    },
+    {
+      "title": "Different links, different protocols",
+      "slides": [
+        "Chapter_6_V7.01-DrRousan-July2020.pptx#6"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "each link protocol provides different services",
+          "said": [
+            "different services"
+          ]
+        }
+      ],
+      "bullets": [
+        "Ethernet, frame relay, 802.11",
+        "Different services per link"
+      ],
+      "narration": "A datagram is transferred by different link protocols over different links: for example Ethernet on the first link, frame relay on intermediate links, and 802.11 on the last link. Each link protocol provides different services; for example, it may or may not provide reliable data transfer over the link."
+    },
+    {
+      "title": "Link layer services",
+      "slides": [
+        "Chapter_6_V7.01-DrRousan-July2020.pptx#7"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "framing with header and trailer",
+          "said": [
+            "header",
+            "trailer"
+          ]
+        },
+        {
+          "say": "MAC addresses differ from IP addresses",
+          "said": [
+            "\\bMAC\\b"
+          ]
+        }
+      ],
+      "bullets": [
+        "Framing: header and trailer",
+        "MAC addresses, not IP",
+        "Reliable delivery on error-prone links"
+      ],
+      "narration": "The link layer offers several services. Framing and link access: it encapsulates the datagram into a frame, adding a header and a trailer, and gets channel access if the medium is shared. MAC addresses are used in frame headers to identify the source and destination, and they are different from IP addresses. Reliable delivery between adjacent nodes works as we learned in chapter 3, with protocols like Go-Back-N. It is seldom used on low bit-error links, such as fiber and some twisted pair, but used on wireless links, which have high error rates."
+    },
+    {
+      "title": "More link layer services",
+      "slides": [
+        "Chapter_6_V7.01-DrRousan-July2020.pptx#8"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "error detection and correction",
+          "said": [
+            "error detection",
+            "error correction"
+          ]
+        },
+        {
+          "say": "half-duplex vs full-duplex",
+          "said": [
+            "half.duplex"
+          ]
+        }
+      ],
+      "bullets": [
+        "Flow control",
+        "Error detection: drop or retransmit",
+        "Error correction",
+        "Half- and full-duplex"
+      ],
+      "narration": "Flow control paces adjacent sending and receiving nodes, using a window size. Error detection finds errors caused by signal attenuation and noise: the receiver detects the presence of errors, then signals the sender for retransmission or drops the frame. Error correction lets the receiver identify and correct bit errors without resorting to retransmission. And with half-duplex, nodes at both ends of a link can transmit, but not at the same time; with full-duplex they can."
+    },
+    {
+      "title": "Where the link layer lives",
+      "slides": [
+        "Chapter_6_V7.01-DrRousan-July2020.pptx#9"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "implemented in the NIC adaptor",
+          "said": [
+            "network interface card|\\bNIC\\b|adaptor"
+          ]
+        }
+      ],
+      "bullets": [
+        "In the NIC or a chip",
+        "Link + physical layer",
+        "Send: frame; receive: check, extract"
+      ],
+      "narration": "The link layer is implemented in each and every host, in an adaptor, a network interface card, NIC, or on a chip, such as an Ethernet card, an 802.11 card or an Ethernet chipset. The adaptor implements the link layer and the physical layer, and it attaches into the host's system buses. It is a combination of hardware, software and firmware. On the sending side, the adaptor encapsulates the datagram in a frame and adds error checking bits; on the receiving side, it looks for errors and extracts the datagram, passing it to the upper layer."
+    },
+    {
+      "title": "Summary: link layer services",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "The link layer moves a datagram one hop, inside a frame, between adjacent nodes. Depending on the link, it offers framing, channel access with MAC addresses, reliable delivery, flow control, error detection and correction. It lives in each node's network interface card."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [
+    {
+      "slide": "Chapter_6_V7.01-DrRousan-July2020.pptx#9",
+      "shows": "swithes",
+      "correct": "switches"
+    }
+  ],
+  "notes": "",
+  "prediction": {
+    "before_scene": 3,
+    "question": "Is link-layer reliable delivery worth using on a fiber link with very few bit errors?",
+    "answer": "Seldom: it is used mostly on error-prone wireless links."
+  },
+  "pause_question": {
+    "question": "Where is the link layer implemented in a host?",
+    "answer": "In the adaptor, the network interface card (NIC), or on a chip."
+  }
+}

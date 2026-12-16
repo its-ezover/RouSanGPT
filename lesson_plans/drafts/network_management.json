@@ -1,0 +1,112 @@
+{
+  "topic": "Network management and SNMP",
+  "video_title": "Network management and SNMP",
+  "aliases": [
+    "SNMP",
+    "MIB",
+    "network management"
+  ],
+  "chapter": 5,
+  "course": "Computer Networks",
+  "map_id": "network_management",
+  "calculator": "",
+  "inputs": {},
+  "scenes": [
+    {
+      "title": "What network management is",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "monitor, configure and control the network",
+          "said": [
+            "monitor",
+            "configure"
+          ]
+        }
+      ],
+      "bullets": [
+        "Thousands of components",
+        "Monitor, configure, control",
+        "Performance at reasonable cost"
+      ],
+      "narration": "Autonomous systems have thousands of interacting hardware and software components. Network management includes the deployment, integration and coordination of the hardware, software and human elements to monitor, test, poll, configure, analyze, evaluate and control the network, so that it meets its real-time, operational performance and quality of service requirements at a reasonable cost."
+    },
+    {
+      "title": "The management framework",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "managing server, managed devices with MIB, agent, protocol",
+          "said": [
+            "managing server",
+            "\\bMIB\\b",
+            "agent"
+          ]
+        }
+      ],
+      "bullets": [
+        "Managing server",
+        "Managed devices: MIB objects",
+        "Agent",
+        "Management protocol"
+      ],
+      "narration": "The framework has a few parts. The managing server, with the network managers, is where the managing application runs. The managed devices, such as routers, switches and hosts, contain managed objects, whose data is collected in a Management Information Base, MIB. Each managed device runs a network management agent that talks to the managing server. And a network management protocol carries the queries and commands between them."
+    },
+    {
+      "title": "SNMP",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "request-response and trap",
+          "said": [
+            "request.response",
+            "trap"
+          ]
+        },
+        {
+          "say": "SNMP",
+          "said": [
+            "\\bSNMP\\b"
+          ]
+        }
+      ],
+      "bullets": [
+        "Request-response: Get, Set",
+        "Trap: unsolicited event report",
+        "Usually over UDP"
+      ],
+      "narration": "SNMP, the Simple Network Management Protocol, version 2, is the common management protocol. It works in two ways. In request-response mode, the managing server sends a request to an agent, and the agent replies, for example with GetRequest, GetNextRequest or SetRequest. In trap mode, the agent sends an unsolicited trap message to the server to report an exceptional event, such as a link going down. SNMP messages are usually carried over UDP."
+    },
+    {
+      "title": "Summary: network management",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "Network management monitors and controls a large network from a managing server. Agents on the managed devices keep their data in a MIB, and SNMP lets the server get and set that data, while the agents send traps for unexpected events."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "Textbook section 5.7 (Kurose 7th ed. pp. 451-456); the slides skip it.",
+  "prediction": {
+    "before_scene": 3,
+    "question": "A link goes down. In network management with SNMP, how does the agent tell the managing server without being asked?",
+    "answer": "With a trap message."
+  },
+  "pause_question": {
+    "question": "What is a MIB in network management?",
+    "answer": "The Management Information Base: the data of a device's managed objects."
+  }
+}

@@ -1,0 +1,132 @@
+{
+  "topic": "The symmetric cipher model",
+  "video_title": "The symmetric cipher model",
+  "aliases": [
+    "symmetric encryption",
+    "cryptanalysis",
+    "brute force attack",
+    "plaintext ciphertext key"
+  ],
+  "chapter": 3,
+  "course": "Cryptography",
+  "map_id": "symmetric_cipher_model",
+  "calculator": "",
+  "inputs": {},
+  "scenes": [
+    {
+      "title": "Five ingredients",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "five ingredients",
+          "said": [
+            "plaintext",
+            "secret key",
+            "ciphertext"
+          ]
+        },
+        {
+          "say": "Y = E(K, X)",
+          "said": [
+            "E\\(K, X\\)"
+          ]
+        }
+      ],
+      "bullets": [
+        "Plaintext, ciphertext",
+        "Encryption and decryption algorithms",
+        "One secret key"
+      ],
+      "narration": "A symmetric encryption scheme has five ingredients: the plaintext, the original message; the encryption algorithm, which substitutes and transforms it; the secret key, which decides the exact substitutions and transformations; the ciphertext, the scrambled message; and the decryption algorithm, which runs the encryption in reverse with the same key. We write Y = E(K, X) and X = D(K, Y)."
+    },
+    {
+      "title": "Two requirements",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "keep the key secret, not the algorithm",
+          "said": [
+            "not the algorithm"
+          ]
+        }
+      ],
+      "bullets": [
+        "A strong algorithm",
+        "Key shared and kept securely",
+        "The algorithm is not secret"
+      ],
+      "narration": "Secure use of symmetric encryption has two requirements. A strong encryption algorithm: an opponent who knows the algorithm and has some ciphertexts, with their plaintexts, cannot decrypt other ciphertext or find the key. And the sender and receiver must obtain copies of the secret key in a secure fashion, and keep it secure. We keep the key secret, not the algorithm."
+    },
+    {
+      "title": "Cryptanalysis and brute force",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "cryptanalysis and brute force",
+          "said": [
+            "cryptanalysis",
+            "brute.force"
+          ]
+        }
+      ],
+      "bullets": [
+        "Cryptanalysis: use the algorithm",
+        "Brute force: half the keys on average",
+        "Ciphertext only to chosen text"
+      ],
+      "narration": "There are two general approaches to attacking a cipher. Cryptanalysis exploits the nature of the algorithm, plus some knowledge of the plaintext or some plaintext-ciphertext pairs. Brute force tries every possible key on a piece of ciphertext; on average, half of all keys must be tried. By what the attacker knows, the attacks are ciphertext only, known plaintext, chosen plaintext, chosen ciphertext and chosen text."
+    },
+    {
+      "title": "Unconditional and computational security",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "unconditionally vs computationally secure",
+          "said": [
+            "unconditionally secure",
+            "computationally secure"
+          ]
+        }
+      ],
+      "bullets": [
+        "Unconditional: one-time pad only",
+        "Computational: too costly or too slow"
+      ],
+      "narration": "A scheme is unconditionally secure if the ciphertext does not contain enough information to determine the plaintext, no matter how much ciphertext is available; only the one-time pad achieves this. A scheme is computationally secure if the cost of breaking it exceeds the value of the information, or the time to break it exceeds its useful lifetime."
+    },
+    {
+      "title": "Summary: the symmetric cipher model",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "Symmetric encryption uses one secret key for both encryption and decryption: Y = E(K, X). The algorithm is public; the key must be shared securely. Attackers use cryptanalysis or brute force, and practical ciphers aim to be computationally secure."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "Textbook only: Stallings, Cryptography and Network Security, 7th ed., section 3.1 (pp. 88-94); no course slides.",
+  "prediction": {
+    "before_scene": 2,
+    "question": "In the symmetric cipher model, should the encryption algorithm be kept secret?",
+    "answer": "No: only the key must be secret."
+  },
+  "pause_question": {
+    "question": "In a brute-force attack on a symmetric cipher, what fraction of the keys must be tried on average?",
+    "answer": "Half of them."
+  }
+}

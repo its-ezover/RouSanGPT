@@ -157,6 +157,25 @@ def _finish(name, frame_fn, duration, step_times=None, anchors=None):
 
 # ---------- 1. Message exchange ----------
 
+def message_label_least(bare):
+    """The smallest font (frame pixels) of a message label: MESSAGE_LABEL_PX at 720p once
+    the frame is scaled into the video's picture card (bare), else 15."""
+    if not bare:
+        return 15
+    import math
+    import video_rules
+    return math.ceil(video_rules.MESSAGE_LABEL_PX / video_rules.ANIM_CARD_SCALE)
+
+
+def _two_lines(text):
+    """The text split at the space nearest its middle."""
+    spaces = [i for i, ch in enumerate(text) if ch == " "]
+    if not spaces:
+        return [text]
+    cut = min(spaces, key=lambda i: abs(i - len(text) / 2))
+    return [text[:cut], text[cut + 1:]]
+
+
 def animate_message_exchange(title: str, participants: list[str],
                              messages: list[str], name: str = "message_exchange") -> dict:
     """Make an ANIMATED video of a message exchange, for example a TCP three-way
@@ -227,9 +246,13 @@ def animate_message_exchange(title: str, participants: list[str],
                       fill=color)
             if p > 0.25:
                 said, fit = f"{k + 1}. {label}", size
-                while fit > 15 and font(fit).getlength(said) > abs(x2 - x1) - 24:   # it fits between the parties
+                least = message_label_least(bare)       # never under 16 px at 720p (video_rules)
+                room = abs(x2 - x1) - 24
+                while fit > least and font(fit).getlength(said) > room:   # it fits between the parties
                     fit -= 1
-                d.text(((x1 + x2) / 2, y - 12), said, font=font(fit), fill=text, anchor="ms")
+                lines = [said] if font(fit).getlength(said) <= room else _two_lines(said)
+                for j, part in enumerate(reversed(lines)):              # a long label: 2 lines, not tiny
+                    d.text(((x1 + x2) / 2, y - 12 - j * (fit + 4)), part, font=font(fit), fill=text, anchor="ms")
         return img
 
     def anchor(name):

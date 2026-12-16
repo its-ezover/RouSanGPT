@@ -5,6 +5,67 @@ matched to the narration's sentences, so we know when each sentence starts and w
 a given word ("here", "this", "look") is said.
 """
 import re
+from video_rules import (  # noqa: E402,F401  (the rules live in video_rules.py)
+    VIDEO_RULES,
+    DETAILS,
+    MAX_BEATS,
+    DEFAULT_DETAIL,
+    PAUSE_BINARY,
+    PAUSE_MATH,
+    PAUSE_MEANING,
+    NARRATED_STEPS,
+    FAST_LEAST,
+    TAUGHT_SENTENCES,
+    TAUGHT_AT,
+    BULLET_WORDS,
+    STEP_WORDS,
+    QUESTION_WORDS,
+    PART_WORDS,
+    LONG_SENTENCE,
+    FIRST_SECOND,
+    MIN_PER_STEP,
+    MESSAGES,
+    MANY_ARROWS,
+    one_an_arrow,
+    TEACH_FIRST,
+    _STEP_TALK,
+    _PAIR,
+    _SEP,
+    _DUMP,
+    MEANING,
+    INTRO_SENTENCES,
+    OPENING_QUESTION,
+    IDEA_MOST,
+    FILLER,
+    is_filler,
+    INTERNAL,
+    internal_talk,
+    _DRAWN,
+    READING,
+    is_reading,
+    _EMPTY_POINTER,
+    _ORDINAL,
+    _SLIDE_TALK,
+    _VAGUE,
+    WHY_MATTERS,
+    ANALOGY,
+    CONSEQUENCE,
+    BASIC_TERMS,
+    _DEFINED_AS,
+    _PLAIN_BEFORE,
+    _plural,
+    defines_basic,
+    _about,
+    video_about,
+    is_why,
+    is_analogy,
+    analogy_on_slide,
+    padding_reason,
+    padding,
+    without_padding_text,
+    without_padding,
+    BEATS_PROMPT,
+)
 
 _SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
 
@@ -67,9 +128,6 @@ def sentence_times(text, words):
 _BINARY = re.compile(r"(?<![01])[01]{8}(?![01])")
 _MATH = re.compile(r"=|\bequals?\b|\bminus\b|\bplus\b|\btimes\b|\bdivided\b|\bto the (?:power|\d)|\^|"
                    r"\bgives?\b[^.]*\d|\bleaves?\b[^.]*\d|\bAND\b|\bXOR\b|\bremainder\b", re.I)
-PAUSE_BINARY = 1.6         # seconds after a sentence that shows bits
-PAUSE_MATH = 1.1           # after a calculation
-PAUSE_MEANING = 0.9        # after the "So ..." sentence that says what a result means
 
 
 def thinking_pause(sentence):
@@ -107,47 +165,7 @@ EMPHASIS = ("pulse", "color", "box", "underline", "count_up")
 EXIT = ("fade_out", "fly_out")
 POINTERS = ("arrow", "laser", "circle", "spotlight", "magnifier", "callout", "check", "cross")
 EFFECTS = ENTRANCE + EMPHASIS + EXIT + ("motion_path",) + POINTERS
-MAX_BEATS = 8              # sentences in one scene (Quick; see DETAILS)
 
-# How much a video explains (Settings > Videos > Detail, or the plan card). Every step of
-# a picture gets its own sentences, and the picture waits on that step until they are
-# said; the levels differ in how many steps a picture is cut into and how much is said
-# about each one.
-#   max_steps  steps of one picture (longer ones are grouped: "letters 4 to 8")
-#   max_beats  sentences in one scene
-#   per_step   what is said about each step (for the prompt)
-#   no_steps   sentences of a scene that has no steps
-#   words      the script's narration per scene (video_check)
-DETAILS = {
-    "quick": dict(label="Quick", max_steps=6, max_beats=10, no_steps="3 to 5", words=(35, 60), teach_max=2,
-                  per_step="ONE short sentence per step (at most 15 words): its key fact and what it means; "
-                           "the picture shows the rest, so never read a whole row aloud",
-                  teach="ONE or TWO sentences: what the main term means, and why it matters"),
-    "normal": dict(label="Normal", max_steps=8, max_beats=26, no_steps="4 to 7", words=(45, 110), teach_max=6,
-                   per_step="ONE OR TWO sentences per step: the operation with its numbers, and what it means",
-                   teach="the WHY in one sentence, every TERM in a few everyday words, and the FORMULA said in "
-                         "words"),
-    "detailed": dict(label="Detailed", max_steps=12, max_beats=40, no_steps="6 to 10", words=(60, 160),
-                     teach_max=10,
-                     per_step="TWO OR THREE sentences per step, like a teacher at the board: (1) what happens "
-                              "now, in the subject's words (which packet, row, letter or bit), (2) the "
-                              "operation done in this step, said with its numbers and their meaning (for example "
-                              "\"1066 goes into 1970 once, with 904 left over\"), (3) WHY it is done or what it "
-                              "tells us",
-                     teach="the WHY (the problem it solves), then every TERM in everyday words, the FORMULA with "
-                           "what each letter stands for: one idea per sentence"),
-    # everything and extras, never cut: no word limit, no step grouping, up to 30 scenes (an hour is fine)
-    "full": dict(label="Full details", max_steps=10 ** 6, max_beats=10 ** 6, no_steps="10 or more",
-                 words=(160, None), teach_max=10 ** 6,
-                 per_step="THREE TO FIVE sentences per step, like a teacher at the board with all the time in the "
-                          "world: (1) what happens now, in the subject's words, (2) the operation with ALL its "
-                          "numbers and their meaning, (3) WHY it is done, (4) what would go wrong otherwise or a "
-                          "common mistake, (5) how it connects to the steps before",
-                 teach="the WHY (the problem it solves and its history), then every TERM in everyday words, the "
-                       "FORMULA with what each letter stands for, an everyday comparison, and where it is used in "
-                       "real networks: one idea per sentence"),
-}
-DEFAULT_DETAIL = "detailed"
 
 
 def detail_level(value=None):
@@ -343,11 +361,6 @@ def picture_name(scene):
     return TYPE_NAMES.get(scene.diagram_type, "a picture")
 
 
-NARRATED_STEPS = 3     # a long run of steps (letters, bits, table rows): only the first 3 are told, the rest are
-                       # shown quickly without words (FAST_STEP seconds each, captions only), then the result
-FAST_LEAST = 2         # ...when at least this many steps would be shown quickly (else every step is told)
-
-
 def fast_caption(visual, k, text):
     """A short caption for a step shown without words: the table's row ("q = 1, r = 904"), or
     the first part of the step's sentence."""
@@ -398,19 +411,7 @@ def unlined(sentence):
     return out[:1].upper() + out[1:]
 
 
-# words about how the video is made, never said: "in line 4", "row 9", "the box", "zooming in"
-INTERNAL = re.compile(r"\b(?:lines?|rows?)\s+\d+\b|\b(?:this|that|the next|each|the top|the first|the last) line\b|"
-                      r"\bzoom(?:s|ed|ing)?\b|\b(?:highlight(?:ed)?|orange|red|this|that|"
-                      r"the)\s+box(?:es)?\b|\bboxed\b|\bhighlighted\b", re.I)
-MEANING = re.compile(r"^\s*(?:so|this means|that means|which means|in other words|the (?:take-?away|lesson|result) is|"
-                     r"bottom line|in short)\b", re.I)
 _CALCULATION = re.compile(r"\d\s*(?:[=*/x×+]|times|divided|over)\s*[\d.(]|=\s*\.?\d", re.I)
-
-
-def internal_talk(sentence):
-    """The words of a sentence about how the video is made ("line 4", "the box"), or ""."""
-    m = INTERNAL.search(sentence)
-    return m.group(0) if m else ""
 
 
 def worked_example(scene):
@@ -754,19 +755,11 @@ def problems_left(scene, beats, teach_bullets=False, detail=None, section="", wh
     (fewer is better)."""
     text = " ".join(b.sentence for b in beats)
     if section:
-        import video_check
+        import video_rules
         return (len(unsaid_parts(scene, text)) + len(untaught_bullets(scene, text, beats, detail))
-                + len(video_check.missed_headings(scene.model_copy(update={"narration": text}), section)))
+                + len(video_rules.missed_headings(scene.model_copy(update={"narration": text}), section)))
     return len(unsaid_parts(scene, text)) + (len(untaught_bullets(scene, text, beats, detail)) if teach_bullets
                                               else 0)
-
-
-PART_WORDS = 9            # words to explain one part of a picture (a header field: what it is for)
-BULLET_WORDS = 25         # words to teach one bullet (what it is and how it works)
-STEP_WORDS = 20           # words to say one step of a worked example with its numbers (never squeezed out)
-QUESTION_WORDS = 35       # words to answer a question written on a slide ("Why 3 bits??"), with its reason
-TAUGHT_SENTENCES = 2      # sentences about a bullet that teach it (one passing mention does not)
-TAUGHT_AT = {"quick": 1, "normal": 2, "detailed": 2, "full": 3}    # by detail level: Quick says one sentence a step
 
 
 def taught_sentences(detail=None):
@@ -958,8 +951,8 @@ def missed_section(scene, text, section, whole=False):
     (all must be taught when whole: no length limit); else ""."""
     if not section:
         return ""
-    import video_check
-    missed = video_check.missed_headings(scene.model_copy(update={"narration": text}), section)
+    import video_rules
+    missed = video_rules.missed_headings(scene.model_copy(update={"narration": text}), section)
     if missed and (whole or len(missed) * 2 > len(section_headings(section))):
         return ("this scene leaves out its section's topics: " + "; ".join(missed[:6])
                 + ". Teach them with the picture (a sentence or two each)")
@@ -1023,106 +1016,6 @@ def untaught_bullets(scene, text, beats=None, detail=None):
         if sentences_about < need or not all(any(row) for row in per_topic):
             out.append(bullet)
     return out
-
-
-BEATS_PROMPT = """You wrote this educational video script about "{topic}". Now write the
-narration again as BEATS, so that what is on screen follows the voice: every beat is
-ONE spoken sentence. The picture of a scene is built step by step, and each step WAITS
-on screen until its sentences have been said, so the student never sees a step that
-is not explained.
-
-For each scene below you get its STEPS (what appears on screen, in order, numbered
-from 0, with every number already calculated) and its ANCHORS (the parts of the
-picture that can be pointed at).
-- Explain EVERY step, in step order: {per_step}. The first sentence of a step has
-  "step" set to that step's number; its other sentences have "step": -1 (they keep
-  the same step on screen). Never skip a step and never explain two steps in one
-  sentence (a step that already joins several, "a; b", is said in one go). Never
-  read the step numbers aloud ("Step 0 shows..."): say what appears.
-- THE VIEWER KNOWS NOTHING about this subject: teach like a patient teacher who could
-  turn a complete beginner into an engineer. Never use a word, symbol or letter before
-  saying what it means in everyday words. Always say WHY (the problem being solved,
-  why each operation is done) and HOW (the operation, with its numbers). An everyday
-  comparison helps ("like a prime number", "like change from a shop").
-- A scene with a LESSON is taught BEFORE step 0, in sentences with "step": -1: {teach}.
-  The last step (the result) says the result AND why the method gives the right
-  answer (its WHY IT WORKS line), so the student understands, not just sees.
-- Every step says what the numbers MEAN. Never read a row as a list of "name equals
-  value" pairs ("i equals 0, r equals 550, x equals 0"): say "550 goes into 1759 3
-  times with 109 left over", and why.
-- A scene has at most {max_beats} sentences (and at most {teach_max} of them before step 0).
-- Every sentence has at most {long} words (the caption shows two lines): one idea per
-  sentence; split a longer one in two.{first_second}
-- Never tell the student how to read the picture ("each arrow is one message", "the
-  parties are the columns", "time goes down", "read it from top to bottom", "each row
-  is one fragment"): use that time to say what each step DOES and why.
-- A scene without steps gets {no_steps} sentences, all with "step": -1, that walk
-  through the picture part by part (point at its ANCHORS one after the other).
-- Use the numbers of the steps exactly; never invent other numbers.
-- Write every number in digits, as in the steps (1970, 1066, 109, 0.37, 2^8), never in
-  words ("nineteen seventy", "one oh nine"): the captions show them and the voice
-  reads digits correctly.
-- A scene with FACTS shows a calculated figure: walk the student through it with
-  those numbers (what goes in, the formula, the result), never vaguely ("maths helps").
-- Call a picture what its PICTURE line says it is (the table, the timing diagram, the
-  chart...); never say "explainer", and never call it a table unless it is one.
-- Same voice as before: a warm teacher, short sentences, contractions, talk to the
-  student. Each sentence ends with . ! or ? and has no other full stop inside.
-- "mood" is one of: {moods}. Use "happy" to welcome, "thinking" for a question,
-  "surprised" for something unexpected, "nervous" for a common mistake, "proud" for
-  a result or the summary, otherwise "calm".
-- "point_at" is one of the scene's ANCHORS when the sentence talks about that part
-  ("look here, at the sequence number"), else "". "row" is the table row highlighted
-  in that step: point at it while telling that step. At most one pointer per sentence,
-  and at most one pointer every two sentences.
-- A scene with PICTURE PARTS: describe only those boxes, arrows and labels, in the
-  direction it reads; never a shape (a diamond, a circle) or a direction (the top, the
-  left) that the picture does not have.
-- Teach the subject, never the slide: never say "bullet", "point", "the second bullet
-  appears", "on screen" or "this shows"; say the idea itself ("Some applications need
-  every byte to arrive, others prefer speed"). Never say the same point twice.
-- A header scene says what each field is FOR (its LESSON), not only its size.
-- A scene without steps that has a LESSON explains each part WHILE pointing at it (one
-  pass through the picture), never once in words and then again while pointing.
-- Never invent a reason. When a step has no why of its own, say what it means for the
-  whole (a loss is not "to test recovery"; it just happens on a real network).
-- A protocol run (Go-Back-N, Selective Repeat...) first says the example's setup (its
-  window, its packets, which one is lost), then follows it, then says what the result
-  means.
-- Point only at what is on screen: a bullet appears with its step, so a sentence that
-  points at "bullet 2" IS the sentence of step 1. A bullet slide shows its first bullet
-  by its second sentence: never talk over an empty slide.
-- "board" is always "" (the picture is on screen from the first second).
-- "on_word" is the word of the sentence at which the pointer appears (for example
-  "here", "this", "look"), or "".
-- "effect" is how the step or the pointed part is shown, or "": entrance
-  {entrance}; emphasis {emphasis}; exit {exit}; "motion_path" (a packet moves to the
-  pointed part); pointer styles {pointers}. Leave it "" most of the time.
-- Never say how the video is made: no "line 4", "row 9", "the box", "zooming in".
-- A sentence that points at a part with numbers or addresses SAYS them ("Organization 1
-  gets 200.23.18.0/23"): never only "this block", "this address" or "this one".
-- A question or call-out written on a slide ("Why 3 bits??", "how many?") is pointed at
-  and ANSWERED in that sentence or the next, with its reason and numbers.
-- Words a child of about 12 understands: short sentences, everyday words, every term
-  explained the first time with an everyday comparison.
-- Pace for a beginner: binary ONE octet per sentence, saying the place values that add up
-  ("200 is 128 plus 64 plus 8, so 11001000"); a calculation one operation per sentence.
-- A scene that works out a result with numbers ENDS with one sentence that says what the
-  result means, starting with "So" ("So the cache is faster than the 154 Mbps link, and
-  much cheaper.").
-- No markdown, symbols, emojis or brackets in the sentences.
-
-THE SCENES:
-{scenes}
-
-Answer with every scene, by its number."""
-
-
-LONG_SENTENCE = 20     # words in one sentence at most: its caption fits on two lines
-FIRST_SECOND = """
-- A picture built step by step is on screen, empty, from the first second: say at most
-  ONE short sentence before step 0 (what the scene is about), then start the steps; teach
-  the terms inside the steps."""
 
 
 def long_sentences(beats):
@@ -1245,28 +1138,21 @@ def beats_prompt(topic, scenes, detail=None, known=None, most_words=None, teach_
         most_words = max(room_for(sc, most_words) for sc in scenes)
         parts.append(f"LENGTH: each scene says at most {most_words} words in all: one short "
                      "sentence per step, no sentence that repeats or only sounds important.")
-    prompt = BEATS_PROMPT
+    prompt = BEATS_PROMPT.replace("THE SCENES:", VIDEO_RULES + "\nTHE SCENES:")
+    per_step = level["per_step"]
+    if scenes and all(one_an_arrow(sc) for sc in scenes):   # a long exchange: one arrow, one sentence
+        per_step = ("ONE sentence per arrow: which message it is, what it carries and why it is sent (the "
+                    "arrow is drawn while it is said); anything more goes before the first arrow or after the last")
     if detail_level(detail) == "full":            # Full details: no limit on sentences
         prompt = prompt.replace("- A scene has at most {max_beats} sentences (and at most {teach_max} of them before "
                                 "step 0).", "- A scene has as many sentences as it needs: there is no limit.")
     return prompt.format(topic=topic, scenes="\n\n".join(parts),
                                max_beats=max([most_beats(sc, detail) for sc in scenes] or [level["max_beats"]]),
-                               per_step=level["per_step"], no_steps=level["no_steps"], teach=level["teach"],
+                               per_step=per_step, no_steps=level["no_steps"], teach=level["teach"],
                                teach_max=level["teach_max"], long=LONG_SENTENCE,
                                first_second=FIRST_SECOND if detail_level(detail) == "quick" else "",
                                moods=", ".join(MOODS), entrance=", ".join(ENTRANCE),
                                emphasis=", ".join(EMPHASIS), exit=", ".join(EXIT), pointers=", ".join(POINTERS))
-
-
-# at least this many sentences per step (on average), when strict
-MIN_PER_STEP = {"quick": 0.0, "normal": 1.2, "detailed": 1.7, "full": 2.5}
-_STEP_TALK = re.compile(r"\bsteps?\s+\d+\b", re.I)    # "Step 0 shows...", "now step 0 appears"
-
-
-_PAIR = r"[\w'()^]{1,14} (?:equals|=|is) -?[\w.^]+"
-_SEP = r"(?:,\s*(?:and\s+)?|\s+and\s+)"
-_DUMP = re.compile(rf"\b{_PAIR}(?:{_SEP}{_PAIR}){{2,}}(?![\w ]*(?:minus|plus|times|divided))", re.I)  # "i equals 0, r equals 550, x equals 0"
-TEACH_FIRST = {"quick": 0, "normal": 2, "detailed": 3, "full": 5}   # sentences before step 0 when there is a lesson
 
 
 def _example_values(scene):
@@ -1375,8 +1261,8 @@ def thin(scene, beats, detail=None, known=None, most_words=None, teach_bullets=F
     import plain_words
     hard = plain_words.too_hard(" ".join(b.sentence for b in beats))
     if hard:
-        return (f"too hard for a beginner (a child of about 12): {hard}. Explain every term in everyday words, "
-                "with an everyday comparison")
+        return (f"too hard for a beginner (a child of about 12): {hard}. Use shorter sentences and say each new "
+                "term plainly (no analogies)")
     read = [b.sentence for b in beats if reads_footer(scene, b.sentence)]
     if read:
         return (f"'{read[0][:80]}' reads the slide's footer (its chapter and page): never; teach the idea instead")
@@ -1440,7 +1326,8 @@ def thin(scene, beats, detail=None, known=None, most_words=None, teach_bullets=F
     if internal:
         return (f"'{internal[0][0][:80]}' says '{internal[0][1]}': line and row numbers, boxes and zooming are how "
                 "the video is made, never say them; say the idea itself")
-    if n_steps and len(beats) < MIN_PER_STEP[level] * n_steps and role not in ("intro", "summary"):
+    per = 1.0 if one_an_arrow(scene) else MIN_PER_STEP[level]
+    if n_steps and len(beats) < per * n_steps and role not in ("intro", "summary"):
         return (f"{len(beats)} sentences for {n_steps} steps is too little: "
                 f"{DETAILS[level]['per_step'].lower()}")
     vague = _vague_steps(info["steps"], beats)
@@ -1530,13 +1417,13 @@ def clean_beats(scene, beats, detail=None):
     n_steps, anchors = len(info["steps"]), {a.lower(): a for a in info["anchors"]}
     if not beats or len(beats) > most_beats(scene, detail) + 4:
         return None
-    import video_check
+    import video_rules
     lesson = info.get("lesson") or {}
     math_text = " ".join([*map(str, info["steps"]), str(info.get("facts") or ""), lesson.get("formula", ""),
                           *(lesson.get("terms") or []), *(lesson.get("board") or [])])
     out = []
     for beat in beats:
-        sentence = video_check.plain_words(" ".join(str(beat.sentence).split()))
+        sentence = video_rules.plain_words(" ".join(str(beat.sentence).split()))
         sentence = _NUMBERED.sub("", sentence)       # "0: the first fragment..." is never read aloud
         lead = re.match(r"(\d{1,2})\s+(?=[a-z])(?!(?:goes|go|fits?|times|divided|plus|minus|mod|modulo|is|are|was|"
                         r"squared|cubed|and|or|to|of|x|bits?|bytes?|equals|leaves|left|over|into|by)\b)", sentence)   # "0 starts the process", "3 flips all bits": the
@@ -1594,29 +1481,6 @@ def clean_beats(scene, beats, detail=None):
     return out
 
 
-# Sentences that sound like teaching but say nothing a student can use
-FILLER = re.compile(
-    r"\b(?:the )?backbone of (?:the )?(?:internet|modern|network|communication|everything)|"
-    r"\b(?:plays?|playing) (?:a |an )?(?:crucial|vital|key|important|huge|big|central|pivotal|essential) role\b|"
-    r"\b(?:is|are) (?:absolutely |really |super |so )?(?:crucial|essential|vital|fundamental|important) (?:to|for) "
-    r"(?:the )?(?:internet|modern|today|everything|how the internet|our)\b|"
-    r"\blet(?:'?s| us) (?:dive|jump|get started|begin|explore|take a (?:closer )?look)\b(?! at)|"
-    r"\blet(?:'?s| us) (?:see|find out|look at) what (?:we(?:'ll| will)?|you(?:'ll| will)?) (?:learn|cover|see)\b|"
-    r"^\s*(?:now,? )?let(?:'?s| us) (?:look at|examine|check|go through) (?:the|this|each) (?:picture|diagram|figure|"
-    r"table|chart|part)s?(?: of (?:the|this) (?:picture|diagram|figure|table))?(?: to see how it works| row by row| "
-    r"one by one)?\s*[.!]?$|"
-    r"\b(?:are you|get) ready\b|\bbuckle up\b|\bin today'?s (?:digital |connected |modern )?world\b|"
-    r"\bisn'?t (?:that|it) (?:amazing|cool|fascinating|neat|incredible)\b|\bpretty (?:amazing|cool|neat)\b|"
-    r"\bthe magic (?:of|behind|happens)\b|\bstay tuned\b|\bwithout (?:it|them|this), the internet would\b|"
-    r"\b(?:let'?s|we'?ll) (?:wrap up|recap) (?:what we'?ve|everything)\b(?=[^.!?]*[.!?]?$)|"
-    r"\byou(?:'ve| have)? now (?:understand|know|see|learned|mastered)\b|\bnow you (?:understand|know)\b|"
-    r"\bacross the (?:entire |whole )?(?:globe|world|planet)\b|\b(?:the )?(?:entire|whole) "
-    r"(?:globe|planet)\b|\bin today's (?:\w+ )?world\b|\bthe digital age\b|\bbackbone of (?:the )?"
-    r"(?:modern )?(?:internet|communication|the web)|\bmagic of\b|\bpower of (?:the )?internet\b|"
-    r"\bseamless(?:ly)?\b|\bincredible journey\b|\bfascinating world\b",
-    re.I)
-
-
 _NUMBERED = re.compile(r"^\s*(?:step\s*)?\d{1,2}\s*[:)]\s*|^\s*\d{1,2}\s+(?=\d)", re.I)  # a step number before a
                                                                         # sentence: "0: the first...", "0 729 divided by"
 
@@ -1636,30 +1500,6 @@ def most_beats(scene, detail=None):
     return max(level["max_beats"], len(shown_parts(scene)) + len(scene.bullets) + level["teach_max"])
 
 
-# A sentence that tells how to read the picture ("each arrow is one message", "the
-# parties are the columns", "time goes down") instead of what happens in it
-_DRAWN = r"(?:arrows?|columns?|rows?|boxe?s?|circles?|lines?|colou?rs?|bands?|lanes?|bars?|cells?|dots?|shapes?)"
-READING = re.compile(
-    rf"\b(?:each|every) {_DRAWN}\b(?: (?:of|in|on) (?:the|this) (?:picture|diagram|figure|table|chart|drawing))?"
-    rf" (?:is|are|stands? for|represents?|means?) (?:one|a|an)\b|"
-    rf"\b(?:the )?(?:parties|participants|devices|hosts|senders?|receivers?) are (?:the )?{_DRAWN}\b|"
-    r"\btime (?:goes|runs|flows|moves|passes|increases) (?:down|downwards?|from (?:the )?top|to the right|left to right)\b|"
-    r"\bread (?:the |this |each |it |them )?(?:arrows?|picture|diagram|figure|table|chart|rows?|columns?)?\s*"
-    r"(?:from )?(?:the )?(?:top to (?:the )?bottom|left to right|bottom to top)\b|"
-    # what a flowchart's shapes mean, the same in every flowchart: "diamonds show a decision", "the oval ends the flow"
-    r"\b(?:diamonds?|ovals?|rectangles?|rounded boxes|boxe?s?|parallelograms?|ellipses?)\b[^.!?]{0,30}?\b(?:shows?|marks?|"
-    r"means?|stands? for|represents?|is|are|ends?|starts?|begins?|holds?|contains?|asks?)\b[^.!?]{0,20}?\b(?:an? )?"
-    r"(?:decisions?|questions?|choices?|yes.or.no|steps?|actions?|something done|start|end|the flow|process(?:es)?|"
-    r"inputs?|outputs?)\b|"
-    r"\barrows? (?:show|shows|give|gives|mark|marks|point|points) (?:the )?(?:flow|direction|order|next step)\b",
-    re.I)
-
-
-def is_reading(sentence):
-    """A sentence about how to read the picture, not about the subject."""
-    return bool(READING.search(sentence))
-
-
 def without_reading(beats):
     """The beats without sentences that say how to read the picture; a step that started
     with one starts with the next sentence instead (or its own sentence stays, when it is
@@ -1677,17 +1517,15 @@ def without_reading(beats):
     return out
 
 
-def is_filler(sentence):
-    """A sentence that only sounds important ("this is the backbone of the internet")
-    and says nothing a student can use: no number, no term, nothing to learn."""
-    if not FILLER.search(sentence):
-        return False
-    rest = FILLER.sub(" ", sentence)
-    return len(re.findall(r"[a-z]{4,}", rest.lower())) < 6 and not re.search(r"\d", rest)
+# ---------- padding: sentences that make a video long without teaching the topic ----------
+# (VIDEO_RULES says the same to the AI; these catch what it writes anyway)
 
 
-INTRO_SENTENCES = 2
-WELCOME = re.compile(r"^\s*(?:hi|hello|hey)?[\s,!]*welcome\b", re.I)
+
+
+
+
+WELCOME =re.compile(r"^\s*(?:hi|hello|hey)?[\s,!]*welcome\b", re.I)
 
 
 def no_second_welcome(beats):
@@ -1707,10 +1545,6 @@ def trim_to(beats, most):
             break
         beats.pop(max(extra, key=lambda k: len(beats[k].sentence)))
     return beats
-
-
-OPENING_QUESTION = re.compile(r"^\s*(?:so,?\s+)?(?:have you ever|ever wondered|did you ever|do you ever|have you noticed|"
-                              r"why do some\b|what if\b|imagine\b)", re.I)
 
 
 def short_intro(beats, bullets=()):
@@ -1811,7 +1645,6 @@ def misplaced(scenes):
     return out
 
 
-IDEA_MOST = 2              # times one idea is said in a video at most (the summary not counted)
 # closing filler: grand words that teach nothing ("you now understand how IP organizes
 # communication across the entire globe")
 
@@ -1820,10 +1653,6 @@ def said_too_often(sentence, earlier):
     """True when the idea of a sentence was already said IDEA_MOST times (earlier: the
     sentences of the scenes before)."""
     return sum(1 for e in earlier if same_idea(sentence, e)) >= IDEA_MOST
-
-
-_EMPTY_POINTER = re.compile(r"^\s*(?:and\s+)?(?:now\s+)?(?:look(?:\s+at)?|see|examine|check|notice|observe|here is|"
-                            r"and)\b", re.I)
 
 
 def reads_footer(scene, sentence):
@@ -2079,10 +1908,6 @@ def unnumbered(beats):
     return out
 
 
-# talking about the slide instead of the subject ("the second bullet appears", "on screen")
-_ORDINAL = r"(?:first|second|third|fourth|fifth|next|last|final)"
-_SLIDE_TALK = re.compile(rf"\b(?:{_ORDINAL}\s+(?:bullet|point)s?\b|bullets?\b|bullet points?|on\s+(?:the\s+|your\s+)?"
-                         rf"screen|appears on|slide\b)", re.I)
 _SLIDE_FIXES = [
     # "Let us look at the first bullet on screen showing X" / "the second bullet appears providing X"
     (re.compile(rf"(?:(?:let us|let's)\s+look\s+at\s+|look\s+(?:here\s+)?at\s+|we\s+(?:see|have)\s+)?the\s+"
@@ -2215,16 +2040,22 @@ def _idea_numbers(sentence):
     return {float(n) for n in re.findall(r"(?<![\d.])(?:\d*\.\d+|\d+)", sentence)}
 
 
-def same_idea(sentence, earlier):
+def same_idea(sentence, earlier, common=None):
     """True when a sentence says again what an earlier one says: most of its claim words
     are the same (synonyms count: "expensive", "costly"), or it has the same numbers and
     shares at least 2 claim words ("cuts the delay to 2 seconds", "turns minutes into 2
     seconds")."""
     a, b = _idea_words(sentence), _idea_words(earlier)
+    na, nb = _idea_numbers(sentence), _idea_numbers(earlier)
+    if common:                                          # (a whole video: words in most of its sentences say
+        a, b = a - set(common), b - set(common)         # what it is about, not what a sentence claims)
+        if na and nb and not (na <= nb or nb <= na):
+            return False                                # other numbers: another fact ("bits to 0", "to 1")
+        if len(a - b) >= 3:
+            return False                                # it adds 3 claims of its own: something new
     if len(a) < 3 or len(b) < 3:
         return False
     shared = len(a & b)
-    na, nb = _idea_numbers(sentence), _idea_numbers(earlier)
     if na and nb and not (na & nb):                     # other numbers: another fact ("304", then "200 OK")
         return False
     if shared >= 3 and shared >= 0.6 * len(a):          # it adds almost nothing new
@@ -2310,10 +2141,6 @@ def part_said(scene, sentence):
 
 # an IP address said in a sentence ("223.1.1.1", "200.23.16.0/23")
 _ADDRESS = re.compile(r"(?<![\w.])(?:\d{1,3}\.){3}\d{1,3}(?:\s?/\d{1,2})?(?![\w.]*\d)")
-# a value only pointed at ("this block", "this address", "the one shown"): the voice must read the value
-_VAGUE = re.compile(r"\b(?:this|that|the)\s+(?:(?:ip|ipv4)\s+)?(ip|address|block|network|subnet|prefix|range|"
-                    r"one|value|number|slice)(?:\s+(?:shown|here|highlighted))?\b|\bthe\s+(ip|address|block|"
-                    r"network|subnet|prefix|range|one|value|number)\s+shown\b", re.I)
 
 
 # a slide's footer ("Network Layer: Data Plane 4-48", "Transport Layer 3-12", a page number): never taught
@@ -2417,4 +2244,85 @@ def parts_said(scene, beats):
             if part:
                 b = b.model_copy(update={"point_at": part, "on_word": ""})
         out.append(say_values(scene, b))
+    return out
+
+
+# ---------- a written scene's beats: what each sentence shows, without the AI ----------
+_AIM_STOP = {"the", "and", "with", "for", "its", "his", "her", "this", "that", "these", "those", "from", "into",
+             "then", "than", "when", "which", "what", "each", "every", "one", "two", "three", "four", "can", "has",
+             "have", "are", "was", "were", "is", "it", "to", "of", "in", "on", "a", "an", "as", "by", "or", "so",
+             "at", "be", "not", "only", "also", "here", "now", "first", "second", "third", "next", "finally"}
+
+
+def _aim_words(text):
+    """The words that tell what a sentence or a slide line is about (stems, numbers kept)."""
+    return {w for w in _stems(str(text).lower().replace("-", " ")) if len(w) > 1 and w not in _AIM_STOP}
+
+
+def aim_beats(scene, beats, detail=None):
+    """The beats of a written scene with what each sentence is about shown, found
+    without the AI: on a lecture slide the line it talks about (a box, and the camera
+    zooms to it), on a message exchange the message it names (and the animation is at
+    that message), on a figure, header or network the part it names (the steps follow
+    the numbers it says). What a beat already points at is kept; the steps only go
+    forward, and the last sentence shows the whole picture."""
+    if not beats:
+        return beats
+    import slide_lines
+    info = scene_steps(scene, detail)
+    n_steps = len(info["steps"])
+    kind = scene.diagram_type
+    targets = []                                   # [(name, its words, the step it is on, or None)]
+    if kind == "course_slide":
+        for k, line in enumerate(slide_text_lines(scene), start=1):
+            if not FOOTER.match(line["text"]):
+                targets.append((f"line {k}", line["text"], None))
+    elif kind in ("sequence", "anim_message_exchange"):
+        frames = info["frames"] or []
+        for k, msg in enumerate(scene.sequence_messages):
+            words = msg.split(":", 1)[-1]                     # what is sent, not who sends it (in every message)
+            step = max((i for i, f in enumerate(frames) if f <= k), default=None) if frames else None
+            targets.append((f"message {k + 1}", words, step))
+    else:
+        for name in info["anchors"]:
+            if name.lower() not in ("picture", "row", "title") and not name.lower().startswith("bullet "):
+                targets.append((name, name, None))
+    step_words = [_aim_words(s) for s in info["steps"]]
+    sequence = kind in ("sequence", "anim_message_exchange")
+    out, last, message = [], 0, 0                  # (the step shown, the next message told)
+    for i, beat in enumerate(beats):
+        said = _aim_words(beat.sentence)
+        point, best, on_step = beat.point_at, 0, None
+        if not point and kind in ("course_slide", "topology", "flowchart"):   # (as parts_said: the part that
+            point = this_address(scene, beat.sentence)[1] or part_said(scene, beat.sentence)   # shows its address
+            best = 2 if point else 0                                             # or its numbers is lit)
+        if not point:
+            numbers = {n for n in slide_lines.numbers_in(beat.sentence)
+                       if not re.fullmatch(r"\d(?:\.0+)?", str(n).strip())}   # (a small count says nothing: "set to 1")
+            for j, (name, text, step) in enumerate(targets):
+                if sequence and not message <= j <= message + 1:
+                    continue                          # the messages are told in their order
+                score = 2 * len(numbers & set(slide_lines.numbers_in(text))) + len(said & _aim_words(text))
+                if score > best:
+                    point, best, on_step = name, score, step
+            if best < 2:
+                point, on_step = "", None
+            elif sequence:
+                message = int(point.split()[-1])      # the next sentence: this message's answer, or the next
+        step = beat.step
+        if n_steps:
+            if on_step is None and not sequence:
+                hits = [(len(said & w), -k, k) for k, w in enumerate(step_words) if last <= k <= last + 1]
+                top = max(hits, default=(0, 0, None))
+                on_step = top[2] if top[0] >= 2 and i else None
+            base = 0 if i == 0 else min(max(step, 0), n_steps - 1)       # the first sentence: the first step
+            step = max(last, min(base, last + 1), on_step if on_step is not None and on_step <= last + 1 else 0)
+            if i == len(beats) - 1:
+                step = n_steps - 1                      # the whole picture by the end
+            last = step
+        word = next((w for w in re.findall(r"[\w.=+/-]+", beat.sentence)
+                     if point and _aim_words(w) & _aim_words(dict((n, t) for n, t, _ in targets).get(point, ""))), "")
+        effect = beat.effect or ("arrow" if point.startswith("message ") else "")
+        out.append(beat.model_copy(update={"point_at": point, "step": step, "on_word": beat.on_word or word,
+                                           "effect": effect}))
     return out

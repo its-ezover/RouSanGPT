@@ -1,0 +1,194 @@
+{
+  "topic": "BGP",
+  "video_title": "BGP",
+  "aliases": [
+    "border gateway protocol",
+    "eBGP",
+    "iBGP",
+    "BGP route selection",
+    "hot potato"
+  ],
+  "chapter": 5,
+  "course": "Computer Networks",
+  "map_id": "bgp",
+  "calculator": "",
+  "inputs": {},
+  "scenes": [
+    {
+      "title": "BGP: the glue of the Internet",
+      "slides": [
+        "Chapter_5_V7.01-DrRousan-July2023.pptx#49"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "eBGP and iBGP",
+          "said": [
+            "\\beBGP\\b",
+            "\\biBGP\\b"
+          ]
+        },
+        {
+          "say": "routes by reachability and policy",
+          "said": [
+            "policy"
+          ]
+        }
+      ],
+      "bullets": [
+        "eBGP: from neighbor ASes",
+        "iBGP: spreads routes to internal routers",
+        "Good routes by policy"
+      ],
+      "narration": "BGP, the Border Gateway Protocol, is the de facto inter-domain routing protocol: the glue that holds the Internet together. BGP provides each AS with a means to obtain subnet reachability information from neighboring ASes, with eBGP; to propagate reachability information to all AS-internal routers, with iBGP; and to determine good routes to other networks, based on reachability information and policy. It also allows a subnet to advertise its existence to the rest of the Internet."
+    },
+    {
+      "title": "BGP basics",
+      "slides": [
+        "Chapter_5_V7.01-DrRousan-July2023.pptx#50"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "path vector over TCP",
+          "said": [
+            "path vector",
+            "\\bTCP\\b"
+          ]
+        },
+        {
+          "say": "an advertisement is a promise",
+          "said": [
+            "promise"
+          ]
+        }
+      ],
+      "bullets": [
+        "Peers over TCP",
+        "Path vector protocol",
+        "Advertising = a promise to forward"
+      ],
+      "narration": "In a BGP session, two BGP routers, called peers, exchange BGP messages over a semi-permanent TCP connection, advertising paths to different destination network prefixes: BGP is a path vector protocol. When AS3 advertises a prefix to AS1, AS3 promises that it will forward datagrams towards that prefix. AS3 can aggregate prefixes in its advertisement."
+    },
+    {
+      "title": "Distributing path information",
+      "slides": [
+        "Chapter_5_V7.01-DrRousan-July2023.pptx#51"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "eBGP 3a-1c, iBGP inside AS1, eBGP 1b-2a",
+          "said": [
+            "\\b3a\\b",
+            "\\b1c\\b",
+            "\\b2a\\b"
+          ]
+        }
+      ],
+      "bullets": [
+        "3a to 1c: eBGP",
+        "1c to AS1: iBGP",
+        "1b to 2a: eBGP"
+      ],
+      "narration": "Using the eBGP session between 3a and 1c, AS3 sends prefix reachability information to AS1. Router 1c can then use iBGP to distribute the new prefix information to all routers in AS1. Router 1b can then re-advertise the new reachability information to AS2, over the 1b to 2a eBGP session. When a router learns of a new prefix, it creates an entry for the prefix in its forwarding table."
+    },
+    {
+      "title": "BGP route selection and messages",
+      "slides": [
+        "Chapter_5_V7.01-DrRousan-July2023.pptx#52"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "route selection: local preference, shortest AS-PATH, hot potato",
+          "said": [
+            "local preference",
+            "AS.PATH",
+            "hot potato"
+          ]
+        },
+        {
+          "say": "the four BGP messages",
+          "said": [
+            "\\bOPEN\\b",
+            "\\bUPDATE\\b",
+            "KEEPALIVE",
+            "NOTIFICATION"
+          ]
+        }
+      ],
+      "bullets": [
+        "Local preference, AS-PATH, NEXT-HOP",
+        "Hot potato routing",
+        "OPEN, UPDATE, KEEPALIVE, NOTIFICATION"
+      ],
+      "narration": "A router may learn about more than one route to a destination AS. It selects a route by, in order: the local preference value attribute, a policy decision; the shortest AS-PATH; the closest NEXT-HOP router, which is hot potato routing; and additional criteria. There are four BGP messages. OPEN opens the TCP connection to the peer and authenticates the sender. UPDATE advertises a new path, or withdraws an old one. KEEPALIVE keeps the connection alive in the absence of UPDATES, and also ACKs an OPEN request. NOTIFICATION reports errors in a previous message, and is also used to close the connection."
+    },
+    {
+      "title": "BGP routing policy",
+      "slides": [
+        "Chapter_5_V7.01-DrRousan-July2023.pptx#55"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "dual-homed X does not advertise",
+          "said": [
+            "dual.homed"
+          ]
+        },
+        {
+          "say": "no revenue: B routes only for its customers",
+          "said": [
+            "revenue|customers"
+          ]
+        }
+      ],
+      "bullets": [
+        "X is dual-homed",
+        "X won't carry B to C traffic",
+        "B routes only for its customers"
+      ],
+      "narration": "Policy shapes what is advertised. A, B and C are provider networks, and W, X and Y are customers. X is dual-homed: attached to two networks, B and C. X does not want to route traffic from B to C via X, so X will not advertise to B a route to C. Similarly, A advertises the path A W to B, and B advertises B A W to X. Should B advertise B A W to C? No way: B gets no revenue for routing C B A W, since neither W nor C is B's customer. B wants to route only to and from its own customers."
+    },
+    {
+      "title": "Summary: BGP",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "BGP glues the ASes together. Peers exchange path vectors over TCP, eBGP between ASes and iBGP inside them, and every advertisement is a promise to forward. Routes are chosen by local preference, AS-PATH length and hot potato routing, and business policy decides what is advertised at all."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [
+    {
+      "slide": "Chapter_5_V7.01-DrRousan-July2023.pptx#51",
+      "shows": "use iBGP do distribute",
+      "correct": "use iBGP to distribute"
+    }
+  ],
+  "notes": "The course marks slides 38 to the end of chapter 5 as reading, not included in the final exam.",
+  "prediction": {
+    "before_scene": 5,
+    "question": "Should provider B advertise to provider C a BGP path to W through A, when neither W nor C is B's customer?",
+    "answer": "No: B earns nothing for carrying that traffic, so its policy keeps the route to itself."
+  },
+  "pause_question": {
+    "question": "Which BGP session spreads prefix information to all routers inside one AS?",
+    "answer": "iBGP."
+  }
+}

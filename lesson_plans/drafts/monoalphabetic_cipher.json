@@ -1,0 +1,106 @@
+{
+  "topic": "Monoalphabetic ciphers and frequency analysis",
+  "video_title": "Monoalphabetic ciphers and frequency analysis",
+  "aliases": [
+    "monoalphabetic",
+    "substitution cipher",
+    "letter frequency"
+  ],
+  "chapter": 3,
+  "course": "Cryptography",
+  "map_id": "monoalphabetic_cipher",
+  "calculator": "",
+  "inputs": {},
+  "scenes": [
+    {
+      "title": "Arbitrary substitution",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "26 factorial keys",
+          "said": [
+            "26 factorial"
+          ]
+        }
+      ],
+      "bullets": [
+        "Any permutation of 26 letters",
+        "26! > 4 x 10^26 keys"
+      ],
+      "narration": "Instead of a shift, a monoalphabetic cipher may map the plain alphabet to any permutation of the 26 letters. There are 26 factorial such keys, more than 4 times 10^26: far too many for a brute-force attack, many orders of magnitude more than DES's key space."
+    },
+    {
+      "title": "Frequency analysis",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "e is the most frequent letter",
+          "said": [
+            "\\be\\b.*most common|most common.*\\be\\b"
+          ]
+        },
+        {
+          "say": "frequencies",
+          "said": [
+            "frequenc"
+          ]
+        }
+      ],
+      "bullets": [
+        "e: about 12.7%",
+        "Then t, a, o, i, n",
+        "Digrams such as th"
+      ],
+      "narration": "But a monoalphabetic cipher keeps the frequencies of the language. In English, e is the most common letter, at about 12.7 percent, followed by t, a, o, i and n, and common digrams such as th. The cryptanalyst counts the ciphertext letters, matches the most frequent with e and t, and uses digrams and trigrams to fill in the rest, so the cipher falls even with this huge key space."
+    },
+    {
+      "title": "Homophones",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "homophones",
+          "said": [
+            "homophones"
+          ]
+        }
+      ],
+      "bullets": [
+        "Several symbols per letter",
+        "Flattens letter counts",
+        "Digram patterns survive"
+      ],
+      "narration": "One countermeasure gives each plaintext letter several substitutes, called homophones, in proportion to its frequency: e might be assigned 17 different cipher symbols. This flattens the single-letter frequencies, but the multiletter patterns such as digram frequencies survive, so the cipher can still be broken. Monoalphabetic ciphers are easy to break because they reflect the frequency data of the original alphabet."
+    },
+    {
+      "title": "Summary: monoalphabetic ciphers",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "A monoalphabetic cipher has an enormous key space, 26 factorial keys, but it maps each plaintext letter to the same cipher letter every time. That preserves the language's letter and digram frequencies, which frequency analysis exploits."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "Textbook only: Stallings, Cryptography and Network Security, 7th ed., section 3.2 (pp. 97-101); no course slides.",
+  "prediction": {
+    "before_scene": 2,
+    "question": "A monoalphabetic cipher has more than 4 x 10^26 keys. Is it secure?",
+    "answer": "No: frequency analysis breaks it, because letter frequencies survive."
+  },
+  "pause_question": {
+    "question": "Which English letter does frequency analysis of a monoalphabetic cipher look for first?",
+    "answer": "e, the most common letter."
+  }
+}

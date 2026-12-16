@@ -1,0 +1,131 @@
+{
+  "topic": "Sending a datagram to another subnet",
+  "video_title": "Sending a datagram to another subnet",
+  "aliases": [
+    "routing to another subnet",
+    "addressing routing to another LAN"
+  ],
+  "chapter": 6,
+  "course": "Computer Networks",
+  "map_id": "routing_to_another_subnet",
+  "calculator": "",
+  "inputs": {},
+  "scenes": [
+    {
+      "title": "The walkthrough",
+      "slides": [
+        "Chapter_6_V7.01-DrRousan-July2020.pptx#48"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "A 111.111.111.111, B 222.222.222.222",
+          "said": [
+            "111\\.111\\.111\\.111",
+            "222\\.222\\.222\\.222"
+          ]
+        }
+      ],
+      "bullets": [
+        "A to B through R",
+        "IP level and MAC level",
+        "A knows R's MAC address"
+      ],
+      "narration": "The walkthrough sends a datagram from A to B via the router R, focusing on addressing, at the IP level for the datagram and the MAC level for the frame. Assume that A knows B's IP address, that A knows the IP address of its first hop router, R, and that A knows R's MAC address. A is 111.111.111.111 with MAC 74-29-9C-E8-FF-55, and B is 222.222.222.222 with MAC 49-BD-D2-C7-56-2A."
+    },
+    {
+      "title": "A sends to R",
+      "slides": [
+        "Chapter_6_V7.01-DrRousan-July2020.pptx#49"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "MAC destination is R; IP destination is B",
+          "said": [
+            "E6-E9-00-17-BB-4B"
+          ]
+        }
+      ],
+      "bullets": [
+        "IP: A to B",
+        "MAC: A to R",
+        "MAC dest E6-E9-00-17-BB-4B"
+      ],
+      "narration": "A creates an IP datagram with IP source A and destination B. Then A creates a link-layer frame with R's MAC address as the destination address, and the frame contains the A to B IP datagram. So the frame has MAC source 74-29-9C-E8-FF-55, A's, and MAC destination E6-E9-00-17-BB-4B, R's interface; the datagram inside has IP source 111.111.111.111 and IP destination 222.222.222.222."
+    },
+    {
+      "title": "R receives the frame",
+      "slides": [
+        "Chapter_6_V7.01-DrRousan-July2020.pptx#50"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "the datagram is removed and passed up to IP",
+          "said": [
+            "passed up"
+          ]
+        }
+      ],
+      "bullets": [
+        "Frame received at R",
+        "R extracts the datagram",
+        "Forward toward B"
+      ],
+      "narration": "The frame is sent from A to R. At R, the frame is received, the datagram is removed from the frame, and it is passed up to IP. R looks up the destination, 222.222.222.222, in its forwarding table, and finds the interface on B's subnet."
+    },
+    {
+      "title": "R sends to B",
+      "slides": [
+        "Chapter_6_V7.01-DrRousan-July2020.pptx#51"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "the IP addresses stay A to B; the MAC addresses change per hop",
+          "said": [
+            "49-BD-D2-C7-56-2A",
+            "1A-23-F9-CD-06-9B"
+          ]
+        }
+      ],
+      "bullets": [
+        "IP unchanged: A to B",
+        "New frame: R to B",
+        "MAC dest 49-BD-D2-C7-56-2A"
+      ],
+      "narration": "R forwards the datagram, still with IP source A and destination B. R creates a new link-layer frame with B's MAC address as the destination address. The frame has MAC source 1A-23-F9-CD-06-9B, R's interface on B's subnet, and MAC destination 49-BD-D2-C7-56-2A, B's; the datagram inside is unchanged."
+    },
+    {
+      "title": "Summary: routing to another subnet",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "Across the two subnets, the IP datagram keeps the same source A and destination B the whole way. The frames change at every hop: A to R's MAC address on the first link, R to B's MAC address on the second, with R learning the next MAC address from its own ARP table."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "",
+  "prediction": {
+    "before_scene": 2,
+    "question": "When A sends a datagram to B on another subnet through router R, which destination MAC address does A put in the frame?",
+    "answer": "R's MAC address, E6-E9-00-17-BB-4B; the IP destination stays B."
+  },
+  "pause_question": {
+    "question": "Which addresses change at each hop when routing to another subnet: the IP addresses or the MAC addresses?",
+    "answer": "The MAC addresses; the IP addresses stay A to B."
+  }
+}

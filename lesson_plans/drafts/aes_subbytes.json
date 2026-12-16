@@ -1,0 +1,123 @@
+{
+  "topic": "AES SubBytes and the S-box",
+  "video_title": "AES SubBytes and the S-box",
+  "aliases": [
+    "SubBytes",
+    "S-box",
+    "substitute bytes"
+  ],
+  "chapter": 6,
+  "course": "Cryptography",
+  "map_id": "aes_subbytes",
+  "calculator": "aes_byte",
+  "inputs": {
+    "byte": "95",
+    "column": "87 6e 46 a6"
+  },
+  "scenes": [
+    {
+      "title": "SubBytes",
+      "slides": [
+        "Ch06-AES.pdf#17"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "row and column from the two halves",
+          "said": [
+            "row",
+            "column"
+          ]
+        },
+        {
+          "say": "non-linear",
+          "said": [
+            "non.linear"
+          ]
+        }
+      ],
+      "bullets": [
+        "Left 4 bits: row",
+        "Right 4 bits: column",
+        "Non-linear: multiplicative inverse"
+      ],
+      "narration": "Substitute bytes, SubBytes, is a lookup table, or a mathematical computation. Each byte is mapped to a different byte: the leftmost 4 bits of the byte are used as a row value and the rightmost 4 bits as a column value, which index into the S-box. The transformation is non-linear, because it uses the multiplicative inverse, and has low correlation between input and output bits."
+    },
+    {
+      "title": "How the S-box is built",
+      "slides": [
+        "Ch06-AES.pdf#19"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "multiplicative inverse in GF(2^8)",
+          "said": [
+            "GF\\(2\\^8\\)"
+          ]
+        },
+        {
+          "say": "affine transformation",
+          "said": [
+            "affine"
+          ]
+        }
+      ],
+      "bullets": [
+        "Start with yx at row y, column x",
+        "Inverse in GF(2^8)",
+        "Then the affine transformation"
+      ],
+      "narration": "To construct the S-box mathematically, initialize it with the byte values in ascending sequence, row by row, so the byte at row y and column x holds yx. Map each byte to its multiplicative inverse in the finite field GF(2^8); the value 00 is mapped to itself. Then apply an affine transformation to each bit of the result."
+    },
+    {
+      "title": "SubBytes of {byte}",
+      "slides": [],
+      "picture": "anim_explainer:aes_subbytes",
+      "inputs": [
+        "{byte}"
+      ],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "the S-box value",
+          "said": [
+            "{sbox}"
+          ]
+        }
+      ],
+      "bullets": [
+        "S-box index: {row}, {col}",
+        "Inverse: {inverse}",
+        "S-box: {sbox}"
+      ],
+      "narration": "The figure follows the byte {byte} through SubBytes. Its left digit, {row}, and its right digit, {col}, index the S-box. Mathematically, the inverse of {byte} in GF(2^8) is {inverse}, and the affine transformation turns it into {sbox}, the value in the table."
+    },
+    {
+      "title": "Summary: AES SubBytes",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "SubBytes replaces every byte of the State through the S-box: the byte's left digit picks the row and the right digit the column. Each entry is the byte's inverse in GF(2^8) followed by an affine transformation, which makes the step non-linear."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "",
+  "prediction": {
+    "before_scene": 3,
+    "question": "Which digits of the byte {byte} does SubBytes use to index the S-box?",
+    "answer": "The left digit {row} and the right digit {col} of {byte} index the S-box."
+  },
+  "pause_question": {
+    "question": "What makes AES SubBytes non-linear?",
+    "answer": "The multiplicative inverse in GF(2^8)."
+  }
+}

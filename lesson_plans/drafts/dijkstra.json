@@ -1,0 +1,166 @@
+{
+  "topic": "Link-state routing: Dijkstra's algorithm",
+  "video_title": "Link-state routing: Dijkstra's algorithm",
+  "aliases": [
+    "Dijkstra",
+    "link state",
+    "link-state routing",
+    "shortest path"
+  ],
+  "chapter": 5,
+  "course": "Computer Networks",
+  "map_id": "dijkstra",
+  "calculator": "",
+  "inputs": {},
+  "scenes": [
+    {
+      "title": "A link-state routing algorithm",
+      "slides": [
+        "Chapter_5_V7.01-DrRousan-July2023.pptx#12"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "link state broadcast: all nodes have the same information",
+          "said": [
+            "link state broadcast"
+          ]
+        },
+        {
+          "say": "D(v), p(v), N'",
+          "said": [
+            "predecessor",
+            "N prime"
+          ]
+        }
+      ],
+      "bullets": [
+        "Link state broadcast",
+        "One source to all nodes",
+        "c(x,y), D(v), p(v), N'"
+      ],
+      "narration": "Dijkstra's algorithm is a link-state routing algorithm. The net topology and the link costs are known to all nodes, through link state broadcast, so all nodes have the same information. It computes the least cost paths from one node, the source, to all other nodes, which gives that node's forwarding table. It is iterative: after k iterations, it knows the least cost paths to k destinations. Its notation: c of x, y is the link cost from x to y, infinity if they are not direct neighbors; D of v is the current cost of the path from the source to v; p of v is the predecessor node along that path; and N prime is the set of nodes whose least cost path is definitely known."
+    },
+    {
+      "title": "The algorithm",
+      "slides": [
+        "Chapter_5_V7.01-DrRousan-July2023.pptx#13"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "D(v) = min(D(v), D(w) + c(w,v))",
+          "said": [
+            "minimum",
+            "D of w plus c of w, v"
+          ]
+        }
+      ],
+      "bullets": [
+        "N' starts with u alone",
+        "Add the cheapest w",
+        "D(v) = min(D(v), D(w) + c(w,v))"
+      ],
+      "narration": "Initialization: N prime holds only u. For every node v, if v is adjacent to u, D of v is the link cost c of u, v; otherwise it is infinity. Then the loop: find w not in N prime such that D of w is a minimum, and add w to N prime. Update D of v for every v adjacent to w and not in N prime: D of v becomes the minimum of D of v and D of w plus c of w, v. The new cost to v is either the old cost to v, or the known shortest path cost to w plus the cost from w to v. Repeat until all nodes are in N prime."
+    },
+    {
+      "title": "Dijkstra's table, step by step",
+      "slides": [],
+      "picture": "anim_explainer:dijkstra_table",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "the final least costs",
+          "said": [
+            "z 4|z costs 4|z becomes 4"
+          ]
+        }
+      ],
+      "bullets": [
+        "x first: w 4, y 2",
+        "Then v, then y: w 3, z 4",
+        "Final: v 2, w 3, x 1, y 2, z 4"
+      ],
+      "narration": "The table runs the slide's second example from u. At the start only u's direct links are known: v costs 2, w costs 5, x costs 1, and y and z are infinity. The cheapest node not yet final is x, with 1, so it joins N prime; through x, w becomes 4, cheaper than 5, and y becomes 2. Next v joins, and nothing gets cheaper. Then y joins; through y, w becomes 3 and z becomes 4. Then w and z join with nothing cheaper. The least costs from u are v 2, w 3, x 1, y 2 and z 4."
+    },
+    {
+      "title": "Shortest-path tree and forwarding table",
+      "slides": [
+        "Chapter_5_V7.01-DrRousan-July2023.pptx#16"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "the forwarding table: v via (u,v), the rest via (u,x)",
+          "said": [
+            "u, x|\\(u,x\\)"
+          ]
+        }
+      ],
+      "bullets": [
+        "Trace predecessors: the tree",
+        "v: (u,v)",
+        "x, y, w, z: (u,x)"
+      ],
+      "narration": "Tracing the predecessor nodes back from each destination gives the shortest-path tree from u. The resulting forwarding table in u says which link to use for each destination: v through link u, v, and x, y, w and z all through link u, x. Ties can exist, and they can be broken arbitrarily."
+    },
+    {
+      "title": "The first example",
+      "slides": [
+        "Chapter_5_V7.01-DrRousan-July2023.pptx#14"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "z ends at 12 through y",
+          "said": [
+            "\\b12\\b"
+          ]
+        }
+      ],
+      "bullets": [
+        "First row: v 7, w 3, x 5",
+        "w joins first",
+        "z: 12 through y"
+      ],
+      "narration": "The slide's first example works the same way on another graph. From u, the first row has D of v = 7, D of w = 3 and D of x = 5. w joins first, at cost 3. Step by step the set grows to u, w, x, v, y and z, and the last node, z, ends at cost 12 through y."
+    },
+    {
+      "title": "Summary: Dijkstra's algorithm",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "Dijkstra's link-state algorithm grows a set N prime of nodes with known least costs, always adding the cheapest remaining node and updating its neighbors with the minimum of the old cost and the new path. The predecessors form the shortest-path tree, which gives the forwarding table."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [
+    {
+      "slide": "Chapter_5_V7.01-DrRousan-July2023.pptx#13",
+      "shows": "Dijsktra's algorithm",
+      "correct": "Dijkstra's algorithm"
+    }
+  ],
+  "notes": "",
+  "prediction": {
+    "before_scene": 3,
+    "question": "Starting Dijkstra's algorithm at u, with links u-v 2, u-x 1 and u-w 5: which node joins N' first?",
+    "answer": "x, the cheapest at cost 1."
+  },
+  "pause_question": {
+    "question": "In Dijkstra's algorithm, how is D(v) updated when w joins N'?",
+    "answer": "D(v) = min(D(v), D(w) + c(w,v))."
+  }
+}

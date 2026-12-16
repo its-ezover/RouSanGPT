@@ -29,7 +29,7 @@ import fact_check  # noqa: E402
 import finite_field_tools as ff  # noqa: E402
 import settings  # noqa: E402
 import video_beats  # noqa: E402
-import video_check  # noqa: E402
+import video_rules  # noqa: E402
 import video_tools  # noqa: E402
 import visual_kit  # noqa: E402
 
@@ -78,7 +78,7 @@ REQUEST = ("Make a 7-scene video. Multiply {57} and {83} in GF(2^8) with the AES
            "e = 3 as a flowchart of key generation, encryption and decryption, compute d, encrypt the message 9 and "
            "decrypt it with square-and-multiply.")
 check("RSA numbers from the request: d = 27, c = 14",
-      {k: video_check.rsa_numbers(REQUEST)[k] for k in ("n", "d", "c")}, {"n": 55, "d": 27, "c": 14})
+      {k: video_rules.rsa_numbers(REQUEST)[k] for k in ("n", "d", "c")}, {"n": 55, "d": 27, "c": 14})
 bad = {
     "multiply with 57 and 83 read as decimals": scene("Galois Field Multiplication", diagram_type="explainer",
                                                       explainer_kind="gf2n_multiply", explainer_inputs=["57", "83"]),
@@ -100,31 +100,31 @@ want = {"multiply with 57 and 83 read as decimals": ("gf2n_multiply", ["0x57", "
         "RSA decryption as a message diagram": ("modular_power", ["14", "27", "55"]),
         "RSA decryption with a shortened exponent": ("modular_power", ["14", "27", "55"])}
 for name, sc in bad.items():
-    fixed = video_check.fitting_fix(sc, REQUEST)
+    fixed = video_rules.fitting_fix(sc, REQUEST)
     check(f"wrong picture found and fixed: {name}",
-          (bool(video_check.wrong_picture(sc, REQUEST)), fixed and (fixed.explainer_kind, fixed.explainer_inputs)),
+          (bool(video_rules.wrong_picture(sc, REQUEST)), fixed and (fixed.explainer_kind, fixed.explainer_inputs)),
           (True, want[name]))
 good = scene("Square and Multiply", diagram_type="anim_explainer", explainer_kind="modular_power",
              explainer_inputs=["88", "7", "187"])
-check("the student's own numbers pass", video_check.wrong_picture(good, "Calculate 88^7 mod 187 with square-and-multiply."),
+check("the student's own numbers pass", video_rules.wrong_picture(good, "Calculate 88^7 mod 187 with square-and-multiply."),
       [])
 defaults = scene("Square and Multiply", diagram_type="anim_explainer", explainer_kind="modular_power",
                  explainer_inputs=[])
 check("the slides' example instead of the student's numbers is a problem",
-      bool(video_check.wrong_picture(defaults, "Calculate 88^7 mod 187 with square-and-multiply.")))
+      bool(video_rules.wrong_picture(defaults, "Calculate 88^7 mod 187 with square-and-multiply.")))
 arp = scene("IPv4 addressing and ARP", diagram_type="anim_explainer", explainer_kind="ip_address")
-fixed = video_check.fitting_fix(arp)
+fixed = video_rules.fitting_fix(arp)
 check("ARP shown as the IP address picture becomes the broadcast request and unicast reply",
       (fixed.diagram_type, any("FF-FF-FF-FF-FF-FF" in m for m in fixed.sequence_messages)),
       ("anim_message_exchange", True))
 poly = scene("Polynomial Arithmetic Basics", diagram_type="anim_explainer", explainer_kind="gcd",
              explainer_inputs=["710", "310"])
 check("polynomial arithmetic with the integer gcd table is a problem",
-      video_check.fitting_fix(poly).explainer_kind, "gf2n_multiply")
-problems = video_check.check_storyboard(video_tools.Storyboard(video_title="t", scenes=[
+      video_rules.fitting_fix(poly).explainer_kind, "gf2n_multiply")
+problems = video_rules.check_storyboard(video_tools.Storyboard(video_title="t", scenes=[
     scene("Intro"), bad["GF inverse drawn as an integer inverse"], scene("Summary")]), REQUEST)
-check("check_storyboard reports the wrong picture", any(k == video_check.PICTURE and i == 2 for i, k, _ in problems))
-safe = video_check.make_safe(video_tools.Storyboard(video_title="t", scenes=[
+check("check_storyboard reports the wrong picture", any(k == video_rules.PICTURE and i == 2 for i, k, _ in problems))
+safe = video_rules.make_safe(video_tools.Storyboard(video_title="t", scenes=[
     scene("Intro"), bad["GF inverse drawn as an integer inverse"], scene("Summary")]), problems, REQUEST)
 check("make_safe uses the known fix, not bullets", (safe.scenes[1].explainer_kind, safe.scenes[1].explainer_inputs),
       ("gf2n_inverse", ["0x95"]))
@@ -157,7 +157,7 @@ check("stream cipher: 10110010 XOR 01101100", visual_kit.build("stream_cipher", 
 for name in ("arp", "dns", "handshake"):
     _, _, parties, messages, _ = video_tools.SEQUENCES[name]
     sc = scene(name, diagram_type="sequence", sequence_participants=parties, sequence_messages=messages)
-    check(f"the {name} message exchange can be drawn", video_check.picture_problems(sc), [])
+    check(f"the {name} message exchange can be drawn", video_rules.picture_problems(sc), [])
 
 # ---- B6: the offer of the next part ----
 part1 = video_tools.Storyboard(video_title="t", scenes=[scene("a")], chapter="Networks chapter 6: Link Layer",

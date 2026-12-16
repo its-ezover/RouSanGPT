@@ -1,0 +1,240 @@
+{
+  "topic": "Non-persistent and persistent HTTP",
+  "video_title": "Non-persistent and persistent HTTP",
+  "aliases": [
+    "non-persistent HTTP",
+    "persistent HTTP",
+    "HTTP response time",
+    "pipelining",
+    "RTT"
+  ],
+  "chapter": 2,
+  "course": "Computer Networks",
+  "map_id": "persistent_http",
+  "calculator": "http_response_time",
+  "inputs": {
+    "rtt_ms": 100,
+    "objects": 10,
+    "transmit_ms": 0,
+    "parallel": 5
+  },
+  "scenes": [
+    {
+      "title": "Two kinds of HTTP connections",
+      "slides": [
+        "Chapter_2_V7.01-DrRousan-July2023.pptx#26"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "non-persistent: at most one object per connection",
+          "said": [
+            "one object"
+          ]
+        },
+        {
+          "say": "persistent: multiple objects",
+          "said": [
+            "multiple objects"
+          ]
+        }
+      ],
+      "bullets": [
+        "Non-persistent: one object per connection",
+        "Persistent: many objects per connection"
+      ],
+      "narration": "HTTP connections come in two kinds. With non-persistent HTTP, at most one object is sent over a TCP connection, and then the connection is closed, so downloading multiple objects requires multiple connections. Persistent HTTP keeps its TCP connection, and many objects travel over that one connection."
+    },
+    {
+      "title": "Non-persistent HTTP, step by step",
+      "slides": [
+        "Chapter_2_V7.01-DrRousan-July2023.pptx#27"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "the client sends the request into the TCP connection socket",
+          "said": [
+            "request message"
+          ]
+        }
+      ],
+      "bullets": [
+        "1: TCP connection, port 80",
+        "2: request with the URL",
+        "3: response with the object"
+      ],
+      "narration": "Suppose a user enters the URL of a page that contains text and references to 10 JPEG images. In step 1a, the HTTP client initiates a TCP connection to the HTTP server at www.someSchool.edu on port 80. In step 1b, the server, waiting for TCP connections on port 80, accepts the connection and notifies the client. In step 2, the client sends an HTTP request message, containing the URL, into the TCP connection socket. In step 3, the server receives the request, forms a response message containing the requested object, and sends it into its socket."
+    },
+    {
+      "title": "Then the connection closes",
+      "slides": [
+        "Chapter_2_V7.01-DrRousan-July2023.pptx#28"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "steps 1 to 5 repeated for each object",
+          "said": [
+            "repeated"
+          ]
+        }
+      ],
+      "bullets": [
+        "4: server closes",
+        "5: client parses the HTML",
+        "6: repeat for each of 10 images"
+      ],
+      "narration": "In step 4, the HTTP server closes the TCP connection. In step 5, the client receives the response containing the HTML file and displays it. Parsing the HTML file, it finds the 10 referenced JPEG objects. In step 6, steps 1 to 5 are repeated for each of the 10 JPEG objects: a new TCP connection for every image."
+    },
+    {
+      "title": "Response time: 2 RTT plus transmission",
+      "slides": [
+        "Chapter_2_V7.01-DrRousan-July2023.pptx#29"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "2 RTT plus file transmission time",
+          "said": [
+            "2 RTT|two RTTs?|2RTT",
+            "transmission time"
+          ]
+        }
+      ],
+      "bullets": [
+        "RTT: to the server and back",
+        "1 RTT: TCP connection",
+        "1 RTT: request and first bytes",
+        "2RTT + transmission time"
+      ],
+      "narration": "RTT, the round trip time, is the time for a small packet to travel from the client to the server and back. Non-persistent HTTP needs one RTT to initiate the TCP connection, and one RTT for the HTTP request and the first few bytes of the response to return. Then the file takes its transmission time. So the non-persistent HTTP response time is 2 RTT plus the file transmission time, for every object."
+    },
+    {
+      "title": "Persistent HTTP",
+      "slides": [
+        "Chapter_2_V7.01-DrRousan-July2023.pptx#31"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "server leaves the connection open",
+          "said": [
+            "open"
+          ]
+        },
+        {
+          "say": "as little as one RTT for all objects",
+          "said": [
+            "one RTT|1 RTT"
+          ]
+        }
+      ],
+      "bullets": [
+        "Non-persistent: 2 RTT per object, OS overhead",
+        "Persistent: connection left open",
+        "Pipelined: as little as 1 RTT for all objects"
+      ],
+      "narration": "Non-persistent HTTP has issues: it requires 2 RTTs per object, and the operating system has overhead for each TCP connection, so browsers often open parallel TCP connections to fetch the referenced objects. With persistent HTTP, the server leaves the connection open after sending a response, and the later HTTP messages between the same client and server are sent over the open connection. With pipelining, the client sends requests as soon as it meets a referenced object, so all the referenced objects can take as little as one RTT."
+    },
+    {
+      "title": "Comparing the four cases",
+      "slides": [],
+      "picture": "explainer:http_response_time",
+      "inputs": [
+        "{rtt}",
+        "{objects}",
+        "{t}",
+        "{parallel}"
+      ],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "the four response times",
+          "said": [
+            "\\b{np_serial}\\b",
+            "\\b{np_parallel}\\b",
+            "\\b{p_serial}\\b",
+            "\\b{p_pipe}\\b"
+          ]
+        }
+      ],
+      "bullets": [
+        "Non-persistent: {np_serial} ms",
+        "{parallel} parallel: {np_parallel} ms",
+        "Persistent: {p_serial} ms",
+        "Pipelined: {p_pipe} ms"
+      ],
+      "narration": "The figure compares the response times with an RTT of {rtt} milliseconds, a base file and {objects} objects, and a transmission time of {t} milliseconds per object. Non-persistent, one at a time, takes 1 plus {objects} times 2 RTT plus t, which is {np_serial} milliseconds. With {parallel} parallel connections, the objects come in {rounds} rounds, for {np_parallel} milliseconds. Persistent without pipelining needs one RTT plus t per object after the base file: {p_serial} milliseconds. Persistent with pipelining needs a single RTT for all the objects: {p_pipe} milliseconds."
+    },
+    {
+      "title": "Pros and cons of persistent connections",
+      "slides": [
+        "Chapter_2_V7.01-DrRousan-July2023.pptx#34"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "fewer connections: lower CPU and memory, less congestion",
+          "said": [
+            "CPU",
+            "congestion"
+          ]
+        },
+        {
+          "say": "resources kept occupied",
+          "said": [
+            "occupied"
+          ]
+        }
+      ],
+      "bullets": [
+        "Less CPU and memory",
+        "Pipelining",
+        "Less congestion and latency",
+        "But: resources stay occupied"
+      ],
+      "narration": "Persistent connections have five advantages: lower CPU and memory usage because there are fewer connections; HTTP pipelining of requests and responses; reduced network congestion, with fewer TCP connections; reduced latency in later requests, with no handshaking; and errors can be reported without closing the TCP connection. The disadvantage is that resources may be kept occupied even when they are not needed. Most modern browsers, such as Chrome and Firefox, use persistent connections."
+    },
+    {
+      "title": "Summary: persistent vs non-persistent HTTP",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "Non-persistent HTTP opens a new TCP connection for every object and pays 2 RTT plus the transmission time each time. Persistent HTTP keeps one connection open, and with pipelining all the referenced objects can arrive in about one RTT."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [
+    {
+      "slide": "Chapter_2_V7.01-DrRousan-July2023.pptx#30",
+      "shows": "Each objection takes two RTT",
+      "correct": "Each object takes two RTT"
+    }
+  ],
+  "notes": "",
+  "prediction": {
+    "before_scene": 6,
+    "question": "With an RTT of {rtt} ms and {objects} objects, how long does non-persistent HTTP take, one object at a time?",
+    "answer": "(1 + {objects}) x 2 RTT = {np_serial} ms."
+  },
+  "pause_question": {
+    "question": "With persistent, pipelined HTTP, an RTT of {rtt} ms and {objects} objects, what is the response time?",
+    "answer": "2 RTT for the base file plus 1 RTT for all the objects: {p_pipe} ms."
+  }
+}

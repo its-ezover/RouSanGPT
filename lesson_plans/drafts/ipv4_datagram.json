@@ -1,0 +1,125 @@
+{
+  "topic": "IPv4 datagram format",
+  "video_title": "IPv4 datagram format",
+  "aliases": [
+    "IP datagram format",
+    "IPv4 header",
+    "TTL"
+  ],
+  "chapter": 4,
+  "course": "Computer Networks",
+  "map_id": "ipv4_datagram",
+  "calculator": "",
+  "inputs": {},
+  "scenes": [
+    {
+      "title": "The Internet network layer",
+      "slides": [
+        "Chapter_4_V7.01-DRRousan-July2023.pptx#38"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "IP, routing protocols, ICMP",
+          "said": [
+            "\\bIP\\b",
+            "\\bICMP\\b",
+            "\\bBGP\\b"
+          ]
+        }
+      ],
+      "bullets": [
+        "IP: addressing, datagram format",
+        "Routing: RIP, OSPF, BGP",
+        "ICMP: errors, signaling"
+      ],
+      "narration": "The Internet network layer, in hosts and routers, has three parts. The IP protocol gives the addressing conventions, the datagram format, and the packet handling conventions. Routing protocols, RIP, OSPF and BGP, do path selection and fill the forwarding table. And the ICMP protocol does error reporting and router signaling."
+    },
+    {
+      "title": "The IP datagram format",
+      "slides": [
+        "Chapter_4_V7.01-DRRousan-July2023.pptx#39"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "time to live decremented at each router",
+          "said": [
+            "time to live|\\bTTL\\b",
+            "decremented"
+          ]
+        },
+        {
+          "say": "upper layer protocol TCP 6, UDP 17",
+          "said": [
+            "\\b6\\b",
+            "\\b17\\b"
+          ]
+        }
+      ],
+      "bullets": [
+        "Version, header length, type, length",
+        "Identifier, flags, offset",
+        "TTL, protocol, checksum",
+        "32-bit source and destination"
+      ],
+      "narration": "The IP datagram header is 32 bits wide. The first row has the IP protocol version number, the header length, counted in 32-bit words, the type of service, and the total datagram length in bytes. The next row is for fragmentation and reassembly: a 16-bit identifier, flags, and the fragment offset. Then come the time to live, which is the maximum number of remaining hops, decremented at each router; the upper layer protocol, such as TCP, 6, or UDP, 17; and the header checksum. Then the 32-bit source IP address, the 32-bit destination IP address, options, such as a timestamp or record route, and the data."
+    },
+    {
+      "title": "How much overhead?",
+      "slides": [
+        "Chapter_4_V7.01-DRRousan-July2023.pptx#39"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "20 + 20 = 40 bytes of overhead",
+          "said": [
+            "\\b20\\b",
+            "\\b40\\b"
+          ]
+        }
+      ],
+      "bullets": [
+        "20 bytes of TCP header",
+        "20 bytes of IP header",
+        "40 bytes + app overhead"
+      ],
+      "narration": "How much overhead does a datagram carry? A TCP segment has a 20-byte header, and the IP datagram adds 20 more bytes of header, so 40 bytes of headers come before the application data, plus whatever the application layer adds."
+    },
+    {
+      "title": "Summary: the IPv4 datagram",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "The IPv4 header carries the version, lengths, fragmentation fields, a time to live that each router decrements, the upper layer protocol number, a checksum, and the 32-bit source and destination addresses. With TCP, 40 bytes of headers ride on every datagram."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [
+    {
+      "slide": "Chapter_4_V7.01-DRRousan-July2023.pptx#39",
+      "shows": "header length (bytes)",
+      "correct": "header length (in 32-bit words: 5 means a 20-byte header)"
+    }
+  ],
+  "notes": "",
+  "prediction": {
+    "before_scene": 2,
+    "question": "What happens to the IPv4 time to live field at each router?",
+    "answer": "The time to live is decremented by one."
+  },
+  "pause_question": {
+    "question": "Which number does the IP datagram's upper layer protocol field hold for TCP, and for UDP?",
+    "answer": "6 for TCP, 17 for UDP."
+  }
+}

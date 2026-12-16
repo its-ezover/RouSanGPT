@@ -1,0 +1,116 @@
+{
+  "topic": "Groups, rings and fields",
+  "video_title": "Groups, rings and fields",
+  "aliases": [
+    "group",
+    "ring",
+    "field",
+    "abelian group"
+  ],
+  "chapter": 5,
+  "course": "Cryptography",
+  "map_id": "groups_rings_fields",
+  "calculator": "",
+  "inputs": {},
+  "scenes": [
+    {
+      "title": "Groups",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "closure, associativity, identity, inverse",
+          "said": [
+            "closure",
+            "identity",
+            "inverse"
+          ]
+        }
+      ],
+      "bullets": [
+        "Closure, associativity",
+        "Identity, inverse",
+        "Abelian: commutative"
+      ],
+      "narration": "A group is a set of elements with a binary operation, written as addition here, that obeys four axioms: closure, so a plus b is in the set; associativity; an identity element e, with a plus e = a; and an inverse a prime for every a, with a plus a prime = e. A group is abelian if the operation is also commutative. The integers under addition form an abelian group."
+    },
+    {
+      "title": "Rings",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "ring",
+          "said": [
+            "ring"
+          ]
+        },
+        {
+          "say": "integral domain",
+          "said": [
+            "integral domain"
+          ]
+        }
+      ],
+      "bullets": [
+        "Abelian group under addition",
+        "Multiplication closed, associative, distributive",
+        "Integral domain: 1, no zero divisors"
+      ],
+      "narration": "A ring has two operations, addition and multiplication. It is an abelian group under addition; multiplication is closed and associative; and multiplication distributes over addition. A ring is commutative if multiplication commutes, and a commutative ring is an integral domain if it has a multiplicative identity 1 and no zero divisors: a b = 0 only when a or b is 0. The integers form an integral domain."
+    },
+    {
+      "title": "Fields",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "every nonzero element has an inverse",
+          "said": [
+            "multiplicative inverse"
+          ]
+        },
+        {
+          "say": "integers not a field",
+          "said": [
+            "integers are not"
+          ]
+        }
+      ],
+      "bullets": [
+        "Every nonzero element has an inverse",
+        "Add, subtract, multiply, divide",
+        "Integers: not a field"
+      ],
+      "narration": "A field is an integral domain in which every element except 0 has a multiplicative inverse. In a field we can add, subtract, multiply and divide without leaving the set, because a divided by b is a times the inverse of b. The rational, real and complex numbers are fields; the integers are not, because only 1 and minus 1 have integer inverses."
+    },
+    {
+      "title": "Summary: groups, rings and fields",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "A group has one operation with closure, associativity, an identity and inverses. A ring adds multiplication, and an integral domain has 1 and no zero divisors. A field also gives every nonzero element a multiplicative inverse, so division works: the structure ciphers like AES compute in."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "Textbook only: Stallings, Cryptography and Network Security, 7th ed., section 5.1-5.3 (pp. 145-150); no course slides.",
+  "prediction": {
+    "before_scene": 3,
+    "question": "Are the integers a field?",
+    "answer": "No: most integers, such as 2, have no integer multiplicative inverse."
+  },
+  "pause_question": {
+    "question": "What does a field add to an integral domain?",
+    "answer": "A multiplicative inverse for every nonzero element."
+  }
+}

@@ -1,0 +1,158 @@
+{
+  "topic": "AES AddRoundKey and key expansion",
+  "video_title": "AES AddRoundKey and key expansion",
+  "aliases": [
+    "AddRoundKey",
+    "key expansion",
+    "round keys",
+    "AES key schedule"
+  ],
+  "chapter": 6,
+  "course": "Cryptography",
+  "map_id": "aes_addroundkey_key_expansion",
+  "calculator": "",
+  "inputs": {},
+  "scenes": [
+    {
+      "title": "AddRoundKey",
+      "slides": [
+        "Ch06-AES.pdf#27"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "XOR with the round key",
+          "said": [
+            "XORed with the 128 bits of the round key"
+          ]
+        }
+      ],
+      "bullets": [
+        "State XOR round key",
+        "Column with one key word",
+        "Simple, touches every bit"
+      ],
+      "narration": "In AddRoundKey, the 128 bits of State are bitwise XORed with the 128 bits of the round key. The operation is viewed as a columnwise operation between the 4 bytes of a State column and one word of the round key, and can also be viewed as a byte-level operation. It is as simple as possible and affects every bit of State; the complexity of the round key expansion, plus the complexity of the other stages, ensures security."
+    },
+    {
+      "title": "Key expansion",
+      "slides": [
+        "Ch06-AES.pdf#29"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "44 words",
+          "said": [
+            "44 words"
+          ]
+        },
+        {
+          "say": "10 rounds",
+          "said": [
+            "10 rounds"
+          ]
+        }
+      ],
+      "bullets": [
+        "Input: a 16-byte key",
+        "44 words out",
+        "Initial key plus 10 rounds"
+      ],
+      "narration": "AES key expansion takes as input a four-word, 16-byte key and produces a linear array of 44 words, 176 bytes, in the case of a 128-bit key. This is sufficient to provide a four-word round key for the initial AddRoundKey stage and each of the 10 rounds of the cipher. The key is copied into the first four words of the expanded key, and the remainder is filled in four words at a time."
+    },
+    {
+      "title": "The function g",
+      "slides": [
+        "Ch06-AES.pdf#31"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "RotWord, SubWord, Rcon",
+          "said": [
+            "RotWord",
+            "SubWord",
+            "Rcon"
+          ]
+        }
+      ],
+      "bullets": [
+        "w[i] = w[i - 1] XOR w[i - 4]",
+        "g: RotWord, SubWord, Rcon"
+      ],
+      "narration": "Each added word w[i] depends on the immediately preceding word, w[i minus 1], and the word four positions back, w[i minus 4]: they are XORed. For a word whose position is a multiple of 4, a more complex function g is applied to w[i minus 1] first. g consists of three subfunctions. RotWord performs a one-byte circular left shift on a word, so B0, B1, B2, B3 becomes B1, B2, B3, B0. SubWord performs a byte substitution on each byte of its input word, using the S-box. And the result of steps 1 and 2 is XORed with a round constant, Rcon[j]."
+    },
+    {
+      "title": "Expanding a key",
+      "slides": [],
+      "picture": "anim_explainer:aes_key_expansion",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "g every fourth word",
+          "said": [
+            "every fourth word"
+          ]
+        }
+      ],
+      "bullets": [
+        "w[0..3] = the key",
+        "g every fourth word"
+      ],
+      "narration": "The figure runs AES key expansion. The first four words, w[0] to w[3], are the key itself. Each next word XORs the word before it with the word four back, and every fourth word first passes the previous word through g: RotWord, SubWord and the round constant Rcon."
+    },
+    {
+      "title": "Why this design",
+      "slides": [
+        "Ch06-AES.pdf#32"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "round constant eliminates symmetry",
+          "said": [
+            "symmetry"
+          ]
+        }
+      ],
+      "bullets": [
+        "Resists known attacks",
+        "Rcon breaks the symmetry",
+        "Partial key reveals little"
+      ],
+      "narration": "The Rijndael developers designed the key expansion algorithm to be resistant to known cryptanalytic attacks. The round-dependent round constant eliminates the symmetry between the ways in which round keys are generated in different rounds. Knowledge of a part of the cipher key or round key does not enable calculation of many other round-key bits."
+    },
+    {
+      "title": "Summary: AddRoundKey and key expansion",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "AddRoundKey XORs the State with a 128-bit round key, the only step that uses the key. Key expansion stretches a 16-byte key into 44 words, XORing each word with the one four back and passing every fourth through g, so each round gets a different key."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "",
+  "prediction": {
+    "before_scene": 2,
+    "question": "How many words does AES key expansion produce from a 128-bit key?",
+    "answer": "44 words: four for the initial AddRoundKey and four for each of the 10 rounds."
+  },
+  "pause_question": {
+    "question": "What are the three steps of the AES key expansion function g?",
+    "answer": "RotWord, SubWord, and XOR with the round constant Rcon."
+  }
+}

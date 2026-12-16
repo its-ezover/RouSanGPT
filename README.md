@@ -355,6 +355,23 @@ A video is made from scenes. Each scene is a slide, a diagram, an animation or o
 of your lecture slides, with a narration.
 
 **What the videos do now:**
+- **No padding** (`teaching_style.VIDEO_RULES`, checked in `video_beats.padding` for any
+  topic): at most one "why it matters" sentence a scene; no analogies unless the slide
+  uses one; no definitions of basic course words (packet, protocol, router, switch, host,
+  IP address, header) unless the video is about that word; no generic consequences
+  ("routers would crash").
+- **On the topic** (`topic_scope.py`): every scene is about the requested topic. What it
+  builds on is a reminder of at most 2 sentences, never a scene; a neighbouring topic (DHCP
+  in a subnetting video, encapsulation or ICANN in a DNS video) is sent back to the AI,
+  then left out.
+- **Slides from the topic's own section:** the topic's chapter is the one whose headings
+  name it most; its section is the slides of that chapter whose title names the topic (or
+  its headings' and key facts' words), or whose text says it twice. A slide from elsewhere
+  that only mentions the word is used at most once, and only for a scene about exactly
+  what it shows; otherwise the section's best slide is shown, or bullets.
+- **Replies:** a message exchange shows the reply to every request (a forwarded query is
+  answered back along its path). A long exchange (5 arrows or more, such as the DNS query
+  from the host to the root, TLD and authoritative servers) says one sentence per arrow.
 - **Chapter series:** "explain chapter 4" makes Part 1 of a series of videos of about
   5 minutes each. Each part opens with its own title ("Part 3: Switching and
   scheduling") and ends with what the next part covers.
@@ -444,7 +461,7 @@ of your lecture slides, with a narration.
      Part 3 is switching fabrics (memory, bus, crossbar) and output port scheduling (FIFO,
      priority, round robin, WFQ).
    - Two chapters fit (both courses have a chapter 4): the student is asked which one.
-2. **The checks** (`video_check.py`) catch:
+2. **The checks** (`video_rules.py`) catch:
    - a sentence that tells how to read the picture ("each arrow is one message", "the
      parties are the columns", "time goes down") instead of what each step does: sent
      back once, then left out;
@@ -453,7 +470,7 @@ of your lecture slides, with a narration.
    - header fields that do not fit in 32-bit rows;
    - a missing lecture slide, or one out of range;
    - the same picture twice;
-   - narrations of the wrong length, and an intro longer than 2 sentences;
+   - narrations too short to explain their scene, and an intro longer than 2 sentences;
    - filler sentences ("the backbone of the internet");
    - two scenes on the same topic;
    - a bullet-only scene about something that can be drawn (a router, a header, a table);
@@ -514,8 +531,8 @@ of your lecture slides, with a narration.
      one sentence before its first step, so its empty table never waits long;
    - **a long run of steps** (letters, bits, table rows): only the first 3 are told; the
      rest are shown quickly without words (about 1 second each, at most 12 seconds, with
-     the row as a caption), then the result is told. A scene says at most about 75
-     seconds, and a video about 6 minutes;
+     the row as a caption), then the result is told. There is no length limit:
+     a scene takes the time its picture needs (video_rules.VIDEO_RULES);
    - GF values are said as hex digits ("hex 8 A"); a caption never starts with a
      step's number;
    - addresses and bit strings are said in parts ("200 dot 23 dot 16 dot 0 slash
@@ -666,7 +683,7 @@ voice are free services.
 | `lmstudio.py` | LM Studio as a local model, chosen at the top of the window |
 | `slide_lines.py`, `course_facts.py`, `key_facts.json` | a lecture slide's text lines and their boxes (for zooming in); numbers worked out by code; what a topic's video must say and cover |
 | `video_cards.py`, `mascot.py` | intro, question and end cards; the talking mascot (`assets/mascot/`) |
-| `video_check.py` | checks a storyboard before it is made |
+| `video_rules.py` | checks a storyboard before it is made |
 | `quiz.py`, `quiz_rules.py` | quizzes and grading |
 | `fact_check.py`, `drawing_check.py`, `graph_check.py`, `slide_graph.py`, `homework.py`, `reply_check.py`, `tool_choice.py` | the app's checks on the AI |
 | `tts.py`, `voice.py` | read-aloud and speech-to-text |
@@ -692,6 +709,7 @@ where needed.
 | `tests/test_video.py` | makes real videos with FFmpeg, offline, and checks them: storyboard checks, scene cache, quality, transitions, timing to the words, effects, pointers, captions (including braces and backslashes), the mascot, lecture slides, cards, plans, redoing a scene, scene start times and thumbnails |
 | `tests/test_fixes.py`, `test_checks.py`, `test_chat_map.py`, `test_models.py`, `test_graphs_and_tools.py` | slides and follow-ups, quiz, language and homework checks, the chat map, choosing Gemini models, graphs |
 | `tests/ui_test.py` | the page in a real browser, light and dark: drag and drop, chats, plan cards, a narrow window, refusing other web sites |
+| `tests/test_topic_videos.py` | padding, scenes on the topic, slides from the topic's own section, the DNS key facts, reply arrows |
 | `tests/test_review_fixes.py` | the right figure with the student's numbers, GF values in hex, RSA's exact exponent, ARP, pictures for every chapter, the new crypto drawings, long step runs shown quickly, captions and summary slides above the caption strip, fact rules |
 | `android/tests/` | the phone app and the files it shares with the PC app |
 | Windows setup (GitHub) | builds the setup, installs it on a fresh Windows, adds a course file, updates the running app, uninstalls it |

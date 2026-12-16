@@ -1,0 +1,271 @@
+{
+  "topic": "Web caching",
+  "aliases": [
+    "web cache",
+    "web caches",
+    "proxy server",
+    "caching proxy",
+    "conditional GET",
+    "caching example"
+  ],
+  "chapter": 2,
+  "course": "Computer Networks",
+  "calculator": "web_caching",
+  "scenes": [
+    {
+      "title": "What is a web cache",
+      "slides": [
+        "Chapter_2_V7.01-DrRousan-July2023.pptx#49"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "a web cache satisfies the client's request without involving the origin server",
+          "said": [
+            "without|instead of",
+            "origin server"
+          ]
+        },
+        {
+          "say": "the browser sends all its HTTP requests to the cache",
+          "said": [
+            "brows",
+            "\\bcache"
+          ]
+        }
+      ],
+      "bullets": [
+        "A cache answers for the origin server",
+        "The browser asks the cache first"
+      ],
+      "narration": "Why does a page you opened a minute ago load almost at once the second time? A web cache, also called a proxy server, satisfies the client's request without involving the origin server. The user sets the browser to send all its HTTP requests to the cache. When the cache already holds the object, the cache returns it to the browser straight away. When the cache does not hold it, the cache asks the origin server for the object, keeps a copy, and then returns it to the client."
+    },
+    {
+      "title": "Why web caching",
+      "slides": [
+        "Chapter_2_V7.01-DrRousan-July2023.pptx#50"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "acts as server to the browser and client to the origin server",
+          "said": [
+            "\\bserver\\b",
+            "\\bclient\\b",
+            "\\bboth\\b|as well as|and also"
+          ]
+        },
+        {
+          "say": "reduces response time and traffic on the institution's access link",
+          "said": [
+            "response time|faster|wait",
+            "access link"
+          ]
+        }
+      ],
+      "bullets": [
+        "Cache: client and server",
+        "Response time and access link traffic"
+      ],
+      "narration": "The cache acts as both a client and a server at the same time. The cache is a server to the browser that asked, and a client to the origin server that holds the object. Typically the cache is installed by an ISP, such as a university, a company or a residential ISP. Caching reduces the response time for a client request, and it reduces the traffic on the institution's access link, the link that joins its network to the Internet. Every request the cache answers is one request fewer on the access link. The response time drops because the cache is closer to the client than the origin server."
+    },
+    {
+      "title": "The access link bottleneck",
+      "slides": [
+        "Chapter_2_V7.01-DrRousan-July2023.pptx#51"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "web_caching",
+      "must_say": [
+        {
+          "say": "the browsers ask for {traffic_mbps} Mbps",
+          "said": [
+            "{traffic_mbps}\\s*(?:mbps|megabits)"
+          ]
+        },
+        {
+          "say": "access link utilization {util_none_pct}%",
+          "said": [
+            "\\b{util_none_pct}\\s*(?:%|percent)"
+          ]
+        },
+        {
+          "say": "the queueing delay grows to minutes",
+          "said": [
+            "minutes"
+          ]
+        }
+      ],
+      "bullets": [
+        "Browsers' traffic",
+        "Access link {util_none_pct}% busy"
+      ],
+      "narration": "Take an institution whose network joins the Internet through a {access_mbps} Mbps access link. Each object is {object_kbits} kilobits, and the browsers ask for {requests} objects a second, so the browsers' traffic is {traffic_mbps} Mbps. The round trip from the institutional router to any origin server takes {internet_delay} seconds. On the access link, {traffic_mbps} Mbps divided by {access_mbps} Mbps gives a utilization of {util_none}, which is {util_none_pct}%. The LAN runs at {lan_gbps} Gbps, so the browsers' traffic keeps it only {lan_util_pct}% busy: the slide shows 15%, but the correct value is {lan_util_pct}%. With the access link {util_none_pct}% busy, the queueing delay on it grows to minutes, and so does the total delay."
+    },
+    {
+      "title": "Option 1: a faster access link",
+      "slides": [
+        "Chapter_2_V7.01-DrRousan-July2023.pptx#52"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "web_caching",
+      "must_say": [
+        {
+          "say": "with a {upgraded_mbps} Mbps link the utilization is only {util_fast_pct}%",
+          "said": [
+            "\\b154\\b",
+            "0\\.97\\s*(?:%|percent)"
+          ]
+        },
+        {
+          "say": "the total delay drops to about {internet_delay} seconds",
+          "said": [
+            "\\b2 seconds|\\babout 2\\b"
+          ]
+        },
+        {
+          "say": "but the faster link is expensive",
+          "said": [
+            "expensive|costly|costs? a lot"
+          ]
+        }
+      ],
+      "bullets": [
+        "Access link nearly idle",
+        "Fast, but expensive"
+      ],
+      "narration": "One way out is to buy a faster access link. With a {upgraded_mbps} Mbps link, the utilization is {traffic_mbps} divided by {upgraded_mbps}, which is {util_fast_pct}%. The slide shows 9.7%, but the correct value is {util_fast_pct}%, so the access link is nearly idle. With the access link nearly idle, its queueing delay almost disappears, and the total delay drops to about {internet_delay} seconds, the Internet delay itself. But the faster link is expensive, so the institution should look for a cheaper way that works as well."
+    },
+    {
+      "title": "Option 2: a local web cache",
+      "slides": [
+        "Chapter_2_V7.01-DrRousan-July2023.pptx#54"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "web_caching",
+      "must_say": [
+        {
+          "say": "with a hit rate of {hit_rate}, {hit_pct}% of the requests are served by the cache",
+          "said": [
+            "{hit_rate}|{hit_pct}\\s*(?:%|percent)"
+          ]
+        },
+        {
+          "say": "only {cache_mbps} Mbps crosses the access link: utilization {util_cache}",
+          "said": [
+            "{cache_mbps}\\s*(?:mbps|megabits)",
+            "{util_cache}"
+          ]
+        },
+        {
+          "say": "the total delay is about {delay_cache} seconds: faster than the 154 Mbps link, and cheaper",
+          "said": [
+            "{delay_cache}\\s*seconds",
+            "cheap"
+          ]
+        }
+      ],
+      "bullets": [
+        "Hit rate {hit_rate}",
+        "Access link {util_cache} busy",
+        "About {delay_cache} seconds"
+      ],
+      "narration": "The other way is to install a web cache on the institution's network. Suppose the hit rate is {hit_rate}: {hit_pct}% of the requests are satisfied by the cache, almost at once, and {miss_pct}% are satisfied by the origin servers. Only those {miss_pct}% cross the access link, so the traffic on it is {miss_pct}% of {traffic_mbps} Mbps, which is {cache_mbps} Mbps. The utilization of the access link is {cache_mbps} Mbps divided by {access_mbps} Mbps, which is {util_cache}, and at that utilization its queueing delay stays small. The total delay is {miss_pct}% times about {internet_delay} seconds, plus {hit_pct}% times a few milliseconds. So with a hit rate of {hit_rate}, the total delay is about {delay_cache} seconds: the cache is faster than the {upgraded_mbps} Mbps link, and much cheaper."
+    },
+    {
+      "title": "Conditional GET",
+      "slides": [
+        "Chapter_2_V7.01-DrRousan-July2023.pptx#56"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "the cache sends the date of its copy in an If-modified-since header",
+          "said": [
+            "if.modified.since"
+          ]
+        },
+        {
+          "say": "an unchanged object gets 304 Not Modified, with no object sent",
+          "said": [
+            "\\b304\\b",
+            "not modified"
+          ]
+        },
+        {
+          "say": "a changed object comes back with 200 OK",
+          "said": [
+            "\\b200\\b"
+          ]
+        }
+      ],
+      "bullets": [
+        "If-modified-since: the copy's date",
+        "304 Not Modified: no object",
+        "200 OK: the new object"
+      ],
+      "narration": "A cached copy can be out of date, and the conditional GET solves that. Its goal is to send no object when the cache already has an up-to-date copy. The cache puts the date of its copy in its request, in an If-modified-since header. The server compares that date with the date the object last changed. When the object has not changed since that date, the server answers 304 Not Modified, with no object in the response. Sending no object saves the transmission delay and the capacity of the link. When the object has changed, the server answers 200 OK with the new object, and the cache stores that new object for the next request."
+    },
+    {
+      "title": "Summary: why caches win",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [
+        "A cache answers nearby",
+        "Cheaper than a faster link",
+        "Conditional GET keeps it fresh"
+      ],
+      "narration": "To sum up, a web cache answers requests near the client, without involving the origin server. With a hit rate of {hit_rate}, the cache cut the access link's utilization from {util_none} to {util_cache}, and the total delay to about {delay_cache} seconds. The cache is faster than the {upgraded_mbps} Mbps link, and cheaper. The conditional GET keeps the cached copies fresh: 304 Not Modified when nothing changed, and 200 OK with the new object when it did."
+    }
+  ],
+  "prediction": {
+    "before_scene": 5,
+    "question": "Will the cache be faster or slower than the 154 Mbps link?",
+    "answer": "Faster: about {delay_cache} seconds instead of about {internet_delay}, and much cheaper."
+  },
+  "pause_question": {
+    "question": "With a hit rate of {hit_rate}, how busy is the 1.54 Mbps access link?",
+    "answer": "{cache_mbps} Mbps of {access_mbps} Mbps: a utilization of {util_cache}.",
+    "answer_from": "calculator"
+  },
+  "never_say": [
+    "re:\\bcach\\w*[^.]*\\bguarantee",
+    "re:\\butili[sz]ation[^.]*\\b100\\s*(?:%|percent)",
+    "re:\\bfaster (?:access )?link[^.]*\\b(?:does not|doesn't|cannot|can't|won't) (?:reduce|cut|lower)",
+    "re:\\b1\\.54 (?:mbps|megabits)[^.]*\\b(?:traffic|requested)\\b"
+  ],
+  "slide_typos": [
+    {
+      "slide": "Chapter_2_V7.01-DrRousan-July2023.pptx#51",
+      "shows": "15%",
+      "correct": "0.15% (LAN utilization 0.0015)"
+    },
+    {
+      "slide": "Chapter_2_V7.01-DrRousan-July2023.pptx#52",
+      "shows": "9.7%",
+      "correct": "{util_fast_pct}% (1.5 / 154 = 0.0097)"
+    },
+    {
+      "slide": "Chapter_2_V7.01-DrRousan-July2023.pptx#52",
+      "shows": "15% (LAN utilization)",
+      "correct": "0.15%"
+    }
+  ],
+  "notes": "Slide 53 (install local cache, assumptions) says the access link utilization is 100%: the right value is 97%; it is not used. Slide 55 (an extra calculation) and 57 (a picture only) are not used.",
+  "video_title": "Web caching",
+  "inputs": {
+    "hit_rate": 0.4
+  }
+}

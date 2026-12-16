@@ -1,0 +1,198 @@
+{
+  "topic": "Modes of operation: ECB and CBC",
+  "video_title": "Modes of operation: ECB and CBC",
+  "aliases": [
+    "modes of operation",
+    "ECB",
+    "CBC",
+    "electronic codebook",
+    "cipher block chaining",
+    "IV"
+  ],
+  "chapter": 7,
+  "course": "Cryptography",
+  "map_id": "ecb_cbc",
+  "calculator": "block_modes",
+  "inputs": {
+    "mode": "CBC",
+    "plaintext": "00000001 00000010",
+    "key": "10110101",
+    "iv": "01010101"
+  },
+  "scenes": [
+    {
+      "title": "Why modes of operation",
+      "slides": [
+        "Ch07-Modes of Operation.pdf#2"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "five modes defined by NIST",
+          "said": [
+            "five"
+          ]
+        }
+      ],
+      "bullets": [
+        "Break the message into blocks",
+        "Same key: security issues",
+        "Five NIST modes"
+      ],
+      "narration": "A block cipher takes a fixed-length block of text of b bits and a key, and produces a b-bit block of ciphertext. To encrypt a large message, we break it into smaller pieces and encrypt each piece. But when a message of multiple blocks is encrypted using the same key, a number of security issues arise. A mode of operation adapts the block cipher to such an application, and NIST defines five modes."
+    },
+    {
+      "title": "Electronic codebook",
+      "slides": [
+        "Ch07-Modes of Operation.pdf#5"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "unique ciphertext for each plaintext block",
+          "said": [
+            "codebook"
+          ]
+        }
+      ],
+      "bullets": [
+        "Each block encrypted alone",
+        "Same key for every block",
+        "Same block, same ciphertext"
+      ],
+      "narration": "The simplest mode is the electronic codebook, ECB, mode. The message is broken into b-bit blocks, padding the last block if necessary, and each block of plaintext is encrypted using the same key: C_i = E(K, P_i). Decryption is done one block at a time with the same key. The term codebook is used because, for a given key, there is a unique ciphertext for every b-bit block of plaintext."
+    },
+    {
+      "title": "The weakness of ECB",
+      "slides": [
+        "Ch07-Modes of Operation.pdf#7"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "repeats are exposed",
+          "said": [
+            "regularities|repeated"
+          ]
+        }
+      ],
+      "bullets": [
+        "Structured messages leak",
+        "Known plaintext pairs",
+        "Repeated blocks visible"
+      ],
+      "narration": "For lengthy messages, the ECB mode may not be secure. If the message is highly structured, a cryptanalyst may exploit these regularities: if it is known that the message always starts out with certain predefined fields, the cryptanalyst may have a number of known plaintext and ciphertext pairs to work with, and repeated blocks show up as repeated ciphertext."
+    },
+    {
+      "title": "Cipher block chaining",
+      "slides": [
+        "Ch07-Modes of Operation.pdf#9"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "XOR with the preceding ciphertext block",
+          "said": [
+            "preceding ciphertext block"
+          ]
+        },
+        {
+          "say": "initialization vector",
+          "said": [
+            "initiali[sz]ation vector"
+          ]
+        }
+      ],
+      "bullets": [
+        "XOR with the previous ciphertext",
+        "IV for the first block",
+        "Repeats hidden"
+      ],
+      "narration": "Cipher block chaining, CBC, makes the same plaintext block, if repeated, produce different ciphertext blocks. The input to the encryption algorithm is the XOR of the current plaintext block and the preceding ciphertext block, and the same key is used for each block. So repeating patterns are not exposed, and a ciphertext block depends on all blocks before it. An initialization vector, IV, is XORed with the first block; it must be known to both sender and receiver, but unpredictable by a third party."
+    },
+    {
+      "title": "{mode} block by block",
+      "slides": [],
+      "picture": "anim_explainer:block_modes",
+      "inputs": [
+        "{mode}",
+        "{plaintext}",
+        "{key}",
+        "{iv}"
+      ],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "the ciphertext",
+          "said": [
+            "{c1}",
+            "{c2}"
+          ]
+        }
+      ],
+      "bullets": [
+        "C1 = {c1}",
+        "C2 = {c2}"
+      ],
+      "narration": "The figure runs {mode} on the plaintext blocks {plaintext}, with a toy 8-bit block cipher under key {key} and IV {iv}. The first block is XORed with the IV and encrypted, giving {c1}; the second block is XORed with {c1} and encrypted, giving {c2}. So the ciphertext is {cipher}."
+    },
+    {
+      "title": "Error propagation",
+      "slides": [
+        "Ch07-Modes of Operation.pdf#12"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "CBC error affects two blocks",
+          "said": [
+            "P_\\(j\\+1\\)"
+          ]
+        }
+      ],
+      "bullets": [
+        "ECB: one block affected",
+        "CBC: P_j garbled, one bit of P_(j+1)"
+      ],
+      "narration": "In ECB, a single bit error in transmission can create errors in several bits of the corresponding block, but it has no effect on the other blocks. In CBC mode, a single bit error in ciphertext block C_j may create an error in most bits of plaintext block P_j during decryption, and it flips the corresponding bit position in plaintext block P_(j+1). Other blocks remain the same."
+    },
+    {
+      "title": "Summary: ECB and CBC",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "ECB encrypts every block independently, so equal plaintext blocks give equal ciphertext and structure leaks. CBC XORs each block with the previous ciphertext block, starting from an unpredictable IV, which hides repeats; an error garbles one block and one bit of the next."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [
+    {
+      "slide": "Ch07-Modes of Operation.pdf#8",
+      "shows": "can create errors in several in the corresponding block",
+      "correct": "can create errors in several bits of the corresponding block"
+    }
+  ],
+  "notes": "",
+  "prediction": {
+    "before_scene": 3,
+    "question": "In ECB mode, what happens when the same plaintext block appears twice?",
+    "answer": "It gives the same ciphertext block twice."
+  },
+  "pause_question": {
+    "question": "In CBC mode, what is XORed with the first plaintext block?",
+    "answer": "The initialization vector, IV."
+  }
+}

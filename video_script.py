@@ -10,42 +10,34 @@ from pydantic import BaseModel
 
 import slide_lines
 import video_beats
-import video_check
+import video_rules
 import visual_kit
 
 import video_tools as vt
+from video_rules import (  # noqa: E402,F401  (the rules live in video_rules.py)
+    TERM_WORDS,
+    MUST_COVER_SCENES,
+    REMIND_MOST,
+    SLIDE_WINS,
+    ELSEWHERE_FITS,
+    ELSEWHERE_MOST,
+)
 
 
-def polish(topic, board, chapter=None, on_status=None):
-    """The script as the AI wrote it, made better, one pass after another. THE ORDER MATTERS:
-    1. same_course_pictures: before the check, so the check rewrites a scene that lost a
-       figure from the other course (an AES figure in a CRC video).
-    2. check_and_fix: the script's rules (words, pictures, facts), asked from the AI again.
-    3. prefer_slides: the student's own slide over a new drawing. Before 4, so a scene
-       made for a must-cover sub-topic is never swapped for a slide.
-    4. with_must_cover: every sub-topic the topic needs (foundations first, the worked
-       example with its explainer); kept as made even when its own check rewrites it.
-    5. to_their_pictures: a sentence about a figure moves to the scene that shows it.
-       After 3 and 4: the scenes and their pictures are final.
-    6. without_repeats: an idea at most twice, no closing filler. After 5 (a moved
-       sentence can repeat its new scene).
-    7. explain_terms: every term explained where first used. Last of the text changes, so
-       an explanation is never taken out as a repeat.
-    7b. keep_must_lines: every part of a must-cover sub-topic still said (a pass above may
-       have rewritten or dropped it); the beats keep it too (video_beats.keep_said).
-    8. safe_question, then with_numeric_think: the "Pause and think" question, with numbers
-       worked out by code for a topic with calculations.
-    A whole-chapter video skips 3 and 4 (its scenes are its chapter's sections)."""
-    board = same_course_pictures(topic, board)
-    board = vt.force_pictures(vt.check_and_fix(topic, board, on_status))
-    if not chapter:
-        board = prefer_slides(topic, board)
-        board = with_must_cover(topic, board, on_status)
-    board = to_their_pictures(board)
+def polish_plan(topic, board, plan, on_status=None):
+    """A lesson plan's script made better without changing its scenes or pictures (the
+    plan fixed them): no repeats, every NEW term explained, no padding, every must_say
+    sentence kept, then put back on its plan (lesson_plans.follow)."""
+    import lesson_plans
+    request = vt.REQUEST.get() or ""
+    if lesson_plans.written(plan):            # reviewed words: kept as written
+        return lesson_plans.follow(plan, board, request)
     board = without_repeats(board)
     board = explain_terms(topic, board, on_status)
+    board = no_padding(topic, board)
     board = keep_must_lines(board)
-    return with_numeric_think(topic, video_check.safe_question(board))
+    board = with_numeric_think(topic, video_rules.safe_question(board))
+    return lesson_plans.follow(plan, board, request)
 
 
 def keep_must_lines(board):
@@ -76,11 +68,12 @@ def keep_must_lines(board):
                                                for s, x in zip(board.scenes, said)]})
 
 
-LESSON_PROMPT = """You are RouSanGPT, the tutor. Explain "{topic}" as one complete lesson, in plain
-text (no Markdown tables, no emojis), following the teaching style below, in this order:
-1. why it matters: the everyday problem it solves;
-2. the foundations: everything it builds on, from zero;
-3. every term, explained in plain words with an everyday comparison;
+LESSON_PROMPT = """You are RouSanGPT, the tutor. Explain "{topic}" as one complete lesson for a
+video, in plain text (no Markdown tables, no emojis), following the teaching style and
+the video rules below, in this order:
+1. why it matters: the problem it solves, in one sentence;
+2. what it builds on: a reminder of at most 2 sentences (never a lesson of its own);
+3. every NEW term of this topic, explained in plain words (never the basic course words);
 4. how it works, step by step;
 5. a worked example with the course's own numbers, every operation written out;
 6. common mistakes;
@@ -93,18 +86,6 @@ Use ONLY facts supported by these course excerpts:
 class Lesson(BaseModel):
     lesson: str
 
-def tutor_lesson(topic, context):
-    """The tutor's explanation a video is made from: the one it just gave in the chat
-    (LESSON) when it is about this topic, else a full lesson written now in the tutor's own
-    teaching style (teaching_style.BEGINNER). "" when there is none."""
-    import teaching_style
-    said = vt.LESSON.get() or ""
-    if len(said) > 400 and set(video_beats._idea_words(topic)) & set(video_beats._idea_words(said)):
-        print("  (the video is made from the tutor's explanation in the chat)", flush=True)
-        return said
-    got = vt._ask_json(LESSON_PROMPT.format(topic=topic, context=context, style=teaching_style.BEGINNER), Lesson,
-                    "the tutor's lesson")
-    return got.lesson.strip() if got and got.lesson.strip() else ""
 
 class Prediction(BaseModel):
     question: str
@@ -156,19 +137,20 @@ def with_prediction(topic, board):
     if needs_picture(got.question) and board.scenes[k].diagram_type == "none":
         print(f"  (prediction left out: it asks about a picture not shown yet: {got.question!r})", flush=True)
         return board.model_copy(update=none)
-    return board.model_copy(update={"predict_question": video_check.no_countdown(got.question),
-                                    "predict_answer": video_check.no_countdown(got.answer), "predict_before": k + 1})
+    return board.model_copy(update={"predict_question": video_rules.no_countdown(got.question),
+                                    "predict_answer": video_rules.no_countdown(got.answer), "predict_before": k + 1})
 
-TERMS_PROMPT = """A complete beginner, who knows nothing about computers or networks, watches
-this video about "{topic}" (its plan, JSON, below). Go through the scenes IN ORDER and
-list EVERY technical term, acronym, symbol or notation (for example "prefix", "/24",
-"broadcast", "router", "XOR", "modulo", "octet") that a scene's narration USES before the
-video has explained it in everyday words: not in that scene before it, and not in an
-earlier scene. For each one give: the scene number (from 1), the term exactly as it is
-written in that narration, and ONE short sentence (at most 18 words) that explains it in
-everyday words, to be said right after the sentence that first uses it. Use only facts
-from the plan and the course. Never list everyday words, and never a term already
-explained where it is first used or before.
+TERMS_PROMPT = """A student of this course watches this video about "{topic}" (its plan, JSON,
+below). The student already knows the basic course words ({basic}). Go through the
+scenes IN ORDER and list every NEW technical term, acronym, symbol or notation of this
+topic (for example "prefix", "/24", "broadcast", "XOR", "modulo", "octet") that a scene's
+narration USES before the video has explained it: not in that scene before it, and not
+in an earlier scene. For each one give: the scene number (from 1), the term exactly as it
+is written in that narration, and ONE short sentence (at most 18 words) that says what it
+is, plainly and without any comparison or analogy, to be said right after the sentence
+that first uses it. Use only facts from the plan and the course. Never list everyday
+words or the basic course words, and never a term already explained where it is first
+used or before.
 
 THE PLAN (JSON):
 {plan}"""
@@ -181,7 +163,6 @@ class Term(BaseModel):
 class Terms(BaseModel):
     terms: list[Term]
 
-TERM_WORDS = 22            # words of one term's explanation at most
 
 def explain_terms(topic, board, on_status=None):
     """The storyboard with every term a beginner would not know explained where it is
@@ -192,7 +173,9 @@ def explain_terms(topic, board, on_status=None):
     if len(board.scenes) < 2:
         return board
     vt._say(on_status, "Checking that every term is explained...")
-    got = vt._ask_json(TERMS_PROMPT.format(topic=topic, plan=board.model_dump_json(
+    about = video_beats.video_about(f"{topic} {vt.REQUEST.get() or ''}")
+    basic = [t for t in video_beats.BASIC_TERMS if not video_beats._about(t, about)]
+    got = vt._ask_json(TERMS_PROMPT.format(topic=topic, basic=", ".join(basic), plan=board.model_dump_json(
         indent=1, include={"video_title": True, "scenes": {"__all__": {"title", "bullets", "narration"}}})),
         Terms, "terms to explain")
     if not got or not got.terms:
@@ -206,6 +189,9 @@ def explain_terms(topic, board, on_status=None):
             continue
         if len(why.split()) > TERM_WORDS or fact_check.mistakes(why):
             continue
+        if any(re.fullmatch(video_beats._plural(b), term, re.I) for b in basic) or \
+                video_beats.padding_reason(why, board.scenes[k], about):
+            continue                          # a basic course word, or an analogy: never said
         why = why[0].upper() + why[1:] + ("" if why[-1] in ".!?" else ".")
         where = re.compile(rf"(?<![\w/]){re.escape(term)}(?![\w])", re.I)
         first = next((j for j, x in enumerate(said[k]) if where.search(x)), None)
@@ -219,6 +205,47 @@ def explain_terms(topic, board, on_status=None):
         return board
     return board.model_copy(update={"glossary": glossary, "scenes": [
         s.model_copy(update={"narration": " ".join(x)}) for s, x in zip(board.scenes, said)]})
+
+def key_patterns(topic):
+    """The "said" patterns of the topic's key facts, must-cover sub-topics and conclusion."""
+    import course_facts
+    entry = course_facts.key_facts(f"{topic} {vt.REQUEST.get() or ''}") or {}
+    groups = list(entry.get("facts") or []) + list(entry.get("must_cover") or []) + \
+        ([entry["conclusion"]] if entry.get("conclusion") else [])
+    return [p for f in groups for p in f.get("said") or []]
+
+
+def key_sentence(topic, board=None):
+    """keep(sentence): True for a sentence that says one of the topic's key facts or
+    must-cover parts (key_facts.json "said" patterns), or a must-cover line the script
+    recorded (board.must_lines). Padding never takes these out."""
+    patterns = key_patterns(topic)
+    lines = {x.split("\t")[2] for x in (getattr(board, "must_lines", None) or []) if x.count("\t") >= 2}
+
+    def keep(sentence):
+        return sentence in lines or any(re.search(p, sentence, re.I) for p in patterns)
+    return keep
+
+
+def no_padding(topic, board):
+    """The storyboard without padding sentences (video_beats.padding: filler, a generic
+    consequence, a basic word defined, an analogy its slide does not make, a second "why
+    it matters" in a scene), whatever the topic. Key facts are kept (key_sentence)."""
+    about = video_beats.video_about(f"{topic} {vt.REQUEST.get() or ''}")
+    keep = key_sentence(topic, board)
+    scenes = []
+    for k, scene in enumerate(board.scenes):
+        said = video_beats.split_sentences(scene.narration)
+        dropped = video_beats.padding(said, scene, about, keep)
+        if dropped and len(dropped) < len(said):
+            for j, why in dropped:
+                print(f"  (padding left out of scene {k + 1}: {said[j][:60]!r}: {why})", flush=True)
+            scene = scene.model_copy(update={"narration": video_beats.without_padding_text(
+                scene.narration, scene, about, keep)})
+        scenes.append(scene)
+    glossary = [g for g in board.glossary if not video_beats.padding_reason(g.split("\t")[-1], None, about)]
+    return board.model_copy(update={"scenes": scenes, "glossary": glossary})
+
 
 THINK_PROMPT = """A short educational video about "{topic}" works out these results:
 {worked}
@@ -302,7 +329,7 @@ def with_numeric_think(topic, board):
         return board
     computed = computed_think(topic, kind)     # any subject: the answer worked out by the topic's explainer
     if computed:
-        return video_check.safe_question(board.model_copy(update={"think_question": computed[0],
+        return video_rules.safe_question(board.model_copy(update={"think_question": computed[0],
                                                                   "think_answer": computed[1]}))
     if re.search(r"\d", board.think_question):
         return board
@@ -311,16 +338,16 @@ def with_numeric_think(topic, board):
     got = vt._ask_json(THINK_PROMPT.format(topic=topic, worked=worked or "(its scenes)"), ThinkQuestion,
                     "numeric question", fast=True) if worked else None
     if got and re.search(r"\d", got.question) and re.search(r"\d", got.answer):
-        return video_check.safe_question(board.model_copy(update={"think_question": got.question.strip(),
+        return video_rules.safe_question(board.model_copy(update={"think_question": got.question.strip(),
                                                                   "think_answer": got.answer.strip()}))
     return board
 
 ADD_SCENE_PROMPT = """This is the plan of a short educational video about "{topic}" (JSON).
 It leaves out a part the topic must cover: {about}.
 Write ONE new scene that teaches it (it goes {where}), following these
-rules. Teach it IN DEPTH, like a patient teacher with a beginner: what each term means,
-every step of the calculation with its numbers, WHY each step is done, and what the
-result means. Say every number and address in full (never "this block"). Use ONLY facts
+rules. Teach it like a patient teacher: what each NEW term means, every step of the
+calculation with its numbers, WHY each step is done, and what the result means; it is
+about the topic itself, never a neighbouring one. Say every number and address in full (never "this block"). Use ONLY facts
 supported by these course excerpts:
 {context}
 {picture}
@@ -329,182 +356,6 @@ supported by these course excerpts:
 THE PLAN (JSON):
 {plan}"""
 
-MUST_COVER_SCENES = 12    # scenes a video may grow to so that every must-cover sub-topic has its scene
-
-def _readable(pattern):
-    """A must-cover pattern as words for the AI ("\\b32 bits|\\b32-bit" -> "32 bits or 32-bit")."""
-    words = re.sub(r"\\b|\(\?:|\)|\\s\*|\\s\+|\\s\?|\?|\\", "", pattern).replace("|", " or ")
-    return re.sub(r"\s+", " ", words).strip()
-
-FOUNDATIONS_PROMPT = """A beginner (who knows nothing about networks or security) will watch
-this video about "{topic}". Its plan (JSON) is below.
-List the 3 to 6 basic ideas the topic BUILDS ON that a beginner must know first (for
-subnetting: what an IP address is, that it is 32 bits in 4 octets, how binary place values
-work, what a host and an interface are), each as a short phrase, with ONE key word that a
-scene teaching it would surely say ("octet", "place value", "interface").
-
-THE PLAN (JSON):
-{plan}"""
-
-class Basic(BaseModel):
-    concept: str
-    key_word: str
-
-class Foundations(BaseModel):
-    concepts: list[Basic]
-
-def foundations_needed(topic, board):
-    """For a topic without its own foundations in key_facts.json (any subject): a
-    must-cover sub-topic for the basics it builds on, taught first (place "start"), when the
-    plan's first scenes do not teach them already: the AI names the basics and a key word
-    for each, and the code checks that word is in the opening scenes; else None."""
-    import course_facts
-    entry = course_facts.key_facts(f"{topic} {vt.REQUEST.get() or ''}") or {}
-    if any(m.get("place") == "start" for m in entry.get("must_cover") or []) or len(board.scenes) < 3:
-        return None
-    got = vt._ask_json(FOUNDATIONS_PROMPT.format(topic=topic, plan=board.model_dump_json(indent=1)), Foundations,
-                    "foundations", fast=True)
-    if not got or not got.concepts:
-        return None
-    opening = " ".join(" ".join([s.title, *s.bullets, s.narration]) for s in board.scenes[:3]).lower()
-    concepts = [c.concept.strip() for c in got.concepts[:6] if c.concept.strip() and
-                (not c.key_word.strip() or c.key_word.strip().lower() not in opening)]   # checked here, in code
-    if not concepts:
-        return None
-    print(f"  (foundations to teach first: {'; '.join(concepts)})", flush=True)
-    return {"name": "foundations: " + ", ".join(concepts[:3]), "place": "start",
-            "about": "the FOUNDATIONS, for a complete beginner, before any mechanics: " + "; ".join(concepts)
-                     + ". Teach each in everyday words, with a small example",
-            "search": f"{topic} introduction basics", "said": []}
-
-def slide_about(scene, need):
-    """True when a scene's lecture slide is about the must-cover sub-topic: the slide's own
-    text shows at least half of what the sub-topic must say (its "said" patterns, at least
-    2): slide 64 shows 200.23.16.0/20 and "Why 3 bits??" for the ISP example, a DHCP or an
-    introduction slide shows none of it."""
-    patterns = need.get("said") or []
-    if len(patterns) < 2:
-        return False
-    try:
-        text = " ".join(line["text"] for line in slide_lines.lines(scene.slide_file, scene.slide_number,
-                                                                   read_pictures=True))
-    except Exception:
-        return False
-    text = re.sub(r"\s*/\s*", "/", text)
-    shown = sum(1 for p in patterns if re.search(p, text, re.I))
-    return shown >= 2 and shown >= len(patterns) / 2
-
-def _with_picture(scene, picture):
-    """The scene drawn with a must-cover's explainer ({"kind", "inputs"})."""
-    return scene.model_copy(update={"diagram_type": "explainer", "explainer_kind": picture["kind"],
-                                    "explainer_inputs": list(picture.get("inputs") or [])})
-
-def with_must_cover(topic, board, on_status=None):
-    """The storyboard with a scene for each must-cover sub-topic it leaves out
-    (key_facts.json; and a worked example for a topic with calculations that works out
-    nothing, course_facts.missing_topics): asked from Gemini (once more if its scene still
-    leaves it out), put just before the summary, then checked like the others. A
-    sub-topic with a picture (an explainer) gets it: a scene that already teaches it with
-    a new drawing or bullets is drawn with it instead, else the new scene is."""
-    import course_facts
-    about_topic = f"{topic} {vt.REQUEST.get() or ''}"
-    missing = course_facts.missing_topics(about_topic, board.scenes, video_beats.worked_example)
-    basics = foundations_needed(topic, board)            # any subject: the basics it builds on, taught first
-    if basics:
-        missing.insert(0, basics)
-    if not missing:
-        return board
-    scenes, pictured, made, lines = list(board.scenes), {}, {}, list(board.must_lines)
-    for need in missing:
-        picture = need.get("picture")
-        if picture:                           # taught already, but without its picture: drawn with it
-            k = next((k for k in range(1, len(scenes) - 1) if scenes[k].diagram_type in _GENERATED
-                      and need.get("said") and course_facts.said(need, " ".join(
-                          [scenes[k].title, *scenes[k].bullets, scenes[k].narration]))), None)
-            if k is not None:
-                scenes[k] = _with_picture(scenes[k], picture)
-                pictured[scenes[k].title] = picture
-                print(f"  (scene {k + 1} drawn with {picture['kind']}: {need['name']})", flush=True)
-                continue
-        # a scene already shows a slide about it: that scene teaches it (never the same slide twice)
-        same = None if picture or need.get("place") == "start" else next((k for k in range(1, len(scenes) - 1)
-                                          if scenes[k].diagram_type == "course_slide" and id(scenes[k]) not in made
-                                          and slide_about(scenes[k], need)), None)
-        if same is None and len(scenes) >= (vt.FULL_SCENES if video_beats.detail_level(board.detail) == vt.FULL
-                                            else MUST_COVER_SCENES):
-            print(f"  (no room for a scene about {need['name']})", flush=True)
-            continue
-        vt._say(on_status, f"Adding a scene: {need['name']}...")
-        search = need.get("search") or need["name"]
-        slides = [] if picture else vt.course_slides(search, 4)
-        rules = vt._script_rules(topic, board.detail, vt.scene_words(board)) + ("\n" + vt._slides_text(slides) if slides else "")
-        drawn = (f"\nITS PICTURE (set by the app): the explainer \"{picture['kind']}\" with inputs "
-                 f"{json.dumps(picture.get('inputs') or [])} (empty: the course's own example). Set diagram_type "
-                 "\"explainer\" with that kind and inputs, and teach what it shows, step by step, with its numbers.\n"
-                 if picture else "")
-        missing_said = ""
-        for attempt in range(2):
-            got = vt._ask_json(ADD_SCENE_PROMPT.format(
-                topic=topic, about=need["about"], context=vt._course_excerpts(search), picture=drawn,
-                where=(f"IN PLACE OF scene {same + 1}, with the same slide (slide_file "
-                       f"\"{scenes[same].slide_file}\", slide_number {scenes[same].slide_number}): teach it on that "
-                       "slide" if same is not None else
-                       "right after the introduction: the FOUNDATIONS, taught from zero to a complete beginner, "
-                       "before any other scene" if need.get("place") == "start" else "just before the summary"),
-                rules=rules, plan=board.model_copy(update={"scenes": scenes}).model_dump_json(indent=1))
-                + (f"\n\nYour last scene did not teach it: teach exactly that part, with all its numbers. It still "
-                   f"did not say: {missing_said}. Say each of these, in words a beginner follows." if attempt
-                   else ""),
-                vt.OneScene, "adding a scene")
-            new = vt.Scene.model_validate(got.scene.model_dump()) if got else None
-            if new is not None and picture:
-                new = _with_picture(new, picture)
-            elif new is not None and new.diagram_type == "course_slide" and not slide_about(new, need):
-                print(f"  (slide {new.slide_number} is not about {need['name']}: bullets instead)", flush=True)
-                new = new.model_copy(update={"diagram_type": "none", "slide_file": "", "slide_number": 0,
-                                             "slide_zoom": []})
-            if new is not None and same is not None:                 # on the slide that scene already shows
-                new = new.model_copy(update={"diagram_type": "course_slide", "slide_file": scenes[same].slide_file,
-                                             "slide_number": scenes[same].slide_number,
-                                             "slide_zoom": list(scenes[same].slide_zoom)})
-            if new is not None:
-                text = " ".join([new.title, *new.bullets, new.narration])
-                missing_said = "; ".join(_readable(p) for p in need.get("said") or [] if not re.search(p, text, re.I))
-            if new is not None and course_facts.said(need, " ".join([new.title, *new.bullets, new.narration])):
-                for p in need.get("said") or []:          # the sentence that says each part: kept to the end
-                    line = next((x for x in video_beats.split_sentences(new.narration) if re.search(p, x, re.I)), "")
-                    if line:
-                        lines.append(f"{need['name']}\t{p}\t{line}")
-                if same is not None:
-                    scenes[same] = new                      # (made[id(new)] below: never rewritten again)
-                else:
-                    scenes.insert(1 if need.get("place") == "start" else len(scenes) - 1, new)   # foundations first
-                made[id(new)] = need
-                if picture:
-                    pictured[new.title] = picture
-                print(f"  (scene {'rewritten' if same is not None else 'added'}: {need['name']})", flush=True)
-                break
-        else:
-            print(f"  (no scene could be added for {need['name']})", flush=True)
-    if scenes == list(board.scenes):
-        return board
-    board = board.model_copy(update={"must_lines": lines})
-    at = {k: pictured[s.title] for k, s in enumerate(scenes) if s.title in pictured}   # by place: titles may change
-    kept = {k: (s, made[id(s)]) for k, s in enumerate(scenes) if id(s) in made}
-    board = vt.force_pictures(vt.check_and_fix(topic, board.model_copy(update={"scenes": scenes}), on_status))
-    if kept and len(board.scenes) == len(scenes):   # a fix that lost what a required scene teaches: as it was made
-        board = board.model_copy(update={"scenes": [
-            kept[k][0] if k in kept and not course_facts.said(kept[k][1], " ".join([s.title, *s.bullets, s.narration]))
-            else s for k, s in enumerate(board.scenes)]})
-    if at and len(board.scenes) == len(scenes):   # the check never takes a must-cover's picture away
-        def as_made(k, s):
-            want = at.get(k)
-            if want and not (course_facts.shows(s, want) and
-                             list(s.explainer_inputs) == list(want.get("inputs") or s.explainer_inputs)):
-                return _with_picture(s, want)
-            return s
-        board = board.model_copy(update={"scenes": [as_made(k, s) for k, s in enumerate(board.scenes)]})
-    return board
 
 _GENERATED = ("topology", "flowchart", "none")         # drawings a real slide can replace
 
@@ -528,7 +379,6 @@ def slide_match(scene, name, number):
     words = set(video_beats._stems(said)) & set(video_beats._stems(text))
     return 2.0 * supported + 0.5 * len(words) if supported >= 2 else 0.0
 
-SLIDE_WINS = 7.0           # a slide that shows at least this much of a scene replaces its new drawing
 
 def prefer_slides(topic, board):
     """Real slides win over new drawings: a middle scene drawn as a network, a flowchart
@@ -557,43 +407,83 @@ def prefer_slides(topic, board):
         used.add((best[1], best[2]))
     return board.model_copy(update={"scenes": scenes})
 
-def same_course_pictures(topic, board):
-    """The storyboard without an explainer from the other course than the topic's (a
-    cryptography figure, "GF(2^n) multiplication", in a CRC video): that scene shows its
-    bullets. The course is the one of the explainer that works out the topic
-    (course_facts.worked_kind); a topic without one is left as it is."""
-    import course_facts
-    kind = course_facts.worked_kind(f"{topic} {vt.REQUEST.get() or ''}")
-    course = (visual_kit.KINDS.get(kind) or {}).get("course") if kind else None
-    if not course:
+def _slide_fit(scene, name, number):
+    """How well a lecture slide fits a scene: 0 unless the slide's title shares a word with
+    the scene's title and bullets; then the words they share (and the numbers, slide_match)."""
+    import topic_scope
+    title = topic_scope.slide_title(name, number)
+    head = " ".join([scene.title, *scene.bullets])
+    if not set(video_beats._stems(title)) & set(video_beats._stems(head)):
+        return 0.0
+    try:
+        text = " ".join(line["text"] for line in slide_lines.lines(name, number, read_pictures=False))
+    except Exception:
+        text = title
+    said = " ".join([scene.title, *scene.bullets, scene.narration])
+    return max(slide_match(scene, name, number), 0.5 * len(set(video_beats._stems(said)) & set(video_beats._stems(text))))
+
+
+def own_section_slides(topic, board):
+    """Each scene's lecture slide from the topic's own section of the course
+    (topic_scope.section_slides: DNS from chapter 2's DNS slides, subnetting from chapter
+    4's addressing slides), whatever the topic. A slide from another section or chapter
+    that only mentions the topic stays at most ELSEWHERE_MOST times, and only when the
+    scene is about exactly what it shows (its title shares the scene's words and it fits:
+    ELSEWHERE_FITS); otherwise the best-fitting unused slide of the section is shown
+    instead, or, when none fits, the scene shows its bullets."""
+    import topic_scope
+    about = f"{topic} {vt.REQUEST.get() or ''}"
+    section = topic_scope.section_slides(about)
+    if section is None:
         return board
-    scenes = []
-    for k, s in enumerate(board.scenes):
-        other = (visual_kit.KINDS.get(s.explainer_kind) or {}).get("course")
-        if s.diagram_type in ("explainer", "anim_explainer") and other and other != course:
-            print(f"  (scene {k + 1}: {s.explainer_kind} is a {other} figure, not {course}: bullets instead)", flush=True)
-            s = s.model_copy(update={"diagram_type": "none", "explainer_kind": "", "explainer_inputs": []})
-        scenes.append(s)
+    scenes, elsewhere = list(board.scenes), 0
+    used = {(s.slide_file, s.slide_number) for s in scenes if s.diagram_type == "course_slide"}
+    for k, scene in enumerate(scenes):
+        if scene.diagram_type != "course_slide" or (scene.slide_file, scene.slide_number) in section:
+            continue
+        if elsewhere < ELSEWHERE_MOST and 0 < k < len(scenes) - 1 and \
+                _slide_fit(scene, scene.slide_file, scene.slide_number) >= ELSEWHERE_FITS:
+            elsewhere += 1
+            continue
+        best = max(((_slide_fit(scene, name, n), name, n) for name, n in sorted(section) if (name, n) not in used),
+                   default=(0.0, "", 0))
+        if best[0] >= ELSEWHERE_FITS:
+            print(f"  (scene {k + 1}: slide {best[2]} of the topic's own section instead of "
+                  f"{scene.slide_file} slide {scene.slide_number})", flush=True)
+            used.discard((scene.slide_file, scene.slide_number))
+            used.add((best[1], best[2]))
+            scenes[k] = scene.model_copy(update={"slide_file": best[1], "slide_number": best[2], "slide_zoom": []})
+            continue
+        print(f"  (scene {k + 1}: {scene.slide_file} slide {scene.slide_number} is not in the topic's section: "
+              "bullets instead)", flush=True)
+        used.discard((scene.slide_file, scene.slide_number))
+        scenes[k] = scene.model_copy(update={"diagram_type": "none", "slide_file": "", "slide_number": 0,
+                                             "slide_zoom": []})
     return board.model_copy(update={"scenes": scenes})
 
-def to_their_pictures(board):
-    """Each sentence about a figure said in the scene that shows it (video_beats.misplaced):
-    moved there, before its closing "So ..." sentence, unless that scene says it already. A
-    scene left with no sentence keeps its own."""
-    moves = video_beats.misplaced(board.scenes)
-    if not moves:
+
+def only_on_topic(topic, board):
+    """The storyboard without a middle scene about a neighbouring topic
+    (topic_scope.on_topic: no DHCP scene in a subnetting video, no encapsulation or ICANN
+    scene in a DNS video), whatever the topic: the check asked the AI to make it about the
+    topic first (video_rules); what is still off topic is left out. A scene that says a key
+    fact stays; so do the introduction and the summary, and at least one middle scene."""
+    import topic_scope
+    about = f"{topic} {vt.REQUEST.get() or ''}"
+    last = len(board.scenes) - 1
+    off = [k for k in range(1, last) if not topic_scope.on_topic(board.scenes[k], about)]
+    if not off or len(off) >= last - 1:
         return board
-    said = [video_beats.split_sentences(s.narration) for s in board.scenes]
-    for sentence, k, j in moves:
-        if len(said[k]) <= 1 or sentence not in said[k]:
-            continue
-        said[k].remove(sentence)
-        if not any(video_beats.same_idea(sentence, x) for x in said[j]):
-            at = len(said[j]) - 1 if said[j] and re.match(r"\s*So\b", said[j][-1]) else len(said[j])
-            said[j].insert(at, sentence)
-        print(f"  (said with its picture: {sentence[:60]!r} moved from scene {k + 1} to {j + 1})", flush=True)
-    return board.model_copy(update={"scenes": [s.model_copy(update={"narration": " ".join(x)})
-                                               for s, x in zip(board.scenes, said)]})
+    for k in off:
+        print(f"  (scene {k + 1} left out: '{board.scenes[k].title}' is not about {topic})", flush=True)
+    scenes = [s for k, s in enumerate(board.scenes) if k not in off]
+    before = board.predict_before
+    if before and before - 1 in off:
+        update = {"predict_question": "", "predict_answer": "", "predict_before": 0}
+    else:
+        update = {"predict_before": before - sum(1 for k in off if k < before - 1)} if before else {}
+    return board.model_copy(update={"scenes": scenes, **update})
+
 
 def without_repeats(board):
     """Each scene's narration without a sentence that says again what an earlier sentence

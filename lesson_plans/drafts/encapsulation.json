@@ -1,0 +1,115 @@
+{
+  "topic": "Encapsulation",
+  "video_title": "Encapsulation",
+  "aliases": [
+    "encapsulation",
+    "segment datagram frame"
+  ],
+  "chapter": 1,
+  "course": "Computer Networks",
+  "map_id": "encapsulation",
+  "calculator": "",
+  "inputs": {},
+  "scenes": [
+    {
+      "title": "Encapsulation: headers on the way down",
+      "slides": [
+        "Chapter_1_V7.01-DrRousan-July2026.pptx#62"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "message, segment, datagram, frame",
+          "said": [
+            "message",
+            "segment",
+            "datagram",
+            "frame"
+          ]
+        },
+        {
+          "say": "each layer adds its header",
+          "said": [
+            "header"
+          ]
+        }
+      ],
+      "bullets": [
+        "Message",
+        "Segment = Ht + message",
+        "Datagram = Hn + segment",
+        "Frame = Hl + datagram"
+      ],
+      "narration": "As data goes down the protocol stack, each layer adds its own header. The application layer hands a message to the transport layer. The transport layer adds its header, Ht, and the result is a segment. The network layer adds its header, Hn, and the result is a datagram. The link layer adds its header, Hl, and the result is a frame. The physical layer sends the frame's bits."
+    },
+    {
+      "title": "The headers, step by step",
+      "slides": [],
+      "picture": "anim_explainer:encapsulation",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "at the destination each layer removes its header",
+          "said": [
+            "removes?|strips?"
+          ]
+        }
+      ],
+      "bullets": [
+        "Down: add Ht, Hn, Hl",
+        "Up: each layer removes its header"
+      ],
+      "narration": "The animation follows one message down the stack and back up. Going down, the message gets Ht, then Hn, then Hl, so the frame carries all three headers in front of the message. At the destination the frame goes up the stack, and each layer removes the header of its own layer and passes the rest up, until the application receives the original message."
+    },
+    {
+      "title": "Switches and routers on the path",
+      "slides": [
+        "Chapter_1_V7.01-DrRousan-July2026.pptx#62"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "a switch has link and physical, a router also network",
+          "said": [
+            "switch",
+            "router",
+            "network layer"
+          ]
+        }
+      ],
+      "bullets": [
+        "Switch: link + physical",
+        "Router: + network",
+        "Transport, application: only in hosts"
+      ],
+      "narration": "Between the source and the destination, the frame passes a link-layer switch and a router. A switch implements only the link and physical layers, so it looks at the frame's link header. A router also implements the network layer, so it looks at the datagram's network header to decide where to forward it. Neither of them looks inside the segment: the transport and application layers live only in the end systems."
+    },
+    {
+      "title": "Summary: encapsulation",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "Each layer wraps the data from the layer above with its own header: message, segment, datagram, frame. Routers and switches open only the layers they implement, and the receiving host unwraps the headers one by one on the way up."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "",
+  "prediction": {
+    "before_scene": 2,
+    "question": "When the frame arrives at the destination, which header do you think is removed first?",
+    "answer": "The link header, Hl."
+  },
+  "pause_question": {
+    "question": "What is a transport-layer segment plus a network header called?",
+    "answer": "A datagram."
+  }
+}

@@ -1,0 +1,170 @@
+{
+  "topic": "Principles of public-key cryptosystems",
+  "video_title": "Principles of public-key cryptosystems",
+  "aliases": [
+    "public-key cryptography",
+    "public key",
+    "asymmetric encryption",
+    "public-key applications",
+    "public-key requirements"
+  ],
+  "chapter": 9,
+  "course": "Cryptography",
+  "map_id": "public_key_principles",
+  "calculator": "",
+  "inputs": {},
+  "scenes": [
+    {
+      "title": "Why public keys",
+      "slides": [
+        "Ch09-Public-Key Cryptography and RSA.pdf#2"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "one shared key",
+          "said": [
+            "one key"
+          ]
+        }
+      ],
+      "bullets": [
+        "One shared key",
+        "Disclosed key: all compromised",
+        "No protection from forgery"
+      ],
+      "narration": "Traditional private, secret or single-key cryptography uses one key, shared by both sender and receiver. If this key is disclosed, communications are compromised. It is also symmetric, so the parties are equal, and it does not protect the sender from a receiver who forges a message and claims it was sent by the sender."
+    },
+    {
+      "title": "Public-key cryptography",
+      "slides": [
+        "Ch09-Public-Key Cryptography and RSA.pdf#3"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "public key and private key",
+          "said": [
+            "public key",
+            "private key"
+          ]
+        },
+        {
+          "say": "infeasible to derive",
+          "said": [
+            "infeasible"
+          ]
+        }
+      ],
+      "bullets": [
+        "Public key: encrypt, verify",
+        "Private key: decrypt, sign",
+        "Private key not derivable"
+      ],
+      "narration": "Public-key, two-key or asymmetric cryptography uses two keys: a public key, which may be known by anybody, and can be used to encrypt messages and verify signatures; and a related private key, known only to the recipient, used to decrypt messages and sign, or create, signatures. It is infeasible to determine the private key from the public key."
+    },
+    {
+      "title": "Misconceptions",
+      "slides": [
+        "Ch09-Public-Key Cryptography and RSA.pdf#4"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "misconceptions",
+          "said": [
+            "misconception"
+          ]
+        }
+      ],
+      "bullets": [
+        "Not more secure",
+        "Not making symmetric obsolete",
+        "Key distribution not trivial"
+      ],
+      "narration": "Three misconceptions are common. That public-key encryption is more secure from cryptanalysis than symmetric encryption; that it has made symmetric encryption obsolete; and that key distribution is trivial with public keys. None is true: security depends on the key length and the work needed to break the cipher, symmetric encryption is still used for bulk data, and public keys still need distribution protocols."
+    },
+    {
+      "title": "Secrecy and authentication",
+      "slides": [
+        "Ch09-Public-Key Cryptography and RSA.pdf#12"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "authenticate then encrypt",
+          "said": [
+            "E\\(PU_b, E\\(PR_a, X\\)\\)"
+          ]
+        }
+      ],
+      "bullets": [
+        "Secrecy: receiver's public key",
+        "Authentication: sender's private key",
+        "Both: Z = E(PUb, E(PRa, X))"
+      ],
+      "narration": "For secrecy, Bob encrypts with Alice's public key, and only Alice's private key decrypts. For authentication, A encrypts with A's private key and anyone decrypts with A's public key, which authenticates the source and the data integrity, but gives no confidentiality. For both, A encrypts first with its own private key and then with B's public key: Z = E(PU_b, E(PR_a, X)), and B decrypts with X = D(PU_a, D(PR_b, Z))."
+    },
+    {
+      "title": "Applications and requirements",
+      "slides": [
+        "Ch09-Public-Key Cryptography and RSA.pdf#13"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "three applications",
+          "said": [
+            "digital signature",
+            "key exchange"
+          ]
+        },
+        {
+          "say": "trap-door one-way function",
+          "said": [
+            "trap.door"
+          ]
+        }
+      ],
+      "bullets": [
+        "Encryption/decryption",
+        "Digital signature",
+        "Key exchange",
+        "Trap-door one-way function"
+      ],
+      "narration": "Public-key cryptosystems serve three categories: encryption and decryption, with the recipient's public key; digital signatures, signed with the sender's private key; and key exchange, where two sides cooperate to exchange a session key. Some algorithms suit all three, others only one or two. All of them need a trap-door one-way function: easy to compute, and infeasible to invert unless the trap-door information, the private key, is known."
+    },
+    {
+      "title": "Summary: public-key principles",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "Public-key cryptography gives each user a public key, for encrypting and verifying, and a private key, for decrypting and signing, that cannot be derived from it. It supports secrecy, authentication, digital signatures and key exchange, all built on trap-door one-way functions."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "",
+  "prediction": {
+    "before_scene": 4,
+    "question": "To prove a message came from A, which key does A use: A's private key or B's public key?",
+    "answer": "A's private key; anyone verifies with A's public key."
+  },
+  "pause_question": {
+    "question": "Name the three applications of public-key cryptosystems.",
+    "answer": "Encryption/decryption, digital signatures, and key exchange."
+  }
+}

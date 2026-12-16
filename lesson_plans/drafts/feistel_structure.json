@@ -1,0 +1,128 @@
+{
+  "topic": "The Feistel cipher structure",
+  "video_title": "The Feistel cipher structure",
+  "aliases": [
+    "Feistel",
+    "confusion and diffusion"
+  ],
+  "chapter": 4,
+  "course": "Cryptography",
+  "map_id": "feistel_structure",
+  "calculator": "",
+  "inputs": {},
+  "scenes": [
+    {
+      "title": "Confusion and diffusion",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "confusion and diffusion",
+          "said": [
+            "confusion",
+            "diffusion"
+          ]
+        }
+      ],
+      "bullets": [
+        "Diffusion: spread the plaintext's structure",
+        "Confusion: hide the key's relationship"
+      ],
+      "narration": "Claude Shannon introduced two techniques for thwarting statistical cryptanalysis. Diffusion dissipates the statistical structure of the plaintext into long-range statistics of the ciphertext: each plaintext bit affects many ciphertext bits. Confusion makes the relationship between the statistics of the ciphertext and the value of the key as complex as possible. Feistel's structure alternates substitutions and permutations to provide both."
+    },
+    {
+      "title": "A Feistel round",
+      "slides": [],
+      "picture": "explainer:feistel",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "left half and right half",
+          "said": [
+            "left half",
+            "right half"
+          ]
+        },
+        {
+          "say": "XOR",
+          "said": [
+            "\\bXOR"
+          ]
+        }
+      ],
+      "bullets": [
+        "Halves L and R",
+        "L XOR F(R, K)",
+        "Then swap"
+      ],
+      "narration": "The figure draws one Feistel round. The block is split into two halves, the left half L and the right half R. The round function F is applied to the right half with the round's subkey K, and the output is XORed with the left half. Then the halves swap: L_i = R_(i minus 1), and R_i = L_(i minus 1) XOR F(R_(i minus 1), K_i)."
+    },
+    {
+      "title": "Design parameters",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "number of rounds",
+          "said": [
+            "number of rounds"
+          ]
+        }
+      ],
+      "bullets": [
+        "Block size, key size, rounds",
+        "Subkey generation, round function",
+        "Speed, ease of analysis"
+      ],
+      "narration": "A Feistel cipher's design choices are the block size, the key size and the number of rounds, where larger values mean more security but slower operation; a typical size is 16 rounds. Then the subkey generation algorithm and the round function F, where more complexity means more resistance to cryptanalysis. Fast software encryption and ease of analysis matter too."
+    },
+    {
+      "title": "Decryption",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "subkeys in reverse order",
+          "said": [
+            "reverse order"
+          ]
+        }
+      ],
+      "bullets": [
+        "Same algorithm",
+        "Subkeys in reverse order",
+        "F need not be invertible"
+      ],
+      "narration": "Feistel decryption is essentially the same process as encryption: the ciphertext is the input, and the subkeys are used in reverse order, K_n first and K_1 last. The round function F never needs to be inverted, because each round only XORs F's output into one half, and XORing it again undoes it."
+    },
+    {
+      "title": "Summary: the Feistel structure",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "A Feistel cipher splits each block into halves and, round after round, XORs F of the right half into the left half and swaps them. This provides confusion and diffusion, and the same algorithm decrypts with the subkeys reversed, even when F cannot be inverted."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "Textbook only: Stallings, Cryptography and Network Security, 7th ed., section 4.1 (pp. 125-133); no course slides.",
+  "prediction": {
+    "before_scene": 4,
+    "question": "Must the Feistel round function F be invertible for decryption to work?",
+    "answer": "No: decryption XORs the same F output again, with the subkeys in reverse order."
+  },
+  "pause_question": {
+    "question": "In a Feistel round, which half goes through the round function F?",
+    "answer": "The right half, R; its output is XORed into the left half."
+  }
+}

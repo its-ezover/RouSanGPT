@@ -36,6 +36,7 @@ import homework
 import formula_tools
 import video_tools
 from animation_tools import ANIMATION_TOOLS
+from cipher_steps import CIPHER_STEP_TOOLS
 from cipher_tools import CIPHER_TOOLS
 from diagram_tools import DIAGRAM_TOOLS
 import explainers
@@ -421,7 +422,7 @@ _DRAWING = [drawing_check.checked(recipes.remember(f)) for f in DIAGRAM_TOOLS + 
 BASE_TOOLS = [graph_check.checked(recorded(f)) if f.__name__ in ("animate_dijkstra", "dijkstra_shortest_paths",
                                                        "draw_explainer", "animate_explainer") else recorded(f)
               for f in [search_course_materials] + ALL_TOOLS + MORE_TOOLS + QUIZ_TOOLS + EXTRA_TOOLS + VIDEO_TOOLS
-              + _DRAWING + NUMBER_THEORY_TOOLS + FINITE_FIELD_TOOLS + CIPHER_TOOLS]
+              + _DRAWING + NUMBER_THEORY_TOOLS + FINITE_FIELD_TOOLS + CIPHER_TOOLS + CIPHER_STEP_TOOLS]
 # Hint mode: nothing that solves a problem. Without these tools there is no result to leak.
 HINT_TOOLS = [search_course_materials] + [
     f for f in _DRAWING if f.__name__ in ("draw_sequence_diagram", "draw_topology", "draw_packet_header")]
@@ -447,7 +448,7 @@ def all_tools():
     return tools
 
 
-_CRYPTO_NAMES = {f.__name__ for f in NUMBER_THEORY_TOOLS + FINITE_FIELD_TOOLS + CIPHER_TOOLS}
+_CRYPTO_NAMES = {f.__name__ for f in NUMBER_THEORY_TOOLS + FINITE_FIELD_TOOLS + CIPHER_TOOLS + CIPHER_STEP_TOOLS}
 _NETWORK_NAMES = {f.__name__ for f in ALL_TOOLS + MORE_TOOLS + EXTRA_TOOLS} - {"calculator"}
 _NETWORK_NAMES |= {"animate_packet_flow", "animate_sliding_window", "animate_dijkstra", "draw_packet_header"}
 SUBJECT_CONFIGS = {"networks": None, "crypto": None}       # the settings with fewer tools
@@ -1312,6 +1313,9 @@ class Session:
         earlier = self._asked()
         if language not in LANGUAGE_NAMES:
             language = reply_check.language_of(question, earlier)
+        if re.fullmatch(r"\s*/plans?\s*", question, re.I):     # which topics have a reviewed lesson plan
+            import lesson_plans
+            return self._direct(question, lesson_plans.plans_text())
         quiz.use_state(self.quiz, question)
         recent = [m["text"] for m in self.transcript if m["role"] == "model"][-2:]
         direct = quiz.handle(self.quiz, question, recent, language, judge=self._rewrite)

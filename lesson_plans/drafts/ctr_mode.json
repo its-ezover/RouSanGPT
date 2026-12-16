@@ -1,0 +1,135 @@
+{
+  "topic": "Counter (CTR) mode",
+  "video_title": "Counter (CTR) mode",
+  "aliases": [
+    "CTR",
+    "counter mode"
+  ],
+  "chapter": 7,
+  "course": "Cryptography",
+  "map_id": "ctr_mode",
+  "calculator": "",
+  "inputs": {},
+  "scenes": [
+    {
+      "title": "Counter mode",
+      "slides": [
+        "Ch07-Modes of Operation.pdf#24"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "encrypt the counter, XOR the plaintext",
+          "said": [
+            "counter is encrypted",
+            "XORed with the plaintext"
+          ]
+        }
+      ],
+      "bullets": [
+        "Encrypt a counter",
+        "XOR with the plaintext block",
+        "No chaining"
+      ],
+      "narration": "Counter, CTR, mode derives a one-time pad from an increasing counter. It is similar to OFB, but encrypts a counter value rather than any feedback value. For encryption, the counter is encrypted and then XORed with the plaintext block to produce the ciphertext block, and there is no chaining. CTR is used in ATM network security and IPsec, and for high-speed network encryption."
+    },
+    {
+      "title": "Counter rules",
+      "slides": [
+        "Ch07-Modes of Operation.pdf#26"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "counters must be unique",
+          "said": [
+            "unique"
+          ]
+        }
+      ],
+      "bullets": [
+        "T_1 must be a nonce",
+        "All counters unique",
+        "Reuse reveals plaintext"
+      ],
+      "narration": "As with the OFB mode, the initial counter value, T_1, must be a nonce: it must be different for all messages encrypted using the same key, and all T_i values across all messages must be unique. If any plaintext block that is encrypted using a given counter value is known, the output of the encryption function can be determined easily from the associated ciphertext block, and that output reveals any other plaintext block encrypted with the same counter value."
+    },
+    {
+      "title": "CTR, block by block",
+      "slides": [],
+      "picture": "anim_explainer:block_modes",
+      "inputs": [
+        "CTR",
+        "00000001 00000010",
+        "10110101",
+        "01010101"
+      ],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "blocks independent",
+          "said": [
+            "parallel"
+          ]
+        }
+      ],
+      "bullets": [
+        "Encrypt each counter",
+        "XOR its plaintext block",
+        "Blocks independent"
+      ],
+      "narration": "The figure runs CTR mode on two plaintext blocks, with a toy 8-bit cipher. Each counter value is encrypted and XORed with its plaintext block. No block depends on another, so the blocks could be processed in any order, or in parallel."
+    },
+    {
+      "title": "Advantages of CTR",
+      "slides": [
+        "Ch07-Modes of Operation.pdf#27"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "parallel, random access",
+          "said": [
+            "parallel",
+            "random access"
+          ]
+        }
+      ],
+      "bullets": [
+        "Parallel",
+        "Preprocessing",
+        "Random access",
+        "Provable security"
+      ],
+      "narration": "CTR has several advantages. Hardware efficiency: it can be done in parallel, unlike the chaining modes. Software efficiency: parallelism can be used on processors with parallel features. Preprocessing: it does not depend on the plaintext or ciphertext, so the output of the encryption box can be prepared earlier. Random access: a block does not depend on previous blocks. And provable security: it is at least as secure as the other modes."
+    },
+    {
+      "title": "Summary: counter mode",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "CTR mode encrypts a sequence of unique counter values and XORs the results with the plaintext blocks. With no chaining, it runs in parallel, can be precomputed, and decrypts any block directly, as long as no counter value is ever reused under the same key."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "",
+  "prediction": {
+    "before_scene": 3,
+    "question": "In counter mode, can block 5 be decrypted without decrypting blocks 1 to 4?",
+    "answer": "Yes: CTR has no chaining, so it offers random access."
+  },
+  "pause_question": {
+    "question": "What must be true of the counter values in CTR mode?",
+    "answer": "Every counter must be unique across all messages under the same key."
+  }
+}

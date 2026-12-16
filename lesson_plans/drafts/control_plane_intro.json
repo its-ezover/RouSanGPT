@@ -1,0 +1,109 @@
+{
+  "topic": "Per-router and logically centralized control",
+  "video_title": "Per-router and logically centralized control",
+  "aliases": [
+    "per-router control",
+    "logically centralized control",
+    "control plane"
+  ],
+  "chapter": 5,
+  "course": "Computer Networks",
+  "map_id": "control_plane_intro",
+  "calculator": "",
+  "inputs": {},
+  "scenes": [
+    {
+      "title": "Two network-layer functions",
+      "slides": [
+        "Chapter_5_V7.01-DrRousan-July2023.pptx#4"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "per-router control (OSPF, RIP) vs logically centralized (SDN)",
+          "said": [
+            "per.router",
+            "logically centrali[sz]ed|\\bSDN\\b"
+          ]
+        }
+      ],
+      "bullets": [
+        "Forwarding: data plane",
+        "Routing: control plane",
+        "Per-router vs centralized"
+      ],
+      "narration": "Recall the two network-layer functions. Forwarding moves packets from a router's input to the appropriate router output: the data plane. Routing determines the route taken by packets from the source to the destination: the control plane. There are two approaches to structuring the network control plane: per-router control, the traditional approach used by OSPF and RIP, and logically centralized control, SDN, software defined networking."
+    },
+    {
+      "title": "Per-router control plane",
+      "slides": [
+        "Chapter_5_V7.01-DrRousan-July2023.pptx#5"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "routing algorithm components in every router interact",
+          "said": [
+            "each and every router|every router"
+          ]
+        }
+      ],
+      "bullets": [
+        "An algorithm in every router",
+        "Routers talk to each other",
+        "e.g. RIP"
+      ],
+      "narration": "In per-router control, individual routing algorithm components in each and every router interact in the control plane. This is called traditional routing. For example, the RIP routing protocol runs on each router and interacts with RIP on the other routers. Each router's routing algorithm then fills its own forwarding table."
+    },
+    {
+      "title": "Logically centralized control plane",
+      "slides": [
+        "Chapter_5_V7.01-DrRousan-July2023.pptx#6"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "remote controller and local control agents",
+          "said": [
+            "remote",
+            "control agents|\\bCAs\\b"
+          ]
+        }
+      ],
+      "bullets": [
+        "Remote controller",
+        "Local control agents (CAs)",
+        "SDN"
+      ],
+      "narration": "In a logically centralized control plane, a distinct, typically remote, controller interacts with local control agents, CAs, in the routers. This is SDN. The controller computes the forwarding tables, and the control agents install them; the routers themselves don't run a routing algorithm."
+    },
+    {
+      "title": "Summary: the control plane",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "The control plane decides the routes that the data plane follows. It can be spread over every router, as in traditional routing with RIP and OSPF, or logically centralized in a remote SDN controller that talks to control agents in the routers."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "",
+  "prediction": {
+    "before_scene": 3,
+    "question": "In an SDN control plane, which part computes the forwarding tables?",
+    "answer": "The remote, logically centralized controller."
+  },
+  "pause_question": {
+    "question": "Which two approaches can structure the network control plane?",
+    "answer": "Per-router control (traditional) and logically centralized control (SDN)."
+  }
+}

@@ -1,0 +1,145 @@
+{
+  "topic": "MAC addresses and ARP",
+  "video_title": "MAC addresses and ARP",
+  "aliases": [
+    "MAC address",
+    "ARP",
+    "address resolution protocol",
+    "LAN address"
+  ],
+  "chapter": 6,
+  "course": "Computer Networks",
+  "map_id": "mac_and_arp",
+  "calculator": "",
+  "inputs": {},
+  "scenes": [
+    {
+      "title": "MAC addresses",
+      "slides": [
+        "Chapter_6_V7.01-DrRousan-July2020.pptx#41"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "48-bit MAC address burned in the NIC",
+          "said": [
+            "48"
+          ]
+        },
+        {
+          "say": "example 1A-2F-BB-76-09-AD",
+          "said": [
+            "1A-2F-BB-76-09-AD"
+          ]
+        }
+      ],
+      "bullets": [
+        "IP: 32 bits, layer 3",
+        "MAC: 48 bits, local",
+        "e.g. 1A-2F-BB-76-09-AD"
+      ],
+      "narration": "A 32-bit IP address is a network-layer address for an interface, used for layer 3 forwarding. A MAC address, also called a LAN, physical or Ethernet address, is used locally to get a frame from one interface to another physically-connected interface, in the same network in the IP addressing sense. For most LANs it is 48 bits long, burned in the NIC's ROM, and sometimes also software settable. For example, 1A-2F-BB-76-09-AD, written in hexadecimal, where each numeral is 4 bits."
+    },
+    {
+      "title": "Unique, flat and portable",
+      "slides": [
+        "Chapter_6_V7.01-DrRousan-July2020.pptx#44"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "MAC flat and portable; IP hierarchical",
+          "said": [
+            "flat",
+            "portable",
+            "hierarchical"
+          ]
+        }
+      ],
+      "bullets": [
+        "IEEE allocates",
+        "MAC: like a national ID",
+        "IP: like a postal address"
+      ],
+      "narration": "Each adapter on a LAN has a unique LAN address. MAC address allocation is administered by IEEE: a manufacturer buys a portion of the MAC address space, to assure uniqueness. The slide compares a MAC address to a national ID number, and an IP address to a postal address. The MAC address is flat, so it is portable: you can move a LAN card from one LAN to another. The IP address is hierarchical, so it is not portable: it depends on the IP subnet to which the node is attached."
+    },
+    {
+      "title": "From IP address to MAC address",
+      "slides": [
+        "Chapter_6_V7.01-DrRousan-July2020.pptx#45"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "ARP table of IP to MAC mappings with TTL",
+          "said": [
+            "ARP table",
+            "\\bTTL\\b|time to live"
+          ]
+        }
+      ],
+      "bullets": [
+        "IP address to MAC address",
+        "ARP table in each node",
+        "TTL: typically 20 min"
+      ],
+      "narration": "How does a node determine an interface's MAC address, knowing its IP address? With ARP, the address resolution protocol. Each IP node, host or router, on a LAN has an ARP table: IP to MAC address mappings for some LAN nodes, each with a TTL, the time to live after which the mapping will be forgotten, typically 20 minutes."
+    },
+    {
+      "title": "ARP on the same LAN",
+      "slides": [],
+      "picture": "anim_message_exchange:arp",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "broadcast query, unicast reply",
+          "said": [
+            "FF-FF-FF-FF-FF-FF",
+            "unicast"
+          ]
+        },
+        {
+          "say": "soft state",
+          "said": [
+            "soft state"
+          ]
+        }
+      ],
+      "bullets": [
+        "Broadcast query to FF-FF-FF-FF-FF-FF",
+        "Unicast reply",
+        "Soft state, plug-and-play"
+      ],
+      "narration": "A wants to send a datagram to B, but B's MAC address is not in A's ARP table. So A broadcasts an ARP query containing B's IP address, to the destination MAC address FF-FF-FF-FF-FF-FF, and all nodes on the LAN receive it. B replies to A with its MAC address, in a frame sent to A's MAC address, unicast. A caches the IP to MAC address pair in its ARP table until the information becomes old and times out. This is soft state: information that times out unless it is refreshed. ARP is plug-and-play: nodes create their ARP tables without intervention from a network administrator."
+    },
+    {
+      "title": "Summary: MAC addresses and address translation",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "IP addresses are hierarchical, 32-bit network-layer addresses; MAC addresses are flat, 48-bit link-layer addresses burned into each adapter. ARP translates one into the other on a LAN: a broadcast query, a unicast reply, and a cached entry that times out."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "",
+  "prediction": {
+    "before_scene": 4,
+    "question": "Which destination MAC address does an ARP query use?",
+    "answer": "The broadcast address FF-FF-FF-FF-FF-FF."
+  },
+  "pause_question": {
+    "question": "Is a MAC address flat or hierarchical, and is it portable?",
+    "answer": "Flat, so it is portable from one LAN to another."
+  }
+}

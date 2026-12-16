@@ -1,0 +1,127 @@
+{
+  "topic": "Testing for primality: Miller-Rabin",
+  "video_title": "Testing for primality: Miller-Rabin",
+  "aliases": [
+    "primality test",
+    "Miller-Rabin"
+  ],
+  "chapter": 2,
+  "course": "Cryptography",
+  "map_id": "miller_rabin",
+  "calculator": "miller_rabin",
+  "inputs": {
+    "n": 1729,
+    "a": 671
+  },
+  "scenes": [
+    {
+      "title": "Testing primality",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "n - 1 = 2^k q",
+          "said": [
+            "2\\^k times q"
+          ]
+        }
+      ],
+      "bullets": [
+        "n - 1 = 2^k q, q odd",
+        "Pick a random base",
+        "Square roots of 1: only 1 and n - 1"
+      ],
+      "narration": "Cryptography needs large primes, and checking them by trial division is far too slow. The Miller-Rabin test is a fast probabilistic test. It writes n minus 1 = 2^k times q, with q odd, picks a random a with 1 less than a, and a less than n minus 1, and uses two properties of a prime n: a^(n minus 1) is 1 mod n, and the only square roots of 1 mod n are 1 and n minus 1."
+    },
+    {
+      "title": "The test",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "composite or inconclusive",
+          "said": [
+            "composite",
+            "inconclusive"
+          ]
+        }
+      ],
+      "bullets": [
+        "a^q mod n = 1: inconclusive",
+        "Some value = n - 1: inconclusive",
+        "Otherwise: composite"
+      ],
+      "narration": "So the test computes a^q mod n. If it is 1, the answer is inconclusive: n may be prime. Otherwise it squares repeatedly, j = 0 to k minus 1, and if any a^(2^j q) mod n equals n minus 1, the answer is again inconclusive. If none does, n is certainly composite."
+    },
+    {
+      "title": "Miller-Rabin for n = {n}, a = {a}",
+      "slides": [],
+      "picture": "anim_explainer:miller_rabin",
+      "inputs": [
+        "{n}",
+        "{a}"
+      ],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "the verdict",
+          "said": [
+            "{verdict}"
+          ]
+        }
+      ],
+      "bullets": [
+        "{n1} = 2^{k} x {q}",
+        "Sequence: {seq}",
+        "Verdict: {verdict}"
+      ],
+      "narration": "For n = {n}: n minus 1 = {n1} = 2^{k} times {q}. With a = {a}, a^q mod n = {first}, and squaring gives the sequence {seq}. The verdict is: {verdict}."
+    },
+    {
+      "title": "Repeating the test",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "probability less than 4^-t",
+          "said": [
+            "4\\^\\(minus t\\)"
+          ]
+        }
+      ],
+      "bullets": [
+        "Composite passes: < 1/4",
+        "t tests: < 4^(-t)"
+      ],
+      "narration": "A composite n passes the test for a random a with probability less than 1 over 4. So repeating it t times with different random values of a, a composite passes all t tests with probability less than 4^(minus t): with t = 10, less than 10^(minus 6). A number that passes many tests is accepted as prime."
+    },
+    {
+      "title": "Summary: Miller-Rabin",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "Miller-Rabin writes n minus 1 as 2^k q and follows a^q, squaring k times. If the sequence never starts at 1 and never reaches n minus 1, n is composite; otherwise n is probably prime, and repeated tests with new values of a make a mistake vanishingly unlikely."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "Textbook only: Stallings, Cryptography and Network Security, 7th ed., section 2.6 (pp. 69-73); no course slides.",
+  "prediction": {
+    "before_scene": 3,
+    "question": "Miller-Rabin says 'inconclusive'. Does that prove n is prime?",
+    "answer": "No: n is only probably prime; a composite passes one test with probability below 1/4."
+  },
+  "pause_question": {
+    "question": "For Miller-Rabin, how is n - 1 written?",
+    "answer": "As 2^k times q, with q odd."
+  }
+}

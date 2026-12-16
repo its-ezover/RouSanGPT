@@ -1,0 +1,136 @@
+{
+  "topic": "Fermat's and Euler's theorems",
+  "video_title": "Fermat's and Euler's theorems",
+  "aliases": [
+    "Fermat's theorem",
+    "Euler's theorem",
+    "Euler totient",
+    "totient"
+  ],
+  "chapter": 2,
+  "course": "Cryptography",
+  "map_id": "fermat_euler",
+  "calculator": "modular_power",
+  "inputs": {
+    "base": 7,
+    "exponent": 18,
+    "modulus": 19
+  },
+  "scenes": [
+    {
+      "title": "Fermat's theorem",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "a^(p-1) ≡ 1 mod p",
+          "said": [
+            "p minus 1"
+          ]
+        }
+      ],
+      "bullets": [
+        "Prime p does not divide the base",
+        "a^(p - 1) ≡ 1 (mod p)"
+      ],
+      "narration": "Fermat's theorem states: if p is prime and a is a positive integer not divisible by p, then a^(p minus 1) is congruent to 1 modulo p. An equivalent form, true for every a, is a^p ≡ a (mod p)."
+    },
+    {
+      "title": "Checking {base}^{e} mod {n}",
+      "slides": [],
+      "picture": "anim_explainer:modular_power",
+      "inputs": [
+        "{base}",
+        "{e}",
+        "{n}"
+      ],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "the result",
+          "said": [
+            "result is {result}"
+          ]
+        }
+      ],
+      "bullets": [
+        "{e} = {bits} in binary",
+        "Square, then multiply on 1 bits",
+        "Result: {result}"
+      ],
+      "narration": "Let us check Fermat's theorem with fast modular exponentiation for {base}^{e} mod {n}. The exponent {e} in binary is {bits}. The table squares once per bit and multiplies when the bit is 1, reducing mod {n} each time: {squares} squarings and {mults} multiplications. The result is {result}."
+    },
+    {
+      "title": "Euler's totient function",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "phi(pq) = (p-1)(q-1)",
+          "said": [
+            "phi\\(21\\) = 2 times 6 = 12|12"
+          ]
+        }
+      ],
+      "bullets": [
+        "phi(n): count relatively prime",
+        "phi(p) = p - 1",
+        "phi(pq) = (p - 1)(q - 1)"
+      ],
+      "narration": "Euler's totient function, phi(n), is the number of positive integers less than n and relatively prime to n. For a prime p, phi(p) = p minus 1. For two distinct primes p and q, phi(p q) = (p minus 1)(q minus 1): phi(21) = 2 times 6 = 12, and the 12 numbers are 1, 2, 4, 5, 8, 10, 11, 13, 16, 17, 19 and 20."
+    },
+    {
+      "title": "Euler's theorem",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "a^phi(n) ≡ 1 mod n",
+          "said": [
+            "a\\^phi\\(n\\)"
+          ]
+        },
+        {
+          "say": "RSA",
+          "said": [
+            "\\bRSA\\b"
+          ]
+        }
+      ],
+      "bullets": [
+        "a^phi(n) ≡ 1 (mod n)",
+        "3^4 = 81 ≡ 1 (mod 10)",
+        "Why RSA works"
+      ],
+      "narration": "Euler's theorem generalizes Fermat's: for every a and n that are relatively prime, a^phi(n) ≡ 1 (mod n). For example, a = 3 and n = 10: phi(10) = 4, and 3^4 = 81, which is 1 mod 10. A corollary for n = p q is a^(k phi(n) + 1) ≡ a (mod n), and that is exactly why RSA decryption recovers the message."
+    },
+    {
+      "title": "Summary: Fermat's and Euler's theorems",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "Fermat's theorem says a^(p minus 1) is 1 mod a prime p. Euler's totient counts the numbers relatively prime to n, with phi(p q) = (p minus 1)(q minus 1), and Euler's theorem, a^phi(n) ≡ 1 mod n, is the reason RSA decryption works."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "Textbook only: Stallings, Cryptography and Network Security, 7th ed., section 2.5 (pp. 65-69); no course slides.",
+  "prediction": {
+    "before_scene": 2,
+    "question": "By Fermat's theorem, what should {base}^{e} mod {n} be, without computing it?",
+    "answer": "1, since {n} is prime and does not divide {base}."
+  },
+  "pause_question": {
+    "question": "What is Euler's totient phi(21)?",
+    "answer": "12 = (3 - 1)(7 - 1)."
+  }
+}

@@ -1,0 +1,164 @@
+{
+  "topic": "UDP",
+  "video_title": "UDP",
+  "aliases": [
+    "user datagram protocol",
+    "UDP segment",
+    "UDP checksum"
+  ],
+  "chapter": 3,
+  "course": "Computer Networks",
+  "map_id": "udp",
+  "calculator": "internet_checksum",
+  "inputs": {
+    "words": "0110011001100000 0101010101010101"
+  },
+  "scenes": [
+    {
+      "title": "UDP: User Datagram Protocol",
+      "slides": [
+        "Chapter_3_V7.01-DRRousan-July2023.pptx#19"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "best effort: lost or out of order",
+          "said": [
+            "best.effort",
+            "out of order"
+          ]
+        },
+        {
+          "say": "connectionless: no handshaking",
+          "said": [
+            "handshaking"
+          ]
+        },
+        {
+          "say": "used by DNS and SNMP",
+          "said": [
+            "\\bDNS\\b",
+            "\\bSNMP\\b"
+          ]
+        }
+      ],
+      "bullets": [
+        "Best effort: loss, out of order",
+        "Connectionless: no handshaking",
+        "Uses: streaming, DNS, SNMP",
+        "Reliability: in the app"
+      ],
+      "narration": "UDP, the User Datagram Protocol, defined in RFC 768, is the basic Internet transport protocol. It gives a best-effort service: UDP segments may be lost or delivered out of order to the app. It is connectionless: there is no handshaking between the UDP sender and receiver, and each UDP segment is handled independently of the others. UDP is used by streaming multimedia apps, which are loss tolerant and rate sensitive, by DNS and by SNMP. Reliable transfer over UDP must be added at the application layer, with application-specific error recovery."
+    },
+    {
+      "title": "The UDP segment header",
+      "slides": [
+        "Chapter_3_V7.01-DRRousan-July2023.pptx#20"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "four header fields",
+          "said": [
+            "source port",
+            "destination port|dest port",
+            "length",
+            "checksum"
+          ]
+        },
+        {
+          "say": "no connection establishment, no congestion control",
+          "said": [
+            "connection establishment",
+            "congestion control"
+          ]
+        }
+      ],
+      "bullets": [
+        "Source port, dest port, length, checksum",
+        "Length includes the header",
+        "No setup delay, no state, small header"
+      ],
+      "narration": "The UDP header is 32 bits wide and has four fields: source port, destination port, length, and checksum. The length is the length of the UDP segment in bytes, including the header. After the header comes the application data, the payload. Why is there a UDP? There is no connection establishment, which can add delay. It is simple: no connection state at the sender or the receiver. The header is small. And there is no congestion control, so UDP can blast away as fast as desired."
+    },
+    {
+      "title": "The UDP checksum",
+      "slides": [],
+      "picture": "anim_explainer:internet_checksum",
+      "inputs": [
+        "{w1}",
+        "{w2}"
+      ],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "one's complement sum with wraparound, then flipped",
+          "said": [
+            "one's complement",
+            "wrap"
+          ]
+        },
+        {
+          "say": "the computed checksum",
+          "said": [
+            "{checksum}"
+          ]
+        }
+      ],
+      "bullets": [
+        "16-bit words, one's complement sum",
+        "Carry wraps around",
+        "Checksum = flipped sum"
+      ],
+      "narration": "The checksum detects errors, flipped bits, in the transmitted segment. The sender treats the segment as a sequence of 16-bit words and adds them with one's complement addition: a carry out of the top bit wraps around and is added back. Here the words are {w1} and {w2}, and their sum is {sum2}. The checksum is the sum with every bit flipped: {checksum}. The receiver adds all the words, including the checksum. If the result is all ones, no error was detected; if any bit is 0, an error is detected."
+    },
+    {
+      "title": "UDP inside IP",
+      "slides": [
+        "Chapter_3_V7.01-DRRousan-July2023.pptx#21"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "the UDP segment is encapsulated in IP",
+          "said": [
+            "inside|encapsulated"
+          ]
+        }
+      ],
+      "bullets": [
+        "UDP segment inside an IP datagram",
+        "IP: addresses; UDP: ports"
+      ],
+      "narration": "A UDP segment travels inside an IP datagram. The IP header carries the source and destination IP addresses, and the UDP header inside it carries the port numbers. Together they get the data from one process to another."
+    },
+    {
+      "title": "Summary: UDP",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "UDP is a connectionless, best-effort transport: no handshaking, no state, no congestion control, and a 4-field header of ports, length and checksum. Its checksum is the flipped one's complement sum of 16-bit words. Apps that need reliability on UDP must add it themselves."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "",
+  "prediction": {
+    "before_scene": 3,
+    "question": "What do you think the UDP receiver gets when it adds all the 16-bit words, including the checksum, with no errors?",
+    "answer": "All ones: 1111111111111111."
+  },
+  "pause_question": {
+    "question": "Which four fields are in the UDP header?",
+    "answer": "Source port, destination port, length and checksum."
+  }
+}

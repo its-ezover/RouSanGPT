@@ -1,0 +1,141 @@
+{
+  "topic": "Networks under attack",
+  "video_title": "Networks under attack",
+  "aliases": [
+    "malware",
+    "denial of service",
+    "DoS",
+    "packet sniffing",
+    "IP spoofing"
+  ],
+  "chapter": 1,
+  "course": "Computer Networks",
+  "map_id": "networks_under_attack",
+  "calculator": "",
+  "inputs": {},
+  "scenes": [
+    {
+      "title": "Network security",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [
+        "Designed for mutually trusting users",
+        "How bad guys attack",
+        "How to defend"
+      ],
+      "narration": "The Internet was not first designed with security in mind: its original picture was a group of users who trusted each other, attached to a transparent network. Today, bad guys attack it. Network security studies how they attack computer networks, how to defend networks against attacks, and how to design architectures that are immune to them."
+    },
+    {
+      "title": "Malware",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "virus needs user interaction, worm does not",
+          "said": [
+            "virus",
+            "worm"
+          ]
+        },
+        {
+          "say": "botnet",
+          "said": [
+            "botnet"
+          ]
+        }
+      ],
+      "bullets": [
+        "Spyware, botnets",
+        "Virus: needs user interaction",
+        "Worm: no user interaction"
+      ],
+      "narration": "Bad guys can put malware into your host through the Internet. Malware can delete files, install spyware that collects private information, and turn your host into part of a botnet, a network of compromised devices that the attacker controls. Much malware is self-replicating. A virus needs some user interaction to infect a device, such as opening an email attachment. A worm enters a device with no explicit user interaction."
+    },
+    {
+      "title": "Denial of service",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "three DoS kinds",
+          "said": [
+            "vulnerability",
+            "bandwidth flooding",
+            "connection flooding"
+          ]
+        },
+        {
+          "say": "DDoS uses many sources",
+          "said": [
+            "DDoS|distributed"
+          ]
+        }
+      ],
+      "bullets": [
+        "Vulnerability attack",
+        "Bandwidth flooding",
+        "Connection flooding",
+        "DDoS: many sources"
+      ],
+      "narration": "A denial of service attack, DoS, makes a network, host or other infrastructure unusable by legitimate users. There are three kinds. A vulnerability attack sends a few well-crafted messages to a vulnerable application or operating system, which can stop or crash it. A bandwidth flooding attack sends a deluge of packets, so the target's access link becomes clogged. A connection flooding attack opens a large number of half-open or fully open TCP connections. In a distributed DoS, DDoS, the attacker controls many sources that all blast traffic at the target."
+    },
+    {
+      "title": "Sniffing and spoofing",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "packet sniffing is passive",
+          "said": [
+            "sniff",
+            "passive"
+          ]
+        },
+        {
+          "say": "IP spoofing: false source address",
+          "said": [
+            "spoof",
+            "source address"
+          ]
+        }
+      ],
+      "bullets": [
+        "Sniffing: passive, copies packets",
+        "Spoofing: false source address",
+        "Defenses: cryptography, authentication"
+      ],
+      "narration": "A packet sniffer is a passive receiver that records a copy of every packet that passes by, for example on a shared wireless or Ethernet medium. Because it is passive, it is hard to detect; the best defense is cryptography. IP spoofing injects packets with a false source address, so the receiver believes they come from someone else. End-point authentication, a way to be sure where a message really comes from, is the answer to spoofing."
+    },
+    {
+      "title": "Summary: networks under attack",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "Attackers spread malware through viruses and worms and build botnets. They deny service with vulnerability attacks and flooding, often distributed. They sniff packets passively and spoof source addresses. Cryptography and authentication are the main defenses."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "Textbook section 1.6 (Kurose 7th ed. pp. 85-88); the slides skip it.",
+  "prediction": {
+    "before_scene": 3,
+    "question": "An attacker sends a deluge of packets to a server's access link. Which kind of denial of service attack is that?",
+    "answer": "Bandwidth flooding."
+  },
+  "pause_question": {
+    "question": "What is the difference between a virus and a worm?",
+    "answer": "A virus needs user interaction to infect a device; a worm does not."
+  }
+}

@@ -1,0 +1,177 @@
+{
+  "topic": "Router architecture and input ports",
+  "video_title": "Router architecture and input ports",
+  "aliases": [
+    "inside a router",
+    "input port",
+    "router architecture"
+  ],
+  "chapter": 4,
+  "course": "Computer Networks",
+  "map_id": "router_architecture",
+  "calculator": "",
+  "inputs": {},
+  "scenes": [
+    {
+      "title": "A router is a computer",
+      "slides": [
+        "Chapter_4_V7.01-DRRousan-July2023.pptx#15"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "each interface connects to a separate network",
+          "said": [
+            "separate network"
+          ]
+        }
+      ],
+      "bullets": [
+        "Interfaces: physical connectors",
+        "One network per interface",
+        "Ethernet, serial, DSL, fiber"
+      ],
+      "narration": "A router is a computer specialized in forwarding. A router interface is a physical connector that enables a router to send or receive packets. Each interface connects to a separate network, and consists of a socket or jack found on the outside of the router. Types of router interfaces include Ethernet, FastEthernet, serial, DSL, ISDN and fiber."
+    },
+    {
+      "title": "Router architecture overview",
+      "slides": [
+        "Chapter_4_V7.01-DRRousan-July2023.pptx#17"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "data plane hardware nanoseconds; control plane software milliseconds",
+          "said": [
+            "nanosecond",
+            "millisecond"
+          ]
+        },
+        {
+          "say": "switching fabric and routing processor",
+          "said": [
+            "switching fabric",
+            "routing processor"
+          ]
+        }
+      ],
+      "bullets": [
+        "Input ports, switching fabric, output ports",
+        "Data plane: hardware, nanoseconds",
+        "Routing processor: software, milliseconds"
+      ],
+      "narration": "A generic router has input ports and output ports, both interfaces, joined by a high-speed switching fabric: this is the forwarding data plane, in hardware, operating in a nanosecond time frame. Above them, the routing processor runs routing and management: the control plane, in software, operating in a millisecond time frame, for example with RIP."
+    },
+    {
+      "title": "One datagram through the router",
+      "slides": [],
+      "picture": "anim_explainer:router_architecture",
+      "inputs": [
+        "3",
+        "1",
+        "3"
+      ],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "lookup at the input port, then across the fabric",
+          "said": [
+            "looks? up",
+            "fabric"
+          ]
+        }
+      ],
+      "bullets": [
+        "Lookup at the input port",
+        "Fabric: input 1 to output 3",
+        "Output queue, then the link"
+      ],
+      "narration": "The animation follows one datagram. The routing processor computes the forwarding table. A datagram arrives at input port 1, which looks up its destination in the forwarding table and finds output port 3. The switching fabric moves the datagram from input port 1 to output port 3. There it waits in the output queue, where a full queue drops packets, until it is sent onto the next link."
+    },
+    {
+      "title": "Input port functions",
+      "slides": [
+        "Chapter_4_V7.01-DRRousan-July2023.pptx#18"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "lookup in the forwarding table in the input port",
+          "said": [
+            "forwarding table"
+          ]
+        },
+        {
+          "say": "line speed",
+          "said": [
+            "line speed"
+          ]
+        }
+      ],
+      "bullets": [
+        "Line termination: bits",
+        "Link layer: frame",
+        "Lookup: match plus action",
+        "At line speed"
+      ],
+      "narration": "An input port does three jobs. Line termination is the physical layer: bit-level reception. The link layer protocol, such as Ethernet, receives the frame. Then comes decentralized switching: using header field values, the port looks up the output port in the forwarding table kept in input port memory, which is match plus action. The goal is to complete input port processing at line speed. Queuing may occur if datagrams arrive faster than the forwarding rate into the switch fabric."
+    },
+    {
+      "title": "Two ways to forward",
+      "slides": [
+        "Chapter_4_V7.01-DRRousan-July2023.pptx#19"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "destination-based vs generalized forwarding",
+          "said": [
+            "destination.based",
+            "generali[sz]ed"
+          ]
+        }
+      ],
+      "bullets": [
+        "Destination-based: only the destination IP",
+        "Generalized: any header fields"
+      ],
+      "narration": "Switching can be done in two ways. Destination-based forwarding, the traditional way, forwards based only on the destination IP address. Generalized forwarding forwards based on any set of header field values."
+    },
+    {
+      "title": "Summary: router architecture",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "A router has input ports, a switching fabric and output ports in its hardware data plane, and a routing processor in its software control plane. Each input port terminates the line, runs the link layer, and looks up the output port at line speed, by destination or by any header fields."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [
+    {
+      "slide": "Chapter_4_V7.01-DRRousan-July2023.pptx#17",
+      "shows": "high-seed switching fabric",
+      "correct": "high-speed switching fabric"
+    }
+  ],
+  "notes": "",
+  "prediction": {
+    "before_scene": 3,
+    "question": "Inside the router, where is the datagram's output port looked up: at the input port or at the output port?",
+    "answer": "At the input port, in its copy of the forwarding table."
+  },
+  "pause_question": {
+    "question": "Which part of the router architecture runs in software, in milliseconds?",
+    "answer": "The routing processor: the control plane."
+  }
+}

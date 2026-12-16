@@ -1,0 +1,183 @@
+{
+  "topic": "RIP and OSPF",
+  "video_title": "RIP and OSPF",
+  "aliases": [
+    "RIP",
+    "OSPF",
+    "routing information protocol"
+  ],
+  "chapter": 5,
+  "course": "Computer Networks",
+  "map_id": "rip_ospf",
+  "calculator": "",
+  "inputs": {},
+  "scenes": [
+    {
+      "title": "RIP",
+      "slides": [
+        "Chapter_5_V7.01-DrRousan-July2023.pptx#40"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "hop count, max 15",
+          "said": [
+            "\\b15\\b",
+            "hops?"
+          ]
+        },
+        {
+          "say": "every 30 seconds",
+          "said": [
+            "\\b30 seconds"
+          ]
+        }
+      ],
+      "bullets": [
+        "Distance vector, hop count",
+        "Max 15 hops",
+        "Every 30 s, up to 25 subnets"
+      ],
+      "narration": "RIP, the Routing Information Protocol, was included in the BSD-UNIX distribution in 1982. It uses a distance vector algorithm, with the number of hops as its distance metric: each link has cost 1, and the maximum is 15 hops. Distance vectors are exchanged with neighbors every 30 seconds in a response message, also called an advertisement. Each advertisement lists up to 25 destination subnets."
+    },
+    {
+      "title": "RIP link failure and recovery",
+      "slides": [
+        "Chapter_5_V7.01-DrRousan-July2023.pptx#42"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "180 seconds hold time",
+          "said": [
+            "\\b180\\b"
+          ]
+        },
+        {
+          "say": "16 hops is infinity",
+          "said": [
+            "\\b16\\b"
+          ]
+        },
+        {
+          "say": "over UDP",
+          "said": [
+            "\\bUDP\\b"
+          ]
+        }
+      ],
+      "bullets": [
+        "180 s silence: link dead",
+        "Poisoned reverse: 16 = infinity",
+        "route-d, over UDP"
+      ],
+      "narration": "If no advertisement is heard from a neighbor after 180 seconds, the hold time, the neighbor or link is declared dead. Routes via that neighbor are invalidated, and new advertisements are sent to the neighbors, which in turn send out new advertisements if their tables changed. Poisoned reverse is used to prevent ping-pong loops, with an infinite distance of 16 hops. RIP's tables are managed by an application-level process called route-d, and its advertisements are sent in UDP packets."
+    },
+    {
+      "title": "OSPF",
+      "slides": [
+        "Chapter_5_V7.01-DrRousan-July2023.pptx#45"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "link state with Dijkstra",
+          "said": [
+            "link state",
+            "Dijkstra"
+          ]
+        },
+        {
+          "say": "flooded to the entire AS",
+          "said": [
+            "flooded"
+          ]
+        }
+      ],
+      "bullets": [
+        "Open",
+        "Link state, Dijkstra",
+        "Flooded to the whole AS, over IP"
+      ],
+      "narration": "OSPF, Open Shortest Path First, is open: publicly available. It uses a link state algorithm: link state packets are disseminated, every node builds a topology map, and routes are computed with Dijkstra's algorithm. An OSPF advertisement carries one entry per neighbor, and advertisements are flooded to the entire AS, carried in OSPF messages directly over IP. The IS-IS routing protocol is nearly identical to OSPF."
+    },
+    {
+      "title": "OSPF's advanced features",
+      "slides": [
+        "Chapter_5_V7.01-DrRousan-July2023.pptx#47"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "authenticated, multiple same-cost paths",
+          "said": [
+            "authenticated",
+            "same.cost"
+          ]
+        }
+      ],
+      "bullets": [
+        "Authenticated messages",
+        "Several same-cost paths",
+        "Costs per type of service",
+        "Hierarchical"
+      ],
+      "narration": "OSPF has advanced features that RIP lacks. Security: all OSPF messages are authenticated, to prevent malicious intrusion. Multiple same-cost paths are allowed, while RIP allows only one. For each link, there can be multiple cost metrics for different types of service. There is integrated unicast and multicast support. And there is hierarchical OSPF for large domains."
+    },
+    {
+      "title": "Hierarchical OSPF",
+      "slides": [
+        "Chapter_5_V7.01-DrRousan-July2023.pptx#48"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "areas, area border routers, backbone, boundary router",
+          "said": [
+            "area border",
+            "backbone",
+            "boundary router"
+          ]
+        }
+      ],
+      "bullets": [
+        "Areas around a backbone",
+        "Area border routers",
+        "Boundary router"
+      ],
+      "narration": "In hierarchical OSPF, the AS is split into areas, such as area 1, area 2 and area 3, around a backbone. Internal routers work inside one area. Area border routers connect an area to the backbone, backbone routers run OSPF within the backbone, and the boundary router connects the AS to other ASes."
+    },
+    {
+      "title": "Summary: RIP and OSPF",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "RIP is a distance vector protocol that counts hops, up to 15, and advertises every 30 seconds over UDP. OSPF is a link state protocol that floods advertisements over IP and runs Dijkstra, adding authentication, equal-cost paths and a hierarchy of areas."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "The course marks slides 38 to the end of chapter 5 as reading, not included in the final exam.",
+  "prediction": {
+    "before_scene": 3,
+    "question": "RIP counts hops. Which hop count does RIP treat as infinity?",
+    "answer": "16 hops."
+  },
+  "pause_question": {
+    "question": "Which algorithm does OSPF use to compute routes, and which does RIP use?",
+    "answer": "OSPF: link state with Dijkstra; RIP: distance vector."
+  }
+}

@@ -24,7 +24,7 @@ os.chdir(DATA)
 import explainers  # noqa: E402,F401  (registers the figure kinds)
 import settings  # noqa: E402
 import video_beats  # noqa: E402
-import video_check  # noqa: E402
+import video_rules  # noqa: E402
 import video_tools  # noqa: E402
 import visual_kit  # noqa: E402
 import diagram_tools  # noqa: E402
@@ -213,8 +213,8 @@ check("detail: 'explain it in more detail' only changes the level",
 low, high = video_beats.DETAILS["detailed"]["words"]
 words_board = video_tools.Storyboard(video_title="v", detail="detailed",
                                      scenes=[scene(narration=" ".join(["word"] * 40) + ".")])
-check("detail: a Detailed script asks for longer narration",
-      any(f"not {low} to {high}" in p for _, _, p in video_check.check_storyboard(words_board)))
+check("detail: a Detailed script asks for longer narration (only the fewest words: no length limit)",
+      any(f"fewer than {low}" in p for _, _, p in video_rules.check_storyboard(words_board)))
 
 # ---- small things found by the test videos ----
 saw1 = visual_kit.build("stop_and_wait", ["8000", "1e9", "30", "1"])["step_texts"]
@@ -222,7 +222,7 @@ check("found: stop-and-wait with N = 1 does not talk about pipelining 1 packets"
       not any("1 packets" in t for t in saw1) and "no pipelining" in saw1[2])
 saw3 = visual_kit.build("stop_and_wait", ["8000", "1e9", "30", "3"])["step_texts"]
 check("found: L/R is said as 0.008 ms, not 0.008000", "L/R = 0.008 ms" in saw3[0] and "0.000267" in saw3[3])
-twice = video_check.check_storyboard(video_tools.Storyboard(video_title="v", detail="quick", scenes=[
+twice = video_rules.check_storyboard(video_tools.Storyboard(video_title="v", detail="quick", scenes=[
     scene(title="Stop and wait", diagram_type="explainer", explainer_kind="stop_and_wait",
           narration=" ".join(["word"] * 40) + "."),
     scene(title="Stop and wait pipelined", diagram_type="anim_explainer", explainer_kind="stop_and_wait",
@@ -256,11 +256,11 @@ check("course: the plan tells the tutor to say it is not in the course", "not in
 talks = video_tools.Storyboard(video_title="v", scenes=[scene(
     title="Wireless radio", narration="Let's look at the diagram here to understand radio links.")])
 check("words: narration about a diagram in a bullets-only scene is caught",
-      any("only bullet points" in p for _, _, p in video_check.check_storyboard(talks)))
+      any("only bullet points" in p for _, _, p in video_rules.check_storyboard(talks)))
 fine = video_tools.Storyboard(video_title="v", scenes=[scene(title="Wireless radio",
                                                              narration="Radio links have no wire.")])
 check("words: plain narration in a bullets scene is fine",
-      not any("only bullet points" in p for _, _, p in video_check.check_storyboard(fine)))
+      not any("only bullet points" in p for _, _, p in video_rules.check_storyboard(fine)))
 
 # ---- teaching a beginner: every figure has a lesson, every step says what it means ----
 import math  # noqa: E402
@@ -357,8 +357,8 @@ prime = scene(title="Exploring Prime Finite Fields", bullets=["every element has
               diagram_type="anim_explainer", explainer_kind="modular_inverse",
               explainer_inputs=["11", "26"])
 board_p = video_tools.Storyboard(video_title="v", scenes=[prime])
-found_p = video_check.check_storyboard(board_p)
-fixed = video_check.make_safe(board_p, found_p).scenes[0]
+found_p = video_rules.check_storyboard(board_p)
+fixed = video_rules.make_safe(board_p, found_p).scenes[0]
 check("fit: a prime-field scene computing mod 26 is caught, and its numbers are fixed (the figure stays)",
       any("not prime" in w for _, _, w in found_p) and fixed.diagram_type == "anim_explainer"
       and fixed.explainer_inputs == ["3", "7"])
@@ -369,7 +369,7 @@ check("digits: a lone 'one' stays a word", video_beats.in_digits("one way to see
 swapped = scene(title="Prime Fields of Order p", bullets=["each element has an inverse"],
                 diagram_type="anim_explainer", explainer_kind="modular_inverse", explainer_inputs=["7", "3"])
 check("fit: the inverse of 7 mod 3 (number bigger than the modulus) is caught",
-      "smaller than the modulus" in (video_check.unfit_example(swapped) or ""))
+      "smaller than the modulus" in (video_rules.unfit_example(swapped) or ""))
 
 # ---- never point at what is not on screen; never talk over an empty slide ----
 slide3 = scene(title="Welcome", bullets=["Galois fields matter", "They give clean results", "Size is finite"])
@@ -594,23 +594,23 @@ check("repeat: different numbers are never a repeat ('1066 divided by 904' after
 # ---- the picture must belong to its scene ----
 dhcp = scene(title="Connecting via DHCP and UDP", bullets=["DHCP gives an address"], diagram_type="anim_explainer",
              explainer_kind="encapsulation")
-check("relevance: a figure of another topic is caught", video_check.off_topic(dhcp) is not None)
+check("relevance: a figure of another topic is caught", video_rules.off_topic(dhcp) is not None)
 ok = scene(title="Encapsulation down the stack", bullets=["each layer adds a header"],
            diagram_type="anim_explainer", explainer_kind="encapsulation")
-check("relevance: a figure of the scene's topic is fine", video_check.off_topic(ok) is None)
+check("relevance: a figure of the scene's topic is fine", video_rules.off_topic(ok) is None)
 rtt = scene(title="Buffering and bufferbloat risks", bullets=["big buffers add delay"], diagram_type="explainer",
             explainer_kind="tcp_rtt")
-check("relevance: the RTT table in a bufferbloat scene is caught", video_check.off_topic(rtt) is not None)
+check("relevance: the RTT table in a bufferbloat scene is caught", video_rules.off_topic(rtt) is not None)
 division = scene(title="Performing Modulo Two Division", bullets=["append three zeros", "XOR under each 1"],
                  diagram_type="anim_explainer", explainer_kind="crc", explainer_inputs=["1101011011", "1011"])
 check("relevance: the CRC division in a 'modulo two division' scene is fine (it was wrongly caught)",
-      video_check.off_topic(division) is None)
+      video_rules.off_topic(division) is None)
 told = scene(title="Preparing the data", bullets=["the message bits"], narration="This CRC figure shows the data.",
              diagram_type="anim_explainer", explainer_kind="crc")
-check("relevance: the narration naming the figure's subject counts", video_check.off_topic(told) is None)
+check("relevance: the narration naming the figure's subject counts", video_rules.off_topic(told) is None)
 poly = scene(title="Polyalphabetic substitution", bullets=["each letter shifts by a key letter"],
              diagram_type="anim_explainer", explainer_kind="vigenere")
-check("relevance: Vigenere in a 'polyalphabetic' scene is fine", video_check.off_topic(poly) is None)
+check("relevance: Vigenere in a 'polyalphabetic' scene is fine", video_rules.off_topic(poly) is None)
 
 request = ("Make a 7-scene video. Then show RSA with p = 5, q = 11 and e = 3 as a flowchart of key generation, "
            "encryption and decryption, compute d.")
@@ -618,14 +618,14 @@ rsa_board = video_tools.Storyboard(video_title="v", detail="quick", scenes=[
     scene(title="Welcome"), scene(title="GF multiplication"), scene(title="RSA Key Generation Basics",
                                                                     bullets=["choose p and q"]),
     scene(title="Summary")])
-found = video_check.missing_pictures(rsa_board, request)
+found = video_rules.missing_pictures(rsa_board, request)
 check(f"request: a flowchart the student asked for is missing, and goes to the RSA scene {found}",
       len(found) == 1 and found[0][0] == 3 and "flowchart" in found[0][1])
 rsa_board.scenes[2] = rsa_board.scenes[2].model_copy(update={"diagram_type": "flowchart",
                                                              "topology_dot": "digraph { A -> B; }"})
-check("request: no problem once a scene has it", video_check.missing_pictures(rsa_board, request) == [])
+check("request: no problem once a scene has it", video_rules.missing_pictures(rsa_board, request) == [])
 check("request: a missing picture is not made safe by turning a scene into bullets",
-      video_check.make_safe(rsa_board, [(3, video_check.REQUEST, "x")]).scenes[2].diagram_type == "flowchart")
+      video_rules.make_safe(rsa_board, [(3, video_rules.REQUEST, "x")]).scenes[2].diagram_type == "flowchart")
 
 # ---- faster: the voice is kept, and never spoken twice at the same time ----
 import threading  # noqa: E402
@@ -824,12 +824,12 @@ check("intro: at most 2 sentences, filler first left out",
 a = scene(title="IPv4 addressing", bullets=["Subnets share a prefix", "CIDR a.b.c.d/x", "DHCP gives addresses"])
 b = scene(title="IPv4 addressing again", bullets=["Subnets share a prefix", "CIDR a.b.c.d/x", "NAT"])
 c = scene(title="IPv6", bullets=["128-bit addresses", "No checksum", "Tunneling through IPv4"])
-check("script: two scenes on the same topic are caught", video_check.same_topic(a, b))
-check("script: different topics are not", not video_check.same_topic(a, c))
+check("script: two scenes on the same topic are caught", video_rules.same_topic(a, b))
+check("script: different topics are not", not video_rules.same_topic(a, c))
 check("script: a bullets-only scene about router architecture must get the router picture",
-      video_check.drawable(scene(title="Router architecture", diagram_type="none")) == "explainer router_architecture")
+      video_rules.drawable(scene(title="Router architecture", diagram_type="none")) == "explainer router_architecture")
 check("script: a header scene must get the header picture",
-      video_check.drawable(scene(title="The IP datagram header", diagram_type="none")) == "packet_header")
+      video_rules.drawable(scene(title="The IP datagram header", diagram_type="none")) == "packet_header")
 
 secs = [{"title": t, "headings": h} for t, h in [
     ("Network layer functions", ["a", "b", "c", "d"]), ("Router architecture", ["e", "f", "g"]),
@@ -841,23 +841,6 @@ check(f"chapter: 8 main sections are joined to 6 where they are about the same t
 big = video_tools._split_big({"title": "IP", "headings": ["IP datagram format", "IP fragmentation", "Fragment offsets",
                                                            "IP addressing intro", "Subnets", "CIDR", "Subnetting"]})
 check("chapter: a section with too many headings is split in two", len(big) == 2)
-real = video_tools.knowledge.chapters
-video_tools.knowledge.chapters = lambda number=None: [
-    c for c in [{"course": "Networks", "chapter": 4, "title": "Network Layer Data Plane", "file": "n4", "headings": []},
-                {"course": "Networks", "chapter": 5, "title": "Network Layer Control Plane", "file": "n5", "headings": []},
-                {"course": "Crypto", "chapter": 4, "title": "Block Cipher Concepts", "file": "c4", "headings": []}]
-    if number is None or c["chapter"] == number]
-try:
-    found = {t: video_tools.find_chapter(t) for t in ("chapter 4", "networks chapter 4", "the network layer",
-                                                     "IP fragmentation from chapter 4", "block ciphers")}
-finally:
-    video_tools.knowledge.chapters = real
-check("chapter: 'chapter 4' with two courses asks which one", found["chapter 4"][0] is None and found["chapter 4"][1])
-check("chapter: 'networks chapter 4' is that chapter", found["networks chapter 4"][0]["file"] == "n4")
-check("chapter: 'the network layer' fits chapters 4 and 5: asks", found["the network layer"][1] and
-      "chapter 5" in found["the network layer"][1])
-check("chapter: a topic inside a chapter is an ordinary video", found["IP fragmentation from chapter 4"] == (None, None))
-check("chapter: a chapter's own name is the whole chapter", found["block ciphers"][0]["file"] == "c4")
 
 import fact_check  # noqa: E402
 
@@ -914,10 +897,11 @@ check("length: trimming never drops a sentence that points at a part",
 # Settings > Videos > Length: "full" lifts every word limit
 fit = video_tools.Storyboard(video_title="x", scenes=[header], detail="quick", chapter="Networks chapter 4: x")
 full = fit.model_copy(update={"length": "full"})
-check("length: a chapter kept to time has its 80 to 110 words", video_tools.scene_words(fit) == (80, 110))
+check("length: a chapter has at least its 80 words, and no most (no length limit)",
+      video_tools.scene_words(fit) == (80, None))
 check("length: 'no limit' has no most", video_tools.scene_words(full)[1] is None)
 check("length: 'no limit' finds no scene too long",
-      not [p for p in video_check.check_storyboard(full.model_copy(update={"scenes": [
+      not [p for p in video_rules.check_storyboard(full.model_copy(update={"scenes": [
           header.model_copy(update={"narration": whole * 3})]})) if "words" in p[2] and "narration has" in p[2]])
 check("length: the script rules of 'no limit' ask for everything",
       "as long as it needs" in video_tools._script_rules("TCP", "detailed", (60, None)))
@@ -953,7 +937,7 @@ middle = video_tools.Storyboard(video_title="x", detail="quick", scenes=[
     frag.model_copy(update={"narration": passing}),
     scene(title="Summary", narration="That is all.")])
 check("bullets: the script check finds a bullet never taught",
-      any("never taught" in p[2] and p[0] == 2 for p in video_check.check_storyboard(middle)))
+      any("never taught" in p[2] and p[0] == 2 for p in video_rules.check_storyboard(middle)))
 
 # a header field the narration still skips gets the course's own sentence, in its place
 import teaching  # noqa: E402
@@ -993,7 +977,7 @@ check("sections: a scene that leaves out most of its section's topics is sent ba
       "leaves out" in video_beats.missed_section(only_mask, only_mask.narration, sec))
 all_three = only_mask.model_copy(update={"narration": "Subnets group hosts. CIDR writes a prefix. NAT shares one "
                                                       "address."})
-check("sections: naming each topic (short names count) passes", not video_check.missed_headings(all_three, sec))
+check("sections: naming each topic (short names count) passes", not video_rules.missed_headings(all_three, sec))
 
 # ---------- one picture topic per scene, chapter series, pointer rules ----------
 import teaching  # noqa: E402
@@ -1035,7 +1019,7 @@ check("one topic: a named term counts too ('generalized forwarding' in the IPv6 
                                                      "forwarding matches any field.", TOPICS[4], others(4))]
       == ["generalized forwarding"])
 v4 = scene(title="IPv4 header", diagram_type="packet_header", bullets=[],
-           header_fields=list(video_check.STANDARD_HEADERS["IPv4"]))
+           header_fields=list(video_rules.STANDARD_HEADERS["IPv4"]))
 check("one topic: what the picture shows is never off it (IPv4 and fragments on the IPv4 header)",
       not video_beats.off_picture(v4, "The version says IPv4. The fragment offset places a fragment. TTL stops "
                                       "loops.", TOPICS[2], others(2)))
@@ -1100,9 +1084,6 @@ try:
                                                                      "explainer:packet_scheduling"])
     check("chapter: ...planned with the topic before it, so parts 1 and 2 do not change, and given back after",
           "Switching fabrics" not in series[0][1]["headings"] and "Switching fabrics" in series[2][0]["shown"])
-    text3 = video_tools.next_part_text({"part": 2, "next": series[2]})
-    check(f"chapter: part 2's summary says what part 3 covers ({text3})",
-          text3.startswith("Part 3 covers: ") and "switching fabrics" in text3.lower())
     same = video_tools.picture_topics({"title": "Router", "headings": ["Router architecture overview",
                                                                        "Inside a router"]}, chapter)
     check("chapter: the same picture twice in a section is one topic (two router headings)",
@@ -1126,28 +1107,9 @@ try:
     video_tools._AREAS_CACHE.clear()
     video_tools._ask_json = lambda *a, **k: None
     video_tools.SERIES_FILE.unlink(missing_ok=True)
-    text = video_tools.next_part_text({"part": 1, "next": series[1]})
-    check(f"chapter: the summary ends with what part 2 covers ({text})",
-          text.startswith("Part 2 covers: ") and "DHCP, NAT" in text and "generalized forwarding" in text)
-    video_tools.REQUEST.set("explain networks chapter 4 part 2")
-    real_find = video_tools.find_chapter
-    video_tools.find_chapter = lambda topic, request="": (chapter, None)
-    plan = video_tools.chapter_plan("networks chapter 4 part 2")
-    check("chapter: 'part 2' in the student's words makes part 2, and part 3 comes next",
-          plan["part"] == 2 and plan["parts"] == 3 and plan["sections"] == series[1] and plan["next"] == series[2])
-    video_tools.REQUEST.set("explain networks chapter 4")
-    plan1 = video_tools.chapter_plan("networks chapter 4")
-    check("chapter: without a part, part 1 is made (not a question), with what comes next",
-          plan1["part"] == 1 and plan1["next"] == series[1] and len(plan1["every"]) == 14)
-    video_tools.find_chapter = real_find
-    video_tools.REQUEST.set("")
 finally:
     video_tools.knowledge.section_text = old_text
     video_tools._ask_json = real_ask
-check("chapter: short names in the list ('NAT: network address translation' -> NAT)",
-      video_tools.short_name({"title": "NAT: network address translation"}) == "NAT"
-      and video_tools.short_name({"title": "DHCP: how a host gets an IP address"}) == "DHCP"
-      and video_tools.short_name({"title": "IPv6 datagram format"}) == "the IPv6 datagram format")
 
 # the planned picture replaces another one
 blank = {name: ([] if "list" in str(f.annotation) else 0 if f.annotation is int else "")
@@ -1191,13 +1153,13 @@ check("pointers: a part drawn in every step has a box in every step",
       all(hol[3]["switching fabric"](t + 0.1) for t in hol[2]))
 
 # IPv6 header fields
-six = video_check.STANDARD_HEADERS["IPv6"]
+six = video_rules.STANDARD_HEADERS["IPv6"]
 check("IPv6 header: flow label, hop limit and next header have their own meanings",
       "flow" in teaching.field_meaning("Flow label", six) and "router" in teaching.field_meaning("Hop limit", six)
       and "TCP or UDP" in teaching.field_meaning("Next header", six))
 check("headers: the size counts the fixed header only (no data, no options)",
       teaching.header_lesson(six)["because"] == "the header is 320 bits, 40 bytes"
-      and teaching.header_lesson(video_check.STANDARD_HEADERS["IPv4"])["because"]
+      and teaching.header_lesson(video_rules.STANDARD_HEADERS["IPv4"])["because"]
       == "the header is 160 bits, 20 bytes without options")
 
 # pointer rules
@@ -1236,7 +1198,7 @@ wordy = video_tools.Storyboard.model_validate({**blank_b, "video_title": "V", "d
     scene(title="Intro", narration="Hello. Today: routers.").model_dump(),
     scene(title="Routers", bullets=["Quantum entanglement teleports bits"], narration=long_words).model_dump(),
     scene(title="End", narration="Routers forward. That is all.").model_dump()]})
-said = video_check.as_text(video_check.check_storyboard(wordy, ""))
+said = video_rules.as_text(video_rules.check_storyboard(wordy, ""))
 check(f"checks: an untaught bullet does not change the narration's word count ({'1 words' in said})",
       "untaught" not in said and "never taught" in said and "has 1 words" not in said)
 
@@ -1293,20 +1255,20 @@ reader = video_tools.Storyboard.model_validate({**blank_r, "video_title": "V", "
     seq4.model_copy(update={"diagram_type": "sequence", "narration": "Each arrow is one message. The client "
                             "asks for an address. The server offers one."}).model_dump(),
     scene(title="End", narration="DHCP gives addresses. That is all.").model_dump()]})
-found_r = video_check.check_storyboard(reader, "")
+found_r = video_rules.check_storyboard(reader, "")
 check("reading: the script check names it", any("how to read the picture" in why for _, _, why in found_r))
 check("reading: what is still there after the fix is left out",
-      "Each arrow" not in video_check.make_safe(reader, found_r).scenes[1].narration)
+      "Each arrow" not in video_rules.make_safe(reader, found_r).scenes[1].narration)
 check("reading: the script rules forbid it", "how to read the picture" in video_tools._script_rules("t", "quick"))
 check("countdown: the script rules no longer ask for one", "never write one" in video_tools._script_rules("t"))
 
 check("countdown: '3, 2, 1.' is taken out of the answer",
-      video_check.no_countdown("It carries IPv6 inside IPv4 packets. 3, 2, 1.") == "It carries IPv6 inside IPv4 packets.")
-check("countdown: 'Three, two, one!' too", video_check.no_countdown("Three, two, one! NAT shares one address.")
+      video_rules.no_countdown("It carries IPv6 inside IPv4 packets. 3, 2, 1.") == "It carries IPv6 inside IPv4 packets.")
+check("countdown: 'Three, two, one!' too", video_rules.no_countdown("Three, two, one! NAT shares one address.")
       == "NAT shares one address.")
-check("countdown: other numbers stay", video_check.no_countdown("IPv4 has 32 bits and IPv6 has 128.")
+check("countdown: other numbers stay", video_rules.no_countdown("IPv4 has 32 bits and IPv6 has 128.")
       == "IPv4 has 32 bits and IPv6 has 128.")
-q = video_check.safe_question(reader.model_copy(update={"think_question": "What does DHCP give?",
+q = video_rules.safe_question(reader.model_copy(update={"think_question": "What does DHCP give?",
                                                         "think_answer": "An IP address. 3, 2, 1."}))
 check("countdown: the storyboard's answer is cleaned", q.think_answer == "An IP address.")
 
@@ -1460,35 +1422,14 @@ check(f"IP address: its parts can be pointed at ({sorted(got_parts)})", set(got_
     "network bits", "host bits", "mask", "network address", "broadcast address", "host range"})
 ip_s = scene(title="IP addressing", diagram_type="explainer", explainer_kind="ip_address")
 check("IP address: built step by step at Quick too", video_beats.built_in_video(ip_s, "quick") == "anim_explainer")
-part3 = {"part": 3, "sections": [{"title": "Switching fabrics"}, {"title": "Buffer management and packet scheduling"}]}
-check("part titles: Gemini's 'Part N: ...' is kept", video_tools.part_title(part3, "Part 3: switching and scheduling")
-      == "Part 3: Switching and scheduling")
-check(f"part titles: else made from the part's topics ({video_tools.part_title(part3, 'Network Layer Data Plane')})",
-      video_tools.part_title(part3, "Network Layer Data Plane") == "Part 3: Switching fabrics and packet scheduling")
-import inspect  # noqa: E402
-check("part titles: the chapter prompt asks for it",
-      'Its title is "Part' in inspect.getsource(video_tools.write_chapter_storyboard))
 big = [scene(title="intro")] + [scene(title=f"t{k}", diagram_type="packet_header",
-                                      header_fields=list(video_check.STANDARD_HEADERS["IPv4"])) for k in range(6)] + \
+                                      header_fields=list(video_rules.STANDARD_HEADERS["IPv4"])) for k in range(6)] + \
       [scene(title="summary")]
-fit = video_tools.part_budget(big, "quick", 110, lambda k: "")
-check(f"length: a part's middle scenes share one budget ({sum(fit.values())} words)",
-      set(fit) == set(range(1, 7)) and sum(fit.values()) <= max(video_tools.PART_WORDS + 6, sum(
-          15 + 7 * len(video_beats.shown_parts(big[k])) + 8 for k in fit)))
-mixed = [scene(title="intro")] + [scene(title=f"t{k}", bullets=["a", "b", "c"]) for k in range(5)] + [big[1]] + \
-        [scene(title="summary")]
-fit2 = video_tools.part_budget(mixed, "quick", 110, lambda k: "")
-check(f"length: a usual part fits about 5 minutes ({sum(fit2.values())} words)",
-      sum(fit2.values()) <= video_tools.PART_WORDS + 6 and fit2[6] > fit2[1])
-check("length: never below a short sentence for each part",
-      all(v >= 15 + 7 * len(video_beats.shown_parts(big[k])) for k, v in fit.items()))
-check("length: a fitted budget is never raised again for the picture's parts",
-      video_beats.room_for(big[1], fit[1]) == fit[1])
-small = [scene(title="intro"), scene(title="a"), scene(title="summary")]
-check("length: a short part keeps its scenes' own room", video_tools.part_budget(small, "quick", 110,
-                                                                                 lambda k: "")[1] == 110)
+check("length: no length limit (video_rules.VIDEO_RULES): no word budget for a chapter part or a video",
+      not hasattr(video_tools, "part_budget") and video_tools._words("quick", "Networks 4", "fit")[1] is None
+      and video_tools._words("detailed", None, "fit")[1] is None)
 merged = video_tools._overlay_items(
-    scene(title="h", diagram_type="packet_header", header_fields=list(video_check.STANDARD_HEADERS["IPv4"])).model_copy(
+    scene(title="h", diagram_type="packet_header", header_fields=list(video_rules.STANDARD_HEADERS["IPv4"])).model_copy(
         update={"beats": [beat("The version field says which IP is used.", -1, point_at="Version"),
                           beat("It is 4 here.", -1, point_at="Version")]}),
     [("a", 0.0, 2.0), ("b", 2.0, 3.0)], [], 4.0)
@@ -1505,10 +1446,6 @@ twice = video_beats.clean_beats(ip_anim, [beat("An address has two parts.")] + [
 check("steps: a step number given twice in a row is taken as that step going on, not thrown away",
       twice is not None and [b.step for b in twice].count(2) == 1 and len(twice) == 8)
 
-check("scenes: the number in the student's words wins ('an 8-scene video', '7 scenes')",
-      video_tools.asked_scenes("Make an 8-scene video comparing ciphers") == 8
-      and video_tools.asked_scenes("Make a 7-scene video. Multiply {57}") == 7
-      and video_tools.asked_scenes("a video in six scenes") == 6 and video_tools.asked_scenes("explain RSA") == 0)
 
 print("\nproblems: " + (", ".join(problems) if problems else "none"))
 sys.exit(1 if problems else 0)

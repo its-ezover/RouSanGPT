@@ -1,0 +1,173 @@
+{
+  "topic": "rdt3.0 and stop-and-wait performance",
+  "video_title": "rdt3.0 and stop-and-wait performance",
+  "aliases": [
+    "rdt3.0",
+    "stop-and-wait",
+    "sender utilization"
+  ],
+  "chapter": 3,
+  "course": "Computer Networks",
+  "map_id": "rdt3_stop_and_wait",
+  "calculator": "utilization",
+  "inputs": {
+    "L_bits": 8000,
+    "R_bps": 1000000000,
+    "rtt_ms": 30,
+    "N": 3
+  },
+  "scenes": [
+    {
+      "title": "rdt3.0: channels with errors and loss",
+      "slides": [
+        "Chapter_3_V7.01-DRRousan-July2023.pptx#41"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "a countdown timer and retransmission",
+          "said": [
+            "timer",
+            "retransmit"
+          ]
+        }
+      ],
+      "bullets": [
+        "Channel may lose packets",
+        "Wait a reasonable time",
+        "Countdown timer, retransmit"
+      ],
+      "narration": "In rdt3.0 the underlying channel can also lose packets, both data and ACKs. Checksums, sequence numbers, ACKs and retransmissions help, but they are not enough. The approach: the sender waits a reasonable amount of time for an ACK, and retransmits if no ACK is received in that time. This needs a countdown timer. If a packet or ACK was just delayed, not lost, the retransmission is a duplicate, but sequence numbers already handle that. The receiver must give the sequence number of the packet being ACKed."
+    },
+    {
+      "title": "rdt3.0 in action: loss",
+      "slides": [
+        "Chapter_3_V7.01-DRRousan-July2023.pptx#43"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "timeout, then resend the lost packet",
+          "said": [
+            "timeout|timer expires",
+            "resends?"
+          ]
+        }
+      ],
+      "bullets": [
+        "No loss: pkt0, ack0, pkt1, ack1",
+        "pkt1 lost: timeout, resend pkt1"
+      ],
+      "narration": "With no loss, the sender sends pkt0, gets ack0, sends pkt1, gets ack1, and so on, alternating 0 and 1. When pkt1 is lost, no ack1 comes back. The sender's timer expires, a timeout, and it resends pkt1. The receiver now receives pkt1 and sends ack1, and the transfer continues with pkt0."
+    },
+    {
+      "title": "Lost ACKs and premature timeouts",
+      "slides": [
+        "Chapter_3_V7.01-DRRousan-July2023.pptx#44"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "the receiver detects the duplicate",
+          "said": [
+            "detects? the duplicate|duplicate"
+          ]
+        }
+      ],
+      "bullets": [
+        "ACK lost: resend, detect duplicate",
+        "Premature timeout: duplicate ignored"
+      ],
+      "narration": "When ack1 is lost, the sender again times out and resends pkt1. The receiver gets pkt1 a second time, detects the duplicate, and sends ack1 again. A premature timeout, from an ACK that is only delayed, also makes the sender resend; the receiver detects the duplicate packet, and the sender ignores the duplicate ACK. In every case the sequence numbers keep the data correct."
+    },
+    {
+      "title": "Performance of rdt3.0",
+      "slides": [
+        "Chapter_3_V7.01-DRRousan-July2023.pptx#45"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "utilization 0.00027",
+          "said": [
+            "0\\.00027"
+          ]
+        },
+        {
+          "say": "8 microseconds",
+          "said": [
+            "8 microseconds"
+          ]
+        }
+      ],
+      "bullets": [
+        "L/R = 8000 / 10^9 = 8 microsec",
+        "U = 0.008 / 30.008 = 0.00027",
+        "33 kB/sec over 1 Gbps"
+      ],
+      "narration": "rdt3.0 is correct, but its performance stinks. The slide's example has a 1 Gbps link, 15 milliseconds of propagation delay, and an 8000-bit packet. The transmission delay is L over R, 8000 bits divided by 10 to the 9 bits per second, which is 8 microseconds. The utilization, the fraction of time the sender is busy sending, is L over R divided by RTT plus L over R, with an RTT of 30 milliseconds: 0.00027. The sender sends one 1 kilobyte packet every 30 milliseconds, a throughput of 33 kilobytes per second over a 1 Gbps link. The protocol limits the use of the physical resources."
+    },
+    {
+      "title": "Stop and wait versus pipelining",
+      "slides": [],
+      "picture": "anim_explainer:stop_and_wait",
+      "inputs": [
+        "{L}",
+        "{fig_R}",
+        "{rtt}",
+        "{N}"
+      ],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "both utilizations",
+          "said": [
+            "{u1}",
+            "{un}"
+          ]
+        }
+      ],
+      "bullets": [
+        "Stop and wait: U = {u1}",
+        "{N} pipelined: U = {un}"
+      ],
+      "narration": "The figure puts stop and wait beside pipelining. With stop and wait, the first packet bit leaves at t = 0 and the last at t = L over R, {t} milliseconds for {L} bits at {R_gbps} Gbps. The ACK comes back one RTT, {rtt} milliseconds, later, and only then can the next packet leave, at t = RTT plus L over R. So the utilization is {u1}. Pipelining {N} packets sends {N} times as much in the same cycle, and the utilization rises to {un}."
+    },
+    {
+      "title": "Summary: rdt3.0",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "rdt3.0 survives errors and loss with checksums, sequence numbers, ACKs and a retransmission timer. It is correct, but as a stop and wait protocol it leaves the link idle almost all the time when the RTT is long. Pipelining several packets raises the utilization."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [
+    {
+      "slide": "Chapter_3_V7.01-DRRousan-July2023.pptx#45",
+      "shows": "we sedn oen 1KB pkt",
+      "correct": "we send one 1KB pkt"
+    }
+  ],
+  "notes": "",
+  "prediction": {
+    "before_scene": 5,
+    "question": "If the sender pipelines {N} packets instead of one, what happens to the rdt3.0 utilization?",
+    "answer": "The utilization is {N} times larger: {un}."
+  },
+  "pause_question": {
+    "question": "Why does rdt3.0 need a countdown timer?",
+    "answer": "To retransmit when a packet or its ACK is lost and no ACK arrives."
+  }
+}

@@ -1,0 +1,102 @@
+{
+  "topic": "Modular arithmetic",
+  "video_title": "Modular arithmetic",
+  "aliases": [
+    "mod",
+    "congruence",
+    "modular arithmetic"
+  ],
+  "chapter": 2,
+  "course": "Cryptography",
+  "map_id": "modular_arithmetic",
+  "calculator": "",
+  "inputs": {},
+  "scenes": [
+    {
+      "title": "The modulus",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "congruent modulo n",
+          "said": [
+            "congruent"
+          ]
+        }
+      ],
+      "bullets": [
+        "a mod n: the remainder",
+        "-11 mod 7 = 3",
+        "73 ≡ 4 (mod 23)"
+      ],
+      "narration": "For a positive integer n, a mod n is the remainder when a is divided by n. So 11 mod 7 = 4, and for a negative number the remainder is still between 0 and n minus 1: minus 11 mod 7 = 3, because minus 11 = minus 2 times 7 plus 3. Two integers are congruent modulo n if they have the same remainder: 73 is congruent to 4 modulo 23, written 73 ≡ 4 (mod 23)."
+    },
+    {
+      "title": "Properties of modular arithmetic",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "reduce before or after",
+          "said": [
+            "\\(a mod n\\)|a mod n"
+          ]
+        }
+      ],
+      "bullets": [
+        "Reduce at any step",
+        "(11 + 15) mod 8 = 2",
+        "Same for multiplication"
+      ],
+      "narration": "Modular arithmetic lets us reduce at any step. (a + b) mod n = [(a mod n) + (b mod n)] mod n, and the same holds for subtraction and multiplication. For example, with n = 8: (11 + 15) mod 8 = 26 mod 8 = 2, and [(11 mod 8) + (15 mod 8)] mod 8 = (3 + 7) mod 8 = 2 as well. RSA uses this property to keep its numbers small."
+    },
+    {
+      "title": "Z_n and inverses",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "a multiplicative inverse needs gcd 1",
+          "said": [
+            "multiplicative inverse",
+            "relatively prime"
+          ]
+        }
+      ],
+      "bullets": [
+        "Z_n = {0, ..., n - 1}",
+        "Inverse exists iff gcd(a, n) = 1",
+        "Z_8: 2 has no inverse"
+      ],
+      "narration": "Z_n is the set of residues, 0 to n minus 1. In Z_n, every number has an additive inverse: the number that adds to 0 mod n. But a multiplicative inverse, the number that multiplies to 1 mod n, exists only when the number is relatively prime to n. In Z_8, 3 times 3 = 9, which is 1 mod 8, so 3 is its own inverse; but 2 has no inverse, because gcd(2, 8) = 2. In Z_p, for a prime p, every nonzero number has an inverse."
+    },
+    {
+      "title": "Summary: modular arithmetic",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "a mod n is the remainder after division by n, and numbers with the same remainder are congruent. We can reduce mod n before or after adding, subtracting or multiplying. In Z_n, a number has a multiplicative inverse only if it is relatively prime to n."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "Textbook only: Stallings, Cryptography and Network Security, 7th ed., section 2.2 (pp. 53-60); no course slides.",
+  "prediction": {
+    "before_scene": 1,
+    "question": "What is -11 mod 7 in modular arithmetic: -4 or 3?",
+    "answer": "3: the remainder is always between 0 and n - 1."
+  },
+  "pause_question": {
+    "question": "In modular arithmetic, why does 2 have no multiplicative inverse mod 8?",
+    "answer": "Because gcd(2, 8) = 2, not 1."
+  }
+}

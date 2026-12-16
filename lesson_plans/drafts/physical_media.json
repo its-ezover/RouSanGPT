@@ -1,0 +1,127 @@
+{
+  "topic": "Physical media",
+  "video_title": "Physical media",
+  "aliases": [
+    "twisted pair",
+    "coaxial cable",
+    "fiber optics",
+    "radio channels"
+  ],
+  "chapter": 1,
+  "course": "Computer Networks",
+  "map_id": "physical_media",
+  "calculator": "",
+  "inputs": {},
+  "scenes": [
+    {
+      "title": "What a physical medium is",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "guided vs unguided media",
+          "said": [
+            "guided",
+            "unguided"
+          ]
+        }
+      ],
+      "bullets": [
+        "A bit crosses several media",
+        "Guided: solid medium",
+        "Unguided: atmosphere, space"
+      ],
+      "narration": "Bits travel from one end system to another as electromagnetic waves or optical pulses, through a physical medium. A bit may cross many different media on its way: copper, then fiber, then radio. The textbook sorts physical media into two groups. Guided media are solid: the waves follow a twisted pair of copper wires, a coaxial cable or an optical fiber. Unguided media let the waves spread through the air or space, as in wireless LANs and satellite channels."
+    },
+    {
+      "title": "Twisted pair and coaxial cable",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "twisted pair copper, coaxial cable",
+          "said": [
+            "twisted pair",
+            "coaxial|coax"
+          ]
+        }
+      ],
+      "bullets": [
+        "Twisted pair: cheapest, most common",
+        "Category 6: up to 10 Gbps",
+        "Coax: shared, cable TV"
+      ],
+      "narration": "Twisted pair copper wire is the least expensive and the most used guided medium. Two insulated copper wires are twisted together to reduce interference from nearby pairs. Category 6 cable used in local area networks reaches 10 Gbps. Coaxial cable has two concentric copper conductors. It is used in cable television networks, and many end systems can share the same cable, so it is a shared medium."
+    },
+    {
+      "title": "Optical fiber",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "fiber: light pulses, immune to electromagnetic interference",
+          "said": [
+            "light pulses?",
+            "interference"
+          ]
+        }
+      ],
+      "bullets": [
+        "Light pulses in glass",
+        "Tens to hundreds of Gbps",
+        "Low attenuation, no interference"
+      ],
+      "narration": "An optical fiber is a thin glass fiber that carries light pulses, each pulse a bit. Fiber supports very high bit rates, up to tens or even hundreds of gigabits per second. Its signals lose very little strength over long distances, and they are immune to electromagnetic interference. That is why fiber is used in long links, such as the overseas links of the Internet backbone."
+    },
+    {
+      "title": "Radio and satellite channels",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "geostationary satellite, 280 ms delay",
+          "said": [
+            "geostationary",
+            "280"
+          ]
+        }
+      ],
+      "bullets": [
+        "Radio: no wire, fading",
+        "Geostationary: 36,000 km, 280 ms",
+        "Low earth orbit: closer"
+      ],
+      "narration": "Terrestrial radio channels need no wire and pass through walls, but their signals suffer path loss, shadow fading and interference. Some cover a few meters, some a local area such as WiFi, and some a wide area such as cellular access. Satellite channels link two ground stations through a satellite. A geostationary satellite stays above the same spot, 36,000 kilometers up, so its signal has a propagation delay of about 280 milliseconds. Low earth orbiting satellites are much closer, and rotate around the Earth."
+    },
+    {
+      "title": "Summary: physical media",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "Bits travel over guided media, which are twisted pair, coaxial cable and optical fiber, or over unguided media, which are terrestrial radio and satellite channels. Copper is cheap and common, fiber is fast and clean over long distances, and radio frees us from wires at the cost of fading and interference."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "Textbook section 1.2.2 (Kurose 7th ed. pp. 48-50); the slides skip it.",
+  "prediction": {
+    "before_scene": 4,
+    "question": "Why do you think long backbone links use optical fiber instead of copper?",
+    "answer": "Fiber carries very high rates with little loss over long distances and no electromagnetic interference."
+  },
+  "pause_question": {
+    "question": "Which physical media are guided, and which are unguided?",
+    "answer": "Guided: twisted pair, coaxial cable, optical fiber. Unguided: terrestrial radio and satellite."
+  }
+}

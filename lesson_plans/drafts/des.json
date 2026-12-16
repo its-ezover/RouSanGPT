@@ -1,0 +1,129 @@
+{
+  "topic": "The Data Encryption Standard (DES)",
+  "video_title": "The Data Encryption Standard (DES)",
+  "aliases": [
+    "DES",
+    "data encryption standard"
+  ],
+  "chapter": 4,
+  "course": "Cryptography",
+  "map_id": "des",
+  "calculator": "",
+  "inputs": {},
+  "scenes": [
+    {
+      "title": "The Data Encryption Standard",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "64-bit block, 56-bit key",
+          "said": [
+            "64.bit",
+            "56.bit"
+          ]
+        }
+      ],
+      "bullets": [
+        "1977, FIPS PUB 46",
+        "64-bit blocks",
+        "56-bit key"
+      ],
+      "narration": "The Data Encryption Standard, DES, was adopted in 1977 by the National Bureau of Standards, now NIST, as FIPS PUB 46. Data are encrypted in 64-bit blocks using a 56-bit key, and the algorithm transforms 64-bit input in a series of steps into a 64-bit output. The same steps, with the same key, reverse the encryption."
+    },
+    {
+      "title": "DES encryption",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "16 rounds",
+          "said": [
+            "16 rounds"
+          ]
+        },
+        {
+          "say": "48-bit subkeys",
+          "said": [
+            "48.bit"
+          ]
+        }
+      ],
+      "bullets": [
+        "Initial permutation IP",
+        "16 Feistel rounds, 48-bit subkeys",
+        "Swap, then IP^-1"
+      ],
+      "narration": "DES encryption has three phases. First, the 64-bit plaintext passes through an initial permutation, IP. Then come 16 rounds of the same Feistel function, each with its own 48-bit subkey produced from the key by a combination of a left circular shift and a permutation. The output of the last round has its halves swapped, and the inverse initial permutation, IP^(minus 1), produces the 64-bit ciphertext."
+    },
+    {
+      "title": "The round function",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "eight S-boxes, 6 bits to 4",
+          "said": [
+            "eight S-boxes",
+            "6 input bits"
+          ]
+        }
+      ],
+      "bullets": [
+        "Expand 32 to 48 bits",
+        "XOR the subkey",
+        "Eight S-boxes: 6 bits to 4",
+        "Permutation P"
+      ],
+      "narration": "Inside each round, the function F takes the 32-bit right half. An expansion permutation E expands it to 48 bits, which are XORed with the 48-bit subkey. The result passes through eight S-boxes, each mapping 6 input bits to 4 output bits, giving 32 bits, which are then permuted by the permutation P. The S-boxes are the nonlinear heart of DES."
+    },
+    {
+      "title": "DES decryption",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "reverse order",
+          "said": [
+            "reverse order"
+          ]
+        }
+      ],
+      "bullets": [
+        "Same algorithm",
+        "Subkeys K_16 to K_1"
+      ],
+      "narration": "As with any Feistel cipher, DES decryption uses the same algorithm as encryption, except that the subkeys are applied in reverse order: K_16 in the first round, and K_1 in the last."
+    },
+    {
+      "title": "Summary: DES",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "DES encrypts 64-bit blocks with a 56-bit key: an initial permutation, 16 Feistel rounds with 48-bit subkeys and eight S-boxes, a swap, and the inverse permutation. Decryption runs the same steps with the subkeys reversed."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "Textbook only: Stallings, Cryptography and Network Security, 7th ed., section 4.2 (pp. 133-137); no course slides.",
+  "prediction": {
+    "before_scene": 2,
+    "question": "DES works on 64-bit blocks. How long do you think its effective key is?",
+    "answer": "56 bits."
+  },
+  "pause_question": {
+    "question": "How many rounds does DES have, and how big is each round's subkey?",
+    "answer": "16 rounds, each with a 48-bit subkey."
+  }
+}

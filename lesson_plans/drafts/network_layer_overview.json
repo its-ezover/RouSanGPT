@@ -1,0 +1,152 @@
+{
+  "topic": "Forwarding and routing: data plane and control plane",
+  "video_title": "Forwarding and routing: data plane and control plane",
+  "aliases": [
+    "forwarding vs routing",
+    "data plane",
+    "control plane",
+    "network layer functions"
+  ],
+  "chapter": 4,
+  "course": "Computer Networks",
+  "map_id": "network_layer_overview",
+  "calculator": "",
+  "inputs": {},
+  "scenes": [
+    {
+      "title": "What the network layer does",
+      "slides": [
+        "Chapter_4_V7.01-DRRousan-July2023.pptx#4"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "encapsulates segments into datagrams",
+          "said": [
+            "datagrams"
+          ]
+        },
+        {
+          "say": "in every host and router",
+          "said": [
+            "every (?:host|router)"
+          ]
+        }
+      ],
+      "bullets": [
+        "Host to host",
+        "Segments into datagrams",
+        "IP in every host and router"
+      ],
+      "narration": "The network layer transports segments from the sending host to the receiving host. On the sending side it encapsulates segments into datagrams, and on the receiving side it delivers the segments to the transport layer. Unlike the transport layer, network-layer protocols, IP, run in every host and in every router. A router examines the header fields of every IP datagram that passes through it."
+    },
+    {
+      "title": "Forwarding and routing",
+      "slides": [
+        "Chapter_4_V7.01-DRRousan-July2023.pptx#6"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "forwarding vs routing",
+          "said": [
+            "forwarding",
+            "routing"
+          ]
+        },
+        {
+          "say": "the trip analogy",
+          "said": [
+            "interchange"
+          ]
+        }
+      ],
+      "bullets": [
+        "Forwarding: input to output",
+        "Routing: source to destination",
+        "A trip: interchange vs plan"
+      ],
+      "narration": "The network layer has two key functions. Forwarding moves packets from a router's input to the appropriate router output. Routing determines the route taken by packets from the source to the destination, with routing algorithms. The slide's analogy is taking a trip: forwarding is the process of getting through a single interchange, and routing is the process of planning the trip from the source to the destination."
+    },
+    {
+      "title": "Data plane and control plane",
+      "slides": [
+        "Chapter_4_V7.01-DRRousan-July2023.pptx#7"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "data plane local per-router; control plane network-wide",
+          "said": [
+            "data plane",
+            "control plane",
+            "network.wide"
+          ]
+        }
+      ],
+      "bullets": [
+        "Data plane: local, per router",
+        "Control plane: network-wide",
+        "Traditional vs SDN"
+      ],
+      "narration": "The data plane is a local, per-router function: it decides how a datagram arriving on a router input port is forwarded to a router output port, using values in the arriving packet header. The control plane is network-wide logic: it decides how a datagram is routed among routers along the end-end path from the source host to the destination host. There are two control-plane approaches: traditional routing algorithms, implemented in the routers, and software-defined networking, SDN, implemented in remote servers."
+    },
+    {
+      "title": "Per-router versus centralized control",
+      "slides": [
+        "Chapter_4_V7.01-DRRousan-July2023.pptx#9"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "remote controller with local control agents",
+          "said": [
+            "controller",
+            "control agents?"
+          ]
+        }
+      ],
+      "bullets": [
+        "Traditional: routing in every router",
+        "SDN: remote controller, local agents"
+      ],
+      "narration": "In the traditional approach, individual routing algorithm components in each and every router interact in the control plane; for example, RIP runs on each router and talks with RIP on the other routers. In the second approach, a logically centralized control plane, a distinct and typically remote controller interacts with local control agents, CAs, in the routers. This is SDN. Either way, the data plane in each router forwards using the values in the packet header."
+    },
+    {
+      "title": "Summary: the network layer",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "The network layer moves datagrams from host to host, with IP running in every host and router. Forwarding is each router's local data plane job; routing is the network-wide control plane job, done by routing algorithms in every router or by a remote SDN controller."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [
+    {
+      "slide": "Chapter_4_V7.01-DRRousan-July2023.pptx#9",
+      "shows": "Approch 2",
+      "correct": "Approach 2"
+    }
+  ],
+  "notes": "",
+  "prediction": {
+    "before_scene": 2,
+    "question": "In the network layer's trip analogy, is getting through one interchange forwarding or routing?",
+    "answer": "Forwarding."
+  },
+  "pause_question": {
+    "question": "Is the network layer's data plane a local or a network-wide function?",
+    "answer": "Local: per router."
+  }
+}

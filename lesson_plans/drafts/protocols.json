@@ -1,0 +1,96 @@
+{
+  "topic": "What is a protocol",
+  "video_title": "What is a protocol",
+  "aliases": [
+    "network protocol"
+  ],
+  "chapter": 1,
+  "course": "Computer Networks",
+  "map_id": "protocols",
+  "calculator": "",
+  "inputs": {},
+  "scenes": [
+    {
+      "title": "What is a protocol?",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [
+        "All Internet activity follows protocols"
+      ],
+      "narration": "Everything that happens on the Internet is governed by protocols. To see what a protocol is, the course starts with something people do every day: asking a stranger for the time. Then it shows the same pattern between two computers."
+    },
+    {
+      "title": "Human and network protocols",
+      "slides": [
+        "Chapter_1_V7.01-DrRousan-July2026.pptx#9"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "protocols define format, order of messages and actions taken",
+          "said": [
+            "format",
+            "order",
+            "actions?"
+          ]
+        }
+      ],
+      "bullets": [
+        "Specific messages, specific actions",
+        "Format and order of messages",
+        "Actions on send and receive"
+      ],
+      "narration": "Humans follow protocols too. Before asking what the time is, we say hi, and we wait for a hi back. Only then do we ask. Specific messages are sent, and specific actions are taken when a message, or another event, arrives. Network protocols work the same way, but between machines instead of humans. So a protocol defines the format and the order of the messages sent and received among network entities, and the actions taken when a message is sent or received."
+    },
+    {
+      "title": "A protocol in action",
+      "slides": [
+        "Chapter_1_V7.01-DrRousan-July2026.pptx#10"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "TCP connection request and response, then GET and the file",
+          "said": [
+            "connection request",
+            "\\bGET\\b"
+          ]
+        }
+      ],
+      "bullets": [
+        "Hi, hi, got the time?, 2:00",
+        "TCP connection request, response, GET, file"
+      ],
+      "narration": "The slide puts the two side by side. On the left, a person says hi, gets a hi back, asks got the time, and receives the answer, two o'clock. On the right, a computer sends a TCP connection request, and the server answers with a TCP connection response. Then the computer sends a GET request for a web page, and the server answers with the file. In both cases, each message must come in the right order, and each side knows what to do when a message arrives."
+    },
+    {
+      "title": "Summary: protocols",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "A protocol is a set of rules that both sides follow: which messages exist, in what order they are sent, and what each side does when one is sent or received. All communication on the Internet, from TCP to HTTP, follows such rules."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "",
+  "prediction": {
+    "before_scene": 3,
+    "question": "When a computer asks a web server for a page, which protocol messages do you think come first?",
+    "answer": "A TCP connection request and response, then the GET request and the file."
+  },
+  "pause_question": {
+    "question": "What three things does a protocol define?",
+    "answer": "The format of the messages, their order, and the actions taken on sending or receiving them."
+  }
+}

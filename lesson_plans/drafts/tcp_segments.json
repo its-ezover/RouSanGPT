@@ -1,0 +1,164 @@
+{
+  "topic": "TCP segment structure, sequence numbers and ACKs",
+  "video_title": "TCP segment structure, sequence numbers and ACKs",
+  "aliases": [
+    "TCP segment",
+    "TCP sequence numbers",
+    "TCP ACK",
+    "TCP header"
+  ],
+  "chapter": 3,
+  "course": "Computer Networks",
+  "map_id": "tcp_segments",
+  "calculator": "",
+  "inputs": {},
+  "scenes": [
+    {
+      "title": "TCP overview",
+      "slides": [
+        "Chapter_3_V7.01-DRRousan-July2023.pptx#60"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "point-to-point, reliable in-order byte stream",
+          "said": [
+            "point.to.point",
+            "byte stream"
+          ]
+        },
+        {
+          "say": "full duplex, connection-oriented",
+          "said": [
+            "full duplex",
+            "connection.oriented"
+          ]
+        }
+      ],
+      "bullets": [
+        "Point-to-point",
+        "Reliable, in-order byte stream",
+        "Full duplex, MSS",
+        "Connection-oriented, flow controlled"
+      ],
+      "narration": "TCP is point-to-point: one sender, one receiver. It gives a reliable, in-order byte stream, with no message boundaries. It is pipelined: TCP's congestion and flow control set the window size. It gives full duplex data: a bi-directional data flow in the same connection, with an MSS, a maximum segment size. It is connection-oriented: handshaking, an exchange of control messages, initializes the sender and receiver state before data exchange. And it is flow controlled: the sender will not overwhelm the receiver."
+    },
+    {
+      "title": "The TCP segment structure",
+      "slides": [
+        "Chapter_3_V7.01-DRRousan-July2023.pptx#62"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "sequence and acknowledgement numbers count bytes",
+          "said": [
+            "bytes",
+            "acknowledgement number|acknowledgment number"
+          ]
+        },
+        {
+          "say": "receive window: bytes the receiver will accept",
+          "said": [
+            "receive window"
+          ]
+        },
+        {
+          "say": "RST, SYN, FIN",
+          "said": [
+            "\\bSYN\\b",
+            "\\bFIN\\b"
+          ]
+        }
+      ],
+      "bullets": [
+        "Ports, seq #, ACK #",
+        "Header length, flags, receive window",
+        "Checksum, options, data"
+      ],
+      "narration": "The TCP header is 32 bits wide. It starts with the source port and the destination port. Then come the sequence number and the acknowledgement number, which count bytes of data, not segments. Next, the header length, in 4-byte words, the flag bits, and the receive window: the number of bytes the receiver is willing to accept. Then the Internet checksum and the urgent data pointer, then options of variable length, and the data. The flags are URG, urgent data, ACK, meaning the ACK number is valid, PSH, push data now, and RST, SYN and FIN, which set up and tear down connections."
+    },
+    {
+      "title": "Sequence numbers and ACKs",
+      "slides": [
+        "Chapter_3_V7.01-DRRousan-July2023.pptx#65"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "seq # of the first byte; ACK # of the next byte expected",
+          "said": [
+            "first byte",
+            "next byte"
+          ]
+        }
+      ],
+      "bullets": [
+        "Seq # = first byte's number",
+        "ACK # = next byte expected",
+        "Cumulative ACK"
+      ],
+      "narration": "A segment's sequence number is the byte stream number of the first byte in the segment's data. The acknowledgement number is the sequence number of the next byte expected from the other side, and the ACK is cumulative. How the receiver handles out-of-order segments is not specified by TCP: it is up to the implementer."
+    },
+    {
+      "title": "The telnet example",
+      "slides": [
+        "Chapter_3_V7.01-DRRousan-July2023.pptx#66"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "Seq=42 ACK=79, Seq=79 ACK=43, Seq=43 ACK=80",
+          "said": [
+            "\\b42\\b",
+            "\\b79\\b",
+            "\\b43\\b",
+            "\\b80\\b"
+          ]
+        }
+      ],
+      "bullets": [
+        "A: Seq=42, ACK=79, 'C'",
+        "B: Seq=79, ACK=43, 'C'",
+        "A: Seq=43, ACK=80"
+      ],
+      "narration": "In the slide's simple telnet scenario, the user types the letter C. Host A sends a segment with Seq = 42, ACK = 79 and the data C. Host B acknowledges its receipt and echoes the C back: Seq = 79, ACK = 43. Then host A acknowledges the echo with Seq = 43, ACK = 80. Each ACK is one more than the sequence number of the byte it acknowledges."
+    },
+    {
+      "title": "Summary: TCP segments",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "TCP is a point-to-point, full duplex, reliable byte stream over a connection. Its header carries ports, byte-based sequence and acknowledgement numbers, the receive window, flags and a checksum. The ACK number names the next byte expected, so acknowledgements are cumulative."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [
+    {
+      "slide": "Chapter_3_V7.01-DRRousan-July2023.pptx#64",
+      "shows": "Se1#?",
+      "correct": "Seq #?"
+    }
+  ],
+  "notes": "",
+  "prediction": {
+    "before_scene": 4,
+    "question": "Host A sends Seq=42 with one byte of data, the letter C. Which TCP ACK number should host B send back?",
+    "answer": "ACK = 43: the next byte it expects."
+  },
+  "pause_question": {
+    "question": "What does the TCP acknowledgement number tell the other side?",
+    "answer": "The sequence number of the next byte expected (a cumulative ACK)."
+  }
+}

@@ -1,0 +1,132 @@
+{
+  "topic": "Primitive roots and discrete logarithms",
+  "video_title": "Primitive roots and discrete logarithms",
+  "aliases": [
+    "discrete logarithm",
+    "primitive root"
+  ],
+  "chapter": 2,
+  "course": "Cryptography",
+  "map_id": "discrete_logarithms",
+  "calculator": "",
+  "inputs": {},
+  "scenes": [
+    {
+      "title": "Powers modulo n",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "the order of a",
+          "said": [
+            "order"
+          ]
+        }
+      ],
+      "bullets": [
+        "Powers of a repeat",
+        "Order: least m with a^m ≡ 1"
+      ],
+      "narration": "Consider the powers of an integer a modulo n, where a and n are relatively prime. By Euler's theorem, a^phi(n) ≡ 1 (mod n), so the powers repeat. The order of a is the least positive m with a^m ≡ 1 (mod n), and it always divides phi(n)."
+    },
+    {
+      "title": "Primitive roots",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "primitive root",
+          "said": [
+            "primitive root"
+          ]
+        },
+        {
+          "say": "2 is a primitive root of 19",
+          "said": [
+            "19"
+          ]
+        }
+      ],
+      "bullets": [
+        "Order = phi(n): primitive root",
+        "Powers give every residue",
+        "2 is a primitive root of 19"
+      ],
+      "narration": "If the order of a is phi(n), then a is a primitive root of n. For a prime p, the powers of a primitive root, a, a^2, up to a^(p minus 1), are distinct and give every residue from 1 to p minus 1. For example, 2 is a primitive root of 19: its powers mod 19 are 2, 4, 8, 16, 13, 7, 14, 9, 18, 17, 15, 11, 3, 6, 12, 5, 10 and 1."
+    },
+    {
+      "title": "Discrete logarithms",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "the discrete logarithm",
+          "said": [
+            "discrete logarithm"
+          ]
+        },
+        {
+          "say": "2^13 mod 19 = 3",
+          "said": [
+            "13"
+          ]
+        }
+      ],
+      "bullets": [
+        "b ≡ a^i (mod p)",
+        "i = dlog_a,p(b)",
+        "dlog of 3, base 2, mod 19 = 13"
+      ],
+      "narration": "Because the powers of a primitive root a reach every residue, for any b there is a unique exponent i with b ≡ a^i (mod p), between 0 and p minus 1. This exponent is the discrete logarithm, dlog_a,p(b). For example, dlog of 3 to base 2 modulo 19 is 13, because 2^13 = 8192, which is 3 mod 19."
+    },
+    {
+      "title": "A one-way function",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "Diffie-Hellman",
+          "said": [
+            "Diffie.Hellman"
+          ]
+        }
+      ],
+      "bullets": [
+        "Exponentiation: easy",
+        "Discrete logarithm: infeasible",
+        "Basis of Diffie-Hellman"
+      ],
+      "narration": "Computing a^i mod p is easy with fast exponentiation. But for a large prime p, finding i from a^i mod p, the discrete logarithm, is considered infeasible: no efficient algorithm is known. This one-way property is the basis of Diffie-Hellman key exchange and of the ElGamal and DSA schemes."
+    },
+    {
+      "title": "Summary: primitive roots and discrete logarithms",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "A primitive root's powers run through every residue modulo a prime, so every residue has a discrete logarithm. Raising to a power is easy, but taking a discrete logarithm is hard, and public-key schemes such as Diffie-Hellman build on that gap."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "Textbook only: Stallings, Cryptography and Network Security, 7th ed., section 2.8 (pp. 77-84); no course slides.",
+  "prediction": {
+    "before_scene": 3,
+    "question": "Given the primitive root 2 modulo 19, which power of 2 gives 3? Try a guess before the discrete logarithm scene.",
+    "answer": "13: 2^13 = 8192 ≡ 3 (mod 19)."
+  },
+  "pause_question": {
+    "question": "Why are discrete logarithms useful in cryptography?",
+    "answer": "Exponentiation mod p is easy, but the discrete logarithm is infeasible for large p."
+  }
+}

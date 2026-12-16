@@ -1,0 +1,130 @@
+{
+  "topic": "Transport-layer services",
+  "video_title": "Transport-layer services",
+  "aliases": [
+    "transport vs network layer",
+    "transport layer services"
+  ],
+  "chapter": 3,
+  "course": "Computer Networks",
+  "map_id": "transport_services",
+  "calculator": "",
+  "inputs": {},
+  "scenes": [
+    {
+      "title": "Transport services and protocols",
+      "slides": [
+        "Chapter_3_V7.01-DRRousan-July2023.pptx#4"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "logical communication between processes",
+          "said": [
+            "logical communication",
+            "process"
+          ]
+        },
+        {
+          "say": "send side breaks messages into segments; receive side reassembles",
+          "said": [
+            "segments",
+            "reassembles"
+          ]
+        }
+      ],
+      "bullets": [
+        "Logical communication between processes",
+        "Send: messages into segments",
+        "Receive: segments into messages",
+        "Internet: TCP and UDP"
+      ],
+      "narration": "Transport protocols provide logical communication between app processes running on different hosts. Logical means that, from the app's point of view, the processes seem directly connected, although many routers and links lie between them. Transport protocols run in end systems. On the send side, the transport layer breaks app messages into segments and passes them to the network layer. On the receive side, it reassembles the segments into messages and passes them to the app layer. More than one transport protocol is available to apps: in the Internet, TCP and UDP."
+    },
+    {
+      "title": "Transport layer versus network layer",
+      "slides": [
+        "Chapter_3_V7.01-DRRousan-July2023.pptx#5"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "network layer between hosts, transport layer between processes",
+          "said": [
+            "between hosts",
+            "between processes"
+          ]
+        },
+        {
+          "say": "Ann and Bill are the transport protocol; the postal service is the network layer",
+          "said": [
+            "Ann",
+            "postal service"
+          ]
+        }
+      ],
+      "bullets": [
+        "Network layer: between hosts",
+        "Transport layer: between processes",
+        "Houses, kids, letters"
+      ],
+      "narration": "The network layer gives logical communication between hosts, and the transport layer gives logical communication between processes. The slide's household analogy makes this concrete. 12 kids in Ann's house send letters to 12 kids in Bill's house. The hosts are the houses, the processes are the kids, and the app messages are the letters in envelopes. Ann and Bill, who collect and hand out the letters to their in-house siblings, are the transport protocol. The postal service is the network-layer protocol. So the transport layer relies on, and enhances, the network layer's services."
+    },
+    {
+      "title": "TCP and UDP",
+      "slides": [
+        "Chapter_3_V7.01-DRRousan-July2023.pptx#6"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "TCP reliable in-order; UDP unreliable unordered",
+          "said": [
+            "in.order",
+            "unreliable"
+          ]
+        },
+        {
+          "say": "no delay or bandwidth guarantees",
+          "said": [
+            "delay guarantees|guarantees"
+          ]
+        }
+      ],
+      "bullets": [
+        "TCP: reliable, in order",
+        "UDP: unreliable, unordered",
+        "Neither: delay or bandwidth guarantees"
+      ],
+      "narration": "The Internet has two transport protocols. TCP gives reliable, in-order delivery, with congestion control, flow control and connection setup. UDP gives unreliable, unordered delivery: a no-frills extension of best-effort IP. Services not available from either are delay guarantees and bandwidth guarantees."
+    },
+    {
+      "title": "Summary: transport-layer services",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "The transport layer gives processes on different hosts a logical connection, built on the network layer's host to host delivery. It turns messages into segments at the sender and back at the receiver. TCP adds reliability, order, flow and congestion control; UDP adds almost nothing to IP."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "",
+  "prediction": {
+    "before_scene": 2,
+    "question": "In the household analogy for the transport layer, who plays the role of the transport protocol?",
+    "answer": "Ann and Bill, who hand the letters to and from their siblings."
+  },
+  "pause_question": {
+    "question": "Does the transport layer give logical communication between hosts or between processes?",
+    "answer": "Between processes."
+  }
+}

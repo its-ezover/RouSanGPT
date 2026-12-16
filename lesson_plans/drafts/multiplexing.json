@@ -1,0 +1,185 @@
+{
+  "topic": "Multiplexing and demultiplexing",
+  "video_title": "Multiplexing and demultiplexing",
+  "aliases": [
+    "demultiplexing",
+    "connectionless demux",
+    "connection-oriented demux"
+  ],
+  "chapter": 3,
+  "course": "Computer Networks",
+  "map_id": "multiplexing",
+  "calculator": "",
+  "inputs": {},
+  "scenes": [
+    {
+      "title": "Multiplexing and demultiplexing",
+      "slides": [
+        "Chapter_3_V7.01-DRRousan-July2023.pptx#10"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "multiplexing at sender adds header; demultiplexing delivers to the correct socket",
+          "said": [
+            "multiplexing",
+            "demultiplexing",
+            "correct socket"
+          ]
+        }
+      ],
+      "bullets": [
+        "Multiplexing: from many sockets, add header",
+        "Demultiplexing: header picks the socket"
+      ],
+      "narration": "Many processes on one host use the network at the same time. Multiplexing at the sender means handling data from multiple sockets and adding a transport header, which is later used for demultiplexing. Demultiplexing at the receiver means using the header information to deliver each received segment to the correct socket."
+    },
+    {
+      "title": "How demultiplexing works",
+      "slides": [
+        "Chapter_3_V7.01-DRRousan-July2023.pptx#11"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "source and destination port numbers in each segment",
+          "said": [
+            "source port",
+            "destination port"
+          ]
+        }
+      ],
+      "bullets": [
+        "Datagram: source and destination IP",
+        "Segment: source and destination port",
+        "Addresses + ports pick the socket"
+      ],
+      "narration": "The host receives IP datagrams. Each datagram has a source IP address and a destination IP address, and carries one transport-layer segment. Each segment has a source port number and a destination port number. The host uses the IP addresses and port numbers to direct the segment to the appropriate socket."
+    },
+    {
+      "title": "Connectionless demultiplexing: UDP",
+      "slides": [
+        "Chapter_3_V7.01-DRRousan-July2023.pptx#12"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "UDP demux uses the destination port only: same socket",
+          "said": [
+            "destination port",
+            "same socket"
+          ]
+        }
+      ],
+      "bullets": [
+        "Socket has a port number",
+        "Receiver checks only the destination port",
+        "Different sources, same socket"
+      ],
+      "narration": "A UDP socket has a host-local port number, such as 12534 on the slide. When a host sends a datagram into a UDP socket, it must give the destination IP address and the destination port number. When a host receives a UDP segment, it checks the destination port number in the segment and directs the segment to the socket with that port number. So IP datagrams with the same destination port but different source IP addresses or source port numbers are directed to the same socket at the destination."
+    },
+    {
+      "title": "The UDP example",
+      "slides": [
+        "Chapter_3_V7.01-DRRousan-July2023.pptx#14"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "the reply swaps the ports",
+          "said": [
+            "6428",
+            "9157"
+          ]
+        }
+      ],
+      "bullets": [
+        "Server socket: 6428",
+        "Client: 9157 to 6428",
+        "Reply: 6428 to 9157"
+      ],
+      "narration": "On the slide, the server's socket uses port 6428, and two clients use ports 9157 and 5775. A segment from the client on port 9157 to the server carries source port 9157 and destination port 6428. The server's answer swaps them: source port 6428, destination port 9157. The source port is the return address the server uses to reply."
+    },
+    {
+      "title": "Connection-oriented demultiplexing: TCP",
+      "slides": [
+        "Chapter_3_V7.01-DRRousan-July2023.pptx#15"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "a TCP socket is identified by a 4-tuple",
+          "said": [
+            "4.tuple|four.tuple|four values"
+          ]
+        }
+      ],
+      "bullets": [
+        "4-tuple: source IP, source port, dest IP, dest port",
+        "One socket per client"
+      ],
+      "narration": "A TCP socket is identified by a 4-tuple: the source IP address, the source port number, the destination IP address and the destination port number. The receiver uses all four values to direct the segment to the right socket. A server host may support many simultaneous TCP sockets, each identified by its own 4-tuple. Web servers have a different socket for each connecting client, and non-persistent HTTP even has a different socket for each request."
+    },
+    {
+      "title": "The TCP example",
+      "slides": [
+        "Chapter_3_V7.01-DRRousan-July2023.pptx#16"
+      ],
+      "picture": "course_slide",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "same destination, different sockets",
+          "said": [
+            "different sockets"
+          ]
+        },
+        {
+          "say": "A and C both use 9157",
+          "said": [
+            "9157"
+          ]
+        }
+      ],
+      "bullets": [
+        "All to B, port 80",
+        "A,9157 / C,9157 / C,5775",
+        "Three different sockets"
+      ],
+      "narration": "On the slide, three segments all go to IP address B, destination port 80. One comes from host A, port 9157. Two come from host C, from ports 9157 and 5775. Although they share the destination address and port, the segments are demultiplexed to different sockets, because their source addresses or source ports differ. Even the two segments with source port 9157 are told apart by their source IP addresses, A and C."
+    },
+    {
+      "title": "Summary: multiplexing",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [],
+      "narration": "The sender multiplexes data from many sockets by adding port numbers; the receiver demultiplexes by reading them. UDP uses only the destination port, so many senders share one socket. TCP uses the full 4-tuple, so every connection gets its own socket."
+    }
+  ],
+  "never_say": [],
+  "slide_typos": [],
+  "notes": "",
+  "prediction": {
+    "before_scene": 6,
+    "question": "Three TCP segments reach B on port 80, from A port 9157, C port 9157 and C port 5775. How many sockets receive them?",
+    "answer": "Three: TCP demultiplexes with the whole 4-tuple."
+  },
+  "pause_question": {
+    "question": "Which values does UDP demultiplexing use to choose the socket?",
+    "answer": "Only the destination port number (and the destination IP address)."
+  }
+}
