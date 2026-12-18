@@ -6,6 +6,7 @@
 google-genai>=1.0,<4
 python-dotenv<2
 chromadb>=1.5,<2
+tokenizers<1                 # chromadb uses it but does not cap it; 1.0 removed enable_truncation
 pypdf<8
 pypdfium2>=4,<6
 python-pptx<2

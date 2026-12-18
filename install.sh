@@ -115,7 +115,7 @@ for f in "$SRC"/*.py; do
     cp "$f" "$NEW_APP/"
 done
 cp -r "$SRC/web" "$SRC/icons" "$SRC/study_notes" "$SRC/assets" "$SRC/lesson_plans" "$NEW_APP/"
-cp "$SRC/requirements.txt" "$SRC/README.md" "$SRC/uninstall.sh" "$SRC/key_facts.json" "$NEW_APP/"
+cp "$SRC/requirements.txt" "$SRC/README.md" "$SRC/uninstall.sh" "$SRC/key_facts.json" "$SRC/course_map.json" "$NEW_APP/"
 # the course materials, ready-made, if they were packed (python android/build_materials.py
 # --out course_materials.db): a fresh install then has them from the first start
 [ -f "$SRC/course_materials.db" ] && cp "$SRC/course_materials.db" "$NEW_APP/" \
