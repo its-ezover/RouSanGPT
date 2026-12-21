@@ -558,7 +558,9 @@ def scene_steps(scene, detail=None):
                     steps.append("the result" + quick + ": " + facts + (f"; {lesson['because']}" if lesson and
                                                                          lesson.get("because") else ""))
                     frames.append(visual["steps"])       # after the last step: everything is drawn
-    except Exception:
+    except Exception as e:
+        print(f"  (scene steps could not be computed for {scene.title[:40]!r}: {str(e)[:120]} — the scene "
+              f"is treated as having no steps)", flush=True)     # a crash, not a quality decision
         steps, frames, fast = [], None, []
     return {"steps": steps, "frames": frames, "anchors": anchors, "facts": facts, "lesson": lesson, "fast": fast}
 
@@ -2259,6 +2261,15 @@ def _aim_words(text):
     return {w for w in _stems(str(text).lower().replace("-", " ")) if len(w) > 1 and w not in _AIM_STOP}
 
 
+def line_called(scene, wanted):
+    """"line 12": the slide's line that has these words ("ACKnum=34"; "Seq=92#2": the second
+    such line, from the top), or "" when there is none."""
+    words, _, nth = wanted.partition("#")
+    found = [k for k, line in enumerate(slide_text_lines(scene), start=1) if words.lower() in line["text"].lower()]
+    nth = int(nth) if nth.isdigit() else 1
+    return f"line {found[nth - 1]}" if len(found) >= nth else ""
+
+
 def aim_beats(scene, beats, detail=None):
     """The beats of a written scene with what each sentence is about shown, found
     without the AI: on a lecture slide the line it talks about (a box, and the camera
@@ -2302,6 +2313,12 @@ def aim_beats(scene, beats, detail=None):
             for j, (name, text, step) in enumerate(targets):
                 if sequence and not message <= j <= message + 1:
                     continue                          # the messages are told in their order
+                if kind == "course_slide" and re.fullmatch(r"[A-Z]+(?:[ _][A-Z0-9]+)+", text.strip()):   # a state, FIN_WAIT_1:
+                    state = re.sub(r"\W+|_", " ", text).strip().lower()                  # only when its name is said
+                    if re.search(rf"\b{re.escape(state)}\b", re.sub(r"\W+|_", " ", beat.sentence).lower()) \
+                            and best < 50:
+                        point, best, on_step = name, 50, step
+                    continue
                 score = 2 * len(numbers & set(slide_lines.numbers_in(text))) + len(said & _aim_words(text))
                 if score > best:
                     point, best, on_step = name, score, step

@@ -175,7 +175,8 @@ Plan rules:
   one scene's must_say.
 - prediction: before the scene that works out the main result, a question the student
   can guess ("Will the cache be faster or slower than the 154 Mbps link?"), and its
-  answer. pause_question: a question about the main idea that needs a number when the
+  answer. They must be able to reason it out from the question alone: never a detail of
+  an analogy or a name to remember. pause_question: a question about the main idea that needs a number when the
   topic has a calculation, with "answer_from": "calculator" and an answer made of
   calculator values ({{name}}), else "answer_from": "".
 - never_say: 1 to 4 statements that are WRONG and that students often believe.

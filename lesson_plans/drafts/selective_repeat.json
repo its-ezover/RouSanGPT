@@ -190,7 +190,12 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
+      "bullets": [
+        "Every packet ACKed on its own",
+        "Out-of-order packets are buffered",
+        "Resend only the lost packet",
+        "Window: at most half the sequence numbers"
+      ],
       "narration": "Selective repeat ACKs every packet on its own, buffers out-of-order packets at the receiver, and retransmits only the packets whose own timer expires. It wastes less than Go-Back-N, but its window can be at most half of the sequence number space."
     }
   ],

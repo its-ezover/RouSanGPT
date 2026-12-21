@@ -1222,7 +1222,7 @@ def _access_delay(inputs):
     cases = [("no cache", total, f"D/(1 - D beta) + {_fmt(net)} = {access:.2f} + {_fmt(net)}"),
              (f"a cache miss ({miss * 100:.0f}%)", miss_total,
               f"D/(1 - {miss:g} D beta) + {_fmt(net)} = {access_c:.3f} + {_fmt(net)}"),
-             (f"with the cache, on average", avg, f"{1 - miss:g} x 0 + {miss:g} x {miss_total:.3f}")]
+             ("with the cache, on average", avg, f"{1 - miss:g} x 0 + {miss:g} x {miss_total:.3f}")]
     top = max(c[1] for c in cases)
 
     def draw(d, th, cur):

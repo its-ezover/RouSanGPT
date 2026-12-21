@@ -246,5 +246,76 @@ _board.scenes[-1].narration += " " + _board.next_part
 check("chapter video: the series' 'Part 4 covers DHCP' sentence is not the topic's never_say",
       not any("never says" in m for _, m in L.problems(_one, _board)))
 
+_s = [L.PlanScene(title=str(k), narration="x", bullets=[f"b{k}", "more"]) for k in range(7)]
+_s.append(L.PlanScene(title="Summary: x", picture="none", narration="To sum up."))
+check("summary: never only a title: a recap of the scenes before it",
+      plan_router.concrete(L.LessonPlan(topic="t", scenes=_s)).scenes[-1].bullets == ["b0", "b2", "b4", "b6"])
+
+
+_off = [(p.topic, s.title) for _, p in ((None, x) if hasattr(x, "topic") else (x[0], x[1]) for x in L.all_plans())
+        if hasattr(p, "scenes") for s in p.scenes
+        if s.points and len(s.points) != len(video_beats.split_sentences(s.narration))]
+check(f"points: one for each sentence ({_off})", not _off)
+
+
+def _asks(topic, question):
+    return L.LessonPlan(topic=topic, scenes=[L.PlanScene(title="1", narration="One."),
+                                             L.PlanScene(title="2", narration="Two.")],
+                        prediction=L.Prediction(before_scene=2, question=question, answer="x"))
+
+
+_who = _asks("A", "In the household analogy, who plays the transport protocol?")
+_rdt = _asks("B", "In rdt2.0, what goes wrong if the ACK is corrupted?")
+_num = _asks("C", "Three segments reach B on port 80. How many sockets receive them?")
+_pred = plan_router.joined([_who, _rdt, _num], "Chapter 3", 1, 1, "Chapter 3").prediction
+check("chapter video: it asks the prediction with numbers to work out, before that topic's own scene",
+      _pred.question == _num.prediction.question and _pred.before_scene == 7)
+check("chapter video: without one, the first that is not about an analogy",
+      plan_router.joined([_who, _rdt], "Ch", 1, 1, "Ch").prediction.question == _rdt.prediction.question)
+check("chapter video: an analogy's details are never asked",
+      plan_router.joined([_who], "Ch", 1, 1, "Ch").prediction is None)
+
+# ---------- draft plans with stored answers stay out of videos (the N1 gate) ----------
+import course_map  # noqa: E402
+import plan_router  # noqa: E402
+
+_hw = course_map.by_id("ch1_hw_delay")          # a homework draft citing Ch1_suggested_solution.pdf
+check("gate: the homework draft is in the shipped drafts", _hw is not None)
+os.environ.pop("ROUSANGPT_DRAFT_PLANS", None)
+_p, _s = plan_router.plan_of(_hw)
+check("gate: without ROUSANGPT_DRAFT_PLANS an answer-key draft is not routed (no stored answers spoken)",
+      _p is None and _s == "none")
+_hit = plan_router.scene_hit("Question 2 (c): 10 packets every 45 ms")
+check("gate: ... and scene phrasing cannot reach the answers plan",
+      _hit is None or _hit["id"] != "ch1_hw_delay")
+check("gate: an ordinary draft (no answer key) stays routable without the flag",
+      plan_router.plan_of(course_map.by_id("ipv4_datagram"))[0] is not None)
+os.environ["ROUSANGPT_DRAFT_PLANS"] = "1"       # regression runs ask for drafts
+_p2, _s2 = plan_router.plan_of(_hw)
+check("gate: with ROUSANGPT_DRAFT_PLANS=1 the draft is used again", _p2 is not None and _s2 == "draft")
+check("gate: ... and scene phrasing finds it too", (plan_router.scene_hit("Question 2 (c): 10 packets every 45 ms") or {}).get("id") == "ch1_hw_delay")
+os.environ.pop("ROUSANGPT_DRAFT_PLANS", None)
+check("gate: a reviewed plan routes with or without the flag", plan_router.plan_of(course_map.by_id("dns"))[0] is not None)
+
+# ---------- unknown placeholders are reported and never break regexes (N5) ----------
+import contextlib
+import io
+import re
+
+_ghost = L.LessonPlan(topic="Ghost", scenes=[L.PlanScene(
+    title="The {missing} case", narration="It says {missing} aloud.",
+    must_say=[{"say": "{missing}", "said": [r"\b{missing}\b"]}])])
+_buf = io.StringIO()
+with contextlib.redirect_stdout(_buf):
+    _, values = L.computed(_ghost, "")
+check("a placeholder no calculator fills is reported, not shipped silently",
+      "no value for {missing}" in _buf.getvalue())
+pattern = L.fill_pattern(r"\b{missing}\b", {})
+check("... and an unfilled regex placeholder becomes its plain word, still compiling",
+      pattern == r"\bmissing\b" and re.compile(pattern) is not None)
+filled = L.fill_pattern(r"\b{known}\b", {"known": "255.255.254.0"})
+check("a filled regex placeholder stays escaped (its dots are not wildcards)",
+      filled == r"\b255\.255\.254\.0\b" and re.search(filled, "the mask 255.255.254.0") is not None)
+
 print("\nall passed" if not failed else f"\n{failed} failed")
 sys.exit(1 if failed else 0)

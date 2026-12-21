@@ -135,7 +135,15 @@
         "NAK: had errors, resend",
         "New: error detection, feedback"
       ],
-      "narration": "In version 2.0, the channel may flip bits in a packet, and a checksum detects the bit errors. How do we recover from errors? Think of how people recover from errors during a conversation. Acknowledgements, ACKs: the receiver explicitly tells the sender that a packet was received OK. Negative acknowledgements, NAKs: the receiver explicitly tells the sender that a packet had errors, and the sender retransmits it. So rdt2.0 adds two new mechanisms: error detection, and feedback from the receiver to the sender in control messages."
+      "narration": "In version 2.0, the channel may flip bits in a packet, and a checksum detects the bit errors. How do we recover from errors? Think of how people recover from errors during a conversation. Acknowledgements, ACKs: the receiver explicitly tells the sender that a packet was received OK. Negative acknowledgements, NAKs: the receiver explicitly tells the sender that a packet had errors, and the sender retransmits it. So rdt2.0 adds two new mechanisms: error detection, and feedback from the receiver to the sender in control messages.",
+      "points": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "new mechanisms"
+      ]
     },
     {
       "title": "The rdt2.0 state machines",
@@ -339,7 +347,12 @@
         "ACK carries the sequence number",
         "Duplicate ACK = NAK"
       ],
-      "narration": "rdt2.2 has the same function as rdt2.1, using ACKs only. Instead of a NAK, the receiver sends an ACK for the last packet received OK, and it must include the sequence number of the packet being ACKed. So when the sender gets the same ACK twice, it reacts as it would to a NAK and sends the current packet again."
+      "narration": "rdt2.2 has the same function as rdt2.1, using ACKs only. Instead of a NAK, the receiver sends an ACK for the last packet received OK, and it must include the sequence number of the packet being ACKed. So when the sender gets the same ACK twice, it reacts as it would to a NAK and sends the current packet again.",
+      "points": [
+        "",
+        "must explicitly include",
+        ""
+      ]
     },
     {
       "title": "rdt2.2 in the state machines",
@@ -372,7 +385,12 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
+      "bullets": [
+        "rdt1.0: perfect channel, just send",
+        "rdt2.0: checksum, ACK and NAK",
+        "rdt2.1: sequence numbers 0 and 1",
+        "rdt2.2: ACKs only, no NAK"
+      ],
       "narration": "Reliable data transfer is built step by step. Over a perfect channel, rdt1.0 just sends and delivers. With bit errors, checksums and ACKs or NAKs let the receiver ask for a retransmission. Sequence numbers 0 and 1 catch duplicates when an ACK is garbled, and rdt2.2 replaces NAKs with ACKs that carry the sequence number. Loss comes next, in rdt3.0."
     }
   ],

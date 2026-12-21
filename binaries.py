@@ -81,11 +81,33 @@ def require_tool(name):
     return path
 
 
+def _run_stoppable(command, timeout, cwd):
+    """subprocess.run, ended when the student presses Stop (cancel.py)."""
+    import cancel
+    with subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, cwd=cwd,
+                          **NO_WINDOW) as proc, cancel.stops(proc.kill):
+        try:
+            out, err = proc.communicate(timeout=timeout)
+        except BaseException:
+            proc.kill()
+            raise
+    return subprocess.CompletedProcess(command, proc.returncode, out, err)
+
+
 def run_ffmpeg(args, timeout=None, cwd=None):
     """Run ffmpeg quietly (in the folder cwd, so file names need no Windows paths).
-    Raises RuntimeError with ffmpeg's message on failure."""
-    result = subprocess.run([require_tool("ffmpeg"), "-y", "-loglevel", "error"] + list(args),
-                            capture_output=True, text=True, timeout=timeout, cwd=cwd, **NO_WINDOW)
+    Raises RuntimeError with ffmpeg's message on failure — or when it hangs past timeout."""
+    import cancel
+    command = [require_tool("ffmpeg"), "-y", "-loglevel", "error"] + list(args)
+    try:
+        if cancel.active():                          # the Stop button ends it
+            cancel.check()
+            result = _run_stoppable(command, timeout, cwd)
+            cancel.check()
+        else:
+            result = subprocess.run(command, capture_output=True, text=True, timeout=timeout, cwd=cwd, **NO_WINDOW)
+    except subprocess.TimeoutExpired:
+        raise RuntimeError(f"ffmpeg hung and was stopped after {timeout} s") from None
     if result.returncode != 0:
         raise RuntimeError("ffmpeg failed: " + result.stderr[-300:])
     return result

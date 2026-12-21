@@ -11,11 +11,15 @@ Every video request is routed here first (route()):
     outside   not in the course material: no video, and the closest course topic offered
 """
 import json
+import os
 import re
+import threading
 
 import app_paths
 
 MAP_FILE = app_paths.CODE_DIR / "course_map.json"
+OVERLAY_FILE = app_paths.DATA_DIR / "course_map_overlay.json"   # topics added at runtime; the shipped map stays as shipped
+_overlay_lock = threading.Lock()
 COURSES = {"networks": "Computer Networks", "crypto": "Cryptography"}
 _STOP = set("""a an the and or of to in on for with by from at as is are be it its this that these those how what why
 when which who does do did can could will would should explain explaining explained show me make
@@ -24,8 +28,27 @@ work works working into using use used i you we my our your give us part""".spli
 
 
 def load():
+    """The shipped map plus the topics added at runtime (the DATA_DIR overlay), in course order."""
     data = json.loads(MAP_FILE.read_text(encoding="utf-8"))
+    for entry in _added():
+        same = [k for k, t in enumerate(data["topics"]) if t["course"] == entry["course"] and
+                t["chapter"] == entry["chapter"]]
+        at = (same[-1] + 1) if same else len(data["topics"])
+        data["topics"].insert(at, entry)
+    for k, t in enumerate(data["topics"]):
+        t["order"] = k + 1
     return data
+
+
+def _added():
+    """The topics added at runtime, or [] (a broken overlay is reported and left out)."""
+    if not OVERLAY_FILE.is_file():
+        return []
+    try:
+        return json.loads(OVERLAY_FILE.read_text(encoding="utf-8")).get("topics", [])
+    except Exception as e:
+        print(f"  (course map overlay {OVERLAY_FILE.name} not used: {str(e)[:120]})", flush=True)
+        return []
 
 
 def topics():
@@ -36,8 +59,9 @@ def by_id(topic_id):
     return next((t for t in topics() if t["id"] == topic_id), None)
 
 
-def refresh(save=True):
-    """Each topic's status from the plan files (reviewed / draft / auto / none)."""
+def refresh():
+    """Each topic's status from the plan files (reviewed / draft / auto / none) — computed each
+    time, never written: course_map.json stays as shipped."""
     import lesson_plans
     data = load()
     found = {}
@@ -48,29 +72,27 @@ def refresh(save=True):
             found[tid] = "reviewed"
     for t in data["topics"]:
         t["status"] = found.get(t["id"], "none")
-    if save:
-        MAP_FILE.write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     return data["topics"]
 
 
 def add_topic(entry):
-    """Adds a topic found for an auto plan (it was not in the map yet)."""
-    data = load()
-    if any(t["id"] == entry["id"] for t in data["topics"]):
-        return
-    same = [k for k, t in enumerate(data["topics"]) if t["course"] == entry["course"] and
-            t["chapter"] == entry["chapter"]]
-    at = (same[-1] + 1) if same else len(data["topics"])
-    data["topics"].insert(at, entry)
-    for k, t in enumerate(data["topics"]):
-        t["order"] = k + 1
-    MAP_FILE.write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    """A topic found for an auto plan that the shipped map does not have: stored in the DATA_DIR
+    overlay (merged into load()), never written into the shipped course_map.json."""
+    with _overlay_lock:
+        if any(t["id"] == entry["id"] for t in load()["topics"]):
+            return
+        added = _added()
+        added.append(entry)
+        OVERLAY_FILE.parent.mkdir(parents=True, exist_ok=True)
+        tmp = OVERLAY_FILE.with_name(OVERLAY_FILE.name + ".tmp")
+        tmp.write_text(json.dumps({"topics": added}, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+        os.replace(tmp, OVERLAY_FILE)
 
 
 def coverage_text():
     """What /plans shows: per chapter, how many topics have a reviewed plan, a draft
     (or auto), or none, and the overall coverage."""
-    ts = refresh(save=False)
+    ts = refresh()
     lines = ["**Course map: lesson plan coverage**", "",
              "| Course | Chapter | Topics | Reviewed | Draft / auto | None |", "|---|---|---|---|---|---|"]
     chapters = {}

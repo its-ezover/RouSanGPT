@@ -506,6 +506,42 @@ _pb = video_tools.Storyboard(video_title="v", scenes=[scene(title="Intro"), _net
 check("predict: a question about the scene's own picture is kept (the card shows it)",
       video_tools.with_prediction("subnetting", _pb).predict_question == "How many subnets are in this network?")
 
+_saved_lines = video_beats.slide_text_lines
+video_beats.slide_text_lines = lambda sc: [{"text": "transport protocol = Ann and Bill who demux to in-house siblings"}]
+_told = scene(title="Analogy", diagram_type="course_slide")
+check("predict card: no slide that has the answer written on it",
+      video_tools.slide_tells(_told, "Who is the transport protocol?", "Bill, who demuxes to the siblings."))
+check("predict card: a slide without the answer stays",
+      not video_tools.slide_tells(_told, "How many sockets receive them?", "Three: TCP uses the whole 4-tuple."))
+check("predict card: ... nor one whose answer adds no new word to look for",
+      video_tools.slide_tells(_told, "Packet 2 is lost. Which packets are sent again?", "Only packet 2."))
+check("predict card: a drawn figure stays", not video_tools.slide_tells(_net, "Who?", "The siblings."))
+video_beats.slide_text_lines = _saved_lines
+
+_saved_lines = video_beats.slide_text_lines
+video_beats.slide_text_lines = lambda sc: [{"text": x} for x in (
+    "FIN WAIT 1", "Seq=92, 8 bytes", "TIMED WAIT", "Seq=92, 8 bytes", "ACKnum=34")]
+_tcp = scene(title="Close", diagram_type="course_slide", narration="It waits for the FIN. A sends Seq = 92. Done here.")
+check("points: a lesson plan names the line, or the second such line",
+      [video_beats.line_called(_tcp, w) for w in ("acknum=34", "Seq=92#2", "Seq=92#3")] == ["line 5", "line 4", ""])
+_real_ask, video_tools._ask_json = video_tools._ask_json, lambda *a, **k: None
+check("points: used without the AI; '-' points at nothing",
+      [b.point_at for b in video_tools._fixed_beats("t", _tcp, "detailed", ["ACKnum=34", "Seq=92#2", "-"])]
+      == ["line 5", "line 4", ""])
+check("points: 'waits for the FIN' is not the state FIN WAIT 1",
+      video_tools._fixed_beats("t", _tcp, "detailed")[0].point_at != "line 1")
+video_tools._ask_json = _real_ask
+video_beats.slide_text_lines = _saved_lines
+
+import json as _json  # noqa: E402
+_cut = []
+for _f in sorted(Path(video_tools.__file__).parent.glob("lesson_plans/**/*.json")):
+    _d = _json.loads(_f.read_text(encoding="utf-8"))
+    for _key in ("prediction", "pause_question"):
+        _q = (_d.get(_key) or {}).get("question", "") if isinstance(_d, dict) else ""
+        _cut += [_f.stem for _n in (True, False) if "".join("".join(_vc.question_lines(_q, _n)[2]).split()) != "".join(_q.split())]
+check(f"question card: every lesson plan's whole question is on it ({_cut})", not _cut)
+
 # Full details: no limits, and no prompt asks for anything short
 video_tools.full_scale(True)
 _txt = video_tools._full_text("You write short educational video scripts. A short summary. Use short sentences.")

@@ -156,5 +156,22 @@ settings.save({"video_resolution": "4k"})
 check("an unknown resolution means 720p", settings.video_size(), (1280, 720))
 settings.save({"video_resolution": "720p"})
 
+# a render that fails partway leaves no half-made MP4 behind (like the redraw path)
+_real_render, _real_predict = video_tools._render, video_tools.with_prediction
+video_tools.with_prediction = lambda topic, b: b          # never ask Gemini here
+
+
+def _hang(scenes, out_file, on_status=None, extras=None):
+    Path(out_file).write_bytes(b"half a video")             # ffmpeg got partway, then hung and was stopped
+    raise RuntimeError("ffmpeg hung and was stopped after 9900 s")
+
+
+video_tools._render = _hang
+_beat = video_tools.Beat(sentence="x", step=0, mood="calm", point_at="", on_word="", effect="")
+result = video_tools._make_from_board("cleanup", board(scene(beats=[_beat])))
+video_tools._render, video_tools.with_prediction = _real_render, _real_predict
+leftover = [p for p in Path("videos").glob("*") if p.stem.startswith("cleanup_")]
+check("a failed render leaves no half-made MP4, poster or srt behind", ("error" in result and not leftover), True)
+
 print("\nall passed" if not failed else f"\n{failed} failed")
 sys.exit(1 if failed else 0)

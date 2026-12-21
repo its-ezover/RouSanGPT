@@ -127,6 +127,7 @@ def parse():
 ARGS = parse()
 os.environ["ROUSANGPT_DATA_DIR"] = str(Path(ARGS.data).expanduser())
 os.environ["ROUSANGPT_DRAFT_PLANS"] = "1"          # this run only: the plans stay drafts
+Path(os.environ["ROUSANGPT_DATA_DIR"]).mkdir(parents=True, exist_ok=True)  # a fresh machine has no data folder yet (CI)
 sys.path.insert(0, str(ROOT))
 os.chdir(os.environ["ROUSANGPT_DATA_DIR"])          # like the app (agent.py)
 
@@ -137,6 +138,12 @@ import settings  # noqa: E402
 import video_beats  # noqa: E402
 import video_rules  # noqa: E402
 import video_tools  # noqa: E402
+
+# No AI models without a key (Gemini or Groq): say so and pass, like test_web_page.py's Node check —
+# CI runs this step keyless and stays green; the real run happens wherever keys are set.
+if not settings.api_key() and not providers.groq_key():
+    print("skipped: no API key set (GEMINI_API_KEY or GROQ_API_KEY) — live-AI regression needs a model")
+    sys.exit(0)
 
 if ARGS.quality:                                    # this process only: Settings are not changed
     _get = settings.get

@@ -59,7 +59,13 @@
         "Server: ACKnum=x+1; CLOSE WAIT",
         "Client: FIN WAIT 2"
       ],
-      "narration": "Both sides start in ESTAB. The client calls clientSocket.close and sends FINbit = 1 with seq = x, and enters FIN WAIT 1: it can no longer send, but it can still receive data. The server answers ACKbit = 1, ACKnum = x plus 1, and enters CLOSE WAIT: it can still send data. On that ACK, the client enters FIN WAIT 2 and waits for the server to close."
+      "narration": "Both sides start in ESTAB. The client calls clientSocket.close and sends FINbit = 1 with seq = x, and enters FIN WAIT 1: it can no longer send, but it can still receive data. The server answers ACKbit = 1, ACKnum = x plus 1, and enters CLOSE WAIT: it can still send data. On that ACK, the client enters FIN WAIT 2 and waits for the server to close.",
+      "points": [
+        "ESTAB#1",
+        "FINbit=1, seq=x",
+        "CLOSE WAIT",
+        "FIN WAIT 2"
+      ]
     },
     {
       "title": "The server closes, and the timed wait",
@@ -84,7 +90,13 @@
         "Client: ACKnum=y+1; TIMED WAIT",
         "Wait 2 x max segment lifetime"
       ],
-      "narration": "Later the server closes its own side: its segment has the FIN bit set and sequence number y, and the server moves to LAST ACK, where it can no longer send data. The client acknowledges y plus 1 and moves to TIMED WAIT. It waits for 2 times the maximum segment lifetime, in case its last ACK is lost and the server's FIN arrives again, and then closes. The server closes as soon as it receives that last ACK."
+      "narration": "Later the server closes its own side: its segment has the FIN bit set and sequence number y, and the server moves to LAST ACK, where it can no longer send data. The client acknowledges y plus 1 and moves to TIMED WAIT. It waits for 2 times the maximum segment lifetime, in case its last ACK is lost and the server's FIN arrives again, and then closes. The server closes as soon as it receives that last ACK.",
+      "points": [
+        "FINbit=1, seq=y",
+        "ACKnum=y+1",
+        "timed wait for",
+        "LAST ACK"
+      ]
     },
     {
       "title": "Summary: closing a TCP connection",
@@ -93,7 +105,11 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
+      "bullets": [
+        "A FIN and an ACK in each direction",
+        "Client: FIN WAIT 1, FIN WAIT 2, TIMED WAIT",
+        "Server: CLOSE WAIT, LAST ACK"
+      ],
       "narration": "Closing a TCP connection takes a FIN and an ACK in each direction. The client passes FIN WAIT 1, FIN WAIT 2 and TIMED WAIT; the server passes CLOSE WAIT and LAST ACK. The timed wait lets the client resend its last ACK if the server's FIN comes back."
     }
   ],

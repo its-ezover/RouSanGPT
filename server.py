@@ -15,6 +15,7 @@ from pydantic import BaseModel
 
 import agent
 import binaries
+import cancel
 import formula_tools
 import gemini_client
 import gemini_models
@@ -61,7 +62,9 @@ async def only_this_computer(request: Request, call_next):
 sessions = {}                   # chat id -> the tutor's memory of that chat
 sessions_lock = threading.Lock()
 jobs = {}                       # job id -> what is happening with it
+jobs_lock = threading.Lock()    # like sessions_lock: jobs are read and written from many threads
 JOB_KEEP = 3600                 # results nobody picked up are forgotten after an hour
+STALE_WORKING = 6 * JOB_KEEP    # a "working" job older than this died with its thread; forgotten, not kept forever
 
 # Voices for "Listen" (tried in this order)
 VOICES_AR = ["ar-JO-SanaNeural", "ar-SA-ZariyahNeural", "ar-EG-SalmaNeural"]
@@ -80,20 +83,51 @@ def get_session(chat_id):
 def new_job(message=""):
     """Start tracking a background job. Returns its id."""
     now = time.time()
-    for old_id, old in list(jobs.items()):           # forget results nobody picked up
-        if old["status"] != "working" and now - old.get("finished", now) > JOB_KEEP:
-            jobs.pop(old_id, None)
-    job_id = uuid.uuid4().hex
-    jobs[job_id] = {"status": "working", "started": now, "message": message,
-                    "event": threading.Event()}
+    with jobs_lock:
+        for old_id, old in list(jobs.items()):           # forget results nobody picked up
+            if old["status"] != "working":
+                if now - old.get("finished", now) > JOB_KEEP:
+                    jobs.pop(old_id, None)
+            elif now - old.get("started", now) > STALE_WORKING:   # its thread died mid-work
+                print(f"  (job {old_id[:8]} forgotten: 'working' for over {STALE_WORKING // 3600} hours)", flush=True)
+                jobs.pop(old_id, None)
+        job_id = uuid.uuid4().hex
+        jobs[job_id] = {"status": "working", "started": now, "message": message,
+                        "event": threading.Event(), "cancel": cancel.Token()}
     return job_id
+
+
+def start_work(job_id):
+    """Called first in a job's thread: the Stop button can end what it does."""
+    with jobs_lock:
+        job = jobs.get(job_id)
+    token = job["cancel"] if job else cancel.Token()
+    if job is None:                           # stopped, and picked up by the page, before it began
+        token.cancel()
+    cancel.use(token)
+    return token
+
+
+def keep_result(job_id):
+    """Called just before a job's result is saved in the chat: from here on it is too late
+    to stop it. Raises Cancelled when it was stopped already."""
+    with jobs_lock:
+        cancel.check()
+        if job_id in jobs:
+            jobs[job_id]["saving"] = True
 
 
 def finish_job(job_id, status, **fields):
     """status: "done" (with result=...) or "error" (with error=...)."""
-    job = jobs[job_id]
-    job.update(status=status, finished=time.time(), **fields)
-    job["event"].set()                               # wakes up a waiting /api/result
+    with jobs_lock:
+        job = jobs.get(job_id)
+        if job is None:                        # forgotten as stale while its thread still worked
+            print(f"  (job {job_id[:8]} already forgotten; its result has nowhere to go)", flush=True)
+            return
+        if job["status"] == "cancelled":         # stopped: what came of it is not used
+            return
+        job.update(status=status, finished=time.time(), **fields)
+        job["event"].set()                               # wakes up a waiting /api/result
 
 
 class RenderRequest(BaseModel):
@@ -195,14 +229,14 @@ def status():
 
 
 _studio = {"state": {"lmstudio_ready": False, "lmstudio_model": "", "lmstudio_installed": False}, "at": 0.0,
-           "busy": False}
+           "busy": False, "models": []}
 STUDIO_EVERY = 10          # seconds between two looks at LM Studio
 
 
 def _look_at_studio():
     import lmstudio
     try:
-        found = lmstudio.models(timeout=1.5)
+        found = _studio["models"] = lmstudio.models(timeout=1.5)
         _studio["state"] = {"lmstudio_ready": bool(found), "lmstudio_model": lmstudio.model(found) if found else "",
                             "lmstudio_installed": bool(found) or lmstudio.lms() is not None}
     finally:
@@ -216,7 +250,11 @@ def _lmstudio_brief():
     if not _studio["busy"] and time.time() - _studio["at"] > STUDIO_EVERY:
         _studio["busy"] = True
         threading.Thread(target=_look_at_studio, daemon=True, name="lmstudio-status").start()
-    return dict(_studio["state"])
+    state = {**_studio["state"], "lmstudio_known": _studio["at"] > 0}     # False: not looked at yet
+    if state["lmstudio_ready"] and _studio["models"]:    # the model chosen in Settings just now, not the one
+        import lmstudio                                  # that was chosen at the last look
+        state["lmstudio_model"] = lmstudio.model(_studio["models"])
+    return state
 
 
 # ---------- Saved chats ----------
@@ -257,18 +295,30 @@ def remove_chat(chat_id: str):
 def run_job(job_id, chat_id, text, language, backend):
     """Runs in the background so that long jobs (videos) cannot time out the page."""
     print(f"  (question received: {text[:60]!r}, language={language}, backend={backend})", flush=True)
+    token = start_work(job_id)
     providers.use_first(backend)          # Groq chosen at the top: Groq first for all this question's work
     try:
         session = get_session(chat_id)
         def show(message):                  # for example "Gemini is busy, retrying..."
-            jobs[job_id]["message"] = message
+            token.check()
+            with jobs_lock:
+                job = jobs.get(job_id)
+                if job is not None:          # forgotten as stale while this thread still works
+                    job["message"] = message
         with session.lock:                  # one question at a time per chat
+            token.check()
             result = session.ask(text, language, backend, on_status=show)
+            keep_result(job_id)
             title = history_store.add_exchange(chat_id, text, result)
             history_store.save_state(chat_id, session.state())
         print("  (answer ready)", flush=True)
         finish_job(job_id, "done", result={**result, "title": title})
+    except cancel.Cancelled:
+        print("  (answer stopped by the student)", flush=True)
     except Exception as e:
+        if token.cancelled:                  # it failed because it was stopped
+            print("  (answer stopped by the student)", flush=True)
+            return
         traceback.print_exc()                # the full error, for debugging
         if gemini_client.is_offline(e):
             reason = gemini_client.OFFLINE
@@ -287,6 +337,8 @@ def chat(req: ChatRequest):
     if not history_store.exists(req.chat_id):
         raise HTTPException(404, "Chat not found")
     job_id = new_job()
+    with jobs_lock:
+        jobs[job_id].update(chat_id=req.chat_id, text=text)
     threading.Thread(target=run_job, args=(job_id, req.chat_id, text, req.language, req.backend),
                      daemon=True).start()
     return {"job_id": job_id}
@@ -294,21 +346,34 @@ def chat(req: ChatRequest):
 
 def run_render(job_id, chat_id, draft_id, detail=None, length=None):
     """Make the video of an approved plan (the storyboard card's Make video button)."""
+    token = start_work(job_id)
+
     def show(message):
-        jobs[job_id]["message"] = message
+        token.check()
+        with jobs_lock:
+            job = jobs.get(job_id)
+            if job is not None:              # forgotten as stale while this thread still works
+                job["message"] = message
     try:
         session = get_session(chat_id)
         with session.lock:                  # not while the tutor answers in this chat
+            token.check()
             made = video_tools.render_draft(draft_id, on_status=show, detail=detail, length=length)
             if "error" in made:
                 finish_job(job_id, "error", error=made["error"])
                 return
+            keep_result(job_id)
             note = f"\n\n_{made['note']}_" if made.get("note") else ""     # no lesson plan for this topic yet
             reply = {"reply": f"Here is your video: **{made['video_title']}**.{note}", "tools": ["make_video_from_plan"],
                      "sources": [], "media": agent.media_from_paths([made["saved_to"]]), "model": ""}
             title = history_store.add_exchange(chat_id, "Make the video", reply)
         finish_job(job_id, "done", result={**reply, "title": title})
+    except cancel.Cancelled:
+        print("  (video stopped by the student)", flush=True)
     except Exception as e:
+        if token.cancelled:
+            print("  (video stopped by the student)", flush=True)
+            return
         traceback.print_exc()
         finish_job(job_id, "error", error=f"The video could not be made: {str(e)[:200]}")
 
@@ -346,9 +411,33 @@ def render_video(req: RenderRequest):
     if req.length is not None and req.length not in settings.VIDEO_LENGTHS:
         raise HTTPException(400, "Unknown video length")
     job_id = new_job()
+    with jobs_lock:
+        jobs[job_id].update(chat_id=req.chat_id)
     threading.Thread(target=run_render, args=(job_id, req.chat_id, req.draft_id, req.detail, req.length),
                      daemon=True).start()
     return {"job_id": job_id}
+
+
+STOPPED = "_You stopped this answer._"
+
+
+@app.post("/api/cancel/{job_id}")
+def cancel_job(job_id: str):
+    """The Stop button. The chat is free at once: what cannot be ended in the middle (a
+    request to Gemini) finishes in the background and is thrown away."""
+    with jobs_lock:
+        job = jobs.get(job_id)
+        if job is None or job["status"] != "working" or job.get("saving"):
+            return {"cancelled": False}              # it was done just before
+        job.update(status="cancelled", finished=time.time())
+    job["cancel"].cancel()
+    chat_id = job.get("chat_id")
+    with sessions_lock:                              # its session may still be held by the stopped work:
+        sessions.pop(chat_id, None)                  # the next question starts from the saved chat
+    if job.get("text") and history_store.exists(chat_id):     # the question stays in the chat
+        history_store.add_exchange(chat_id, job["text"], {"reply": STOPPED})
+    job["event"].set()
+    return {"cancelled": True}
 
 
 @app.get("/api/result/{job_id}")
@@ -356,7 +445,8 @@ def result(job_id: str, wait: float = 0):
     """The result of a background job. wait: seconds to wait for it to finish (at
     most 15) - the answer then arrives the moment it is ready, without asking again
     and again."""
-    job = jobs.get(job_id)
+    with jobs_lock:
+        job = jobs.get(job_id)
     if job is None:
         raise HTTPException(404, "Unknown job")
     if job["status"] == "working" and wait > 0:
@@ -369,7 +459,10 @@ def result(job_id: str, wait: float = 0):
     if job["status"] == "working":
         return {"status": "working", "seconds": int(time.time() - job["started"]),
                 "message": job.get("message", "")}
-    jobs.pop(job_id, None)
+    with jobs_lock:
+        jobs.pop(job_id, None)
+    if job["status"] == "cancelled":
+        return {"status": "cancelled", "reply": STOPPED}
     if job["status"] == "error":
         return {"status": "error", "error": job["error"]}
     return {"status": "done", **job["result"]}
@@ -779,7 +872,10 @@ def local_start():
 
 def run_pull(job_id, model):
     def progress(text, pct):
-        jobs[job_id].update(message=text, percent=pct)
+        with jobs_lock:
+            job = jobs.get(job_id)
+            if job is not None:              # forgotten as stale while this thread still works
+                job.update(message=text, percent=pct)
     try:
         local_ai.pull(model, progress)
         finish_job(job_id, "done", result={"model": model})

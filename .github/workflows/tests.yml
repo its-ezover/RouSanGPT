@@ -76,6 +76,9 @@ jobs:
       - name: Lesson plans (a topic's plan is followed exactly, and checked)
         run: python tests/test_lesson_plans.py
 
+      - name: Topic calculators (every number comes from one calculator; draft templates filled)
+        run: python tests/test_topic_calculators.py
+
       - name: Notebook (calculations written on a page beside the slide)
         run: python tests/test_notebook.py
 
@@ -88,8 +91,15 @@ jobs:
       - name: Groq, the optional backup (fake Gemini and Groq)
         run: python tests/test_groq.py
 
+      # live-AI regression of 5 fixed topics; skips itself when no API key is set (CI runs it keyless)
+      - name: Video regression (the same 5 topics every time, judged the same way)
+        run: python tests/video_regression.py --storyboard-only
+
       - name: LM Studio, a local model (fake LM Studio server)
         run: python tests/test_lmstudio.py
+
+      - name: The Stop button (an answer, a request to LM Studio and a video end at once)
+        run: python tests/test_cancel.py
 
       - name: Explanations a beginner can follow (reading level, simpler answers)
         run: python tests/test_plain.py
@@ -99,6 +109,9 @@ jobs:
           python android/copy_tools.py
           python android/tests/test_mobile.py
           python android/tests/test_mobile_checks.py
+
+      - name: Web page scripts parse (one syntax error stops the whole page)
+        run: python tests/test_web_page.py
 
       - name: The web page in a browser
         run: python tests/ui_test.py --shots screenshots

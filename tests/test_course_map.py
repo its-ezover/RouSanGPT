@@ -53,7 +53,7 @@ check("map: cryptography 6-9 cite the new slides", all(any(s.get("file", "").sta
                                                        for t in topics if t["course"] == "crypto" and t["chapter"] >= 6))
 check("map: the unrelated 'Chapter 6.pdf' (computer organization notes) is not a course source",
       not any(s.get("file") == "Chapter 6.pdf" for t in topics for s in t["sources"]))
-statuses = {t["id"]: t["status"] for t in course_map.refresh(save=False)}
+statuses = {t["id"]: t["status"] for t in course_map.refresh()}
 check("map: status from the plan files", all(statuses[i] == "reviewed" for i in
                                              ("web_caching", "ip_subnetting", "dns", "tcp_3_way_handshake", "rsa")))
 text = L.plans_text()
@@ -132,6 +132,39 @@ check("figures: the new kinds are drawn with a lesson and spoken steps",
 check("notebook: the inverse's working is three lines, with a negative number",
       notebook.lines_of("40 = 13 times 3 plus 1, so 3 times minus 13 leaves a remainder of 1, and minus 13 plus 40 "
                         "= 27.") == ["40 = 13 × 3 + 1", "3 × −13 ≡ 1", "−13 + 40 = 27"])
+
+# ---------- topics added at runtime go to a data-dir overlay; the shipped map stays as shipped ----------
+import threading
+
+_shipped = (ROOT / "course_map.json").read_bytes()
+_a = {"id": "test_added_a", "title": "Overlay topic A", "course": "networks", "chapter": 1,
+      "section": "1.9", "sources": [{"file": "Ch1_suggested-questions.pdf"}], "status": "auto"}
+_b = {"id": "test_added_b", "title": "Overlay topic B", "course": "crypto", "chapter": 2,
+      "section": "2.3", "sources": [{"file": "Ch2_streams.pdf"}], "status": "auto"}
+_threads = [threading.Thread(target=course_map.add_topic, args=(e,)) for e in (_a, _b)]
+for _t in _threads:
+    _t.start()
+for _t in _threads:
+    _t.join()
+
+_overlay = Path(os.environ["ROUSANGPT_DATA_DIR"]) / "course_map_overlay.json"
+check("overlay: two additions at the same time are both kept",
+      _overlay.is_file() and {t["id"] for t in json.loads(_overlay.read_text(encoding="utf-8"))["topics"]}
+      == {"test_added_a", "test_added_b"})
+_merged = course_map.topics()
+check("overlay: merged into the map, orders renumbered without gaps",
+      any(t["id"] == "test_added_a" for t in _merged) and any(t["id"] == "test_added_b" for t in _merged) and
+      [t["order"] for t in _merged] == list(range(1, len(_merged) + 1)))
+check("overlay: an added topic keeps its course order (after the last topic of its chapter)",
+      min(i for i, t in enumerate(_merged) if t["id"] == "test_added_a") >
+      max(i for i, t in enumerate(_merged) if t["course"] == "networks" and t["chapter"] == 1
+          and t["id"] != "test_added_a"))
+check("map: the shipped course_map.json is untouched after runtime additions",
+      (ROOT / "course_map.json").read_bytes() == _shipped)
+course_map.refresh()
+check("map: refresh computes statuses but never writes the shipped file, and sees the reviewed plan",
+      (ROOT / "course_map.json").read_bytes() == _shipped and
+      {t["id"]: t["status"] for t in course_map.topics()}["dns"] == "reviewed")
 
 print("\nall passed" if not failed else f"\n{failed} failed")
 sys.exit(1 if failed else 0)

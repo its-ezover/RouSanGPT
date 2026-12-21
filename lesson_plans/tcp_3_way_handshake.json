@@ -103,7 +103,16 @@
         "Server: LISTEN, SYN RCVD, ESTAB",
         "Client: CLOSED, SYNSENT, ESTAB"
       ],
-      "narration": "The server waits in the LISTEN state, ready for a client. The client starts in the CLOSED state. The client sends its SYN and moves to SYNSENT, where it waits for the answer. When the server receives the SYN and sends its SYNACK, the server moves to the SYN RCVD state. The SYNACK tells the client that the server is live, so the client moves to ESTAB and sends its ACK. When that ACK arrives, the server enters ESTAB as well. So the client goes from SYNSENT to ESTAB, the server goes from SYN RCVD to ESTAB, and the connection is open in both directions."
+      "narration": "The server waits in the LISTEN state, ready for a client. The client starts in the CLOSED state. The client sends its SYN and moves to SYNSENT, where it waits for the answer. When the server receives the SYN and sends its SYNACK, the server moves to the SYN RCVD state. The SYNACK tells the client that the server is live, so the client moves to ESTAB and sends its ACK. When that ACK arrives, the server enters ESTAB as well. So the client goes from SYNSENT to ESTAB, the server goes from SYN RCVD to ESTAB, and the connection is open in both directions.",
+      "points": [
+        "LISTEN#2",
+        "-",
+        "SYNSENT",
+        "SYN RCVD",
+        "ESTAB#1",
+        "ESTAB#2",
+        "-"
+      ]
     },
     {
       "title": "With real numbers",
@@ -139,7 +148,14 @@
         "SYNACK: Seq={y}, ACKnum={x1}",
         "ACK: ACKnum={y1}"
       ],
-      "narration": "The same handshake works with real numbers. The client chooses {x} as its initial sequence number and sends a SYN with Seq={x}. The server chooses {y} and answers with a SYNACK with Seq={y} and ACKnum={x1}, one more than the client's {x}. The client then sends its ACK with Seq={x1} and ACKnum={y1}, one more than the server's {y}. Each side acknowledges the other's SYN by asking for the next byte: {x1} after {x}, and {y1} after {y}."
+      "narration": "The same handshake works with real numbers. The client chooses {x} as its initial sequence number and sends a SYN with Seq={x}. The server chooses {y} and answers with a SYNACK with Seq={y} and ACKnum={x1}, one more than the client's {x}. The client then sends its ACK with Seq={x1} and ACKnum={y1}, one more than the server's {y}. Each side acknowledges the other's SYN by asking for the next byte: {x1} after {x}, and {y1} after {y}.",
+      "points": [
+        "-",
+        "Seq=10",
+        "ACKnum=11",
+        "ACKnum=34",
+        "-"
+      ]
     },
     {
       "title": "Why not a 2-way handshake",

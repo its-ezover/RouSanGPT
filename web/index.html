@@ -277,6 +277,7 @@
   #mic.rec { background:var(--danger); color:#fff; animation:pulse 1.2s infinite; }
   #send { background:var(--accent); color:var(--on-accent); width:38px; height:38px; padding:0; border-radius:50%;
           display:inline-flex; align-items:center; justify-content:center; }
+  #send.stop svg { fill:currentColor; stroke:none; }
   #send:hover { filter:brightness(1.08); background:var(--accent); }
   @keyframes pulse { 50% { box-shadow:0 0 0 6px color-mix(in srgb, var(--danger) 25%, transparent); } }
   .hint { max-width:780px; margin:6px auto 0; text-align:center; font-size:.75rem; color:var(--muted); }
@@ -1193,12 +1194,13 @@ async function makePlannedVideo(plan, card, button, detail, length) {
     const j = await api("POST", "/api/video/render", { chat_id: currentChat, draft_id: plan.draft_id,
                                                         detail: detail || plan.detail || null,
                                                         length: length || plan.length || null });
+    jobStarted(j.job_id);
     let result = null, failures = 0;
     while (!result) {
       try {
         const data = await api("GET", "/api/result/" + j.job_id + "?wait=15");
         if (data.status === "error") throw new Error(data.error);
-        if (data.status === "done") result = data;
+        if (data.status === "done" || data.status === "cancelled") result = data;
         else waiting.note(data.message);
         failures = 0;
       } catch (e) {
@@ -1207,6 +1209,11 @@ async function makePlannedVideo(plan, card, button, detail, length) {
       }
     }
     waiting.stop();
+    if (result.status === "cancelled") {     // the plan is still there: it can be made later
+      userTurn.remove(); button.disabled = false; setBusy(false);
+      setStatus("Video stopped. The plan is still here.", 5000);
+      return;
+    }
     messageCount += 2;
     card.querySelectorAll("button").forEach(function (b) { b.disabled = true; });
     addBot({ text: result.reply, tools: result.tools, sources: result.sources, media: result.media,
@@ -1391,10 +1398,33 @@ function welcome() {
   chatEl.appendChild(hero);
 }
 
+// ---- The Stop button ----
+const SEND_ICON = sendBtn.innerHTML;
+const STOP_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
+let activeJob = null, stopAsked = false;      // the job being waited for; Stop pressed before it had an id
+
+async function stopAnswer() {
+  if (!busy) return;
+  stopAsked = true; sendBtn.disabled = true;
+  if (!activeJob) return;                     // sent in a moment: jobStarted() stops it
+  try { await api("POST", "/api/cancel/" + activeJob); }
+  catch (e) { stopAsked = false; sendBtn.disabled = false; setStatus("Could not stop it: " + e.message, 4000); }
+}
+
+function jobStarted(id) {
+  activeJob = id;
+  if (stopAsked) stopAnswer();
+}
+
 function setBusy(b) {
   // only sending is blocked: the next question can be typed (or spoken) while waiting
-  busy = b; sendBtn.disabled = b;
-  sendBtn.title = b ? "Wait for this answer to finish" : "Send (Enter)";
+  busy = b; sendBtn.disabled = false;
+  if (!b) activeJob = null;
+  stopAsked = false;
+  sendBtn.classList.toggle("stop", b);        // the Send button is the Stop button meanwhile
+  sendBtn.innerHTML = b ? STOP_ICON : SEND_ICON;
+  sendBtn.title = b ? "Stop" : "Send (Enter)";
+  sendBtn.setAttribute("aria-label", b ? "Stop" : "Send");
   // gray out the other chats: you cannot switch chats while an answer is coming
   listEl.classList.toggle("locked", b);
   listEl.title = b ? "Wait for the answer to finish before opening another chat" : "";
@@ -1528,6 +1558,7 @@ async function send(text, note) {
       chat_id: currentChat, message: note ? text + "\n\n" + note : text, language: langEl.value,
       backend: backendEl.value
     });
+    jobStarted(j.job_id);
     // the answer is prepared in the background: the server holds each request until
     // the answer is ready (at most 15 s), so it shows the moment it is done
     let result = null, failures = 0;
@@ -1535,7 +1566,7 @@ async function send(text, note) {
       try {
         const data = await api("GET", "/api/result/" + j.job_id + "?wait=15");
         if (data.status === "error") throw new Error(data.error);
-        if (data.status === "done") result = data;
+        if (data.status === "done" || data.status === "cancelled") result = data;
         else waiting.note(data.message);
         failures = 0;
       } catch (e) {
@@ -2218,8 +2249,10 @@ async function checkStatus() {
     groq.textContent = s.groq_ready ? "Groq (online)" : "Groq (add a key in Settings)";
     groq.dataset.ready = s.groq_ready ? "1" : "";
     const studio = backendEl.querySelector('option[value="lmstudio"]');
-    studio.disabled = !s.lmstudio_ready && !s.lmstudio_installed;
-    studio.textContent = s.lmstudio_ready ? "LM Studio (" + s.lmstudio_model + ")"
+    const unknown = s.lmstudio_known === false;      // the app just started: never switch away from it yet
+    if (unknown) setTimeout(checkStatus, 1000);
+    studio.disabled = !unknown && !s.lmstudio_ready && !s.lmstudio_installed;
+    studio.textContent = unknown ? "LM Studio (checking...)" : s.lmstudio_ready ? "LM Studio (" + s.lmstudio_model + ")"
                        : s.lmstudio_installed ? "LM Studio (starts its server)" : "LM Studio (not installed)";
     if (studio.disabled && backendEl.value === "lmstudio") backendEl.value = "auto";
     const local = backendEl.querySelector('option[value="local"]');
@@ -2689,6 +2722,7 @@ const PAGE_ID = Math.random().toString(36).slice(2) + Date.now().toString(36);
 function heartbeat() { fetch("/api/heartbeat", { method: "POST", body: PAGE_ID, keepalive: true }).catch(function () {}); }
 heartbeat();
 setInterval(heartbeat, 10000);
+window.addEventListener("focus", function () { checkStatus(); });   // a model changed or a server started meanwhile
 window.addEventListener("pagehide", function () { navigator.sendBeacon("/api/bye", PAGE_ID); });
 window.addEventListener("pageshow", function (e) { if (e.persisted) heartbeat(); });
 
@@ -2751,7 +2785,7 @@ document.addEventListener("keydown", function (e) {
   else sideEl.classList.remove("open");          // the sidebar covers its button on narrow screens
 });
 
-sendBtn.onclick = function () { send(); };
+sendBtn.onclick = function () { if (busy) stopAnswer(); else send(); };
 micBtn.onclick = toggleMic;
 document.getElementById("newChat").onclick = newChat;
 document.getElementById("toggleSide").onclick = toggleSide;

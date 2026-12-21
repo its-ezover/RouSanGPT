@@ -69,7 +69,12 @@
         "U = 3L/R / (RTT + L/R) = 0.00081",
         "3 times higher"
       ],
-      "narration": "With 3-packet pipelining, the sender transmits three packets back to back, and the last bit of the third packet arrives after 3L over R. The first ACK still comes back at t = RTT plus L over R. So the sender is busy for 3L over R out of each RTT plus L over R: utilization increases by a factor of 3, to 0.00081."
+      "narration": "With 3-packet pipelining, the sender transmits three packets back to back, and it has sent the last bit of the third one after 3L over R. The first ACK still comes back at t = RTT plus L over R. So the sender is busy for 3L over R out of each RTT plus L over R: utilization increases by a factor of 3, to 0.00081.",
+      "points": [
+        "last bit transmitted",
+        "ACK arrives",
+        "0.00081"
+      ]
     },
     {
       "title": "Go-Back-N compared with selective repeat",
@@ -210,7 +215,11 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
+      "bullets": [
+        "Up to N packets in flight",
+        "Cumulative ACKs, in-order packets only",
+        "Timeout: resend every unacked packet"
+      ],
       "narration": "Go-Back-N keeps up to N packets in flight. The receiver accepts only in-order packets and sends cumulative ACKs. On a timeout the sender goes back and resends every unacked packet in the window, which is simple but can resend many packets that arrived fine."
     }
   ],

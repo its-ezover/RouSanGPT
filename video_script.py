@@ -3,7 +3,6 @@ in the order PASSES gives. Split out of video_tools.py; it uses video_tools (vt)
 shared things (the AI, scenes, slides), so a test that replaces vt._ask_json replaces it
 here too. Import video_tools, not this module, first."""
 import hashlib
-import json
 import re
 
 from pydantic import BaseModel

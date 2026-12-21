@@ -123,11 +123,20 @@ import server  # noqa: E402
 _slow = lmstudio.models
 lmstudio.models = lambda timeout=1.5: (_time.sleep(5), [])[1]
 server._studio["at"] = 0.0
+check("status: says when LM Studio was not looked at yet (the page waits, it does not switch to Auto)",
+      server._lmstudio_brief()["lmstudio_known"] is False)
+server._studio.update(at=0.0, busy=False)
 _t = _time.time()
 _brief = server._lmstudio_brief()
 check(f"status: answers at once while LM Studio is slow ({_time.time() - _t:.2f} s)",
       _time.time() - _t < 0.5 and "lmstudio_ready" in _brief)
 lmstudio.models = _slow
+
+# a model chosen in Settings shows at the top at once, not at the next look at LM Studio
+server._studio.update(models=MODELS[:2], at=_time.time(), busy=False)
+server._studio["state"] = {"lmstudio_ready": True, "lmstudio_model": "inkling-2-mini", "lmstudio_installed": True}
+settings.save({"lmstudio_model": "gemma-4-26b-a4b-it"})
+check("status: the model chosen just now", server._lmstudio_brief()["lmstudio_model"] == "gemma-4-26b-a4b-it")
 
 print("all passed" if not failed else f"{failed} failed")
 sys.exit(1 if failed else 0)

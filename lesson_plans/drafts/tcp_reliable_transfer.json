@@ -41,7 +41,13 @@
         "Single retransmission timer",
         "Timeouts and duplicate ACKs"
       ],
-      "narration": "TCP creates a reliable data transfer service on top of IP's unreliable service. It uses pipelined segments, cumulative ACKs and a single retransmission timer. Retransmissions are triggered by two events: timeouts and duplicate ACKs. To keep things simple at first, we consider a TCP sender that ignores duplicate ACKs, flow control and congestion control."
+      "narration": "TCP creates a reliable data transfer service on top of IP's unreliable service. It uses pipelined segments, cumulative ACKs and a single retransmission timer. Retransmissions are triggered by two events: timeouts and duplicate ACKs. To keep things simple at first, we consider a TCP sender that ignores duplicate ACKs, flow control and congestion control.",
+      "points": [
+        "TCP creates rdt",
+        "pipelined segments",
+        "triggered by",
+        "ignore flow control"
+      ]
     },
     {
       "title": "TCP sender events",
@@ -93,7 +99,14 @@
         "Lost ACK: resend Seq=92",
         "Premature timeout: ACK=120 covers both"
       ],
-      "narration": "In the lost ACK scenario, host A sends Seq = 92 with 8 bytes of data. B's ACK = 100 is lost, so A times out and resends Seq = 92; B answers ACK = 100 again. In the premature timeout scenario, A sends Seq = 92 and Seq = 100 with 20 bytes. Both ACKs are delayed, so A's timer expires and it resends Seq = 92. Then ACK = 120 arrives, a cumulative ACK covering both segments, so SendBase moves to 120 and A does not resend the second segment."
+      "narration": "In the lost ACK scenario, host A sends Seq = 92 with 8 bytes of data. B's ACK = 100 is lost, so A times out and resends Seq = 92; B answers ACK = 100 again. In the premature timeout scenario, A sends Seq = 92 and Seq = 100 with 20 bytes. Both ACKs are delayed, so A's timer expires and it resends Seq = 92. Then ACK = 120 arrives, a cumulative ACK covering both segments, so SendBase moves to 120 and A does not resend the second segment.",
+      "points": [
+        "Seq=92#1",
+        "ACK=10#1",
+        "Seq=100",
+        "premature timeout",
+        "ACK=12#1"
+      ]
     },
     {
       "title": "Cumulative ACK",
@@ -116,7 +129,13 @@
         "ACK=120 arrives in time",
         "Go on with Seq=120"
       ],
-      "narration": "Cumulative ACKs can also save a retransmission. A sends Seq = 92 with 8 bytes and Seq = 100 with 20 bytes. The ACK = 100 is lost, but ACK = 120 arrives before the timeout. Because ACK 120 says every byte before 120 was received, A knows both segments arrived and simply goes on with Seq = 120 and 15 bytes of data."
+      "narration": "Cumulative ACKs can also save a retransmission. A sends Seq = 92 with 8 bytes and Seq = 100 with 20 bytes. The ACK = 100 is lost, but ACK = 120 arrives before the timeout. Because ACK 120 says every byte before 120 was received, A knows both segments arrived and simply goes on with Seq = 120 and 15 bytes of data.",
+      "points": [
+        "cumulative ACK",
+        "Seq=100",
+        "ACK=12",
+        "Seq=120"
+      ]
     },
     {
       "title": "Exercise: fill in the numbers",
@@ -143,7 +162,15 @@
         "c = 40, cumulative",
         "d = 40"
       ],
-      "narration": "The slide's exercise hides the numbers in a cumulative ACK scenario. Host A sends Seq = 10 with 10 bytes, then Seq = a with 20 bytes, then Seq = d with 15 bytes after a timeout. The first segment carries 10 bytes starting at byte 10, so the next one starts at a = 20. B's first ACK names the next byte it expects, b = 20, and that ACK is lost. The second segment carries 20 bytes starting at byte 20, so the ACK after it is c = 40, a cumulative ACK that covers both. A continues with d = 40."
+      "narration": "The slide's exercise hides the numbers in a cumulative ACK scenario. Host A sends Seq = 10 with 10 bytes, then Seq = a with 20 bytes, then Seq = d with 15 bytes. The first segment carries 10 bytes starting at byte 10, so the next one starts at a = 20. B's first ACK names the next byte it expects, b = 20, and that ACK is lost. The second segment carries 20 bytes starting at byte 20, so the ACK after it is c = 40, a cumulative ACK that covers both. It arrives before the timeout, so A resends nothing and continues with d = 40.",
+      "points": [
+        "-",
+        "Seq=a, 20",
+        "Seq=a=20",
+        "ACK=b=20",
+        "ACK=c=40",
+        "Seq=40"
+      ]
     },
     {
       "title": "TCP ACK generation",
@@ -221,7 +248,12 @@
         "ACK=100, again and again",
         "Resend Seq=100 at once"
       ],
-      "narration": "In the slide's picture, host A sends Seq = 92 with 8 bytes and Seq = 100 with 20 bytes, and the second segment is lost. Every later segment makes B send ACK = 100 again. After the triple duplicate ACK, A sends Seq = 100 with 20 bytes again, long before its timer would have run out."
+      "narration": "In the slide's picture, host A sends Seq = 92 with 8 bytes and Seq = 100 with 20 bytes, and the second segment is lost. Every later segment makes B send ACK = 100 again. After the triple duplicate ACK, A sends Seq = 100 with 20 bytes again, long before its timer would have run out.",
+      "points": [
+        "Seq=100#1",
+        "ACK=10#2",
+        "Seq=100#2"
+      ]
     },
     {
       "title": "The textbook's fast retransmit",
@@ -244,7 +276,13 @@
         "Four ack=100",
         "Resent before the timeout"
       ],
-      "narration": "The textbook's Figure 3.37 adds the timer. Host A sends seq 92 with 8 bytes, seq 100 with 20 bytes, which is lost, then seq 120, 135 and 141 with 15, 6 and 16 bytes. Host B answers each with ack 100. When the duplicates arrive, A retransmits seq 100 at once: the retransmission happens before the segment's timer expires, which is the whole point of fast retransmit."
+      "narration": "The textbook's Figure 3.37 adds the timer. Host A sends seq 92 with 8 bytes, seq 100 with 20 bytes, which is lost, then seq 120, 135 and 141 with 15, 6 and 16 bytes. Host B answers each with ack 100. When the duplicates arrive, A retransmits seq 100 at once: the retransmission happens before the segment's timer expires, which is the whole point of fast retransmit.",
+      "points": [
+        "-",
+        "seq=100#1",
+        "ack=100#2",
+        "seq=100#2"
+      ]
     },
     {
       "title": "Fast retransmit with byte ranges",
@@ -274,7 +312,14 @@
         "3rd duplicate: resend 2001-3000",
         "Then ACK 6001"
       ],
-      "narration": "This drawing numbers the bytes instead. The sender sends bytes 1001 to 2000, 2001 to 3000, which is lost, then 3001 to 4000, 4001 to 5000 and 5001 to 6000. The receiver keeps answering ACK 2001, the first byte it is missing. On the third duplicate ACK, the sender retransmits bytes 2001 to 3000. The receiver now holds everything up to byte 6000, so its next ACK jumps straight to 6001."
+      "narration": "This drawing numbers the bytes instead. The sender sends bytes 1001 to 2000, 2001 to 3000, which is lost, then 3001 to 4000, 4001 to 5000 and 5001 to 6000. The receiver keeps answering ACK 2001, the first byte it is missing. On the third duplicate ACK, the sender retransmits bytes 2001 to 3000. The receiver now holds everything up to byte 6000, so its next ACK jumps straight to 6001.",
+      "points": [
+        "-",
+        "2001-3000#1",
+        "ACK 2001#2",
+        "2001-3000#2",
+        "ACK 6001"
+      ]
     },
     {
       "title": "The receiver's buffer",
@@ -313,7 +358,11 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
+      "bullets": [
+        "One timer, for the oldest unacked segment",
+        "Timeout: resend that one segment",
+        "3 duplicate ACKs: fast retransmit"
+      ],
       "narration": "TCP builds reliability with pipelined segments, cumulative ACKs and one timer for the oldest unacked segment. A timeout resends that one segment, cumulative ACKs avoid needless resends, and three duplicate ACKs trigger a fast retransmit before the timer expires."
     }
   ],

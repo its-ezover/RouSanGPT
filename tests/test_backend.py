@@ -118,6 +118,23 @@ check("old excerpts are cut, the question stays",
       agent._without_excerpts("Course material excerpts:\n[x]\nabc\n\nStudent message: hi\n\n(n)")
       == "Student message: hi\n\n(n)")
 
+
+# ---- a tool crash becomes an error result, never a model failure (O5) ----
+def _crashing_tool(topic: str = "") -> dict:
+    raise ValueError("the tool broke inside")
+
+
+wrapped = agent.safe(_crashing_tool)
+try:
+    result = wrapped("anything")
+    crashed = isinstance(result, dict) and "error" in result and "_crashing_tool" in result["error"]
+except Exception as e:
+    crashed = False
+    result = str(e)
+check("a tool that crashes returns its error instead of escaping into the model-failure path", crashed)
+check("... and keeps its name and signature for the tool schema",
+      wrapped.__name__ == "_crashing_tool" and "topic" in __import__("inspect").signature(wrapped).parameters)
+
 # ---- a slide named by its number ("chapter 5 slide 14") ----
 ref = knowledge.slide_reference
 check("slide numbers are read from the message",
@@ -942,6 +959,22 @@ check("redraw: the picture is drawn again in the new look (same file)",
       recipes.state["redrawn"] >= 1 and Path(made["saved_to"]).read_bytes() != old_picture)
 check("the redraw status can be read by the page", server.redraw_status()["running"] is False)
 server.change_settings(server.SettingsRequest(look="classic"))
+
+# ---- background jobs: locked, and a zombie "working" job is forgotten ----
+_now = time.time()
+with server.jobs_lock:
+    server.jobs["zombie"] = {"status": "working", "started": _now - server.STALE_WORKING - 60,
+                             "message": "", "event": threading.Event()}
+    server.jobs["recent"] = {"status": "working", "started": _now, "message": "", "event": threading.Event()}
+server.new_job("cleanup check")
+with server.jobs_lock:
+    _ids = set(server.jobs)
+check("a 'working' job older than STALE_WORKING is forgotten (its thread died), a recent one stays",
+      "zombie" not in _ids and "recent" in _ids)
+_jid = server.new_job()
+server.finish_job(_jid, "done", result={"ok": True})
+check("finish_job marks the job done with its result",
+      server.jobs[_jid]["status"] == "done" and server.jobs[_jid]["result"] == {"ok": True})
 
 print("\nproblems:", problems if problems else "none")
 sys.exit(1 if problems else 0)

@@ -157,7 +157,12 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
+      "bullets": [
+        "Slow start: cwnd doubles each RTT",
+        "Then congestion avoidance: +1 MSS per RTT",
+        "Loss: Tahoe restarts at 1, Reno at ssthresh + 3",
+        "AIMD shares the link fairly"
+      ],
       "narration": "TCP limits its rate with the congestion window. Slow start doubles cwnd each RTT up to ssthresh, and congestion avoidance adds one MSS per RTT. A loss halves ssthresh; Tahoe restarts from 1 MSS, Reno continues from ssthresh plus 3. This AIMD saw tooth shares a bottleneck fairly among TCP connections."
     }
   ],

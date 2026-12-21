@@ -10,7 +10,7 @@ import tempfile
 import textwrap
 import threading
 import time
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import ThreadPoolExecutor, as_completed, wait
 from pathlib import Path
 from typing import Literal
 
@@ -20,6 +20,7 @@ from pydantic import BaseModel, ConfigDict
 
 import animation_tools
 import binaries
+import cancel
 import diagram_tools
 import explainers
 import looks
@@ -863,6 +864,7 @@ def _ask_json(prompt, schema, what, fast=False):
     first) when Groq is on in Settings. None if all fail. fast: a short answer, with a
     shorter time limit (fast_client). Which provider and model answered is recorded
     (the video's .json keeps it)."""
+    cancel.check()
     prompt = [_full_text(p) for p in prompt] if isinstance(prompt, list) else _full_text(prompt)
     first = providers.groq_first()            # Groq chosen at the top of the window: it is asked first
     answer = None if first else _ask_gemini_json(prompt, schema, what, fast)
@@ -1033,13 +1035,23 @@ drop a sentence). Choose only each beat's step, mood, point_at, on_word, effect 
 {numbered}"""
 
 
-def _fixed_beats(topic, scene, detail):
+def _fixed_beats(topic, scene, detail, points=()):
     """The beats of a scene whose narration a lesson plan wrote: its sentences word for
     word; the AI only chooses the step of the picture and what to point at or zoom to.
-    Without a usable answer, the picture's steps are spread over the sentences."""
+    Without a usable answer, the picture's steps are spread over the sentences. points: what
+    the lesson plan says each sentence points at (PlanScene.points)."""
     sentences = video_beats.split_sentences(scene.narration)
     if not sentences:
         return None
+    points = list(points) if len(points) == len(sentences) else [""] * len(sentences)
+    lines = [video_beats.line_called(scene, p) if p not in ("", "-") else "" for p in points]
+
+    def aimed(beats):
+        beats = [b.model_copy(update={"point_at": line, "on_word": "", "effect": ""}) if line else b
+                 for b, line in zip(beats, lines)]
+        return [b.model_copy(update={"point_at": "", "on_word": "", "effect": ""}) if p == "-" else b
+                for b, p in zip(video_beats.aim_beats(scene, beats, detail), points)]
+
     n_steps = len(video_beats.scene_steps(scene, detail)["steps"])
     numbered = "\n".join(f"  {i}. {x}" for i, x in enumerate(sentences, start=1))
     try:
@@ -1053,13 +1065,12 @@ def _fixed_beats(topic, scene, detail):
         beats = [Beat(**{**BeatAnswer.model_validate(b).model_dump(), "sentence": x}) for b, x in zip(beats, sentences)]
         cleaned = video_beats.clean_beats(scene, beats, detail)
         if cleaned and len(cleaned) == len(sentences):
-            return video_beats.aim_beats(scene, [c.model_copy(update={"sentence": x})
-                                                 for c, x in zip(cleaned, sentences)], detail)
+            return aimed([c.model_copy(update={"sentence": x}) for c, x in zip(cleaned, sentences)])
     print(f"  (beats of '{scene.title[:30]}': chosen without the AI, for its {len(sentences)} written sentences)",
           flush=True)
     spread = [Beat(sentence=x, step=min(n_steps - 1, i * n_steps // len(sentences)) if n_steps else -1, mood="calm",
                    point_at="", on_word="", effect="") for i, x in enumerate(sentences)]
-    return video_beats.aim_beats(scene, spread, detail)
+    return aimed(spread)
 
 
 def _scene_beats(topic, scene, detail, known=None, most_words=None, teach_bullets=False, section="", whole=False,
@@ -1211,8 +1222,9 @@ def add_beats(topic, board, on_status=None, on_scene=None):
             most = None                       # no length limit (video_rules.VIDEO_RULES)
             middle = {k for k in todo if 0 < k < len(scenes) - 1}    # not the intro or the summary
             whole = True                      # every scene explains everything it shows
-            jobs = {pool.submit(_fixed_beats, topic, scenes[k], detail) if lesson_plans.scene_written(plan, k) else
-                    pool.submit(_scene_beats, topic, scenes[k], detail, known[k], most, k in middle,
+            jobs = {pool.submit(cancel.carried(_fixed_beats), topic, scenes[k], detail,
+                                plan.scenes[k].points) if lesson_plans.scene_written(plan, k) else
+                    pool.submit(cancel.carried(_scene_beats), topic, scenes[k], detail, known[k], most, k in middle,
                                 section_of(k) if k in middle else "", whole, others_of(k) if k in middle else None,
                                 role(k), scenes[0].narration if k else ""): k
                     for k in todo}
@@ -2068,8 +2080,11 @@ def _x264():
     return binaries.x264_args(settings.light_videos())
 
 
+FFMPEG_TIMEOUT = 900          # an encoding that takes this long has hung (normal ones finish in minutes)
+
+
 def _ffmpeg(args, cwd=None):
-    binaries.run_ffmpeg(args, cwd=cwd)
+    binaries.run_ffmpeg(args, timeout=FFMPEG_TIMEOUT, cwd=cwd)
 
 
 def _open_file(path):
@@ -2815,20 +2830,24 @@ def _keep_clip(key, clip):
 
 
 def clean_cache(days=CACHE_DAYS):
-    """Delete the kept clips, voices and plans that were not used for `days` days."""
+    """Delete the kept clips, voices and plans that were not used for `days` days. What goes
+    is reported, never silent (an old review's O8), so a disappearing plan is explainable."""
     old = time.time() - days * 86400
+    gone = {"plans": 0, "voices": 0, "clips": 0}
     try:
         for f in _drafts().glob("*.json"):           # plans never made, and their prepared parts
             if f.stat().st_mtime < old:
                 f.unlink(missing_ok=True)
-    except OSError:
-        pass
+                gone["plans"] += 1
+    except OSError as e:
+        print(f"  (clean_cache: the drafts folder could not be read: {str(e)[:100]})", flush=True)
     try:
         for f in _voice_dir().iterdir():
             if f.is_file() and f.stat().st_mtime < old:
                 f.unlink(missing_ok=True)
-    except OSError:
-        pass
+                gone["voices"] += 1
+    except OSError as e:
+        print(f"  (clean_cache: the voice folder could not be read: {str(e)[:100]})", flush=True)
     try:
         for f in _cache_dir().iterdir():
             if f.name.endswith(".timing.json"):     # goes with its clip
@@ -2836,10 +2855,14 @@ def clean_cache(days=CACHE_DAYS):
                     f.unlink(missing_ok=True)
             elif f.is_file() and f.stat().st_mtime < old:
                 f.unlink(missing_ok=True)
+                gone["clips"] += 1
                 if f.suffix == ".mp4":
                     f.with_suffix(".timing.json").unlink(missing_ok=True)
-    except OSError:
-        pass
+    except OSError as e:
+        print(f"  (clean_cache: the clip folder could not be read: {str(e)[:100]})", flush=True)
+    if any(gone.values()):
+        print(f"  (cleaned after {days} days unused: {gone['plans']} plans, {gone['voices']} voices, "
+              f"{gone['clips']} clips)", flush=True)
 
 
 def _render(scenes, out_file, on_status=None, extras=None):
@@ -2891,7 +2914,7 @@ def _render(scenes, out_file, on_status=None, extras=None):
             return clip
 
         with ThreadPoolExecutor(max_workers=SCENE_WORKERS) as pool:
-            clips = list(pool.map(clip_of, plans))
+            clips = list(pool.map(cancel.carried(clip_of), plans))
 
         captions = [scene_captions(scene, Path(c)) for scene, c in zip(scenes, clips)]
         place = list(range(len(scenes)))          # where each scene's clip is in the joined list
@@ -2900,7 +2923,9 @@ def _render(scenes, out_file, on_status=None, extras=None):
             question, answer, before = predict
             try:
                 _say(on_status, "Making the prediction question...", quiet=True)
-                picture = scene_picture(scenes[before - 1], clips[before - 1], tmp)
+                asked = scenes[before - 1]
+                picture = None if slide_tells(asked, question, answer) else \
+                    scene_picture(asked, clips[before - 1], tmp)
                 card, said = _question_clip(question, answer, settings.look(), tmp, on_status, PREDICT, picture)
                 k = before - 1
                 clips.insert(k, card)
@@ -2985,6 +3010,28 @@ def _card_clip(name, frame_fn, duration, tmp, mood):
     return clip
 
 
+def slide_tells(scene, question, answer):
+    """True when the scene's lecture slide has the answer written on it: half of the answer's
+    words that the question does not already say, or two of them. The Predict card then has
+    no picture (a drawn figure is fine: its first frame is from before its steps)."""
+    if scene.diagram_type != "course_slide":
+        return False
+
+    def words(text):
+        return {w[:6] for w in re.findall(r"[a-z0-9]+", str(text).lower())     # "demultiplexes", "demultiplexed"
+                if (len(w) > 3 or w.isdigit()) and w not in _PLAIN_WORDS}
+    new = words(answer) - words(question)
+    if not new:                              # "Only packet 2.": nothing to look for, so the slide may well show it
+        import video_script
+        return not video_script.needs_picture(question)
+    shown = words(" ".join(x["text"] for x in video_beats.slide_text_lines(scene)))
+    return len(new & shown) >= min(2, len(new) / 2)
+
+
+_PLAIN_WORDS = {"about", "because", "every", "from", "have", "into", "only", "that", "their", "them", "then",
+                "they", "this", "what", "when", "which", "while", "with"}
+
+
 def scene_picture(scene, clip, tmp):
     """The picture of a scene as it looks at its start (before its steps and its
     notebook: the end would show the answer the student is asked to guess), cut to the
@@ -3016,7 +3063,7 @@ def _question_clip(question, answer, look, tmp, on_status=None, kind=THINK, pict
     question, answer = video_rules.no_countdown(question), video_rules.no_countdown(answer)
     heading, ask, tell = kind
     seen = hashlib.sha256(picture.tobytes()).hexdigest()[:16] if picture is not None else ""
-    key = hashlib.sha256(json.dumps(["think", CACHE_VERSION, heading, question, answer, look, VOICES, VOICE_RATE,
+    key = hashlib.sha256(json.dumps(["think2", CACHE_VERSION, heading, question, answer, look, VOICES, VOICE_RATE,
                                      settings.video_quality(), mascot.enabled(), seen]).encode()).hexdigest()[:24]
     clip = tmp / f"{'question' if kind == THINK else 'predict'}.mp4"
     kept = _cached_clip(key)
@@ -3446,7 +3493,11 @@ def _make_from_board(topic, board, on_status=None, detail=None, prepared=None):
     ZOOM_LOG.clear()
     try:
         rendered = _render(board.scenes, out_file, on_status, extras=_extras(board))
-    except Exception as e:
+    except (Exception, cancel.Cancelled) as e:
+        for leftover in (out_file, out_file.with_suffix(".poster.jpg"), out_file.with_suffix(".srt")):
+            leftover.unlink(missing_ok=True)          # no half-made video left behind (like the redraw path)
+        if isinstance(e, cancel.Cancelled):
+            raise
         return {"error": f"The video could not be made: {e}"}
     _save_script(out_file, board, rendered)
     try:                                      # its checks, next to it (name.check.txt)
@@ -3499,11 +3550,22 @@ def save_draft(topic, board, draft_id=None):
     return draft_id
 
 
-def latest_draft():
-    """The id of the newest plan, or None."""
-    drafts = sorted((f for f in _drafts().glob("*.json") if _draft_file(f.stem)),   # not the .prepared files
-                    key=lambda f: f.stat().st_mtime)
-    return drafts[-1].stem if drafts else None
+def _unknown_plan(draft_id):
+    """The error a plan id that does not exist gets: it names every plan that exists with its
+    id, so Gemini can call make_video_from_plan or change_video_plan with one of them — never
+    a silent switch to another plan (an old review's O3), and never a dead end."""
+    have = []
+    for f in sorted(_drafts().glob("*.json"), key=lambda f: f.stat().st_mtime, reverse=True):
+        if _draft_file(f.stem):
+            loaded = load_draft(f.stem)
+            if loaded:
+                have.append((f.stem, loaded[0]))
+    entries = [f"{topic[:60]} (id {stem})" for stem, topic in dict.fromkeys(have)]
+    listed = ", ".join(entries[:8]) + (f" and {len(entries) - 8} older" if len(entries) > 8 else "")  # whole entries: an id is never cut
+    return {"error": f"That video plan ({str(draft_id)[:40]}) was not found."
+                     + (f" The plans that exist: {listed}. Use one of these ids with make_video_from_plan "
+                        "or change_video_plan, or ask the student which one." if listed
+                        else " No plans are saved yet — make a new one with create_video.")}
 
 
 def load_draft(draft_id):
@@ -3652,7 +3714,8 @@ def change_video_plan(draft_id: str, request: str, detail: str = "", length: str
     more detail", "make it shorter"), else "". length: "full" (no time limit: every
     scene explains everything) or "fit" (kept to time) when the student asks, else "".
     Returns the new plan: tell the student what changed and ask again whether to make it."""
-    draft_id = draft_id if load_draft(draft_id) else latest_draft()   # an id Gemini forgot: the newest plan
+    if not load_draft(draft_id):                                   # an id that does not exist: say so, list the plans
+        return _unknown_plan(draft_id)
     loaded = load_draft(draft_id)
     if loaded is None:
         return {"error": "That video plan was not found. Make a new plan with create_video."}
@@ -3726,7 +3789,8 @@ def make_video_from_plan(draft_id: str, detail: str = "", length: str = "") -> d
     "normal" or "detailed" when the student asks for another one now. length: "full"
     (no time limit) or "fit" when the student asks now, else "". The video is
     saved in the 'videos' folder and shown to the student."""
-    draft_id = draft_id if load_draft(draft_id) else latest_draft()   # an id Gemini forgot: the newest plan
+    if not load_draft(draft_id):                                   # an id that does not exist: say so, list the plans
+        return _unknown_plan(draft_id)
     if draft_id and draft_id in (NEW_PLANS.get() or ()):
         return {"error": "The student has not seen this plan yet: show it and ask whether to make it "
                          "(they press Make video, or say so in their next message)."}
@@ -3834,6 +3898,15 @@ def _prepare(draft_id, topic, board, detail, key):
     return board
 
 
+def _wait_for(job, seconds):
+    """job.result(timeout=seconds), but Stop ends the waiting."""
+    until = time.time() + seconds
+    while not job.done() and time.time() < until:
+        cancel.check()
+        wait([job], timeout=0.5)
+    return job.result(timeout=0)
+
+
 def _ready_prepared(draft_id, board, detail, on_status=None):
     """The prepared storyboard of this plan and detail level (waiting for it when it is
     still being prepared), or None when there is none that fits."""
@@ -3844,7 +3917,7 @@ def _ready_prepared(draft_id, board, detail, on_status=None):
         if not known[1].done():
             _say(on_status, "Finishing the step-by-step explanation...")
         try:
-            return known[1].result(timeout=600)
+            return _wait_for(known[1], 600)
         except Exception as e:
             print(f"  (the prepared plan could not be used: {str(e)[:80]})", flush=True)
             return None

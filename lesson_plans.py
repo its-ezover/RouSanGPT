@@ -61,6 +61,8 @@ class PlanScene(BaseModel):
     must_say: list[Any] = []
     narration: str = ""                # written and reviewed: said word for word ("{name}": a calculator value)
     bullets: list[str] = []            # (with a written narration: its bullets)
+    points: list[str] = []             # (with a written narration, on a slide) what each sentence points at: words of
+                                       # a line ("ACKnum=34", "Seq=92#2": the second such line), "-" nothing, "" the app finds it
 
 
 class Prediction(BaseModel):
@@ -170,6 +172,24 @@ def plans_text():
 
 
 # ---------- the plan's numbers ----------
+def _unfilled(plan, values):
+    """Sorted names of "{name}" placeholders in the plan's texts that no calculator gave a
+    value for (they would ship verbatim — into narration and even into regexes)."""
+    import json
+    found = set()
+    def walk(o):
+        if isinstance(o, dict):
+            for v in o.values():
+                walk(v)
+        elif isinstance(o, list):
+            for v in o:
+                walk(v)
+        elif isinstance(o, str):
+            found.update(re.findall(r"\{([A-Za-z_]\w*)\}", o))
+    walk(json.loads(plan.model_dump_json()))
+    return sorted(n for n in found if n not in values)
+
+
 def computed(plan, request=""):
     """(facts, values) of every calculator the plan names, with the student's numbers."""
     import course_facts
@@ -181,6 +201,10 @@ def computed(plan, request=""):
                                           if name == plan.calculator else None)
             facts.update(f)
             values.update(v)
+    missing = _unfilled(plan, values)
+    if missing:                                   # reported, never silent (an old review's N5)
+        print(f"  (lesson plan {plan.topic!r}: no value for {{{', '.join(missing[:6])}}}"
+              f"{'...' if len(missing) > 6 else ''} — it stays as written)", flush=True)
     return facts, values
 
 
@@ -191,9 +215,15 @@ def fill(text, values):
 
 def fill_pattern(pattern, values):
     """A must_say regex with "{name}" replaced by the value, escaped ("{mask}" ->
-    255\\.255\\.254\\.0); a regex count like {1,3} stays."""
-    return re.sub(r"\{([A-Za-z_]\w*)\}", lambda m: re.escape(str(values[m.group(1)])) if m.group(1) in values
-                  else m.group(0), str(pattern))
+    255\\.255\\.254\\.0); a regex count like {1,3} stays. A name with no value becomes its
+    plain word (escaped), never a "{...}" that would break the regex."""
+    def sub(m):
+        name = m.group(1)
+        if name in values:
+            return re.escape(str(values[name]))
+        print(f"  (must_say pattern has no value for {{{name}}} — matched as the plain word)", flush=True)
+        return re.escape(name)
+    return re.sub(r"\{([A-Za-z_]\w*)\}", sub, str(pattern))
 
 
 def slide_ref(ref):

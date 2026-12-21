@@ -83,7 +83,7 @@
         "Length includes the header",
         "No setup delay, no state, small header"
       ],
-      "narration": "The UDP header is 32 bits wide and has four fields: source port, destination port, length, and checksum. The length is the length of the UDP segment in bytes, including the header. After the header comes the application data, the payload. Why is there a UDP? There is no connection establishment, which can add delay. It is simple: no connection state at the sender or the receiver. The header is small. And there is no congestion control, so UDP can blast away as fast as desired."
+      "narration": "The UDP header has four fields: source port, destination port, length, and checksum. Each is 16 bits, so the slide draws them as two rows of 32 bits: 8 bytes in all. The length is the length of the UDP segment in bytes, including the header. After the header comes the application data, the payload. Why is there a UDP? There is no connection establishment, which can add delay. It is simple: no connection state at the sender or the receiver. The header is small. And there is no congestion control, so UDP can blast away as fast as desired."
     },
     {
       "title": "The UDP checksum",
@@ -170,7 +170,12 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
+      "bullets": [
+        "Connectionless, best effort",
+        "8-byte header: ports, length, checksum",
+        "Checksum: the flipped one's complement sum",
+        "Reliability is the app's job"
+      ],
       "narration": "UDP is a connectionless, best-effort transport: no handshaking, no state, no congestion control, and a 4-field header of ports, length and checksum. Its checksum is the flipped one's complement sum of 16-bit words. Apps that need reliability on UDP must add it themselves."
     }
   ],

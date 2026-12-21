@@ -138,7 +138,11 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
+      "bullets": [
+        "SampleRTT smoothed into EstimatedRTT",
+        "DevRTT: how much the samples vary",
+        "Timeout = EstimatedRTT + 4 DevRTT"
+      ],
       "narration": "TCP times its segments to get SampleRTTs, smooths them into EstimatedRTT with alpha = 0.125, and tracks their spread in DevRTT with beta = 0.25. The timeout is EstimatedRTT plus 4 DevRTT: long enough to avoid needless retransmissions, short enough to react to loss."
     }
   ],

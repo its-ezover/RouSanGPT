@@ -1904,14 +1904,16 @@ def _picture_text(scene, detail=""):
         try:
             import slide_lines
             parts += [line["text"] for line in slide_lines.lines(scene.slide_file, scene.slide_number, False)]
-        except Exception:
-            pass
+        except Exception as e:
+            print(f"  (slide lines of {scene.slide_file}#{scene.slide_number} could not be read: "
+                  f"{str(e)[:120]} — the picture text is missing)", flush=True)
     if scene.diagram_type in ("explainer", "anim_explainer") and scene.explainer_kind:
         try:
             info = video_beats.scene_steps(scene, detail or None)
             parts += [str(x) for x in info.get("steps") or []] + [str(info.get("facts") or "")]
-        except Exception:
-            pass
+        except Exception as e:
+            print(f"  (explainer steps of {scene.explainer_kind!r} could not be computed: "
+                  f"{str(e)[:120]} — the picture text is missing)", flush=True)
     return " ".join(str(p) for p in parts)
 
 
@@ -1965,7 +1967,9 @@ def unrelated_beats(board, topic, plan=None):
     about = plan.topic + " " + " ".join(plan.aliases) if plan is not None else topic
     try:
         own = topic_scope.section_stems(about) | topic_scope.topic_stems(about)
-    except Exception:
+    except Exception as e:
+        print(f"  (topic stems of {about[:40]!r} could not be computed: {str(e)[:120]} — no unrelated-beat "
+              f"check runs for this video)", flush=True)          # a crash, not a clean result
         return []
     if not own:
         return []
@@ -1989,7 +1993,7 @@ def unrelated_beats(board, topic, plan=None):
 def repeated(board):
     """[(scene, sentence)] said again: the same words, or the same idea (video_beats.same_idea),
     outside the summary."""
-    out, words, ideas = [], set(), []
+    out, words = [], set()
     last = len(board.scenes)
     said = spoken(board)
     for part in _topic_parts(board):
@@ -2070,7 +2074,9 @@ def check_video(board, plan=None, request="", topic="", srt=None, zooms=None):
                 try:
                     inside = topic_scope.in_section(about, scene.slide_file, scene.slide_number)
                     title = topic_scope.slide_title(scene.slide_file, scene.slide_number)
-                except Exception:
+                except Exception as e:
+                    print(f"  (slide {scene.slide_file}#{scene.slide_number} could not be checked against "
+                          f"{about[:40]!r}: {str(e)[:120]} — the slide is assumed to be in the section)", flush=True)
                     inside, title = True, ""
                 if not inside and not topic_scope._has(title, topic_scope.section_stems(about)):
                     found.append((k, "pictures", f"slide {scene.slide_number} ({title[:40]}) is not about the "

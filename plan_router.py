@@ -40,15 +40,36 @@ NARROW_SHARE = 0.99          # a narrow question: every word of it is in the sce
 
 
 # ---------- plans of the map's topics ----------
+def _answer_key(entry):
+    """True when the topic's own materials include an answer key (a solution PDF, classified
+    by knowledge.py): its draft plan's numbers are worked answers, so it stays out of videos
+    unless drafts are asked for (ROUSANGPT_DRAFT_PLANS=1)."""
+    import knowledge
+    return any(knowledge.classify(s.get("file", "")) == "answers" for s in entry.get("sources") or [])
+
+
 def plan_of(entry):
-    """(plan, status) of a course topic: reviewed first, then a draft or an auto plan."""
+    """(plan, status) of a course topic: reviewed first, then a draft or an auto plan. A draft
+    whose topic cites an answer key is skipped unless drafts are asked for."""
     best = None
+    gated = _answer_key(entry) and not L.drafts_allowed()
     for f, plan, status in L.all_plans(True):
         if (plan.map_id or f.stem) == entry["id"]:
+            if status == "draft" and gated:
+                continue
             rank = {"reviewed": 2, "draft": 1}[status]
             if best is None or rank > best[0]:
                 best = (rank, plan, "reviewed" if status == "reviewed" else ("auto" if plan.auto else "draft"))
     return (best[1], best[2]) if best else (None, "none")
+
+
+def recap(scenes, most=4):
+    """The bullets of a summary without its own: the first bullet of up to `most` of the
+    scenes before it, spread over the video."""
+    firsts = list(dict.fromkeys(s.bullets[0] for s in scenes if s.bullets))
+    if len(firsts) > most:
+        firsts = [firsts[i * (len(firsts) - 1) // (most - 1)] for i in range(most)]
+    return firsts
 
 
 def concrete(plan, request="", status="reviewed", strict=True):
@@ -76,6 +97,8 @@ def concrete(plan, request="", status="reviewed", strict=True):
                                    "narration": fill(s.narration), "inputs": [fill(i) for i in s.inputs],
                                    "must_say": [fill_must(m) for m in s.must_say], "calculator": ""})
               for s in plan.scenes]
+    if scenes and scenes[-1].picture == "none" and not scenes[-1].bullets:     # never a summary that shows only its title
+        scenes[-1] = scenes[-1].model_copy(update={"bullets": recap(scenes[:-1])})
     update = {"scenes": scenes, "calculator": "", "calculator_inputs": {}, "inputs": {},
               "facts": {**plan.facts, **facts}, "video_title": fill(plan.video_title),
               "never_say": [fill(x) for x in plan.never_say], "reviewed": status == "reviewed",
@@ -201,19 +224,31 @@ def parts_of(plans):
     return parts
 
 
+_A_NUMBER = re.compile(r"(?<![\w.])\d")      # "port 80", "106 ms"; not "rdt2.0" or "IPv6"
+_ANALOGY = re.compile(r"\banalog", re.I)
+
+
+def _prediction_of(plans):
+    """The plan whose prediction a joined video asks (it asks one): the first that gives a
+    case with numbers to work out, else the first that is not about an analogy, else None."""
+    asked = [p for p in plans if p.prediction and not _ANALOGY.search(p.prediction.question)]
+    return next((p for p in asked if _A_NUMBER.search(p.prediction.question)), asked[0] if asked else None)
+
+
 def joined(plans, name, part, parts, label):
     """One plan of several concrete plans, in order, after an intro scene."""
     titles = [p.topic for p in plans]
     opening = (f"Part {part} of {parts} of {label} covers {_join(titles)}." if parts > 1 else
                f"{label} in one video covers {_join(titles)}.")
     intro = L.PlanScene(title=name, picture="none", bullets=titles[:4], narration=opening)
+    asks = _prediction_of(plans)
     scenes, pred, pause, scope = [intro], None, None, {}
     for p in plans:
         at = len(scenes)
         for x in p.never_say:                  # a topic's never_say is about its own scenes, not the others'
             lo, hi = scope.get(x, (at, at + len(p.scenes)))
             scope[x] = [min(lo, at), max(hi, at + len(p.scenes))] if x in scope else [at, at + len(p.scenes)]
-        if p.prediction and pred is None:
+        if p is asks:
             pred = p.prediction.model_copy(update={"before_scene": p.prediction.before_scene + at})
         if p.pause_question:
             pause = p.pause_question
@@ -296,7 +331,8 @@ material has numbers, and a final "Summary: ..." scene). For each scene give:
 - inputs: the figure's inputs (only for a figure: {figure_inputs})
 - must_say: 1 to 3 short facts the narration must say, copied from the material's wording
 Also: a prediction question asked before the worked-example scene (before_scene: its number,
-from 1) with its answer, a pause question with its answer, and never_say: 1 to 3 common
+from 1) with its answer (a case the student can reason out from the question alone, never
+a detail of an analogy or a name to remember), a pause question with its answer, and never_say: 1 to 3 common
 mistakes about this topic that the narration must never say. Use no fact, number or example
 that is not in the material."""
 
@@ -428,7 +464,6 @@ def auto_plan(entry, topic, request=""):
     print(f"  (lesson plan drafted on the spot: {path.name}, {len(scenes)} scenes)", flush=True)
     if course_map.by_id(entry["id"]) is None:
         course_map.add_topic({**entry, "status": "auto"})
-    course_map.refresh()
     return plan
 
 
@@ -464,6 +499,8 @@ def scene_hit(text):
     for f, plan, status in L.all_plans(True):
         entry = course_map.by_id(plan.map_id or f.stem)
         if entry is None:
+            continue
+        if status == "draft" and _answer_key(entry) and not L.drafts_allowed():
             continue
         own = _words(" ".join([plan.topic, entry["title"]]))
         for s in plan.scenes:

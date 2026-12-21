@@ -243,6 +243,7 @@ def synth(text, out_path, voices, rate="+0%", words=None):
     if "FAIL" in text: raise RuntimeError("no internet")
     Path(out_path).write_bytes(b"mp3data")
     if words is not None: words.extend([("w", 0.0, 0.5)])
+_real_synth = tts.synthesize
 tts.synthesize = synth
 vd = video_tools._voice_dir()
 w = video_tools.text_to_speech("Cache me.", Path(DATA) / "a.mp3")
@@ -264,6 +265,7 @@ ts = [threading.Thread(target=failing, args=(Path(DATA) / f"f{k}.mp3",)) for k i
 [t.start() for t in ts]; [t.join(30) for t in ts]
 check(f"voice: when speaking fails, everyone waiting gets the error, nobody hangs ({len(errors)} of 4)",
       len(errors) == 4 and not any(t.is_alive() for t in ts))
+tts.synthesize = _real_synth          # the checks below test the real speech path again
 check("voice: a failed text is not kept", not (vd / f"{video_tools._voice_key('FAIL now.')}.mp3").exists())
 check("voice: empty text is not spoken early", video_tools.warm_voice("") is None and video_tools.warm_voice("   ") is None)
 
@@ -412,10 +414,20 @@ fresh = video_tools.save_draft("UDP", video_tools.Storyboard(video_title="v", sc
 said = video_tools.make_video_from_plan(fresh)
 check("plans: not made in the answer that shows them", "not seen this plan" in said.get("error", ""))
 said = video_tools.make_video_from_plan("made-up-id")
-check("plans: a made-up id is not a way around it", "not seen this plan" in said.get("error", ""))
+check("plans: a made-up id names the real plan instead of silently using it",
+      "not found" in said.get("error", "") and "UDP" in said.get("error", ""))
+check("plans: the error gives the plan's id, so the plan can be used", f"(id {fresh})" in said.get("error", ""))
+_many = [video_tools.save_draft(f"Topic number {i} with a long name " * 2, video_tools.Storyboard(video_title="v", scenes=[]))
+         for i in range(12)]
+said = video_tools.make_video_from_plan("made-up-id")["error"]
+_ids_shown = re.findall(r"\(id ([a-f0-9]+)\)", said)
+check("plans: with many plans, every id shown is whole (none cut off)",
+      _ids_shown and all(video_tools.load_draft(i) for i in _ids_shown) and "older" in said)
+for _d in _many:
+    video_tools._draft_file(_d).unlink(missing_ok=True)
 video_tools.NEW_PLANS.reset(token)
 video_tools._prepared_path(fresh, "detailed").write_text("{}", encoding="utf-8")
-check("plans: the newest plan is found, not its prepared file", video_tools.latest_draft() == fresh)
+check("plans: the prepared file is not a plan of its own", video_tools.load_draft(fresh)[0] == "UDP")
 
 # changing a plan keeps the scenes the student did not mention
 def sc(title, kind="none"):
@@ -435,6 +447,40 @@ second = video_tools._keep_untouched(before, after, "make the second scene a flo
 check("change: 'the second scene' is changed", second[1].diagram_type == "flowchart")
 whole = video_tools._keep_untouched(before, after, "use more pictures in all scenes")
 check("change: a change of the whole video changes every scene", whole[1].diagram_type == "flowchart")
+
+# ======== crashes are reported, not swallowed as quality decisions ========
+import contextlib
+import io
+import topic_scope
+import video_rules
+
+_real_steps, _real_stems = video_beats.scene_steps, topic_scope.section_stems
+
+
+def _boom_scene(scene, detail=None):
+    raise ValueError("the drawing broke")
+
+
+def _boom_stems(*a, **k):
+    raise RuntimeError("the scope broke")
+
+
+video_beats.scene_steps = _boom_scene
+_buf = io.StringIO()
+with contextlib.redirect_stdout(_buf):
+    video_rules._picture_text(video_tools.Scene.model_validate(
+        {**video_tools._BLANK_SCENE, "title": "t", "diagram_type": "explainer", "explainer_kind": "matrix"}))
+video_beats.scene_steps = _real_steps
+check("a scene-steps crash is reported with its reason (not passed silently)",
+      "could not be computed" in _buf.getvalue() and "the drawing broke" in _buf.getvalue())
+
+topic_scope.section_stems = _boom_stems
+_buf2 = io.StringIO()
+with contextlib.redirect_stdout(_buf2):
+    out = video_rules.unrelated_beats(None, "TCP")
+topic_scope.section_stems = _real_stems
+check("a topic-stems crash is reported and the check skips itself visibly",
+      out == [] and "could not be computed" in _buf2.getvalue() and "the scope broke" in _buf2.getvalue())
 
 # ======== 3. bad requests to the server ========
 video_tools.PREPARE_EARLY = False
@@ -475,6 +521,160 @@ s = c.get("/api/settings").json()
 expect("settings: still normal after bad values", type("R", (), {"status_code": 200 if s.get("video_detail") == "normal" else 500, "text": str(s.get("video_detail"))})(), {200})
 expect("result: unknown job", c.get("/api/result/zzz"), {404})
 expect("result: huge wait", c.get("/api/result/zzz?wait=1e308"), {404})
+
+# ---- ffmpeg cannot hang forever: a hung run becomes a clear error; every call is bounded ----
+import binaries
+import subprocess as _subprocess
+import types
+
+_real_ns = binaries.subprocess
+binaries.subprocess = types.SimpleNamespace(run=lambda *a, **k: (_ for _ in ()).throw(
+    _subprocess.TimeoutExpired("ffmpeg", k.get("timeout"))), TimeoutExpired=_subprocess.TimeoutExpired)
+try:
+    binaries.run_ffmpeg(["-version"], timeout=7)
+    hung = ""
+except RuntimeError as e:
+    hung = str(e)
+finally:
+    binaries.subprocess = _real_ns
+check("ffmpeg hang: stopped after the timeout, reported as a clear RuntimeError",
+      "hung" in hung and "stopped after 7 s" in hung)
+
+_seen = {}
+_real_rf = binaries.run_ffmpeg
+binaries.run_ffmpeg = lambda args, timeout=None, cwd=None: _seen.update(timeout=timeout, cwd=cwd)
+video_tools._ffmpeg(["-version"])
+binaries.run_ffmpeg = _real_rf
+check("the main render path's ffmpeg calls carry a bound",
+      _seen.get("timeout") == video_tools.FFMPEG_TIMEOUT and _seen["timeout"] > 0)
+
+# the animation encoder cannot hang a job either: its wait is bounded, and a hung one is stopped
+import subprocess as _sp
+import types as _types
+
+
+class _StubFrame:
+    mode = "RGB"
+    size = (animation_tools.W, animation_tools.H)
+
+    def tobytes(self):
+        return b"\x00" * (animation_tools.W * animation_tools.H * 3)
+
+
+class _HungProc:
+    def __init__(self):
+        self.stdin = io.BytesIO()
+        self.killed = False
+        self.returncode = None
+
+    def poll(self):
+        return None
+
+    def kill(self):
+        self.killed = True
+        self.returncode = -9
+
+    def wait(self, timeout=None):
+        return self.returncode
+
+
+_hung = _HungProc()
+_real_ns = animation_tools.subprocess
+animation_tools.subprocess = _types.SimpleNamespace(Popen=lambda *a, **k: _hung, PIPE=_sp.PIPE, DEVNULL=_sp.DEVNULL)
+_real_timeout = animation_tools.ANIMATION_TIMEOUT
+animation_tools.ANIMATION_TIMEOUT = 0.3            # so the test does not wait for the real bound
+try:
+    animation_tools.render_video(lambda t: _StubFrame(), 0.1, Path("videos") / "hang_test.mp4")
+    hung_msg = ""
+except RuntimeError as e:
+    hung_msg = str(e)
+finally:
+    animation_tools.subprocess = _real_ns
+    animation_tools.ANIMATION_TIMEOUT = _real_timeout
+check("a hung animation encoder is stopped and reported, not waited for forever",
+      "hung" in hung_msg and _hung.killed)
+
+
+class _StuckPipe:                                   # FFmpeg stopped reading: the next write blocks
+    def __init__(self, proc):
+        self.proc = proc
+
+    def write(self, data):
+        self.proc.freed.wait(10)                    # blocks until the process is killed
+        raise BrokenPipeError
+
+    def close(self):
+        pass
+
+
+class _StuckProc(_HungProc):
+    def __init__(self):
+        super().__init__()
+        self.freed = threading.Event()
+        self.stdin = _StuckPipe(self)
+
+    def kill(self):
+        super().kill()
+        self.freed.set()
+
+
+_stuck = _StuckProc()
+animation_tools.subprocess = _types.SimpleNamespace(Popen=lambda *a, **k: _stuck, PIPE=_sp.PIPE, DEVNULL=_sp.DEVNULL)
+animation_tools.ANIMATION_TIMEOUT = 0.3
+_t0 = time.time()
+try:
+    animation_tools.render_video(lambda t: _StubFrame(), 0.1, Path("videos") / "stuck_test.mp4")
+    stuck_msg = ""
+except RuntimeError as e:
+    stuck_msg = str(e)
+finally:
+    animation_tools.subprocess = _real_ns
+    animation_tools.ANIMATION_TIMEOUT = _real_timeout
+check("an encoder that stops reading frames (a write stuck on a full pipe) is stopped too",
+      "hung" in stuck_msg and _stuck.killed and time.time() - _t0 < 5)
+
+# cleaned-up old plans are reported, never deleted silently (O8)
+_real_drafts, _real_voices, _real_clips = video_tools._drafts, video_tools._voice_dir, video_tools._cache_dir
+folder = Path(tempfile.mkdtemp(prefix="rousangpt-clean-"))
+video_tools._drafts = lambda: folder / "drafts"
+video_tools._voice_dir = lambda: folder / "voices"
+video_tools._cache_dir = lambda: folder / "cache"
+for d in ("drafts", "voices", "cache"):
+    (folder / d).mkdir(parents=True, exist_ok=True)
+stale = folder / "drafts" / "abcdef123456.json"
+stale.write_text("{}", encoding="utf-8")
+past = time.time() - 40 * 86400
+os.utime(stale, (past, past))
+_buf = io.StringIO()
+with contextlib.redirect_stdout(_buf):
+    video_tools.clean_cache(days=30)
+video_tools._drafts, video_tools._voice_dir, video_tools._cache_dir = _real_drafts, _real_voices, _real_clips
+check("an expired plan is deleted AND its deletion is reported",
+      not stale.exists() and "cleaned after 30 days unused" in _buf.getvalue() and "1 plans" in _buf.getvalue())
+
+# the speech service cannot hang a video: every voice attempt is bounded (O2, verified bounded)
+import asyncio as _asyncio
+import types as _types
+
+_real_save = tts._save
+
+
+async def _stalled(*a, **k):
+    await _asyncio.sleep(30)                 # a connection that never answers
+
+
+tts._save = _stalled
+tts.SPEAK_TIMEOUT = 0.2
+try:
+    tts.synthesize("hello there", Path(tempfile.mkdtemp()) / "x.mp3", ["en-US-AvaMultilingualNeural"])
+    stalled_msg = ""
+except RuntimeError as e:
+    stalled_msg = str(e)
+finally:
+    tts._save = _real_save
+    tts.SPEAK_TIMEOUT = 90
+check("a stalled speech connection is stopped and reported, not waited for forever",
+      "no answer from the speech service" in stalled_msg)
 
 print("\nproblems: " + (", ".join(problems) if problems else "none"))
 sys.exit(1 if problems else 0)

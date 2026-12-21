@@ -43,7 +43,15 @@
         "Full duplex, MSS",
         "Connection-oriented, flow controlled"
       ],
-      "narration": "TCP is point-to-point: one sender, one receiver. It gives a reliable, in-order byte stream, with no message boundaries. It is pipelined: TCP's congestion and flow control set the window size. It gives full duplex data: a bi-directional data flow in the same connection, with an MSS, a maximum segment size. It is connection-oriented: handshaking, an exchange of control messages, initializes the sender and receiver state before data exchange. And it is flow controlled: the sender will not overwhelm the receiver."
+      "narration": "TCP is point-to-point: one sender, one receiver. It gives a reliable, in-order byte stream, with no message boundaries. It is pipelined: TCP's congestion and flow control set the window size. It gives full duplex data: a bi-directional data flow in the same connection, with an MSS, a maximum segment size. It is connection-oriented: handshaking, an exchange of control messages, initializes the sender and receiver state before data exchange. And it is flow controlled: the sender will not overwhelm the receiver.",
+      "points": [
+        "point-to-point",
+        "reliable, in-order",
+        "pipelined:",
+        "full duplex",
+        "connection-oriented",
+        "flow controlled"
+      ]
     },
     {
       "title": "The TCP segment structure",
@@ -102,7 +110,13 @@
         "UDP: two rows",
         "Extra fields: reliability, flow, connection"
       ],
-      "narration": "Compare the two headers drawn to the same scale. The TCP header has, before any options: source and destination port, sequence number, acknowledgment number, header length, reserved bits, flags, window, checksum, urgent pointer, then options and padding. The UDP header is only two rows: source and destination port, then segment length and checksum. All the extra TCP fields are there for reliability, flow control and connections."
+      "narration": "Compare the two headers drawn to the same scale. The TCP header has, before any options: source and destination port, sequence number, acknowledgment number, header length, reserved bits, flags, window, checksum, urgent pointer, then options and padding. The UDP header is only two rows: source and destination port, then segment length and checksum. All the extra TCP fields are there for reliability, flow control and connections.",
+      "points": [
+        "-",
+        "(a) TCP header",
+        "(b) UDP header",
+        "-"
+      ]
     },
     {
       "title": "The six control bits",
@@ -168,7 +182,16 @@
         "Header 40 bytes, flags SYN+ACK",
         "Window 5792"
       ],
-      "narration": "The exercise asks for every TCP value of the selected segment in a Wireshark capture, frame 507, from 209.132.177.50 back to 192.168.12.21. The first two bytes of the TCP header are 0050 in hex, which is 1010000 in binary, 80: the source port, HTTP. The next two bytes give the destination port, 48890. The sequence number is 0 and the acknowledgment number is 1, both relative. The header length is 40 bytes, so it carries 20 bytes of options. The flags are 0x12, SYN and ACK: this is the server's SYNACK. The window size is 5792 bytes."
+      "narration": "The exercise asks for every TCP value of the selected segment in a Wireshark capture, frame 507, from 209.132.177.50 back to 192.168.12.21. The first two bytes of the TCP header are 0050 in hex, which is 1010000 in binary, 80: the source port, HTTP. The next two bytes give the destination port, 48890. The sequence number is 0 and the acknowledgment number is 1, both relative. The header length is 40 bytes, so it carries 20 bytes of options. The flags are 0x12, SYN and ACK: this is the server's SYNACK. The window size is 5792 bytes.",
+      "points": [
+        "-",
+        "(0050)Hex",
+        "Destination port: 48890",
+        "Sequence number: 0",
+        "Header length: 40",
+        "Flags: 0x12",
+        "Window size: 5792"
+      ]
     },
     {
       "title": "Sequence numbers and ACKs",
@@ -218,7 +241,14 @@
         "B: Seq=79, ACK=43, 'C'",
         "A: Seq=43, ACK=80"
       ],
-      "narration": "In the slide's simple telnet scenario, the user types the letter C. Host A sends a segment with Seq = 42, ACK = 79 and the data C. Host B acknowledges its receipt and echoes the C back: Seq = 79, ACK = 43. Then host A acknowledges the echo with Seq = 43, ACK = 80. Each ACK is one more than the sequence number of the byte it acknowledges."
+      "narration": "In the slide's simple telnet scenario, the user types the letter C. Host A sends a segment with Seq = 42, ACK = 79 and the data C. Host B acknowledges its receipt and echoes the C back: Seq = 79, ACK = 43. Then host A acknowledges the echo with Seq = 43, ACK = 80. Each ACK is one more than the sequence number of the byte it acknowledges.",
+      "points": [
+        "User",
+        "Seq=42",
+        "Seq=79",
+        "Seq=43",
+        "-"
+      ]
     },
     {
       "title": "Summary: TCP segments",
@@ -227,7 +257,11 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
+      "bullets": [
+        "Reliable byte stream over a connection",
+        "Sequence numbers count bytes",
+        "ACK number: the next byte expected"
+      ],
       "narration": "TCP is a point-to-point, full duplex, reliable byte stream over a connection. Its header carries ports, byte-based sequence and acknowledgement numbers, the receive window, flags and a checksum. The ACK number names the next byte expected, so acknowledgements are cumulative."
     }
   ],

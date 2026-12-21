@@ -7,18 +7,40 @@ it too, else the first LM Studio lists. Answers come back in Ollama's shape
 (response.message.content and .tool_calls[i].function.name/.arguments), so agent.py
 uses the same tool loop for both.
 """
+import http.client
 import json
+import socket
 import sys
 import time
 import urllib.request
 from pathlib import Path
 
 import binaries
+import cancel
 import settings
 
 DEFAULT_URL = "http://127.0.0.1:1234/v1"
 TIMEOUT = 900                         # a big model on a long prompt can take minutes
-_open = urllib.request.build_opener(urllib.request.ProxyHandler({})).open   # never through a proxy
+
+
+class _Connection(http.client.HTTPConnection):
+    """A connection that Stop can cut: LM Studio then stops writing its answer."""
+
+    def cut(self):
+        if self.sock is not None:
+            self.sock.shutdown(socket.SHUT_RDWR)
+
+    def getresponse(self):
+        with cancel.stops(self.cut):               # LM Studio answers only when its answer is complete
+            return super().getresponse()
+
+
+class _Handler(urllib.request.HTTPHandler):
+    def http_open(self, request):
+        return self.do_open(_Connection, request)
+
+
+_open = urllib.request.build_opener(urllib.request.ProxyHandler({}), _Handler).open   # never through a proxy
 
 
 def url():
@@ -158,11 +180,13 @@ def chat(model_name, messages, tools):
                                      headers={"Content-Type": "application/json"})
     last = None
     for _ in range(3):                       # the first request after LM Studio loads a model can fail once
+        cancel.check()
         try:
             with _open(request, timeout=TIMEOUT) as r:
                 data = json.loads(r.read().decode())
             return _Response(Message(data["choices"][0]["message"]))
         except Exception as e:
             last = e
+            cancel.check()
             time.sleep(2)
     raise RuntimeError(f"LM Studio's model did not answer ({url()}): {str(last)[:200]}")

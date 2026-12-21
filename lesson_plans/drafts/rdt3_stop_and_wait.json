@@ -39,7 +39,15 @@
         "Wait a reasonable time",
         "Countdown timer, retransmit"
       ],
-      "narration": "In rdt3.0 the underlying channel can also lose packets, both data and ACKs. Checksums, sequence numbers, ACKs and retransmissions help, but they are not enough. The approach: the sender waits a reasonable amount of time for an ACK, and retransmits if no ACK is received in that time. This needs a countdown timer. If a packet or ACK was just delayed, not lost, the retransmission is a duplicate, but sequence numbers already handle that. The receiver must give the sequence number of the packet being ACKed."
+      "narration": "In rdt3.0 the underlying channel can also lose packets, both data and ACKs. Checksums, sequence numbers, ACKs and retransmissions help, but they are not enough. The approach: the sender waits a reasonable amount of time for an ACK, and retransmits if no ACK is received in that time. This needs a countdown timer. If a packet or ACK was just delayed, not lost, the retransmission is a duplicate, but sequence numbers already handle that. The receiver must give the sequence number of the packet being ACKed.",
+      "points": [
+        "",
+        "",
+        "",
+        "",
+        "",
+        "receiver must specify"
+      ]
     },
     {
       "title": "The rdt3.0 sender",
@@ -88,7 +96,13 @@
         "No loss: pkt0, ack0, pkt1, ack1",
         "pkt1 lost: timeout, resend pkt1"
       ],
-      "narration": "With no loss, the sender sends pkt0, gets ack0, sends pkt1, gets ack1, and so on, alternating 0 and 1. When pkt1 is lost, no ack1 comes back. The sender's timer expires, a timeout, and it resends pkt1. The receiver now receives pkt1 and sends ack1, and the transfer continues with pkt0."
+      "narration": "With no loss, the sender sends pkt0, gets ack0, sends pkt1, gets ack1, and so on, alternating 0 and 1. When pkt1 is lost, no ack1 comes back. The sender's timer expires, a timeout, and it resends pkt1. The receiver now receives pkt1 and sends ack1, and the transfer continues with pkt0.",
+      "points": [
+        "(a) no loss",
+        "loss#2",
+        "resend pkt1",
+        "send ack1#2"
+      ]
     },
     {
       "title": "Lost ACKs and premature timeouts",
@@ -203,7 +217,11 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
+      "bullets": [
+        "rdt3.0: a timer handles loss",
+        "Stop and wait: the link is mostly idle",
+        "Pipelining raises the utilization"
+      ],
       "narration": "rdt3.0 survives errors and loss with checksums, sequence numbers, ACKs and a retransmission timer. It is correct, but as a stop and wait protocol it leaves the link idle almost all the time when the RTT is long. Pipelining several packets raises the utilization."
     }
   ],

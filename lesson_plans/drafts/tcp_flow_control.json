@@ -90,7 +90,11 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
+      "bullets": [
+        "rwnd: the receiver's free buffer space",
+        "Unacked bytes stay within rwnd",
+        "rwnd = 0: one-byte probes"
+      ],
       "narration": "Flow control matches the sender's speed to the receiving app. The receiver advertises its free buffer space as rwnd, the sender keeps its unacknowledged bytes within rwnd, and with a zero window it keeps probing with one-byte segments."
     }
   ],

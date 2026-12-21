@@ -3,18 +3,21 @@ import re
 import subprocess
 import tempfile
 import threading
+import time
 from functools import lru_cache
 from pathlib import Path
 
 from PIL import ImageDraw, ImageFont
 
 import binaries
+import cancel
 import device_icons
 import looks
 import settings
 from more_tools import _read_edge, dijkstra_shortest_paths
 
 W, H, FPS = 1280, 720, 30
+ANIMATION_TIMEOUT = 1800       # seconds the animation's FFmpeg may take (drawing + encoding); beyond that it hung
 BG = "#0f172a"
 PALETTE = ["#38bdf8", "#a78bfa", "#f472b6", "#fb923c", "#facc15", "#4ade80"]
 _CAPTURE = None   # video_tools uses this to borrow the drawing code
@@ -79,6 +82,44 @@ def new_frame(title):
 
 
 def render_video(frame_fn, duration, out_path, overlay=None):
+    """_render_video, ended at once when the student presses Stop."""
+    cancel.check()
+    try:
+        _render_video(frame_fn, duration, out_path, overlay)
+    except RuntimeError:
+        cancel.check()                                 # FFmpeg was stopped, it did not fail
+        raise
+    cancel.check()
+
+
+def _feed(proc, frame_fn, total, watchdog):
+    """Draw the frames and write them to FFmpeg."""
+    try:
+        previous, data = None, b""
+        for i in range(total):
+            if i % 90 == 0:
+                print(f"  (drawing frames {i}/{total}...)", flush=True)
+            cancel.check()
+            frame = frame_fn(i / FPS)
+            if frame is not previous:      # the same picture as before (a held step): same bytes
+                previous = frame
+                if frame.mode != "RGB":
+                    frame = frame.convert("RGB")
+                if frame.size != (W, H):
+                    raise ValueError(f"a frame is {frame.size[0]}x{frame.size[1]}, not {W}x{H}")
+                data = frame.tobytes()
+            proc.stdin.write(data)
+        proc.stdin.close()
+    except BrokenPipeError:
+        pass                                       # FFmpeg stopped (or was stopped): see below
+    except BaseException:
+        watchdog.cancel()
+        proc.kill()
+        proc.wait()
+        raise
+
+
+def _render_video(frame_fn, duration, out_path, overlay=None):
     """Draw every frame with frame_fn(time_in_seconds) and hand it straight to FFmpeg,
     which makes the MP4 while the next frames are drawn (no picture files in between).
     overlay: (picture pattern, x, y, fps) of a strip laid over the frames (the mascot)."""
@@ -94,28 +135,23 @@ def render_video(frame_fn, duration, out_path, overlay=None):
     with tempfile.TemporaryFile() as errors:          # a file, so FFmpeg can never block on it
         proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL,
                                 stderr=errors, **binaries.NO_WINDOW)
-        try:
-            previous, data = None, b""
-            for i in range(total):
-                if i % 90 == 0:
-                    print(f"  (drawing frames {i}/{total}...)", flush=True)
-                frame = frame_fn(i / FPS)
-                if frame is not previous:      # the same picture as before (a held step): same bytes
-                    previous = frame
-                    if frame.mode != "RGB":
-                        frame = frame.convert("RGB")
-                    if frame.size != (W, H):
-                        raise ValueError(f"a frame is {frame.size[0]}x{frame.size[1]}, not {W}x{H}")
-                    data = frame.tobytes()
-                proc.stdin.write(data)
-            proc.stdin.close()
-        except BrokenPipeError:
-            pass                                       # FFmpeg stopped: its message is below
-        except BaseException:
+        hung = threading.Event()
+
+        def stop_hung():                               # the deadline passed: stop FFmpeg. This also frees
+            hung.set()                                 # a frame write stuck on a full pipe (BrokenPipeError)
             proc.kill()
+        watchdog = threading.Timer(ANIMATION_TIMEOUT, stop_hung)   # drawing + encoding, from the start
+        watchdog.daemon = True
+        watchdog.start()
+        with cancel.stops(proc.kill):
+            _feed(proc, frame_fn, total, watchdog)
+            while proc.poll() is None and not hung.is_set():   # encoding the last frames; the watchdog
+                time.sleep(0.2)                                # still bounds it
+        watchdog.cancel()
+        if hung.is_set():
             proc.wait()
-            raise
-        if proc.wait() != 0:
+            raise RuntimeError(f"animation ffmpeg hung and was stopped after {ANIMATION_TIMEOUT} s")
+        if proc.returncode != 0:
             errors.seek(0)
             raise RuntimeError("ffmpeg failed: " + errors.read().decode(errors="replace")[-300:])
 

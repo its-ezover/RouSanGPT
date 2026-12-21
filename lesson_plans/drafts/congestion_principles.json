@@ -84,7 +84,11 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
+      "bullets": [
+        "Too much traffic for the network",
+        "Long delays, useless copies, wasted capacity",
+        "End-to-end or network-assisted control"
+      ],
       "narration": "Congestion is too much traffic for the network: it brings long queueing delays, retransmissions of delayed packets, and wasted upstream capacity when packets are dropped late. Senders can infer it end to end, as TCP does, or routers can signal it."
     }
   ],

@@ -28,6 +28,7 @@ import tool_choice
 
 import animation_tools
 import diagram_tools
+import cancel
 import drawing_check
 import fact_check
 import followups
@@ -402,6 +403,21 @@ diagram that you did not just create with a tool."""
 _ran = contextvars.ContextVar("tools_that_ran", default=None)
 
 
+def safe(func):
+    """A tool whose crash cannot be mistaken for a model failure: the exception becomes the
+    {"error": ...} result every tool already returns (and is told to the student's log), instead
+    of escaping into Gemini's automatic-function-call loop, where send() would skip the model
+    and rotate to another one for our own bug (an old review's O5)."""
+    @functools.wraps(func)
+    def tool(*args, **kwargs):
+        try:
+            return func(*args, **kwargs)
+        except Exception as e:
+            print(f"  (tool {func.__name__} crashed: {str(e)[:200]})", flush=True)
+            return {"error": f"The {func.__name__} tool could not finish: {str(e)[:200]}"}
+    return tool
+
+
 def recorded(func):
     """Note every call that worked the moment it ran: when a model fails after its tool
     call and another one finishes the answer, the reply does not show that call."""
@@ -409,7 +425,9 @@ def recorded(func):
 
     @functools.wraps(func)
     def tool(*args, **kwargs):
+        cancel.check()                       # the student pressed Stop
         result = func(*args, **kwargs)
+        cancel.check()
         if _ran.get() is not None and not (isinstance(result, dict) and "error" in result):
             _ran.get().append((func.__name__, dict(signature.bind(*args, **kwargs).arguments)))
         return result
@@ -419,13 +437,13 @@ def recorded(func):
 # ---- Tools (built-in ones plus formula tools added in the app) ----
 # the drawing tools keep a recipe next to each picture, so Settings > Look can redraw it
 _DRAWING = [drawing_check.checked(recipes.remember(f)) for f in DIAGRAM_TOOLS + ANIMATION_TOOLS + EXPLAINER_TOOLS]
-BASE_TOOLS = [graph_check.checked(recorded(f)) if f.__name__ in ("animate_dijkstra", "dijkstra_shortest_paths",
-                                                       "draw_explainer", "animate_explainer") else recorded(f)
+BASE_TOOLS = [graph_check.checked(recorded(safe(f))) if f.__name__ in ("animate_dijkstra", "dijkstra_shortest_paths",
+                                                       "draw_explainer", "animate_explainer") else recorded(safe(f))
               for f in [search_course_materials] + ALL_TOOLS + MORE_TOOLS + QUIZ_TOOLS + EXTRA_TOOLS + VIDEO_TOOLS
               + _DRAWING + NUMBER_THEORY_TOOLS + FINITE_FIELD_TOOLS + CIPHER_TOOLS + CIPHER_STEP_TOOLS]
 # Hint mode: nothing that solves a problem. Without these tools there is no result to leak.
 HINT_TOOLS = [search_course_materials] + [
-    f for f in _DRAWING if f.__name__ in ("draw_sequence_diagram", "draw_topology", "draw_packet_header")]
+    safe(f) for f in _DRAWING if f.__name__ in ("draw_sequence_diagram", "draw_topology", "draw_packet_header")]
 HINT_CONFIG = types.GenerateContentConfig(system_instruction=TUTOR_PERSONALITY, tools=HINT_TOOLS)
 TOOLS_VERSION = 0
 CONFIG = None
@@ -505,6 +523,7 @@ def local_available():
     return True, [m["name"] for m in local_ai.installed_models()]
 
 
+LOCAL_ROUNDS = 12          # tool calls in a row, at most ("make the other parts" of a chapter: one per part)
 _media = threading.local()
 
 
@@ -520,6 +539,18 @@ def _record_plan(plan):
     plans = getattr(_media, "plans", None)
     if plans is not None:
         plans.append(plan)
+
+
+def newest_plans(plans):
+    """The plans an answer shows: every video planned in it ("make the other parts" plans
+    five), each once, as it was last changed."""
+    newest = {}
+    for plan in plans:
+        newest.pop(plan["video_title"], None)
+        for title in [t for t, p in newest.items() if p["draft_id"] == plan["draft_id"]]:
+            del newest[title]
+        newest[plan["video_title"]] = plan
+    return list(newest.values())
 
 
 video_tools._show_plan = _record_plan
@@ -885,6 +916,12 @@ class Session:
             self.on_status(message)
 
     def send(self, prompt):
+        cancel.check()
+        reply = self._send(prompt)
+        cancel.check()
+        return reply
+
+    def _send(self, prompt):
         """Send with the best model that works now (see gemini_models.py): a model that
         failed is skipped for a while, and used again after that. If every model is busy,
         wait 2, 4, 8 s and go around again. If every model is gone, look for new ones."""
@@ -1022,7 +1059,8 @@ class Session:
         names, paths = [], []
         label = f"LM Studio: {model}" if studio else f"local: {model}"
         self.gemini_stale = True                 # Gemini's memory misses this turn
-        for _ in range(6):                       # at most 6 rounds of tool use
+        for _ in range(LOCAL_ROUNDS):
+            cancel.check()
             try:
                 if studio:
                     response = lmstudio.chat(model, messages, list(tools.values()))
@@ -1093,6 +1131,7 @@ class Session:
             names, paths, talk = [], [], list(messages)
             try:
                 for _ in range(6):                   # at most 6 rounds of tool use
+                    cancel.check()
                     reply = client.chat.completions.create(model=name, messages=talk,
                                                            **({"tools": specs} if specs else {}))
                     message = reply.choices[0].message
@@ -1202,6 +1241,7 @@ class Session:
     def _rewrite(self, instruction):
         """One short request without tools or history, on at most two models and without
         waiting. None when it fails."""
+        cancel.check()
         for model in gemini_models.order(light=True)[:2]:
             try:
                 return (client.models.generate_content(model=model, contents=instruction).text or "").strip() or None
@@ -1462,6 +1502,6 @@ class Session:
             "tools": names,
             "sources": sources,
             "media": media_from_paths(unique_files),
-            "plans": plans[-1:],                 # the newest plan of this answer (a storyboard card)
+            "plans": newest_plans(plans),        # a storyboard card for each
             "model": model_used,
         }

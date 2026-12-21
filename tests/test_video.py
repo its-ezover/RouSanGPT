@@ -896,9 +896,13 @@ failed = video_tools.change_video_plan(plan["draft_id"], "something Gemini canno
 check("plan: if the change fails, the plan stays as it was",
       "error" in failed and video_tools.load_draft(plan["draft_id"])[1].video_title == "Changed plan")
 video_tools._ask_json = lambda prompt, schema, what, **_: None
-forgot = video_tools.make_video_from_plan("abcdef123456")       # an id Gemini made up: the newest plan
-check("plan: 'make it' makes the newest plan's video and the plan is gone",
-      forgot.get("saved_to") and Path(forgot["saved_to"]).exists() and forgot["video_title"] == "Changed plan"
+forgot = video_tools.make_video_from_plan("abcdef123456")       # an id Gemini made up: named, with the plans that exist
+check("plan: a made-up id is an error naming the real plan, not a switch to the newest one",
+      "error" in forgot and "abcdef123456" in forgot["error"] and "planning" in forgot["error"]
+      and video_tools.load_draft(plan["draft_id"]) is not None)
+made = video_tools.make_video_from_plan(plan["draft_id"])       # the real id makes it
+check("plan: the real id makes that plan's video and the plan is gone",
+      made.get("saved_to") and Path(made["saved_to"]).exists() and made["video_title"] == "Changed plan"
       and video_tools.load_draft(plan["draft_id"]) is None)
 check("plan: with no plan left, making one is an error, not a crash",
       "error" in video_tools.make_video_from_plan("abcdef123456"))

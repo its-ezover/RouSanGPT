@@ -7,7 +7,6 @@ returns (facts, values): facts in words for the checks, values to fill the plan'
 """
 import math
 import re
-from fractions import Fraction
 
 
 def _f(v):
@@ -236,7 +235,7 @@ def tcp_rtt(samples="106, 120, 140, 90, 115", est=100, dev=5, alpha=0.125, beta=
     e, dv, a, b = _f(est), _f(dev), _f(alpha), _f(beta)
     if not xs or min(xs) <= 0 or e < 0 or dv < 0 or not (0 < a <= 1 and 0 < b <= 1):
         raise ValueError("give SampleRTTs above 0 and alpha and beta between 0 and 1")
-    first_s, e0, d0 = xs[0], e, dv
+    e0, d0 = e, dv
     rows = []
     first = str(est_first).strip().lower() in ("1", "true", "yes")
     for s in xs[:12]:

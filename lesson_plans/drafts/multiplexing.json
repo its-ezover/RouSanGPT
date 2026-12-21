@@ -60,7 +60,12 @@
         "Multiplexing: from many sockets, add header",
         "Demultiplexing: header picks the socket"
       ],
-      "narration": "Many processes on one host use the network at the same time. Multiplexing at the sender means handling data from multiple sockets and adding a transport header, which is later used for demultiplexing. Demultiplexing at the receiver means using the header information to deliver each received segment to the correct socket."
+      "narration": "Many processes on one host use the network at the same time. Multiplexing at the sender means handling data from multiple sockets and adding a transport header, which is later used for demultiplexing. Demultiplexing at the receiver means using the header information to deliver each received segment to the correct socket.",
+      "points": [
+        "-",
+        "handle data",
+        "use header info"
+      ]
     },
     {
       "title": "Ports in real apps: YouTube and Zoom",
@@ -164,7 +169,13 @@
         "Client: 9157 to 6428",
         "Reply: 6428 to 9157"
       ],
-      "narration": "On the slide, the server's socket uses port 6428, and two clients use ports 9157 and 5775. A segment from the client on port 9157 to the server carries source port 9157 and destination port 6428. The server's answer swaps them: source port 6428, destination port 9157. The source port is the return address the server uses to reply."
+      "narration": "On the slide, the server's socket uses port 6428, and two clients use ports 9157 and 5775. A segment from the client on port 9157 to the server carries source port 9157 and destination port 6428. The server's answer swaps them: source port 6428, destination port 9157. The source port is the return address the server uses to reply.",
+      "points": [
+        "(6428)",
+        "dest port: 6428",
+        "dest port: 9157",
+        "-"
+      ]
     },
     {
       "title": "UDP and TCP clients in code",
@@ -195,7 +206,13 @@
         "Then send and recv",
         "Source port: chosen by the OS"
       ],
-      "narration": "The two client programs on the slide show the difference in code. UDPClient creates its socket with SOCK DGRAM and sends each message with sendto, giving the server's name and port 12000 every time, then reads the answer with recvfrom. TCPClient creates a SOCK STREAM socket and first calls connect to the server name and port 12000; after that it just calls send and recv, because the connection already knows both ends. The client's own source port is picked by the operating system, as the handwritten note marks."
+      "narration": "The two client programs on the slide show the difference in code. UDPClient creates its socket with SOCK DGRAM and sends each message with sendto, giving the server's name and port 12000 every time, then reads the answer with recvfrom. TCPClient creates a SOCK STREAM socket and first calls connect to the server name and port 12000; after that it just calls send and recv, because the connection already knows both ends. The client's own source port is picked by the operating system, as the handwritten note marks.",
+      "points": [
+        "UDPClient.py",
+        "SOCK_DGRAM",
+        "clientSocket.connect",
+        "-"
+      ]
     },
     {
       "title": "Connection-oriented demultiplexing: TCP",
@@ -246,7 +263,14 @@
         "A,9157 / C,9157 / C,5775",
         "Three different sockets"
       ],
-      "narration": "On the slide, three segments all go to IP address B, destination port 80. One comes from host A, port 9157. Two come from host C, from ports 9157 and 5775. Although they share the destination address and port, the segments are demultiplexed to different sockets, because their source addresses or source ports differ. Even the two segments with source port 9157 are told apart by their source IP addresses, A and C."
+      "narration": "On the slide, three segments all go to IP address B, destination port 80. One comes from host A, port 9157. Two come from host C, from ports 9157 and 5775. Although they share the destination address and port, the segments are demultiplexed to different sockets, because their source addresses or source ports differ. Even the two segments with source port 9157 are told apart by their source IP addresses, A and C.",
+      "points": [
+        "three segments",
+        "A,9157 dest IP, port: B,80",
+        "C,5775",
+        "demultiplexed to different",
+        "C,9157"
+      ]
     },
     {
       "title": "A threaded server",
@@ -270,7 +294,13 @@
         "Still one socket per 4-tuple",
         "Socket is not a process"
       ],
-      "narration": "Many servers are threaded instead. On this slide, server B runs one process, P4, with a thread for each connection. The segments from A, port 9157, and from C, ports 5775 and 9157, still go to three different sockets, because their 4-tuples differ, but all three sockets now belong to the same process. So a socket is not the same thing as a process: one process can hold many connection sockets."
+      "narration": "Many servers are threaded instead. On this slide, server B runs one process, P4, with a thread for each connection. The segments from A, port 9157, and from C, ports 5775 and 9157, still go to three different sockets, because their 4-tuples differ, but all three sockets now belong to the same process. So a socket is not the same thing as a process: one process can hold many connection sockets.",
+      "points": [
+        "threaded server",
+        "P4",
+        "A,9157 dest IP, port: B,80",
+        "P4"
+      ]
     },
     {
       "title": "Summary: multiplexing",
@@ -279,7 +309,11 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
+      "bullets": [
+        "Sender multiplexes: adds port numbers",
+        "UDP: destination port only, one shared socket",
+        "TCP: the whole 4-tuple, a socket per connection"
+      ],
       "narration": "The sender multiplexes data from many sockets by adding port numbers; the receiver demultiplexes by reading them. UDP uses only the destination port, so many senders share one socket. TCP uses the full 4-tuple, so every connection gets its own socket."
     }
   ],
@@ -289,7 +323,7 @@
   "prediction": {
     "before_scene": 9,
     "question": "Three TCP segments reach B on port 80, from A port 9157, C port 9157 and C port 5775. How many sockets receive them?",
-    "answer": "Three: TCP demultiplexes with the whole 4-tuple."
+    "answer": "Three different sockets: TCP demultiplexes with the whole 4-tuple."
   },
   "pause_question": {
     "question": "Which values does UDP demultiplexing use to choose the socket?",

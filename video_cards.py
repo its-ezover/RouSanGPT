@@ -120,6 +120,21 @@ def end_frames(video_title, look):
 PICTURE_BOX = (640, 120, 1230, 450)     # a Predict card's picture: top right, clear of the mascot's corner
 
 
+def question_lines(question, narrow=False):
+    """(text size, row height, lines) of a card's question: smaller when it is long, so the
+    whole question is always on the card."""
+    sizes = ((34, 26, 46), (29, 31, 39), (25, 36, 34), (22, 41, 30), (19, 47, 25)) if narrow else \
+        ((40, 40, 54), (34, 47, 46), (30, 54, 40), (26, 62, 35), (22, 73, 30))
+    for size, width, step in sizes:
+        lines = textwrap.wrap(question, width=width)
+        if len(lines) * step <= QUESTION_ROOM:
+            break
+    return size, step, lines[:QUESTION_ROOM // step]
+
+
+QUESTION_ROOM = 190          # pixels for the question, above the countdown and the answer
+
+
 def think_frames(question, answer, question_end, look, heading="Pause and think", picture=None):
     """frame_fn(t) of the question card: the question while it is read, then a 3-2-1
     countdown, then the answer. Times in seconds from the start of the card. heading:
@@ -142,8 +157,8 @@ def think_frames(question, answer, question_end, look, heading="Pause and think"
                             outline=_accent(look), width=3)
         base.paste(pic, (px, py))
     y = 170
-    q_size, q_width, q_step = (34, 26, 46) if narrow else (40, 40, 54)
-    for line in textwrap.wrap(question, width=q_width)[:4 if narrow else 3]:
+    q_size, q_step, q_lines = question_lines(question, narrow)
+    for line in q_lines:
         rich.draw(d, (80, y), line, q_size, text_color, False, "la")
         y += q_step
     top = max(y + 30, 360)
