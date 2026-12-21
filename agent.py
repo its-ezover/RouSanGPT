@@ -806,6 +806,9 @@ SLIDE_NOTE = ("Explain the whole slide: every part of it, and every row of its t
               "values and the final result. Do not stop with 'and so on'.")
 
 
+ON_THIS_COMPUTER = ("local", "LM Studio")          # how the labels of answers made on this computer start
+
+
 def homework_note(problem):
     return ("HINT MODE IS ON (decided by the app): this message is about a homework problem, so follow the HINT "
             "MODE rules. The tools that solve problems are off. Give one small hint or one guiding question: no "
@@ -1367,7 +1370,8 @@ class Session:
             return self._direct(question, lesson_plans.plans_text())
         quiz.use_state(self.quiz, question)
         recent = [m["text"] for m in self.transcript if m["role"] == "model"][-2:]
-        direct = quiz.handle(self.quiz, question, recent, language, judge=self._rewrite)
+        private = backend in ("local", "lmstudio")      # chosen: nothing the student writes goes online
+        direct = quiz.handle(self.quiz, question, recent, language, judge=None if private else self._rewrite)
         if direct:
             return self._direct(question, direct)
         turns = followups.link(earlier, question, self._hints(), last_slide)
@@ -1376,7 +1380,7 @@ class Session:
             return self._direct(question, direct)
         if hint != self.hint:
             self.hint, self.gemini_stale = hint, True    # Gemini's memory can hold results of the tools
-        if hint and backend != "local" and (checked := self._check_attempt(question, problem, attempts)):
+        if hint and not private and (checked := self._check_attempt(question, problem, attempts)):
             return self._direct(question, homework.ATTEMPT_REPLY[language][checked[1]].format(value=checked[0]),
                                 "Gemini (two solutions compared by the app)")
         quiz_before = self.quiz["questions"]
@@ -1439,7 +1443,7 @@ class Session:
 
         def again(request):
             # Gemini's chat still has the question; the local model only sees what is sent now
-            stateless = model_used.startswith(("local", "Groq"))         # they keep no chat of their own
+            stateless = model_used.startswith((*ON_THIS_COMPUTER, "Groq"))     # they keep no chat of their own
             return self._answer(f"{prompt}\n\n{request}" if stateless else request, backend)
         try:
             text, names, paths, model_used = self._answer(prompt, backend, slides)
@@ -1478,7 +1482,7 @@ class Session:
         if unique_files:
             print("  (files for the chat:", unique_files, ")", flush=True)
 
-        online, answer = not model_used.startswith("local"), text
+        online, answer = not model_used.startswith(ON_THIS_COMPUTER), text   # (a local answer is never sent out)
         if self.quiz["questions"] is not quiz_before and self.quiz["questions"]:
             text = quiz.question_text(self.quiz, 1, language, start=True)    # the AI can change the options
         else:

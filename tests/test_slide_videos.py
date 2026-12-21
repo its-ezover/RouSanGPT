@@ -526,10 +526,10 @@ check("points: a lesson plan names the line, or the second such line",
       [video_beats.line_called(_tcp, w) for w in ("acknum=34", "Seq=92#2", "Seq=92#3")] == ["line 5", "line 4", ""])
 _real_ask, video_tools._ask_json = video_tools._ask_json, lambda *a, **k: None
 check("points: used without the AI; '-' points at nothing",
-      [b.point_at for b in video_tools._fixed_beats("t", _tcp, "detailed", ["ACKnum=34", "Seq=92#2", "-"])]
+      [b.point_at for b in video_tools._fixed_beats(_tcp, "detailed", ["ACKnum=34", "Seq=92#2", "-"])]
       == ["line 5", "line 4", ""])
 check("points: 'waits for the FIN' is not the state FIN WAIT 1",
-      video_tools._fixed_beats("t", _tcp, "detailed")[0].point_at != "line 1")
+      video_tools._fixed_beats(_tcp, "detailed")[0].point_at != "line 1")
 video_tools._ask_json = _real_ask
 video_beats.slide_text_lines = _saved_lines
 

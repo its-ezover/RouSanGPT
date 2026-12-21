@@ -185,6 +185,13 @@ EFFECTS = ENTRANCE + EMPHASIS + EXIT + ("motion_path",) + POINTERS
 
 
 
+def mood_of(sentence):
+    """The mascot's mood for a sentence nobody chose one for."""
+    if sentence.rstrip().endswith("?"):
+        return "thinking"
+    return "proud" if re.match(r"\s*(?:So|To sum up)\b", sentence) else "calm"
+
+
 def detail_level(value=None):
     """A known detail level: value, or the one in Settings, or Detailed."""
     value = value.strip().lower() if isinstance(value, str) else None    # "Detailed ", 5, [] ...
@@ -2287,6 +2294,30 @@ def line_called(scene, wanted):
     return f"line {found[nth - 1]}" if len(found) >= nth else ""
 
 
+def _fits(sentence, text):
+    """How well a slide's line fits a sentence that shares words with it: the words they share, how
+    much of the line that is, and whether the line's own label ("interface: ...") is what the
+    sentence starts with ("An interface is the connection...")."""
+    said, words = _aim_words(sentence), _aim_words(text)
+    shared = len(said & words)
+    label = _aim_words(text.split(":", 1)[0]) if ":" in text else set()
+    start = _aim_words(" ".join(re.findall(r"[\w.-]+", sentence)[:4]))
+    return shared + 2 * shared / max(1, len(words)) + (2 if label and label <= start else 0)
+
+
+def _best_with_address(scene, sentence):
+    """Of the lines that show the IP address a sentence says, the one that fits it best
+    ("223.1.1.1 = 11011111 ...", not the figure's label "223.1.1.1"), or ""."""
+    name = this_address(scene, sentence)[1]
+    if not name or scene.diagram_type != "course_slide":
+        return name
+    parts = _parts(scene)
+    address = re.sub(r"\s+", "", _ADDRESS.search(sentence).group(0))
+    same = [(n, t) for n, t in parts if _shown_in(address, [(n, t)])]
+    said = set(_numbers(sentence))
+    return max(same, key=lambda p: len(said & set(_numbers(p[1]))), default=(name, ""))[0]
+
+
 def aim_beats(scene, beats, detail=None):
     """The beats of a written scene with what each sentence is about shown, found
     without the AI: on a lecture slide the line it talks about (a box, and the camera
@@ -2322,11 +2353,12 @@ def aim_beats(scene, beats, detail=None):
         said = _aim_words(beat.sentence)
         point, best, on_step = beat.point_at, 0, None
         if not point and kind in ("course_slide", "topology", "flowchart"):   # (as parts_said: the part that
-            point = this_address(scene, beat.sentence)[1] or part_said(scene, beat.sentence)   # shows its address
+            point = _best_with_address(scene, beat.sentence) or part_said(scene, beat.sentence)   # shows its address
             best = 2 if point else 0                                             # or its numbers is lit)
         if not point:
             numbers = {n for n in slide_lines.numbers_in(beat.sentence)
                        if not re.fullmatch(r"\d(?:\.0+)?", str(n).strip())}   # (a small count says nothing: "set to 1")
+            fit = 0.0
             for j, (name, text, step) in enumerate(targets):
                 if sequence and not message <= j <= message + 1:
                     continue                          # the messages are told in their order
@@ -2337,8 +2369,9 @@ def aim_beats(scene, beats, detail=None):
                         point, best, on_step = name, 50, step
                     continue
                 score = 2 * len(numbers & set(slide_lines.numbers_in(text))) + len(said & _aim_words(text))
-                if score > best:
-                    point, best, on_step = name, score, step
+                close = score - len(said & _aim_words(text)) + _fits(beat.sentence, text) if kind == "course_slide" and score >= 2 else score
+                if best < 50 and close > fit:
+                    point, best, on_step, fit = name, score, step, close
             if best < 2:
                 point, on_step = "", None
             elif sequence:

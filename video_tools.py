@@ -1027,50 +1027,29 @@ BEAT_WORKERS = 4           # scenes whose beats are asked for at the same time (
                            # free key's requests-per-minute limit: 429 errors, then weaker models)
 
 
-FIXED_BEATS_NOTE = """
-
-THIS SCENE'S WORDS ARE WRITTEN AND REVIEWED. Give exactly one beat for each sentence
-below, in this order, its "sentence" copied word for word (never change, add, join or
-drop a sentence). Choose only each beat's step, mood, point_at, on_word, effect and board.
-{numbered}"""
-
-
-def _fixed_beats(topic, scene, detail, points=()):
-    """The beats of a scene whose narration a lesson plan wrote: its sentences word for
-    word; the AI only chooses the step of the picture and what to point at or zoom to.
-    Without a usable answer, the picture's steps are spread over the sentences. points: what
-    the lesson plan says each sentence points at (PlanScene.points)."""
+def _fixed_beats(scene, detail, points=()):
+    """The beats of a scene whose narration a lesson plan wrote: its sentences word for word,
+    without the AI (its words are reviewed, so a scripted video never waits for Gemini nor uses
+    its quota). video_beats.aim_beats finds what each sentence points at and the step of the
+    picture it tells. points: what the lesson plan says each sentence points at (PlanScene.points)."""
     sentences = video_beats.split_sentences(scene.narration)
     if not sentences:
         return None
     points = list(points) if len(points) == len(sentences) else [""] * len(sentences)
     lines = [video_beats.line_called(scene, p) if p not in ("", "-") else "" for p in points]
-
-    def aimed(beats):
-        beats = [b.model_copy(update={"point_at": line, "on_word": "", "effect": ""}) if line else b
-                 for b, line in zip(beats, lines)]
-        return [b.model_copy(update={"point_at": "", "on_word": "", "effect": ""}) if p == "-" else b
-                for b, p in zip(video_beats.aim_beats(scene, beats, detail), points)]
-
     n_steps = len(video_beats.scene_steps(scene, detail)["steps"])
-    numbered = "\n".join(f"  {i}. {x}" for i, x in enumerate(sentences, start=1))
-    try:
-        prompt = video_beats.beats_prompt(topic, [scene], detail, whole=True) + FIXED_BEATS_NOTE.format(numbered=numbered)
-        answer = _ask_json(prompt, BeatsAnswer, "video beats (written scene)", fast=True)
-        beats = list(answer.scenes[0].beats) if answer and answer.scenes else []
-    except Exception as e:
-        print(f"  (written scene's beats failed: {str(e)[:70]})", flush=True)
-        beats = []
-    if len(beats) == len(sentences):
-        beats = [Beat(**{**BeatAnswer.model_validate(b).model_dump(), "sentence": x}) for b, x in zip(beats, sentences)]
-        cleaned = video_beats.clean_beats(scene, beats, detail)
-        if cleaned and len(cleaned) == len(sentences):
-            return aimed([c.model_copy(update={"sentence": x}) for c, x in zip(cleaned, sentences)])
-    print(f"  (beats of '{scene.title[:30]}': chosen without the AI, for its {len(sentences)} written sentences)",
-          flush=True)
-    spread = [Beat(sentence=x, step=min(n_steps - 1, i * n_steps // len(sentences)) if n_steps else -1, mood="calm",
-                   point_at="", on_word="", effect="") for i, x in enumerate(sentences)]
-    return aimed(spread)
+    beats = [Beat(sentence=x, step=min(n_steps - 1, i * n_steps // len(sentences)) if n_steps else -1,
+                  mood=video_beats.mood_of(x), point_at=line, on_word="", effect="")
+             for i, (x, line) in enumerate(zip(sentences, lines))]
+    out, shown = [], -1
+    for b, p in zip(video_beats.aim_beats(scene, beats, detail), points):
+        if p == "-":
+            b = b.model_copy(update={"point_at": "", "on_word": "", "effect": ""})
+        if b.step <= shown:                   # the same step goes on: only its first sentence has the number
+            b = b.model_copy(update={"step": -1})     # (else a bullet came with its last, and arrows all at once)
+        shown = max(shown, b.step)
+        out.append(b)
+    return out
 
 
 def _scene_beats(topic, scene, detail, known=None, most_words=None, teach_bullets=False, section="", whole=False,
@@ -1222,7 +1201,7 @@ def add_beats(topic, board, on_status=None, on_scene=None):
             most = None                       # no length limit (video_rules.VIDEO_RULES)
             middle = {k for k in todo if 0 < k < len(scenes) - 1}    # not the intro or the summary
             whole = True                      # every scene explains everything it shows
-            jobs = {pool.submit(cancel.carried(_fixed_beats), topic, scenes[k], detail,
+            jobs = {pool.submit(cancel.carried(_fixed_beats), scenes[k], detail,
                                 plan.scenes[k].points) if lesson_plans.scene_written(plan, k) else
                     pool.submit(cancel.carried(_scene_beats), topic, scenes[k], detail, known[k], most, k in middle,
                                 section_of(k) if k in middle else "", whole, others_of(k) if k in middle else None,
@@ -2787,7 +2766,7 @@ def still_clip(png, mp3, clip, pause=0.6, overlay=None):
 # scene is made again in the same way (same text and picture, look, voice, quality and
 # mascot): making a video again, or changing one scene, then takes seconds.
 CACHE_DAYS = 30            # clips not used for this long are deleted
-CACHE_VERSION = 25         # raise it when scenes are drawn differently: old clips are not used
+CACHE_VERSION = 26         # raise it when scenes are drawn differently: old clips are not used
 
 
 def _cache_dir():

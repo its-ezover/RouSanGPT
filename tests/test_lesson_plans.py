@@ -213,17 +213,10 @@ check(f"written: it passes every storyboard and video check ({words_found})",
                                                        "TCP 3-way handshake"))
 scene = wb.scenes[1]
 sentences = video_beats.split_sentences(scene.narration)
-beats = video_tools._fixed_beats("TCP 3-way handshake", scene, "detailed")
-check("written: without an AI answer, each sentence is one beat, word for word, the steps spread over them",
+beats = video_tools._fixed_beats(scene, "detailed")
+check("written: without the AI, each sentence is one beat, word for word, the steps spread over them",
       [b.sentence for b in beats] == sentences and beats[0].step == 0
-      and beats[-1].step == len(video_beats.scene_steps(scene, "detailed")["steps"]) - 1)
-reworded = video_tools.BeatsAnswer(scenes=[video_tools.SceneBeats.model_validate(
-    {"number": 1, "beats": [{"sentence": "Something else entirely.", "step": i, "mood": "calm", "point_at": "", "on_word": "",
-                "effect": "", "board": ""} for i in range(len(sentences))]})])
-video_tools._ask_json = fake_ask([reworded])
-beats = video_tools._fixed_beats("TCP 3-way handshake", scene, "detailed")
-check("written: an AI that rewords the sentences only chooses the steps; the words stay the plan's",
-      [b.sentence for b in beats] == sentences)
+      and max(b.step for b in beats) == len(video_beats.scene_steps(scene, "detailed")["steps"]) - 1)
 video_tools.REQUEST.reset(token)
 video_tools._ask_json = saved_ask
 

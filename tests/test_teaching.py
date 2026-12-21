@@ -74,7 +74,8 @@ check("not for thanks", not ask("thanks a lot"))
 check("the video prompts never have it", "check question" not in teaching_style.BEGINNER.lower())
 
 # ---- a comparison before the hard term, all the way to the spoken sentences ----
-video_tools._ask_json = lambda *a, **k: None               # (no AI: the written words must still be said)
+asked = []
+video_tools._ask_json = lambda prompt, schema, what, **k: asked.append(what)     # (must never be needed)
 COMPARISONS = {"dns": "contacts on your phone", "ip_subnetting": "like a street", "rsa": "open padlock",
                "tcp_3_way_handshake": "like a phone call", "web_caching": "shop near your home"}
 for name, words in COMPARISONS.items():
@@ -91,6 +92,63 @@ for name, words in COMPARISONS.items():
     if plan.scenes[0].points or plan.scenes[1].points:
         beat = next(b for s in board.scenes for b in s.beats if words in b.sentence)
         check(f"{name}: nothing is pointed at during the comparison", not beat.point_at)
+
+check("a scripted video never asks an AI", not asked)
+
+# ---- what a sentence points at, found without an AI ----
+LINES = ["IP address: 32-bit identifier for host, router interface", "interface: connection",
+         "IP addresses associated with each interface", "223.1.1.1",
+         "223.1.1.1 = 11011111 00000001 00000001 00000001"]
+real_lines = video_beats.slide_text_lines
+video_beats.slide_text_lines = lambda s: [{"text": t, "box": [0, 0, 1, 1]} for t in LINES]
+slide = video_tools.Scene.model_validate({**video_tools._BLANK_SCENE, "title": "IP", "diagram_type": "course_slide",
+                                          "slide_file": "a.pdf", "slide_number": 1, "narration":
+    "An IP address is a 32-bit identifier for a host or router interface. An interface is the connection between a "
+    "host or router and a physical link. "
+    "223.1.1.1 is 11011111 00000001 00000001 00000001 in binary."})
+check("each sentence points at its own line", [b.point_at for b in video_tools._fixed_beats(slide, "normal")] ==
+      ["line 1", "line 2", "line 5"])
+video_beats.slide_text_lines = real_lines
+
+# ---- the picture follows the voice: a step starts once, with its first sentence ----
+for name in ("rsa", "tcp_3_way_handshake", "dns"):
+    plan = plan_router.concrete(lesson_plans.load(lesson_plans.PLANS_DIR / f"{name}.json"))
+    board = video_tools.built_step_by_step(lesson_plans.write_board(plan, plan.topic, "", "normal"))
+    moving = [(s, video_tools._fixed_beats(s, "normal"), video_beats.scene_steps(s, "normal")["frames"])
+              for s in board.scenes if s.diagram_type.startswith("anim_")]
+    check(f"{name}: every animation is timed to its sentences", moving and all(video_beats.step_anchors(
+        beats, [(b.sentence, 5.0 * i, 5.0 * i + 4) for i, b in enumerate(beats)],
+        [0.6 + 1.6 * i for i in range(max(frames) + 1)], frames) for _, beats, frames in moving))
+    first = video_tools._fixed_beats(board.scenes[0], "normal")
+    check(f"{name}: the first bullet comes with the first sentence", [b.step for b in first].count(0) == 1
+          and first[0].step == 0)
+
+# ---- LM Studio runs on this computer: its answers are not sent out, and a retry keeps the question ----
+sent = []
+
+
+def studio(replies, question, **state):
+    session, online = agent.Session(**state), []
+    session._rewrite = lambda instruction: online.append(instruction)
+    replies = iter(replies)
+
+    def answer(prompt, backend, slides=()):
+        sent.append(prompt)
+        return next(replies), [], [], "LM Studio: fake"
+    session._answer = answer
+    sent.clear()
+    session.ask(question, backend="lmstudio")
+    return online
+
+
+HARD = ("Notwithstanding aforementioned considerations, interconnection establishment necessitates synchronization of "
+        "heterogeneous infrastructural participants throughout internetworking environments, consequently guaranteeing "
+        "comprehensive acknowledgement characteristics. ") * 3
+online = studio([HARD, HARD], "Animate the TCP three-way handshake")
+check("a retry sends LM Studio the question again", len(sent) == 2 and "Animate the TCP" in sent[1])
+check("an LM Studio answer is never sent to Gemini or Groq", not online)
+check("nor a homework attempt", not studio(["Try the first step."], "this is my homework: how long does it take to send "
+                                           "8000 bits at 1000 bps? i got 8 seconds"))
 
 # ---- a wrong number never reaches a video ----
 BLANK = dict(video_tools._BLANK_SCENE)
