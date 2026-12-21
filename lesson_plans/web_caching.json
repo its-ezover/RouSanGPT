@@ -40,7 +40,8 @@
         "A cache answers for the origin server",
         "The browser asks the cache first"
       ],
-      "narration": "Why does a page you opened a minute ago load almost at once the second time? A web cache, also called a proxy server, satisfies the client's request without involving the origin server. The user sets the browser to send all its HTTP requests to the cache. When the cache already holds the object, the cache returns it to the browser straight away. When the cache does not hold it, the cache asks the origin server for the object, keeps a copy, and then returns it to the client."
+      "narration": "Why does a page you opened a minute ago load almost at once the second time? A web cache is like a shop near your home: you get popular things there, without a trip to the factory. A web cache, also called a proxy server, satisfies the client's request without involving the origin server. The user sets the browser to send all its HTTP requests to the cache. When the cache already holds the object, the cache returns it to the browser straight away. When the cache does not hold it, the cache asks the origin server for the object, keeps a copy, and then returns it to the client.",
+      "points": ["", "-", "", "", "", ""]
     },
     {
       "title": "Why web caching",

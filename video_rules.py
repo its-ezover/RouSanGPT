@@ -434,6 +434,12 @@ PAUSE_MATH = 1.1           # after a calculation
 PAUSE_MEANING = 0.9        # after the "So ..." sentence that says what a result means
 
 
+PAUSE_TERM = 0.8           # after a sentence that defines a term
+
+
+PAUSE_THINK = 1.2          # after a question, so the student can think
+
+
 MAX_BEATS = 8              # sentences in one scene (Quick; see DETAILS)
 
 
@@ -2101,7 +2107,10 @@ def check_video(board, plan=None, request="", topic="", srt=None, zooms=None):
                 found.append((k, "filler", f"'{sentence[:80]}'"))
             elif internal_talk(sentence):
                 found.append((k, "how it is made", f"'{sentence[:80]}'"))
+        reviewed = bool(k) and lesson_plans.scene_written(plan, k - 1)
         for j, reason in padding(said, scene, about):
+            if reviewed and "analogy" in reason:
+                continue                      # a comparison the lesson plan's own words make, before a definition
             if not is_filler(said[j]):
                 found.append((k, "why" if "why" in reason else "analogies" if "analogy" in reason else
                               "consequences" if "consequence" in reason else "basic words", f"'{said[j][:70]}': {reason}"))

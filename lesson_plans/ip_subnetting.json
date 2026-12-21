@@ -68,7 +68,8 @@
         "Subnet part, host part",
         "Reach each other without a router"
       ],
-      "narration": "An IP address has two parts. The subnet part is the high-order bits, and the host part is the low-order bits. A subnet is a set of device interfaces with the same subnet part in their IP addresses. Interfaces of one subnet can physically reach each other without an intervening router. Without a router, an interface can reach only the interfaces of its own subnet. In the network shown, 223.1.1.1, 223.1.1.2, 223.1.1.3 and 223.1.1.4 share the subnet part 223.1.1, so they form one subnet. The whole network shown has 3 subnets, under the network address 223.1.0.0/16."
+      "narration": "An IP address has two parts. The subnet part is the high-order bits, and the host part is the low-order bits. A subnet is like a street: the houses on it share the street name, and each has its own number. A subnet is a set of device interfaces with the same subnet part in their IP addresses. Interfaces of one subnet can physically reach each other without an intervening router. Without a router, an interface can reach only the interfaces of its own subnet. In the network shown, 223.1.1.1, 223.1.1.2, 223.1.1.3 and 223.1.1.4 share the subnet part 223.1.1, so they form one subnet. The whole network shown has 3 subnets, under the network address 223.1.0.0/16.",
+      "points": ["", "", "-", "", "", "", "", ""]
     },
     {
       "title": "Finding the subnets",

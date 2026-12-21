@@ -2787,7 +2787,7 @@ def still_clip(png, mp3, clip, pause=0.6, overlay=None):
 # scene is made again in the same way (same text and picture, look, voice, quality and
 # mascot): making a video again, or changing one scene, then takes seconds.
 CACHE_DAYS = 30            # clips not used for this long are deleted
-CACHE_VERSION = 24         # raise it when scenes are drawn differently: old clips are not used
+CACHE_VERSION = 25         # raise it when scenes are drawn differently: old clips are not used
 
 
 def _cache_dir():
@@ -3487,6 +3487,10 @@ def _make_from_board(topic, board, on_status=None, detail=None, prepared=None):
         board = with_prediction(topic, board)     # a worked example: the student guesses its result first
     else:                                     # the plan's pictures, prediction and pause question
         board = lesson_plans.follow(plan, board, REQUEST.get() or "")
+    board, still_wrong = without_wrong_numbers(board, plan, REQUEST.get() or "", topic)
+    if still_wrong:                           # never a video that teaches a wrong number
+        return {"error": f"The video was not made: its script says {', '.join(still_wrong[:4])}, which none of its "
+                         "calculations or pictures give. Please ask for the video again."}
     Path("videos").mkdir(exist_ok=True)
     safe = re.sub(r"[^A-Za-z0-9]+", "_", board.video_title).strip("_")[:40] or "video"
     out_file = Path("videos") / f"{safe}_{int(time.time())}.mp4"
@@ -3515,6 +3519,99 @@ def _make_from_board(topic, board, on_status=None, detail=None, prepared=None):
         + (f" Tell the student, word for word: \"{note}\"" if note else ""),
         **({"note": note} if note else {}),
     }
+
+
+def _material_numbers(plan):
+    """The numbers in the course material of a plan's topic (its slides and pages), or none."""
+    import course_map
+    import plan_router
+    try:
+        entry = course_map.by_id(plan.map_id) if plan is not None and plan.map_id else None
+        return set(video_rules._numbers(" ".join(t for _, t in plan_router.material(entry)))) if entry else set()
+    except Exception as e:
+        print(f"  (the course material's numbers were not read: {str(e)[:80]})", flush=True)
+        return set()
+
+
+def _worked_out(n, sentences, given):
+    """True when a number is right although no calculator gave it: worked out from numbers said with
+    it or just before ("2 to the power 9 is 512"), rounded from a given one ("about 3.2" for
+    3.208), part of a given address (223.1.1 of 223.1.1.4), or in the course material (given)."""
+    if n in given:
+        return True
+    if n.count(".") > 1 or "/" in n:           # an address, a block, or the start of one
+        start = ".".join(n.split("/")[0].split(".")[:3]).removesuffix(".0")
+        return any(g.count(".") > 1 and g.startswith(start) for g in given)
+    value = float(n)
+    near = [float(x) for s in sentences for x in video_rules._numbers(s) if x != n and x.count(".") < 2 and "/" not in x]
+    near += [2.0] if any(re.search(r"\bbits?\b|\bpower\b", s) for s in sentences) else []
+    close = max(1e-9, 0.006 * abs(value))
+    plain = [float(g) for g in given if g.count(".") < 2 and "/" not in g]
+    if "." in n and any(abs(round(g, len(n.split(".")[1])) - value) < 1e-9 for g in plain):
+        return True
+    if any(abs(g * k - value) <= 1e-9 * max(1, value) for g in plain for k in (1000, 1e6, 0.001, 8, 0.125, 100, 0.01)):
+        return True                            # the same amount in another unit
+    for i, a in enumerate(near):
+        for j, b in enumerate(near):
+            if i == j:
+                continue
+            results = [a + b, a - b, a * b, a / b if b else None, a % b if b else None,
+                       a ** b if 0 < a < 1e4 and 0 <= b < 65 else None]
+            for r in results:
+                if r is not None and any(abs(r * k + d - value) <= close for k, d in ((1, 0), (100, 0), (1, -2), (1, -1), (1, 1))):
+                    return True
+    return False
+
+
+def without_wrong_numbers(board, plan, request="", topic=""):
+    """(storyboard, [numbers still wrong]): no sentence the AI wrote says a number that nothing
+    computed or shows (video_rules.unexplained_numbers: "3000 milliseconds" for 3208). Such a
+    sentence is left out; one that starts a step says the step's own computed text instead; a
+    Predict or "Pause and think" card with one is left out. A lesson plan's written scenes and
+    cards are reviewed: never touched."""
+    import lesson_plans
+
+    said = video_rules.spoken(board)
+    order = {}                                 # a sentence -> it and the two before it in its scene
+    for i, (k, sentence) in enumerate(said):
+        order.setdefault((k, sentence), [s for j, s in said[max(0, i - 2):i + 1] if j == k])
+    given = video_rules.allowed_numbers(board, plan, request, topic) | _material_numbers(plan)
+
+    def wrong(b):
+        return [(k, sentence, n) for k, sentence, n in video_rules.unexplained_numbers(b, plan, request, topic)
+                if not (k and lesson_plans.scene_written(plan, k - 1))
+                and not _worked_out(n, order.get((k, sentence), [sentence]), given)]
+    found = wrong(board)
+    if not found:
+        return board, []
+    for k, sentence, n in found:
+        print(f"  (wrong number {n} in scene {k}: {sentence[:80]!r})", flush=True)
+    scenes = list(board.scenes)
+    for k in sorted({k for k, _, _ in found if k}):
+        scene, bad = scenes[k - 1], {s for j, s, _ in found if j == k}
+        if scene.beats:
+            steps = video_beats.scene_steps(scene, board.detail)["steps"]
+            beats = []
+            for b in scene.beats:
+                if b.sentence not in bad:
+                    beats.append(b)
+                elif 0 <= b.step < len(steps):
+                    text = str(steps[b.step]).removeprefix("the result: ").strip()
+                    beats.append(b.model_copy(update={"sentence": text[:1].upper() + text[1:].rstrip(".") + "."}))
+            scenes[k - 1] = scene.model_copy(update={"beats": beats, "narration": " ".join(b.sentence for b in beats)}) \
+                if beats else scene
+        else:
+            kept = [s for s in video_beats.split_sentences(scene.narration) if s not in bad]
+            scenes[k - 1] = scene.model_copy(update={"narration": " ".join(kept)}) if kept else scene
+    update = {"scenes": scenes}
+    cards = {s for k, s, _ in found if not k}
+    for card, extra in (("predict", {"predict_before": 0}), ("think", {})):
+        texts = [getattr(board, f"{card}_question"), getattr(board, f"{card}_answer")]
+        written = plan is not None and (plan.prediction if card == "predict" else plan.pause_question) and not plan.auto
+        if not written and cards & {s for t in texts for s in video_beats.split_sentences(t)}:
+            update.update({f"{card}_question": "", f"{card}_answer": "", **extra})
+    board = board.model_copy(update=update)
+    return board, sorted({n for k, _, n in wrong(board) if k})
 
 
 def plan_note(plan):

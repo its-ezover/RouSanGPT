@@ -29,7 +29,7 @@
         "Public key (e, n) encrypts",
         "Private key (d, n) decrypts"
       ],
-      "narration": "How can a stranger send you a secret message when the two of you never shared a key? RSA is a public-key cryptosystem: each user has a public key, which anyone may know, and a private key, which only its owner knows. The public key (e, n) encrypts, and the private key (d, n) decrypts. Anyone can encrypt a message with your public key, but only your private key can decrypt it. This video builds a small RSA key with p = {p} and q = {q}, encrypts the message m = {m}, and decrypts it again."
+      "narration": "How can a stranger send you a secret message when the two of you never shared a key? RSA works like an open padlock: anyone can snap it shut, but only you have the key to open it. RSA is a public-key cryptosystem: each user has a public key, which anyone may know, and a private key, which only its owner knows. The public key (e, n) encrypts, and the private key (d, n) decrypts. Anyone can encrypt a message with your public key, but only your private key can decrypt it. This video builds a small RSA key with p = {p} and q = {q}, encrypts the message m = {m}, and decrypts it again."
     },
     {
       "title": "Making n and phi(n)",

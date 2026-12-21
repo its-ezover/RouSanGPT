@@ -13,6 +13,8 @@ from video_rules import (  # noqa: E402,F401  (the rules live in video_rules.py)
     PAUSE_BINARY,
     PAUSE_MATH,
     PAUSE_MEANING,
+    PAUSE_TERM,
+    PAUSE_THINK,
     NARRATED_STEPS,
     FAST_LEAST,
     TAUGHT_SENTENCES,
@@ -126,19 +128,34 @@ def sentence_times(text, words):
 
 # ---------- time to think: a pause after a result, so a beginner can follow the maths ----------
 _BINARY = re.compile(r"(?<![01])[01]{8}(?![01])")
-_MATH = re.compile(r"=|\bequals?\b|\bminus\b|\bplus\b|\btimes\b|\bdivided\b|\bto the (?:power|\d)|\^|"
-                   r"\bgives?\b[^.]*\d|\bleaves?\b[^.]*\d|\bAND\b|\bXOR\b|\bremainder\b", re.I)
+_MATH = re.compile(r"(?i:=|\bequals?\b|\bminus\b|\bplus\b|\btimes\b|\bdivided\b|\bto the (?:power|\d)|\^|"
+                   r"\bgives?\b[^.]*\d|\bleaves?\b[^.]*\d|\bXOR\b|\bremainder\b)|\bAND\b")   # AND, never "and"
+# a sentence that says what a term is: "A subnet is a set of...", "HTTP is the protocol that...", "TTL stands for..."
+_DEFINES = re.compile(
+    r"^(?:An? )?(?!(?:this|that|it|these|those|there|here|the|so)\b)(?:[\w()/-]+ ){1,4}(?:is|are) (?:an?|the) [^.?!]*?"
+    r"(?:\b(?:that|which|who|where|for|of|between)\b|:)|"
+    r"\b(?:is|are) called (?!by\b)|\bstands? for\b|\brefers? to\b|"
+    r"^(?!(?:this|that|it|which|so)\b)(?:[\w()/.-]+ ){1,5}means\b", re.I)
+
+
+def is_definition(sentence):
+    """True when a sentence defines a term (never a consequence: "this means the packet is lost")."""
+    return bool(_DEFINES.search(sentence.strip())) and not re.match(r"\s*An? [\w-]+(?: [\w-]+)? is like\b", sentence, re.I)
 
 
 def thinking_pause(sentence):
     """Seconds of silence after a sentence, so the student can follow it: bits, a
-    calculation, or what a result means; 0 for the others."""
+    calculation, what a result means, a question to think about, or a new term; 0 for the others."""
     if _BINARY.search(sentence):
         return PAUSE_BINARY
     if _MATH.search(sentence) and re.search(r"\d", sentence):
         return PAUSE_MATH
     if re.match(r"\s*So\b", sentence):
         return PAUSE_MEANING
+    if sentence.rstrip().endswith("?"):
+        return PAUSE_THINK
+    if is_definition(sentence):
+        return PAUSE_TERM
     return 0.0
 
 

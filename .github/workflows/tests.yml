@@ -104,6 +104,9 @@ jobs:
       - name: Explanations a beginner can follow (reading level, simpler answers)
         run: python tests/test_plain.py
 
+      - name: How the app teaches (quick check, pauses, comparisons, no wrong numbers)
+        run: python tests/test_teaching.py
+
       - name: The phone app (with the files it shares with the PC app)
         run: |
           python android/copy_tools.py

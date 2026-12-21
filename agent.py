@@ -786,6 +786,15 @@ HINT_OFF_NOTE = ("Hint mode is OFF (decided by the app). An exam date, studying,
                  "from a textbook's end-of-chapter problems, give a hint and not the solution.")
 
 
+# a request to teach something (a video ends with its own "Pause and think" instead)
+_TEACHES = re.compile(r"\b(?:explain|teach me|describe|what(?:'s| is| are)|how (?:do|does|is|are)|difference between"
+                      r"|compare)\b|اشرح|شو يعني|ما هو|ما هي|كيف|الفرق", re.I)
+QUICK_CHECK_NOTE = ("If you explain a topic now, end with ONE short check question about it, and make it the last thing you "
+                    "write (no other question or offer after it). The student must REASON with the idea on a new small "
+                    "case: never ask for something your answer already says, or that can be read off the question "
+                    "itself (never \"how many prefix bits does 10.0.0.0/23 have?\"). Do not give its answer.")
+
+
 _MORE = re.compile(r"\b(?:explain|tell me|say) (?:it |that |this )?(?:more|further|better)\b|\bmore details?\b"
                    r"|\bin (?:more )?detail\b|\bgo deeper\b|اشرح\w* (?:اكتر|أكثر|اكثر|كمان)|وضح\w* (?:اكتر|أكثر|اكثر)"
                    r"|تفاصيل", re.I)
@@ -1383,6 +1392,8 @@ class Session:
             note = homework_note(problem) + " " + note
         elif not quiz.waiting(self.quiz):
             note = HINT_OFF_NOTE + " " + note
+            if _TEACHES.search(question) and not wants_video(question):      # (an open quiz: its answers come first)
+                note = QUICK_CHECK_NOTE + " " + note
         else:
             note = quiz.HELP_NOTE + " " + note
         if not hint and earlier and _MORE.search(question):

@@ -30,7 +30,7 @@
         "Agree to talk",
         "Agree on first sequence numbers"
       ],
-      "narration": "Before a TCP client and server exchange any data, how do they agree to talk? TCP is connection-oriented: the client and the server set up a connection first. They do it with the 3-way handshake, three segments sent before any data. In the handshake, both sides agree to talk and agree on their first sequence numbers. Each side chooses its own initial sequence number, and the other side learns it from the handshake. After the handshake, both sides know the connection is established, and both are ready to send data."
+      "narration": "Before a TCP client and server exchange any data, how do they agree to talk? TCP starts like a phone call: before the real talk, both sides check that they hear each other. TCP is connection-oriented: the client and the server set up a connection first. They do it with the 3-way handshake, three segments sent before any data. In the handshake, both sides agree to talk and agree on their first sequence numbers. Each side chooses its own initial sequence number, and the other side learns it from the handshake. After the handshake, both sides know the connection is established, and both are ready to send data."
     },
     {
       "title": "The three segments",
