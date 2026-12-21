@@ -787,7 +787,7 @@ _VIDEO_REQUEST = re.compile(
     r"\W*(?:(?:please|now|ok|okay|hi|hey|hello)\W+)*(?:(?:can|could|will|would) you (?:please )?)?"
     r"(?:(?:i (?:want|need)|i'd like)(?: you to)? )?(?:(?:make|create|generate|produce|show|give)(?: me| us)? )?"
     r"(?:(?:an?|the|another) )?(?P<detail>quick|short|normal|detailed|full|long)?[- ]?(?:educational )?video"
-    r"(?: (?:about|on|of|for|explaining|to explain|that explains|which explains)| explain(?:s|ing)?)"
+    r"(?: (?:about|on|of|for|explaining|to explain|that explains|which explains)| expl\w+)"
     r" (?P<topic>.+?)(?:,? (?:please|thanks|thank you))?\W*", re.I)
 _VIDEO_DETAIL = {"quick": "quick", "short": "quick", "normal": "normal", "detailed": "detailed", "full": "full",
                  "long": "full"}

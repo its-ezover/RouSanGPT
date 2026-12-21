@@ -45,6 +45,7 @@ from typing import Any
 from pydantic import BaseModel
 
 import app_paths
+import slide_images
 
 PLANS_DIR = app_paths.CODE_DIR / "lesson_plans"
 DRAFTS_DIR = PLANS_DIR / "drafts"
@@ -244,6 +245,14 @@ def slide_ref(ref):
     return (match[0], number) if match else (name, number)
 
 
+def _on_this_computer(name, scene):
+    """False when the course has slides here but not this deck: the scene is one of bullets from the
+    start, so each comes with its sentence (else all came at once, and nothing was pointed at)."""
+    folder = slide_images.MATERIALS
+    return not scene.bullets or (folder / name).exists() or \
+        not any(f.suffix.lower() in (".pptx", ".pdf") for f in folder.glob("*"))
+
+
 def picture_fields(scene, values, request=""):
     """The storyboard Scene fields of a plan scene's picture."""
     import video_tools
@@ -252,7 +261,7 @@ def picture_fields(scene, values, request=""):
              "sequence_messages": [], "slide_file": "", "slide_number": 0, "slide_zoom": []}
     if kind == "course_slide" and scene.slides:
         ref = slide_ref(scene.slides[0])
-        if ref:
+        if ref and _on_this_computer(ref[0], scene):
             return {**blank, "diagram_type": "course_slide", "slide_file": ref[0], "slide_number": ref[1]}
     if kind in ("explainer", "anim_explainer") and name:
         return {**blank, "diagram_type": kind, "explainer_kind": name,
@@ -262,6 +271,30 @@ def picture_fields(scene, values, request=""):
         return {**blank, "diagram_type": kind, "sequence_participants": list(parties),
                 "sequence_messages": list(messages)}
     return blank
+
+
+# ---------- does a scene teach, or only state? (lesson_plans/WRITING.md) ----------
+LONG_SENTENCE, LONG_AVERAGE, DENSE_BULLET = 30, 18, 60
+_REASONS = re.compile(r"\b(?:because|so|why|if|suppose|imagine|like|for example|say|let's|take|otherwise|without|instead|"
+                      r"that means|means|but|then|when)\b", re.I)
+
+
+def hard_to_follow(scene, last=False):
+    """What makes a written scene a textbook summary and not an explanation: [] when it teaches."""
+    import video_beats
+    sentences = video_beats.split_sentences(scene.narration)
+    if not sentences:
+        return []
+    sizes = [len(x.split()) for x in sentences]
+    found = [f"a sentence of {n} words: '{x[:60]}...'" for x, n in zip(sentences, sizes) if n > LONG_SENTENCE]
+    if sum(sizes) / len(sizes) > LONG_AVERAGE:
+        found.append(f"{sum(sizes) / len(sizes):.0f} words a sentence on average (at most {LONG_AVERAGE})")
+    if not last and not _REASONS.search(scene.narration):
+        found.append("no reason and no example: it only states facts")
+    if not last and len(sentences) < 4:
+        found.append(f"only {len(sentences)} sentences")
+    found += [f"a long bullet: '{b[:40]}...'" for b in scene.bullets if len(b) > DENSE_BULLET]
+    return found
 
 
 # ---------- must_say and never_say ----------

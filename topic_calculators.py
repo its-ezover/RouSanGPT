@@ -597,9 +597,19 @@ def aes_byte(byte="95", column="87 6e 46 a6", **_):
     if "error" in mix:
         raise ValueError(mix["error"])
     b = str(byte).upper().removeprefix("0X").zfill(2)
+    if b == "00":
+        raise ValueError("00 has no inverse (the S-box turns it into 63); choose another byte")
+
+    def poly(text):
+        v = int(text, 16)
+        return " + ".join("x^%d" % k if k > 1 else "x" if k else "1" for k in range(7, -1, -1) if v >> k & 1)
+    inv, box = str(s["inverse_in_GF(2^8)"]), str(s["result"])
+    more = {"bits": f"{int(b, 16):08b}", "poly": poly(b), "inv_bits": f"{int(inv, 16):08b}", "inv_poly": poly(inv),
+            "sbox_bits": f"{int(box, 16):08b}"}
     values = {"byte": b, "row": b[0], "col": b[1], "sbox": str(s.get("result", s.get("output", ""))).upper(),
               "inverse": str(s.get("inverse_in_GF(2^8)", "")).upper(), "column": " ".join(mix["column"]).upper(),
               "mixed": " ".join(mix["result"]).upper(), "m0": mix["result"][0].upper()}
+    values.update(more)
     return {"subbytes": f"{b} -> {values['sbox']}", "mixcolumns": values["mixed"]}, values
 
 

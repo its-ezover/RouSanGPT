@@ -598,7 +598,7 @@ settings.save({"video_quality": "normal"})
 _, ll = video_tools.draw_slide("Leaving", leaving.bullets, 1, 1, None)
 b1 = tuple(int(v) for v in ll["bullet 1"])
 b2 = tuple(int(v) for v in ll["bullet 2"])
-plain = lambda img, box: len(set(img.crop(box).getdata())) < 20
+plain = lambda img, box: len(set(img.crop(box).getdata())) < 40      # (video noise on an empty box)
 check("effects: a bullet with fade_out leaves when the next sentence starts",
       not plain(frame_at(out, lt[1][1] - 0.1), b1) and plain(frame_at(out, lt[1][1] + 0.8), b1))
 mid_count, final = frame_at(out, lt[1][1] + 0.35), frame_at(out, lt[2][1])

@@ -263,9 +263,11 @@ def _prediction_of(plans):
 def joined(plans, name, part, parts, label):
     """One plan of several concrete plans, in order, after an intro scene."""
     titles = [p.topic for p in plans]
+    several = label == _join(titles)           # a few topics asked for together, not a chapter
     opening = (f"Part {part} of {parts} of {label} covers {_join(titles)}." if parts > 1 else
+               f"This video has {len(titles)} parts: " + ", then ".join(titles) + "." if several else
                f"{label} in one video covers {_join(titles)}.")
-    intro = L.PlanScene(title=name, picture="none", bullets=titles[:4], narration=opening)
+    intro = L.PlanScene(title="What this video covers" if several else name, picture="none", bullets=titles[:4], narration=opening)
     asks = _prediction_of(plans)
     scenes, pred, pause, scope = [intro], None, None, {}
     for p in plans:
@@ -580,8 +582,23 @@ def _several(hits, text):
     return sorted(picked, key=lambda t: t["order"]) if len(picked) > 1 else []
 
 
+_POINTS_BACK = re.compile(r"\b(?:this|that|it|its|them|they|these|those|both|same|above|previous|last)\b", re.I)
+
+
+def in_scope(topic, request):
+    """The topic without the ones only the AI added: "how SubBytes works" once came as "extended
+    Euclid, GF(2^n) and SubBytes", and two thirds of the video was about something else. The
+    student's own words decide, when they name a course topic and point back at nothing."""
+    if not request or _POINTS_BACK.search(request) or course_map.chapter_asked(f"{topic} {request}"):
+        return topic
+    asked = [t["id"] for score, t in course_map.matches(request) if score >= 10]
+    more = _several(course_map.matches(topic), topic)
+    return request if asked and any(t["id"] not in asked for t in more) else topic
+
+
 def route(topic, request="", part=0):
     """The plan of a video request (see the module's notes), or {"message": ...}."""
+    topic = in_scope(topic, request)
     text = f"{topic} {request}".strip()
     named = _named_exercise(text)
     if named:                                 # ("chapter 1 homework delays" is not all of chapter 1)

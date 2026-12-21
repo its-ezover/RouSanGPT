@@ -17,7 +17,9 @@
   "scenes": [
     {
       "title": "Why GF(2^n)",
-      "slides": ["Ch05-Finite Fields.pdf#21"],
+      "slides": [
+        "Ch05-Finite Fields.pdf#21"
+      ],
       "picture": "course_slide",
       "inputs": [],
       "calculator": "",
@@ -30,15 +32,17 @@
         }
       ],
       "bullets": [
-        "n-bit values",
-        "Mod 2^n: no inverses for evens",
-        "GF(2^n): all invertible"
+        "We need to undo a multiplication",
+        "Mod 8: 2 has no inverse",
+        "GF(2^n): only 0 has no inverse"
       ],
-      "narration": "Encryption algorithms work on bytes or words of n bits, so we want arithmetic on all 2^n values with every nonzero value invertible. Integers mod 2^n do not work: mod 8, for example, 2 has no inverse, and the products are unevenly distributed. GF(2^n) gives exactly 2^n elements, and every nonzero one has an inverse."
+      "narration": "Computers work with bytes, and a cipher must be able to undo every step. So we want to add and multiply bytes, and always be able to go back, which means dividing. With ordinary numbers modulo 256 that fails. A smaller case shows why: mod 8, multiply 2 by anything and you get 0, 2, 4 or 6. You never get 1, so 2 has no inverse, and you cannot divide by it. GF(2^n) fixes this. It has exactly 2^n values, one for every pattern of n bits, and every value except 0 has an inverse."
     },
     {
       "title": "Building GF(2^n)",
-      "slides": ["Ch05-Finite Fields.pdf#22"],
+      "slides": [
+        "Ch05-Finite Fields.pdf#22"
+      ],
       "picture": "course_slide",
       "inputs": [],
       "calculator": "",
@@ -57,11 +61,11 @@
         }
       ],
       "bullets": [
-        "Polynomials of degree < n",
-        "Mod an irreducible m(x)",
-        "AES: x^8 + x^4 + x^3 + x + 1"
+        "Bits are the powers of x",
+        "Add: XOR",
+        "AES: m(x) = x^8 + x^4 + x^3 + x + 1"
       ],
-      "narration": "GF(2^n) is the set of polynomials of degree less than n with coefficients in GF(2), with arithmetic modulo an irreducible polynomial m(x) of degree n. Each element is an n-bit number. AES uses GF(2^8) with m(x) = x^8 + x^4 + x^3 + x + 1. Addition is bitwise XOR."
+      "narration": "The trick is to stop reading the bits as a number, and read them as a polynomial. Each bit says whether one power of x is there: 00100110 has bits 5, 2 and 1 on, so it is x^5 + x^2 + x. To add, XOR the bits, because two equal powers cancel. When a product is too long for n bits, divide it by a fixed polynomial m(x) and keep the remainder. AES works with 8 bits, in GF(2^8), and its m(x) is x^8 + x^4 + x^3 + x + 1. This m(x) cannot be factored, like a prime number, and that is what gives every byte its inverse."
     },
     {
       "title": "Multiplication by x",
@@ -78,11 +82,11 @@
         }
       ],
       "bullets": [
-        "Shift left",
-        "If the top bit was 1: XOR 00011011",
-        "Products: shifts and XORs"
+        "Times x: shift left",
+        "A 1 fell off: XOR 00011011",
+        "Longer products: repeat and XOR"
       ],
-      "narration": "Multiplying by x is a left shift of the bits. If the leftmost bit was 0, the result is already reduced. If it was 1, the result has an x^8 term, so we XOR it with the binary form of x^4 + x^3 + x + 1, which is 00011011, 1B in hexadecimal. Any product is built from repeated multiplications by x and XORs."
+      "narration": "One operation is enough to build every product: multiplying by x. Every power goes up by one, so all the bits shift one place to the left. If the bit that falls off is 0, we are done. If it is 1, we now have an x^8, which does not fit in a byte. Modulo m(x), x^8 is the same as x^4 + x^3 + x + 1, which is 00011011 in binary. So we drop the x^8 and XOR with 00011011. To multiply by something longer, do this several times, and XOR the results you need."
     },
     {
       "title": "({a}) times ({b}) in GF(2^8)",
@@ -105,7 +109,7 @@
         "{a_hex} x {b_hex}",
         "= {result_hex}"
       ],
-      "narration": "In GF(2^8), the figure multiplies {a}, hexadecimal {a_hex}, by {b}, hexadecimal {b_hex}. Each step multiplies by x with a shift, XORing with the modulus whenever the top bit falls out, and the terms selected by the second polynomial are XORed together. The result is {result}, which is {result_hex}."
+      "narration": "Let's multiply {a_hex} by {b_hex}, both in hex. As polynomials, that is {a} times {b}. The table starts with {b_hex}, and multiplies it by x again and again. So there is one row for each power of x. Which rows do we need? Only those whose power is in {a_hex}, because the others are not part of the product. XOR the rows we need, and the result is {result_hex}, which is {result}."
     },
     {
       "title": "Summary: finite fields GF(2^n)",
@@ -114,8 +118,12 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "GF(2^n) holds the n-bit values as polynomials over GF(2), reduced modulo an irreducible polynomial. Addition is XOR, multiplication by x is a shift with a conditional XOR, and every nonzero byte has an inverse, which AES's S-box uses."
+      "bullets": [
+        "n bits are a polynomial",
+        "Add: XOR. Times x: shift",
+        "Every byte but 0 has an inverse"
+      ],
+      "narration": "In GF(2^n), n bits are read as a polynomial. We add with XOR, and we multiply by x with a shift, plus an XOR when a 1 falls off. Every byte except 0 has an inverse, and that is what the S-box of AES is built on."
     }
   ],
   "never_say": [],

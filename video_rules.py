@@ -1606,7 +1606,7 @@ DRAWS = {"forwarding_routing": r"forwarding (?:vs\.?|versus|and) routing|data pl
          "extended_euclid": r"extended euclid", "gcd": r"(?<!polynomial )\bgcd\b|euclid", "miller_rabin": r"miller",
          "chinese_remainder": r"chinese remainder", "modular_power": r"modular exponent|fast power",
          "modular_inverse": r"form gf\(p\)|\bgf\(p\)|prime fields?",
-         "aes_subbytes": r"subbytes|s.box|substitute bytes", "aes_shiftrows": r"shift ?rows",
+         "aes_subbytes": r"subbytes|s.box|substitute bytes", "aes_affine": r"affine", "aes_shiftrows": r"shift ?rows",
          "aes_mixcolumns": r"mix ?columns", "aes_key_expansion": r"key expansion|round keys?",
          "block_modes": r"modes? of operation|\b(?:ecb|cbc|cfb|ofb|ctr)\b|electronic code ?book|cipher block "
                         r"chaining|cipher feedback|output feedback|counter mode",
@@ -2003,6 +2003,8 @@ def repeated(board):
     last = len(board.scenes)
     said = spoken(board)
     for part in _topic_parts(board):
+        computed = {k: video_beats.computed_sentences(board.scenes[k - 1], board.detail) for k in part
+                    if 0 < k <= last}
         lines = [s for k, s in said if k in part]
         counts = {}
         for sentence in lines:
@@ -2012,7 +2014,8 @@ def repeated(board):
         earlier = []
         for k, sentence in said:
             if k not in part or k == last and last > 2 or _topic_summary(board, k) or \
-                    k == 1 and getattr(board, "chapter", ""):    # a chapter video's intro: the topics' titles
+                    k == 1 and getattr(board, "chapter", "") or \
+                    sentence in computed.get(k, ()):    # a chapter video's intro: the topics' titles; a working's rows
                 continue
             key = re.sub(r"\W+", " ", sentence.lower()).strip()
             if key in words or any(video_beats.same_idea(sentence, e, common) for e in earlier):

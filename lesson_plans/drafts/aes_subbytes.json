@@ -4,7 +4,9 @@
   "aliases": [
     "SubBytes",
     "S-box",
-    "substitute bytes"
+    "substitute bytes",
+    "SubBytes mathematically",
+    "mathematical SubBytes"
   ],
   "chapter": 6,
   "course": "Cryptography",
@@ -16,42 +18,154 @@
   },
   "scenes": [
     {
-      "title": "SubBytes",
-      "slides": [
-        "Ch06-AES.pdf#17"
-      ],
-      "picture": "course_slide",
+      "title": "What SubBytes does",
+      "slides": [],
+      "picture": "none",
       "inputs": [],
       "calculator": "",
       "must_say": [
         {
-          "say": "row and column from the two halves",
+          "say": "row and column",
           "said": [
             "row",
             "column"
           ]
-        },
+        }
+      ],
+      "bullets": [
+        "{byte} becomes {sbox}",
+        "S-box: row {row}, column {col}",
+        "Step 1: an inverse",
+        "Step 2: mix the bits"
+      ],
+      "narration": "SubBytes is the step of AES that swaps every byte for another byte. For example, the byte {byte} becomes {sbox}. AES can look that up in a table called the S-box. The left digit, {row}, picks the row, and the right digit, {col}, picks the column. But where do the numbers in that table come from? They are not random. Each one is computed in two steps: first an inverse, then a mix of its bits. Let's compute {sbox} ourselves."
+    },
+    {
+      "title": "A byte is also a polynomial",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
         {
-          "say": "non-linear",
+          "say": "GF(2^8)",
           "said": [
-            "non.linear"
+            "GF\\(2\\^8\\)"
           ]
         }
       ],
       "bullets": [
-        "Left 4 bits: row",
-        "Right 4 bits: column",
-        "Non-linear: multiplicative inverse"
+        "{byte} = {bits}",
+        "{poly}",
+        "Add: XOR",
+        "x^8 becomes x^4 + x^3 + x + 1"
       ],
-      "narration": "Substitute bytes, SubBytes, is a lookup table, or a mathematical computation. Each byte is mapped to a different byte: the leftmost 4 bits of the byte are used as a row value and the rightmost 4 bits as a column value, which index into the S-box. The transformation is non-linear, because it uses the multiplicative inverse, and has low correlation between input and output bits."
+      "narration": "To calculate with a byte, AES reads its 8 bits as a polynomial. In binary, {byte} is {bits}. Each 1 switches on one power of x, so this byte stands for {poly}. Adding two bytes is easy: XOR them, bit by bit. Multiplying them can give powers above x^7, and those no longer fit in one byte. So whenever x^8 appears, AES replaces it with x^4 + x^3 + x + 1. The answer is always a byte again, and this number system is called GF(2^8)."
     },
     {
-      "title": "A State through the S-box",
-      "slides": [
-        "Ch06-AES.pdf#18"
+      "title": "Step 1: the inverse of {byte}",
+      "slides": [],
+      "picture": "anim_explainer:gf2n_inverse",
+      "inputs": [
+        "0x{byte}"
       ],
-      "picture": "course_slide",
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "the inverse",
+          "said": [
+            "{inverse}"
+          ]
+        }
+      ],
+      "bullets": [
+        "{byte} times its inverse = 1",
+        "Inverse: {inverse}"
+      ],
+      "narration": "The inverse of {byte} is the byte that gives 1 when the two are multiplied. We find it as RSA finds its private key: with the extended Euclidean algorithm, but on polynomials. Every row divides r1 by r2, and keeps the quotient q and the remainder r. The column t remembers how each remainder was built from our byte. When the remainder is 1, the t beside it is the inverse. Here that is {inv_poly}, which is the byte {inverse}."
+    },
+    {
+      "title": "Check: {byte} times {inverse}",
+      "slides": [],
+      "picture": "anim_explainer:gf2n_multiply",
+      "inputs": [
+        "0x{byte}",
+        "0x{inverse}"
+      ],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "the product is 1",
+          "said": [
+            "00000001"
+          ]
+        }
+      ],
+      "bullets": [
+        "Times x: shift left",
+        "Product: 1"
+      ],
+      "narration": "Is {inverse} really the inverse? Let's multiply and see. Each row is the row before it, times x: shift the bits one place to the left. If a 1 falls off the left end, XOR with 00011011, which is what x^8 turns into. Then keep only the rows where {byte} has a 1, and XOR those rows together. Everything cancels except the last bit, so the product is 00000001. The inverse is right."
+    },
+    {
+      "title": "Step 2: mix the bits of {inverse}",
+      "slides": [],
+      "picture": "anim_explainer:aes_affine",
+      "inputs": [
+        "{inverse}"
+      ],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "affine transformation",
+          "said": [
+            "affine"
+          ]
+        },
+        {
+          "say": "the S-box value",
+          "said": [
+            "{sbox}"
+          ]
+        }
+      ],
+      "bullets": [
+        "5 bits of {inverse} and 1 bit of 63",
+        "Result: {sbox}"
+      ],
+      "narration": "Step 2 mixes the bits of {inverse}, so that no simple pattern is left. It is called the affine transformation. Each new bit is the XOR of five bits of {inverse} and one bit of a fixed constant, 63. For new bit i, the five positions are i, i + 4, i + 5, i + 6 and i + 7. After bit 7, we start again at bit 0. Read from bit 7 down to bit 0, the new bits are {sbox_bits}, which is {sbox}. The S-box holds exactly this value for {byte}."
+    },
+    {
+      "title": "Why two steps?",
+      "slides": [],
+      "picture": "none",
       "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "not linear",
+          "said": [
+            "not linear"
+          ]
+        }
+      ],
+      "bullets": [
+        "Inverse: not linear",
+        "Alone: 00 stays 00, 01 stays 01",
+        "Mixing: 00 becomes 63"
+      ],
+      "narration": "Why does AES need both steps? The inverse is the part that is not linear. Without it, all of AES would be made of linear steps, and an attacker could solve it like a set of simple equations. But the inverse alone leaves easy patterns: 01 is its own inverse, and 00 has no inverse, so AES keeps it as 00. The second step breaks those patterns. It turns 00 into 63, and no byte in the S-box maps to itself."
+    },
+    {
+      "title": "The S-box in use",
+      "slides": [],
+      "picture": "anim_explainer:aes_subbytes",
+      "inputs": [
+        "EA",
+        "04",
+        "65",
+        "85"
+      ],
       "calculator": "",
       "must_say": [
         {
@@ -63,63 +177,10 @@
         }
       ],
       "bullets": [
-        "Row e, column a holds 87",
-        "EA becomes 87",
-        "First row: 87 F2 4D 97"
+        "All 256 answers are stored",
+        "EA becomes 87"
       ],
-      "narration": "The table lookup in action. The State's first byte, EA, has row e and column a, where the S-box holds 87; 04 becomes F2, 65 becomes 4D, and 85 becomes 97. Every one of the 16 bytes is substituted the same way, giving the new State whose first row is 87 F2 4D 97."
-    },
-    {
-      "title": "How the S-box is built",
-      "slides": [
-        "Ch06-AES.pdf#19"
-      ],
-      "picture": "course_slide",
-      "inputs": [],
-      "calculator": "",
-      "must_say": [
-        {
-          "say": "multiplicative inverse in GF(2^8)",
-          "said": [
-            "GF\\(2\\^8\\)"
-          ]
-        },
-        {
-          "say": "affine transformation",
-          "said": [
-            "affine"
-          ]
-        }
-      ],
-      "bullets": [
-        "Start with yx at row y, column x",
-        "Inverse in GF(2^8)",
-        "Then the affine transformation"
-      ],
-      "narration": "To construct the S-box mathematically, initialize it with the byte values in ascending sequence, row by row, so the byte at row y and column x holds yx. Map each byte to its multiplicative inverse in the finite field GF(2^8); the value 00 is mapped to itself. Then apply an affine transformation to each bit of the result."
-    },
-    {
-      "title": "SubBytes of {byte}",
-      "slides": [],
-      "picture": "anim_explainer:aes_subbytes",
-      "inputs": [
-        "{byte}"
-      ],
-      "calculator": "",
-      "must_say": [
-        {
-          "say": "the S-box value",
-          "said": [
-            "{sbox}"
-          ]
-        }
-      ],
-      "bullets": [
-        "S-box index: {row}, {col}",
-        "Inverse: {inverse}",
-        "S-box: {sbox}"
-      ],
-      "narration": "The figure follows the byte {byte} through SubBytes. Its left digit, {row}, and its right digit, {col}, index the S-box. Mathematically, the inverse of {byte} in GF(2^8) is {inverse}, and the affine transformation turns it into {sbox}, the value in the table."
+      "narration": "In practice, nobody computes this for every byte. All 256 answers are worked out once and stored in the S-box, so encrypting is only a lookup. Take the four bytes of this example. EA is in row E, column A, and becomes 87. In the same way, 04 becomes F2, 65 becomes 4D, and 85 becomes 97. SubBytes does this to all 16 bytes of the State."
     },
     {
       "title": "Summary: AES SubBytes",
@@ -128,20 +189,24 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "SubBytes replaces every byte of the State through the S-box: the byte's left digit picks the row and the right digit the column. Each entry is the byte's inverse in GF(2^8) followed by an affine transformation, which makes the step non-linear."
+      "bullets": [
+        "Step 1: {byte} to its inverse, {inverse}",
+        "Step 2: mix the bits, {inverse} to {sbox}",
+        "S-box: all 256 answers stored"
+      ],
+      "narration": "SubBytes swaps each byte, and every swap is computed in two steps. Step 1 takes the inverse in GF(2^8): {byte} gives {inverse}. Step 2 mixes the bits of the inverse with the constant 63: {inverse} gives {sbox}. The S-box stores all 256 answers, so AES only has to look them up."
     }
   ],
   "never_say": [],
   "slide_typos": [],
   "notes": "",
   "prediction": {
-    "before_scene": 3,
-    "question": "Which digits of the byte {byte} does SubBytes use to index the S-box?",
-    "answer": "The left digit {row} and the right digit {col} of {byte} index the S-box."
+    "before_scene": 4,
+    "question": "What should {byte} times {inverse} be in GF(2^8)?",
+    "answer": "1, because {inverse} is the inverse of {byte}."
   },
   "pause_question": {
-    "question": "What makes AES SubBytes non-linear?",
-    "answer": "The multiplicative inverse in GF(2^8)."
+    "question": "The byte 00 has no inverse. What does SubBytes turn it into, and why?",
+    "answer": "63: it is kept as 00, and the second step then adds the constant 63."
   }
 }

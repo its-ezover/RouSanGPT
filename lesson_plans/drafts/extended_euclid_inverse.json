@@ -17,7 +17,9 @@
   "scenes": [
     {
       "title": "The extended Euclidean algorithm",
-      "slides": ["Ch02-Number Theory.pdf#25"],
+      "slides": [
+        "Ch02-Number Theory.pdf#25"
+      ],
       "picture": "course_slide",
       "inputs": [],
       "calculator": "",
@@ -31,9 +33,10 @@
       ],
       "bullets": [
         "ax + by = gcd(a, b)",
-        "Euclid plus columns x and y"
+        "Same divisions as Euclid",
+        "Two more columns: x and y"
       ],
-      "narration": "The extended Euclidean algorithm finds the gcd and also two integers x and y such that a x + b y = gcd(a, b). It runs the same divisions as Euclid, and keeps two more columns, x and y, that write each remainder as a combination of a and b."
+      "narration": "Euclid's algorithm finds the greatest common divisor of two numbers, their gcd. The extended version answers one more question: how can we build that gcd out of a and b? It finds two integers x and y with a x + b y = gcd(a, b). Why would we want them? Because when the gcd is 1, they give us an inverse, and RSA needs an inverse to make its private key. The divisions are the same as Euclid's. We only add two columns, x and y, that remember how each remainder was built."
     },
     {
       "title": "The table for {a} and {b}",
@@ -57,7 +60,7 @@
         "gcd = {gcd}",
         "x = {x}, y = {y}"
       ],
-      "narration": "The extended Euclidean table for a = {a} and b = {b} has the columns r, q, x and y. Each new row is the row two above minus q times the row above. The remainders end with gcd = {gcd}, and that row's x and y are x = {x} and y = {y}. Check: {check}."
+      "narration": "Let's run it on a = {a} and b = {b}. The first two rows are the numbers themselves: {a} is one a and no b, and {b} is no a and one b. After that, every row follows one rule: take the row two above, and subtract q times the row above. We stop when the next remainder would be 0. The last row says gcd = {gcd}, with x = {x} and y = {y}. Check it: {check}."
     },
     {
       "title": "From the table to an inverse",
@@ -74,11 +77,11 @@
         }
       ],
       "bullets": [
-        "ax + by = 1",
-        "b y ≡ 1 (mod a)",
-        "y mod a is the inverse of b"
+        "a x + b y = 1",
+        "Modulo a, the part a x disappears",
+        "b times y leaves 1: y is the inverse"
       ],
-      "narration": "When gcd(a, b) = 1, the same equation gives a modular inverse. a x + b y = 1 means that b y is congruent to 1 modulo a, so y mod a is the multiplicative inverse of b modulo a. Here, gcd = {gcd}, and the inverse of {b} modulo {a} is {y} mod {a}. RSA finds its private exponent d the same way."
+      "narration": "How does that give us an inverse? The table gave us {check}. Now work modulo {a}, which means: divide by {a} and keep only the remainder. The first part is a multiple of {a}, so its remainder is 0 and it disappears. What is left says that {b} times {y} leaves a remainder of {gcd}. When that remainder is 1, y is the inverse of {b} modulo {a}: here, {y} (if y is negative, add {a}). RSA finds its private exponent d in just this way."
     },
     {
       "title": "Summary: extended Euclid and inverses",
@@ -87,8 +90,12 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "The extended Euclidean algorithm writes the gcd as a x + b y. When the gcd is 1, y mod a is the multiplicative inverse of b modulo a, which is how RSA, and AES's S-box over GF(2^8), find their inverses."
+      "bullets": [
+        "gcd = a x + b y",
+        "gcd = 1: y is the inverse of b",
+        "Used by RSA and AES"
+      ],
+      "narration": "The extended Euclidean algorithm writes the gcd as a x + b y. When the gcd is 1, y is the inverse of b modulo a. RSA finds its private key this way, and AES builds its S-box with the same idea."
     }
   ],
   "never_say": [],

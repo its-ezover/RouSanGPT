@@ -372,4 +372,32 @@ for e in (3533, 5003, 65537):
     check(f"and no endless number is said (e = {e})", said and max(map(len, __import__("re").findall(r"\d+", said))) <= 20)
 check("a small power is still said", "is 729." in " ".join(s.narration for s in plan_router.route("RSA")["plan"].scenes))
 
+# ---- a video teaches what was asked, and works its steps out ----
+import notebook  # noqa: E402
+asked = plan_router.route("Extended Euclidean algorithm and modular inverses, Finite fields of the form GF(2^n) and AES "
+                          "SubBytes and the S-box", "make a video explainnig how SubBytes (Mathematical) works")
+check("a video is about what the student asked, not what the AI added", asked["plan"].topic == "AES SubBytes and the S-box")
+check("and the message needs no AI", agent.video_request("make a video explainnig how SubBytes (Mathematical) works")
+      is not None)
+check("topics asked for together still come together",
+      len(plan_router.route("DHCP and NAT", "make a video about DHCP and NAT")["series"].get("topics", [])) == 2)
+joined_plan = plan_router.route("DHCP and NAT", "make a video about DHCP and NAT")["plan"]
+check("their video starts by saying its parts", joined_plan.scenes[0].title == "What this video covers"
+      and joined_plan.scenes[0].narration.startswith("This video has 2 parts"))
+check("the notebook writes no false line", not notebook.lines_of("So the inverse of 550 modulo 1759 is 355 mod 1759.")
+      and notebook.is_true("550 × 355 = 195250") and not notebook.is_true("550 mod 1759 = 355"))
+check("the notebook writes no formula as a calculation", notebook.calculations([beat("x^4 + x^3 + x + 1 is 00011011.")]) == [])
+check("the notebook raises powers", "9³" in "".join(t for _, t in notebook._rows(["9^3 = 729"])))
+sub = plan_router.concrete(lesson_plans.load(lesson_plans.DRAFTS_DIR / "aes_subbytes.json")
+                           if hasattr(lesson_plans, "load") else plan_router.plan_of(course_map.by_id("aes_subbytes"))[0])
+inverse_scene = next(s for s in video_tools.built_step_by_step(lesson_plans.write_board(sub, sub.topic, "", "detailed")).scenes
+                     if s.explainer_kind == "gf2n_inverse")
+told = video_tools._fixed_beats(inverse_scene, "detailed")
+check("Detailed: every row of a working is said, with the figure's numbers",
+      sum(b.sentence.startswith("Divide") for b in told) >= 3 and told[-1].sentence.endswith("8A."))
+check("Normal: the plan's own words only", len(video_tools._fixed_beats(inverse_scene, "normal")) < len(told))
+check("captions show powers raised", video_tools.clean_caption("x^7 + x^4") == "x⁷ + x⁴")
+check("a long title ends with ...", video_tools.title_lines("Extended Euclidean algorithm and modular inverses, "
+                                                              "Finite fields and AES SubBytes", 30)[-1].endswith("..."))
+
 sys.exit(1 if failed else 0)

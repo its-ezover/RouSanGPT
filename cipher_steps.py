@@ -95,6 +95,17 @@ def aes_subbytes(byte: str) -> dict:
             "after_affine_with_63": h(SBOX[b]), "result": h(SBOX[b]), "inverse_sbox_check": h(INV_SBOX[SBOX[b]])}
 
 
+def aes_affine(byte: str = "8A") -> list:
+    """The affine transformation bit by bit: [(i, the 5 bits of the byte that are XORed, the bit
+    of 63, the new bit)] for i = 0 to 7 (Stallings: b'i = bi xor b(i+4) xor b(i+5) xor b(i+6) xor b(i+7) xor ci)."""
+    b = _byte(byte)
+    rows = []
+    for i in range(8):
+        bits = [b >> ((i + k) % 8) & 1 for k in (0, 4, 5, 6, 7)]
+        rows.append((i, bits, 0x63 >> i & 1, (sum(bits) + (0x63 >> i & 1)) % 2))
+    return rows
+
+
 def _state(text):
     """16 bytes, column by column (the slides' state)."""
     b = _bytes(text, 16)
@@ -445,6 +456,14 @@ def _register():
         return table("AES SubBytes", ["byte", "row", "column", "inverse in GF(2^8)", "S-box"], rows,
                      ", ".join(f"{x[0]} -> {x[4]}" for x in rows), "left 4 bits: row, right 4 bits: column")
 
+    def affine(inputs):
+        b = h(_byte(inputs[0] if inputs else "8A"))
+        rows = [[f"{i}", ", ".join(str((i + k) % 8) for k in (0, 4, 5, 6, 7)), " ".join(map(str, bits)), str(c), str(new)]
+                for i, bits, c, new in aes_affine(b)]
+        out = _affine(_byte(b))
+        return table("The affine transformation", ["new bit", f"bits of {b} used", "their values", "bit of 63", "XOR"],
+                     rows, f"bits 7 to 0: {out:08b} = {h(out)}", f"{b} = {_byte(b):08b}, 63 = 01100011 (bit 0 is on the right)")
+
     def keyexp(inputs):
         r = aes_key_expansion(*(inputs[:1] or []), words=int(inputs[1]) if len(inputs) > 1 else 8)
         rows = [[f"w[{k}]", s.split(": ", 1)[0] if k >= 4 else "the key", r["words"][k]]
@@ -494,6 +513,8 @@ def _register():
     C = "crypto"
     vk.register("aes_subbytes", C, "AES SubBytes: each byte's S-box row, column, GF(2^8) inverse and result.",
                 '[bytes in hex], e.g. ["95", "53"]', said("aes_subbytes", sub), icon="lock")
+    vk.register("aes_affine", C, "AES S-box, second step: the affine transformation, bit by bit.",
+                '[the inverse, in hex], e.g. ["8A"]', said("aes_affine", affine), icon="lock")
     vk.register("aes_shiftrows", C, "AES ShiftRows: the state's rows before and after the circular shifts.",
                 '[] or [16 state bytes, column by column]', said("aes_shiftrows", shift), icon="lock")
     vk.register("aes_mixcolumns", C, "AES MixColumns on one column: matrix rows, GF(2^8) terms and result.",
@@ -529,6 +550,11 @@ def _say_steps(kind, visual):
         if kind == "aes_subbytes":
             out.append(f"Byte {r[0]} is looked up in row {r[1]} and column {r[2]} of the S-box; it comes from the "
                        f"inverse {r[3]} in GF(2^8), changed by the affine step, and becomes {r[4]}.")
+        elif kind == "aes_affine":
+            ones = r[2].split().count("1") + int(r[3])
+            out.append(f"For new bit {r[0]}, take bits {r[1].rsplit(', ', 1)[0]} and {r[1].rsplit(', ', 1)[1]}: they are "
+                       f"{', '.join(r[2].split()[:-1])} and {r[2].split()[-1]}; bit {r[0]} of 63 is {r[3]}; that makes "
+                       f"{ones} one{'' if ones == 1 else 's'}, and an {'odd' if ones % 2 else 'even'} number of ones XORs to {r[4]}")
         elif kind == "aes_shiftrows":
             out.append(f"In {r[0]} the bytes {r[2]} " + ("stay where they are." if r[1] == "no change" else
                        f"move {r[1].replace('left by ', '')} places to the left, wrapping around, and become {r[3]}."))
@@ -571,6 +597,12 @@ LESSONS = {
                          read="each row of the table is one byte: its row, its column, its inverse and its S-box value",
                          because="the inverse makes the step non-linear, and the constant 63 makes sure no byte "
                                  "maps to itself", must=[r"s.box|table", r"row", r"column"]),
+    "aes_affine": dict(why="the inverse alone would keep 0 as 0 and 1 as 1, so AES mixes the bits of the inverse",
+                       terms=["the AFFINE transformation makes each new bit from 5 bits of the byte and 1 bit of a constant",
+                              "the CONSTANT is 63 in hex, 01100011"],
+                       formula="new bit i = bits i, i+4, i+5, i+6 and i+7 (wrapping around after 7) and bit i of 63, XORed",
+                       read="each row makes one new bit", because="after both steps no byte maps to itself",
+                       must=[r"\bbits?\b", r"\bxor"]),
     "aes_shiftrows": dict(why="AES works on columns, so ShiftRows moves bytes between the columns; after a few "
                               "rounds every output byte depends on every input byte",
                           terms=["the STATE is the 4 by 4 square of bytes AES works on, filled column by column",
@@ -653,6 +685,7 @@ LESSONS = {
 BOARD_NOTES = {
     "aes_subbytes": ["Left 4 bits: row, right 4 bits: column", "S-box: inverse in GF(2^8), then affine",
                      "Constant 63: no byte maps to itself"],
+    "aes_affine": ["New bit = XOR of 5 bits and a bit of 63", "Positions i, i+4, i+5, i+6, i+7", "Wrap around after bit 7"],
     "aes_shiftrows": ["Row r: circular shift left by r", "Row 0 stays, row 3 moves 3",
                       "Spreads each column over 4 columns"],
     "aes_mixcolumns": ["New byte = matrix row × column", "×02: shift left, XOR 1B on overflow", "×03 = ×02 XOR itself",

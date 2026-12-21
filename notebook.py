@@ -101,9 +101,40 @@ def lines_of(sentence):
         if any(t in _OPS for t in run) and len(numbers) >= 3:
             label = tokens[k - 2] if k >= 2 and tokens[k - 1] == "=" else ""
             line = " ".join(run).replace(" ^ ", "^").replace("≈ ", "≈")
-            out.append(f"{label} = {line}" if label.lower() in _LABELS else line)
+            if is_true(line):
+                out.append(f"{label} = {line}" if label.lower() in _LABELS else line)
         k = j if j > k else k + 1
     return out
+
+
+def _value(side):
+    """What one side of a line is worth, or None when it has letters or is too big to work out."""
+    text = re.sub(r"(?<=\d) (?:Mbps|Gbps|kb|s|ms|bits|addresses|hosts)\b", "", side.replace("≈", "")).strip()
+    text = re.sub(r"(\d+(?:\.\d+)?)%", r"(\1*0.01)", text)
+    big = re.fullmatch(r"(\d+)\^(\d+) mod (\d+)", text)
+    if big:
+        return pow(*(int(v) for v in big.groups())) if int(big[3]) else None
+    if any(int(v) > 400 for v in re.findall(r"\^(\d+)", text)):
+        return None
+    text = re.sub(r"(?<![\d.])0+(?=\d)", "", text)
+    for sign, code in (("÷", "/"), ("×", "*"), ("−", "-"), ("^", "**"), (" mod ", " % ")):
+        text = text.replace(sign, code)
+    if not text or re.search(r"[^\d.\s()*/+%-]", text):
+        return None
+    try:
+        return float(eval(text, {"__builtins__": {}}))        # (only digits and operators are left)
+    except (SyntaxError, ArithmeticError, TypeError, ValueError):
+        return None
+
+
+def is_true(line):
+    """True for a line worth writing: something is worked out in it, and every side that can be
+    computed gives the same number (rounding allowed). "the inverse of 550 modulo 1759 is 355" was
+    once written as "550 mod 1759 = 355", which is false; a formula said aloud works nothing out."""
+    if "≡" in line:
+        return True
+    values = [v for v in map(_value, line.split(" = ")) if v is not None]
+    return len(values) > 1 and all(abs(v - values[0]) <= max(0.02 * abs(values[0]), 0.006) for v in values)
 
 
 def line_of(sentence):
@@ -139,10 +170,14 @@ def calculations(beats):
 
 
 # ---------- 2. The page ----------
+_RAISED = str.maketrans("0123456789−", "⁰¹²³⁴⁵⁶⁷⁸⁹⁻")
+
+
 def _rows(lines):
     """Each line cut into rows that fit the page (a cut goes before an "=")."""
     rows = []
     for k, line in enumerate(lines):
+        line = re.sub(r"\^(−?\d+)", lambda m: m[1].translate(_RAISED), line)        # 9^3: a raised 3
         while len(line) > LINE_CHARS:
             cut = line.rfind(" = ", 0, LINE_CHARS)
             if cut <= 0:
@@ -215,22 +250,24 @@ def _fit(box, size):
     return (x, y, x + w, y + h), s
 
 
-def compose(frame, card, lines, writing, q, page_bottom=None):
-    """The frame with the notebook: q (0 to 1) how far the page has come in."""
+def compose(frame, card, lines, writing, q, page_bottom=None, still=False):
+    """The frame with the notebook: q (0 to 1) how far the page has come in. still: only the page
+    comes in, what is on the frame stays where it is."""
     frame = frame.convert("RGB")
     if q <= 0 or not lines:
         return frame
     x0, top, x1, bottom = [int(v) for v in card]
     slide_box, page_box = layout(frame.size, card, page_bottom)
-    content = frame.crop((x0, top, x1, bottom))
-    target, _ = _fit(slide_box, content.size)
-    full = (x0, top, x1, bottom)
-    now = tuple(int(a + (b - a) * q) for a, b in zip(full, target))
     out = frame.copy()
-    strip = frame.crop((0, top, max(1, x0 // 2), bottom))       # the background beside the card
-    out.paste(strip.resize((frame.size[0], bottom - top)), (0, top))
-    out.paste(content.resize((max(1, now[2] - now[0]), max(1, now[3] - now[1])), Image.Resampling.LANCZOS),
-              (now[0], now[1]))
+    if not still:
+        content = frame.crop((x0, top, x1, bottom))
+        target, _ = _fit(slide_box, content.size)
+        full = (x0, top, x1, bottom)
+        now = tuple(int(a + (b - a) * q) for a, b in zip(full, target))
+        strip = frame.crop((0, top, max(1, x0 // 2), bottom))       # the background beside the card
+        out.paste(strip.resize((frame.size[0], bottom - top)), (0, top))
+        out.paste(content.resize((max(1, now[2] - now[0]), max(1, now[3] - now[1])), Image.Resampling.LANCZOS),
+                  (now[0], now[1]))
     pw, ph = page_box[2] - page_box[0], page_box[3] - page_box[1]
     sheet = page((pw, ph), lines, writing)
     shift = int((1 - q) * (frame.size[0] - page_box[0]))
@@ -251,7 +288,7 @@ def moved(point, card, q, frame_size, page_bottom=None):
     return x, y
 
 
-def with_notebook(beats, times, frame_fn, card, page_bottom=None):
+def with_notebook(beats, times, frame_fn, card, page_bottom=None, still=False):
     """frame_fn with the notebook from the first calculation on (unchanged without one).
     times: [(sentence, start, end)] of the beats. Returns (frame_fn, q(t)): q tells how
     far the page has come in at t (0: not there)."""
@@ -292,6 +329,6 @@ def with_notebook(beats, times, frame_fn, card, page_bottom=None):
         writing = 0.0 if t < start else min(1.0, (t - start) / max(0.4, min(WRITE_MOST, end - start)))
         key = (id(img), round(q, 3), len(written), round(writing * 60))
         if last.get("key") != key:            # a held picture and a still page: the same frame again
-            last["key"], last["img"] = key, compose(img, card, written, writing, q, page_bottom)
+            last["key"], last["img"] = key, compose(img, card, written, writing, q, page_bottom, still)
         return last["img"]
     return frame, q_at

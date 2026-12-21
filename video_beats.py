@@ -395,9 +395,9 @@ def fast_caption(visual, k, text):
         line = ""
         for name, value in cells:                 # whole cells only, never one cut in half
             cell = value if name.lower() in ("value", "result", "step") or not name else f"{name} = {value}"
-            if line and len(line) + len(cell) + 2 > 70:
-                break
             line = f"{line}, {cell}" if line else cell
+        if len(line) > 70 and len(cells) > 1:     # too much to read in a moment: which row, and what it gives
+            line = f"{cells[0][0]} {cells[0][1]}: {cells[-1][0]} = {cells[-1][1]}"
     else:
         line = re.split(r";|, because\b|, so\b", str(text))[0]
     line = " ".join(line.split()).strip(" ,;:")
@@ -571,7 +571,7 @@ def scene_steps(scene, detail=None):
             if kind == "anim_explainer" and len(texts) == visual["steps"]:
                 said = [(k, t) for k, t in enumerate(texts) if str(t).strip()]
                 lit = visual.get("lit_steps") and len(said) <= limit    # its last lit part is the result
-                if not lit and len(said) - NARRATED_STEPS >= FAST_LEAST:   # the first steps told, the rest quick
+                if not lit and detail_level(detail) != "full" and len(said) - NARRATED_STEPS >= FAST_LEAST:   # the first steps told, the rest quick
                     fast = [(k, fast_caption(visual, k, t)) for k, t in said[NARRATED_STEPS:]]
                     said = said[:NARRATED_STEPS]
                 steps, frames = group_steps([t for _, t in said], [k for k, _ in said], limit if lit else
@@ -2348,6 +2348,74 @@ def steps_told(sentences, steps, spread):
                     now[to] = (worth, path + [to])
         best = now
     return max(best.items(), key=lambda x: x[1][0] - SKIPS * (len(steps) - 1 - x[0]))[1][1]
+
+
+def _sentences_of_step(text, before):
+    """A step's text ("divide 40 by 3: the quotient is 13; then t = ...") as sentences, without a
+    clause already said for a step before it."""
+    out = []
+    for part in re.split(r";\s+", str(text).strip().rstrip(".")):
+        part = re.sub(r", (where|which stands for|and in this field) [^,;]*(?=,|$)",
+                      lambda m: "" if m[0] in before else before.add(m[0]) or m[0], part).strip()
+        if not part or part in before and not re.search(r"\d", part):      # (a result is said at every step)
+            continue
+        before.add(part)
+        part = re.sub(r"^(?:and|then|but) (?=\w)", lambda m: "Then " if m[0] == "then " else "", part)
+        out.append(("Here, " + part if re.match(r"[a-z]\d? ", part) else part[0].upper() + part[1:]) + ".")
+    return out
+
+
+_LEANS = re.compile(r"(?:So|It|They|That|This|These|Those|Here (?:that|it|this)|Dividing (?:that|it)|Then|In the same way)\b")
+
+
+OTHER_ROWS = "The other rows are worked out in the same way."
+
+
+def computed_sentences(scene, detail=None):
+    """The sentences walked() can say in a scene (a working says the same rule at every row)."""
+    if scene.diagram_type != "anim_explainer":
+        return set()
+    before = set()
+    return {OTHER_ROWS} | {x for text in scene_steps(scene, detail)["steps"][:-1] for x in _sentences_of_step(text, before)}
+
+
+def walked(scene, beats, detail=None):
+    """Detailed and Full: a calculation's figure is not only shown, each of its steps is SAID, with
+    the sentences the app computes for it (its numbers are the figure's own), between what the lesson
+    plan says before the working and the result. Unchanged when the plan tells the steps itself."""
+    level = detail_level(detail)
+    if level not in ("detailed", "full") or scene.diagram_type != "anim_explainer" or len(beats) < 2:
+        return beats
+    info = scene_steps(scene, detail)
+    steps = info["steps"]
+    if len(steps) < 3 or not steps[-1].startswith("the result"):
+        return beats
+    said = " ".join(b.sentence for b in beats)
+
+    def numbers(text):
+        return set(re.findall(r"(?<![\w.])[0-9A-F]*\d[0-9A-F]*(?!\w|\.\d)", text))
+    own = [{n for n in numbers(x) if len(n) > 1} for x in steps[:-1]]          # (a single digit says little)
+    given = numbers(" ".join(map(str, scene.explainer_inputs))) | \
+        {n for x in own for n in x if len(own) > 2 and sum(n in y for y in own) > len(own) / 2}
+    own = [x - given for x in own]                                             # (nor a number of every step)
+    told = sum(bool(n) and len(n & numbers(said)) >= 0.5 * len(n) for n in own)
+    if told >= 0.6 * (len(steps) - 1):
+        return beats
+    asked = numbers(" ".join(map(str, scene.explainer_inputs)))
+    result = {n for n in numbers(info["facts"]) - asked if len(n) > 1} or numbers(info["facts"]) - asked
+    after = next((i for i, b in enumerate(beats) if i and numbers(b.sentence) & result), len(beats) - 1)
+    while after > 1 and _LEANS.match(beats[after].sentence):    # "That gives ...": with the sentence it is about
+        after -= 1
+    plain = {"mood": "calm", "point_at": "", "on_word": "", "effect": ""}
+    out, before = [b.model_copy(update={"step": -1}) for b in beats[:after]], set()
+    for k, text in enumerate(steps[:-1]):
+        for i, sentence in enumerate(_sentences_of_step(text, before)):
+            out.append(beats[0].model_copy(update={**plain, "sentence": sentence, "step": k if i == 0 else -1}))
+    if info["fast"]:
+        out.append(beats[0].model_copy(update={**plain, "sentence": OTHER_ROWS,
+                                               "step": -1}))
+    out += [b.model_copy(update={"step": len(steps) - 1 if i == 0 else -1}) for i, b in enumerate(beats[after:])]
+    return out
 
 
 def aim_beats(scene, beats, detail=None):

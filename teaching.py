@@ -101,12 +101,13 @@ def _gf2n_multiply(visual):
     width = len(rows[0][1])
     low = mod & ((1 << width) - 1)
     a_bits = sum(1 << i for i, r in enumerate(rows) if r[3])
+    a, b = (re.findall(r"\{(\w+)\}", note) + ["a", "b"])[:2] if note.count("{") == 2 else ("a", "b")
     steps, prev = [], None
     for i, (step, value, xor, used) in enumerate(rows):
-        use = (f"a has a 1 at x^{i}, so this row is used" if used else
-               f"a has a 0 at x^{i}, so this row is not used")
+        use = (f"{a} has a 1 at x^{i}, so this row is used" if used else
+               f"{a} has a 0 at x^{i}, so this row is not used")
         if i == 0:
-            steps.append(f"we start with b itself, {value}; {use}")
+            steps.append(f"we start with {b} itself, {value}; {use}")
         elif xor != "-":
             shifted = format((_int_bits(prev) << 1) & ((1 << width) - 1), f"0{width}b")
             steps.append(f"multiply by x once more: shift {prev} one place to the left, which gives {shifted}; "

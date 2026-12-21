@@ -21,6 +21,7 @@ from pydantic import BaseModel, ConfigDict
 import animation_tools
 import binaries
 import cancel
+import course_sequences
 import diagram_tools
 import explainers
 import looks
@@ -498,6 +499,7 @@ SEQUENCES["tcp_seven_acks"] = (r"\btcp seven acks\b", "Duplicate ACKs and fast r
                                 "Host B -> Host A: t = 3.6, deliver P300 to P700, ACK800 (arrives t = 4.6)"],
                                "B buffers P400 to P700 and repeats ACK300; on the third duplicate A resends P300 and "
                                "gets ACK800")
+SEQUENCES.update(course_sequences.SEQUENCES)
 
 
 def picture_title(picture, label=""):
@@ -1049,7 +1051,7 @@ def _fixed_beats(scene, detail, points=()):
             b = b.model_copy(update={"step": -1})     # (else a bullet came with its last, and arrows all at once)
         shown = max(shown, b.step)
         out.append(b)
-    return out
+    return video_beats.walked(scene, out, detail)
 
 
 def _scene_beats(topic, scene, detail, known=None, most_words=None, teach_bullets=False, section="", whole=False,
@@ -1816,6 +1818,11 @@ def render_animation_clip(frame_fn, natural, narration_seconds, out_path):
     animation_tools.render_video(lambda t: frame_fn(t * speed), duration, out_path)
 
 
+def title_lines(title, width):
+    """A scene's title on at most two lines; a longer one ends with "..." (never cut in silence)."""
+    return [line.replace(", ...", " ...") for line in textwrap.wrap(title, width=width, max_lines=2, placeholder=" ...")]
+
+
 def _draw_slide_classic(title, bullets, number, total, out_path, diagram_png=None, shown=None, board=False):
     X_TEXT = 115
     dots_look = "classic"
@@ -1829,7 +1836,7 @@ def _draw_slide_classic(title, bullets, number, total, out_path, diagram_png=Non
     small = bool(diagram_png) or board          # a board has its figure's title: nothing moves when it swaps
     y = 60 if small else 70
     top = y
-    lines = textwrap.wrap(title, width=34 if small else 30)[:2]
+    lines = title_lines(title, 34 if small else 30)
     for line in lines:
         rich.draw(d, (80, y), line, 46 if small else 54, "white", True, "la")   # math as math
         y += 58 if small else 66
@@ -1843,22 +1850,23 @@ def _draw_slide_classic(title, bullets, number, total, out_path, diagram_png=Non
     else:
         y += 30
         recap = video_cards.is_recap(number, total, bullets, diagram_png) and not board
-        size, line_h, wrapped = bullet_layout(bullets, y, X_TEXT)     # they always end above the captions
+        size, line_h, wrapped, gap = bullet_layout(bullets, y, X_TEXT)     # they always end above the captions
+        mid = line_h // 2
         for k, (bullet, lines) in enumerate(zip(bullets, wrapped)):
             top = y
             visible = shown is None or (k < shown if isinstance(shown, int) else k in shown)
             if recap:                            # plan E2: a checklist, ticked as it is said
-                video_cards.check_box(d, 92, y + 21, visible, "classic")
+                video_cards.check_box(d, 92, y + mid, visible, "classic")
             elif visible:
-                d.ellipse([80, y + 14, 94, y + 28], fill="#38bdf8")
+                d.ellipse([80, y + mid - 7, 94, y + mid + 7], fill="#38bdf8")
             right = 0
             for line in lines:
                 if visible or recap:
-                    rich.draw(d, (115, y + 21), line, size, "#e2e8f0", False, "lm")
+                    rich.draw(d, (115, y + mid), line, size, "#e2e8f0", False, "lm")
                 right = max(right, 125 + d.textlength(line, font=animation_tools.font(size)))   # the widest line
                 y += line_h
             layout[f"bullet {k + 1}"] = (70, top + 2, min(1210, int(right)), y + 2)
-            y += 18
+            y += gap
 
     d.text((80, H - 50), "RouSanGPT", font=f_small, fill="#94a3b8")
     # progress dots (plan E2), at the top when the mascot stands in the bottom-right corner
@@ -1882,11 +1890,14 @@ def _wrap_px(text, size, width):
     return lines + ([line] if line else [])
 
 
-BULLET_SIZES = (36, 33, 30, 28, 26, 24, 22, 20)
+BULLET_SIZES = (48, 44, 40, 36, 33, 30, 28, 26, 24, 22, 20)
+
+
+BULLET_GAP = 18, 44       # px between two bullets: at least, and at most when there is room
 
 
 def bullet_layout(bullets, y_start, x_text=135):
-    """(text size, line height, [lines of each bullet]) of a slide's bullets: as big as 36 px,
+    """(text size, line height, [lines of each bullet], gap) of a slide's bullets: as big as 48 px,
     smaller when they would reach the caption strip, measured in pixels. A bullet takes at
     most 2 lines; when even the smallest size does not fit, the last bullets are left out
     (fewer bullets, never one over the captions)."""
@@ -1896,14 +1907,16 @@ def bullet_layout(bullets, y_start, x_text=135):
         for size in BULLET_SIZES:
             line_h = int(size * 1.33)
             wrapped = [_wrap_px(b, size, width) for b in bullets]
-            if any(len(lines) > 2 for lines in wrapped) and size != BULLET_SIZES[-1]:
-                continue
+            if size != BULLET_SIZES[-1] and any(len(lines) > 2 or len(lines) == 2 and len(lines[1]) < 8
+                                                for lines in wrapped):
+                continue                      # (never a second line with only "= 40" on it)
             wrapped = [lines[:2] for lines in wrapped]
-            height = sum(len(lines) * line_h + 18 for lines in wrapped)
-            if y_start + height <= bottom():
-                return size, line_h, wrapped
+            text = sum(len(lines) * line_h for lines in wrapped)
+            spare = (bottom() - y_start - text) // len(bullets)
+            if spare >= BULLET_GAP[0]:
+                return size, line_h, wrapped, min(spare, BULLET_GAP[1])
         bullets = bullets[:-1]
-    return BULLET_SIZES[-1], int(BULLET_SIZES[-1] * 1.33), []
+    return BULLET_SIZES[-1], int(BULLET_SIZES[-1] * 1.33), [], BULLET_GAP[0]
 
 
 def picture_margins(pic, pad=20):
@@ -1957,7 +1970,7 @@ def _title_right(lines, font):
 def _card(title):
     """(top, height) of a slide's picture card: it starts right under the title (one line
     of title leaves more room for the picture) and ends above the captions."""
-    top = 60 + 58 * len(textwrap.wrap(title, width=34)[:2]) + 14
+    top = 60 + 58 * len(title_lines(title, 34)) + 14
     return top, _room() + 190 - top
 
 
@@ -1974,11 +1987,23 @@ def _room():
     return bottom() - 10 - 190
 
 
+NARROW = contextvars.ContextVar("narrow_slide", default=0)    # a bullet slide that leaves room for the notebook
+
+
 def _right():
-    """The right edge of a slide's card: a margin before the mascot in the corner when it is on."""
-    if not mascot.enabled():
-        return 1200
-    return min(1060, mascot.place()[0] + mascot._offset()[0] - 20)
+    """The right edge of a slide's card: a margin before the mascot in the corner when it is on,
+    or before the notebook's page (NARROW)."""
+    right = 1200 if not mascot.enabled() else min(1060, mascot.place()[0] + mascot._offset()[0] - 20)
+    return min(right, NARROW.get()) if NARROW.get() else right
+
+
+def notebook_room(scene):
+    """Where a scene of bullets must end so that the notebook's page never covers them (0: no page)."""
+    import notebook
+    if scene.diagram_type != "none" or not scene.beats or not settings.notebook() or \
+            not notebook.calculations(scene.beats):
+        return 0
+    return notebook.layout((W, H), slide_card(scene.title))[1][0] - 20
 
 
 def draw_slide(title, bullets, number, total, out_path, diagram_png=None, shown=None, board=False):
@@ -2015,7 +2040,7 @@ def _draw_slide_styled(title, bullets, number, total, out_path, diagram_png=None
     y = 60 if small else 70
     top = y
     size = (42 if small else 50) if look == "cybercore" else (46 if small else 54)
-    lines = textwrap.wrap(title, width=34 if small else 30)[:2]
+    lines = title_lines(title, 34 if small else 30)
     title_font = animation_tools.mono_font if look == "cybercore" else animation_tools.font
     for line in lines:                                                      # never upper case (math)
         looks.title_text(d, (80, y), line, size, look, False, title_font)
@@ -2027,22 +2052,23 @@ def _draw_slide_styled(title, bullets, number, total, out_path, diagram_png=None
     else:
         y = max(y + 30, 245)
         recap = video_cards.is_recap(number, total, bullets, diagram_png) and not board
-        size, line_h, wrapped = bullet_layout(bullets, y, X_TEXT)     # they always end above the captions
+        size, line_h, wrapped, gap = bullet_layout(bullets, y, X_TEXT)     # they always end above the captions
+        mid = line_h // 2
         for k, (bullet, lines) in enumerate(zip(bullets, wrapped)):
             top = y
             visible = shown is None or (k < shown if isinstance(shown, int) else k in shown)
             if recap:                            # plan E2: a checklist, ticked as it is said
-                video_cards.check_box(d, 106, y + 21, visible, look)
+                video_cards.check_box(d, 106, y + mid, visible, look)
             elif visible:
-                looks.bullet(d, 106, y + 21, look)
+                looks.bullet(d, 106, y + mid, look)
             right = 0
             for line in lines:
                 if visible or recap:
-                    rich.draw(d, (135, y + 21), line, size, looks.slide_text_color(look), anchor="lm")
+                    rich.draw(d, (135, y + mid), line, size, looks.slide_text_color(look), anchor="lm")
                 right = max(right, 145 + d.textlength(line, font=animation_tools.font(size)))   # the widest line
                 y += line_h
             layout[f"bullet {k + 1}"] = (80, top + 2, min(1210, int(right)), y + 2)
-            y += 18
+            y += gap
 
     d.text((80, H - 50), "RouSanGPT", font=f_small, fill="#94a3b8")
     # progress dots (plan E2), at the top when the mascot stands in the bottom-right corner
@@ -2148,13 +2174,16 @@ def _with_notebook(scene, times, frame_fn, pointing):
     if not settings.notebook():
         return frame_fn, pointing
     card = slide_card(scene.title)
+    still = bool(notebook_room(scene))        # its bullets end before the page: nothing has to move
     page_bottom = mascot.place()[1] + mascot._offset()[1] - 12 if mascot.enabled() else bottom()
-    framed, q = notebook.with_notebook(scene.beats, times, frame_fn, card, page_bottom)
+    framed, q = notebook.with_notebook(scene.beats, times, frame_fn, card, page_bottom, still)
     if framed is frame_fn:
         return frame_fn, pointing
     print(f"    (notebook: {len(notebook.calculations(scene.beats))} calculations written beside the slide)", flush=True)
     if pointing is None:
         return framed, None
+    if still:
+        return framed, pointing
     return framed, lambda t: notebook.moved(pointing(t), card, q(t), (W, H), page_bottom)
 
 
@@ -2687,15 +2716,24 @@ def _slide_base(scene, i, total, diagram_png, times, seconds, light, diagram_anc
         if told and k not in told:
             appear[k] = appear[max((s for s in told if s < k), default=told[0])]
     pictures = {}
+    room = 0 if diagram_png else notebook_room(scene)
 
     def picture(visible, texts=None):
         key = (frozenset(visible), texts)
         if key not in pictures:
             shown_bullets = list(texts) if texts else scene.bullets
-            pictures[key] = draw_slide(scene.title, shown_bullets, i, total, None, diagram_png,
-                                       shown=set(visible))[0]
+            token = NARROW.set(room)
+            try:
+                pictures[key] = draw_slide(scene.title, shown_bullets, i, total, None, diagram_png,
+                                           shown=set(visible))[0]
+            finally:
+                NARROW.reset(token)
         return pictures[key]
-    first, layout = draw_slide(scene.title, scene.bullets, i, total, None, diagram_png)
+    token = NARROW.set(room)
+    try:
+        first, layout = draw_slide(scene.title, scene.bullets, i, total, None, diagram_png)
+    finally:
+        NARROW.reset(token)
     boxes = {name: box for name, box in layout.items() if name not in ("picture_scale", "picture_crop")}
     recap = video_cards.is_recap(i, total, scene.bullets, diagram_png)
     for k in range(0 if recap else len(bullets)):  # each bullet's own box: the pixels it adds
@@ -2770,7 +2808,7 @@ def still_clip(png, mp3, clip, pause=0.6, overlay=None):
 # scene is made again in the same way (same text and picture, look, voice, quality and
 # mascot): making a video again, or changing one scene, then takes seconds.
 CACHE_DAYS = 30            # clips not used for this long are deleted
-CACHE_VERSION = 28         # raise it when scenes are drawn differently: old clips are not used
+CACHE_VERSION = 30         # raise it when scenes are drawn differently: old clips are not used
 
 
 def _cache_dir():
@@ -3176,7 +3214,9 @@ def scene_captions(scene, clip):
 
 def clean_caption(text):
     """A caption never starts with a step's number ("0 729 divided by 55...")."""
-    return video_beats._NUMBERED.sub("", str(text)).strip()
+    import rich_text
+    text = video_beats._NUMBERED.sub("", str(text)).strip()
+    return rich_text.unicode(text) if "^" in text else text      # x^7: a raised 7, as in the picture
 
 
 def _srt_time(seconds):
