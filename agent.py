@@ -427,6 +427,8 @@ def recorded(func):
     def tool(*args, **kwargs):
         cancel.check()                       # the student pressed Stop
         result = func(*args, **kwargs)
+        for path in _find_values(result, "saved_to"):    # this answer's own file, whatever happens to the reply
+            _record_media(path)
         cancel.check()
         if _ran.get() is not None and not (isinstance(result, dict) and "error" in result):
             _ran.get().append((func.__name__, dict(signature.bind(*args, **kwargs).arguments)))
@@ -879,6 +881,7 @@ class Session:
         self.subject = "both"                 # whose tools are sent (see tool_choice.py)
         self.hint = False                     # hint mode (see homework.py), for this answer
         self.lock = threading.Lock()
+        self.work = recipes.Work()            # the answer being made (recipes.working)
         self.on_status = None                 # tells the page "Gemini is busy, retrying..."
 
     def state(self):
@@ -1417,6 +1420,12 @@ class Session:
         return [(m["source"], int(m["location"].split()[-1])) for m in slides]
 
     def ask(self, question, language="auto", backend="auto", on_status=None):
+        """The answer to a message (see _ask), as one piece of work: when another chat's video or a
+        redraw ends meanwhile, its files are not taken for this answer's."""
+        with recipes.working() as self.work:
+            return self._ask(question, language, backend, on_status)
+
+    def _ask(self, question, language, backend, on_status):
         self.on_status = on_status
         video_tools.STATUS.set(on_status)      # "Scene 2 of 5 ready" while a video is made
         video_tools.REQUEST.set(question)      # a video script follows the student's own words
@@ -1535,7 +1544,8 @@ class Session:
             made_files, _media.paths = _media.paths, None
             plans, _media.plans = _media.plans or [], None
 
-        all_files = list(made_files) + paths + new_media_files(started) + paths_in_text(text)
+        all_files = list(made_files) + paths + (new_media_files(started) if self.work.alone else []) + \
+            paths_in_text(text)
         # asked for a video but no video was made: show the best matching saved video
         if wants_video(question) and not plans and not any(Path(p).suffix.lower() in VIDEO_TYPES
                                                            for p in all_files):

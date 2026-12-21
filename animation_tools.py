@@ -13,6 +13,7 @@ import binaries
 import cancel
 import device_icons
 import looks
+import recipes
 import settings
 from more_tools import _read_edge, dijkstra_shortest_paths
 
@@ -182,7 +183,7 @@ def _finish(name, frame_fn, duration, step_times=None, anchors=None):
         _CAPTURE.append((frame_fn, duration, step_times, anchors or {}))
         return {"captured": True}
     Path("animations").mkdir(exist_ok=True)
-    out = Path("animations") / f"{_clean_name(name)}.mp4"
+    out = Path("animations") / f"{recipes.file_name('animations', _clean_name(name), '.mp4')}.mp4"
     try:
         render_video(frame_fn, duration, out)
     except Exception as e:

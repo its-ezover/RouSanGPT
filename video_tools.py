@@ -2770,7 +2770,7 @@ def still_clip(png, mp3, clip, pause=0.6, overlay=None):
 # scene is made again in the same way (same text and picture, look, voice, quality and
 # mascot): making a video again, or changing one scene, then takes seconds.
 CACHE_DAYS = 30            # clips not used for this long are deleted
-CACHE_VERSION = 27         # raise it when scenes are drawn differently: old clips are not used
+CACHE_VERSION = 28         # raise it when scenes are drawn differently: old clips are not used
 
 
 def _cache_dir():
@@ -3001,13 +3001,15 @@ def slide_tells(scene, question, answer):
         return False
 
     def words(text):
-        return {w[:6] for w in re.findall(r"[a-z0-9]+", str(text).lower())     # "demultiplexes", "demultiplexed"
+        return {w[:6] if w[0].isalpha() else w             # "demultiplexes", "demultiplexed"; an address is one word:
+                for w in re.findall(r"\d+(?:\.\d+)+(?:/\d+)?|[a-z0-9]+", str(text).lower())    # 223.1.2.6 has no "6"
                 if (len(w) > 3 or w.isdigit()) and w not in _PLAIN_WORDS}
     new = words(answer) - words(question)
     if not new:                              # "Only packet 2.": nothing to look for, so the slide may well show it
         import video_script
         return not video_script.needs_picture(question)
-    shown = words(" ".join(x["text"] for x in video_beats.slide_text_lines(scene)))
+    shown = words(" ".join(x["text"] for x in video_beats.slide_text_lines(scene)
+                           if not video_beats.FOOTER.match(x["text"])))
     return len(new & shown) >= min(2, len(new) / 2)
 
 

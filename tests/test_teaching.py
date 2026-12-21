@@ -224,7 +224,7 @@ for text, wanted in (("make a video about DNS", ("DNS", "")), ("Make a video exp
                      ("make a video about networks chapter 4", ("networks chapter 4", ""))):
     check(f"understood without an AI: {text}", agent.video_request(text) == wanted)
 for text in ("make a video about DNS for pirates", "make a video about this", "make a video about DNS and then quiz me",
-             "make a video about the web page download time problem", "explain DNS", "don't make a video about DNS",
+             "explain DNS", "don't make a video about DNS",
              "make a video about 5G phones", "why is the video about DNS so long?"):
     check(f"left to the AI: {text}", agent.video_request(text) is None)
 video_tools.PREPARE_EARLY = False
@@ -279,5 +279,82 @@ rendered = []
 video_tools._render = lambda *a, **k: rendered.append(1) or {}
 result = video_tools._make_from_board("download time", only, prepared=only)
 check("and no video is made of it", "3000" in result.get("error", "") and not rendered)
+
+# ---- the course's own exercises: ideas and hints, never a video that solves them ----
+import json  # noqa: E402
+import threading  # noqa: E402
+
+import course_map  # noqa: E402
+import diagram_tools  # noqa: E402
+import recipes  # noqa: E402
+import slide_lines  # noqa: E402
+
+asked_ai = []
+real_material, plan_router.material = plan_router.material, lambda *a, **k: asked_ai.append(1) or ("", [])
+exercises = [t for t in course_map.topics() if plan_router.exercise(t)]
+check("the course has exercises with an answer key", len(exercises) >= 8)
+for t in exercises:
+    answer = plan_router.route(t["title"], "make a video about " + t["title"])
+    check(f"no video solves: {t['title']}", "own exercises" in answer.get("message", "") and "plan" not in answer)
+check("and none is drafted", plan_router.auto_plan(exercises[0], exercises[0]["title"]) is None and not asked_ai)
+plan_router.material = real_material
+direct = agent.Session()
+direct._answer = session._answer
+said = direct.ask("make a video about the web page download time problem", backend="lmstudio")
+check("the chat says so without an AI", "own exercises" in said["reply"] and not said["plans"])
+check("a normal topic still has its video", "plan" in plan_router.route("DNS", "make a video about DNS"))
+check("a whole chapter still has its video", "plan" in plan_router.route("networks chapter 4"))
+check("drafted plans are kept with the data, not the program", lesson_plans.AUTO_DIR.parent.resolve() == Path(DATA).resolve())
+
+# ---- every picture its own file, every answer its own files ----
+draw = recipes.remember(diagram_tools.draw_sequence_diagram)            # (as the chat calls it)
+first = draw("one", ["A", "B"], ["A -> B: hi"], "same_name")["saved_to"]
+before = Path(first).read_bytes()
+second = draw("two", ["A", "B"], ["B -> A: no"], "same_name")["saved_to"]
+check("a second picture does not replace the first", first != second and Path(first).read_bytes() == before)
+kept = json.loads(recipes.recipe_path(second).read_text(encoding="utf-8"))["args"]["name"]
+check("its recipe redraws it under its own name", kept == Path(second).stem)
+with recipes.redrawing():
+    check("a redraw keeps the name", recipes.file_name("diagrams", "same_name", ".png") == "same_name")
+names, meet = [], threading.Barrier(6)
+threads = [threading.Thread(target=lambda: (names.append(recipes.file_name("diagrams", "at_once", ".png")), meet.wait()))
+           for _ in range(6)]
+for thread in threads:
+    thread.start()
+for thread in threads:
+    thread.join()
+check("chats drawing at the same time get different names", len(set(names)) == 6)
+with recipes.working() as mine:
+    check("an answer made alone takes its new files", mine.alone)
+    with recipes.working() as other:
+        check("two at once each take only their own", not mine.alone and not other.alone)
+with recipes.working() as later:
+    check("the next one is alone again", later.alone)
+
+
+# ---- a wrapped bullet is one line, a list is not ----
+def row(text, left, top, size=20.0, tall=20, wide=10):
+    return [(c, (left + i * wide, top, left + (i + 1) * wide - 1, top + tall), size) for i, c in enumerate(text)]
+
+
+def read(*rows):
+    return [t for t, _, _ in slide_lines._rows([c for r in rows for c in r])]
+
+
+check("a last row without tall letters stays in its bullet", read(
+    row("Goal: don't send object if", 10, 10), row("cache has up-to-date", 10, 34), row("cached version", 10, 58, tall=15))
+    == ["Goal: don't send object if cache has up-to-date cached version"])
+check("a row that had room for the next word ends its line", len(read(
+    row("Boot Reply", 10, 10), row("Hardware address length: 6", 10, 34))) == 2)
+check("numbered items stay apart", len(read(row("1. address of first-hop router", 10, 10),
+                                            row("2. name and address of server", 10, 34))) == 2)
+check("stacked labels stay apart", read(row("application", 10, 10), row("transport", 10, 34), row("network", 10, 58))
+      == ["application", "transport", "network"])
+check("text of another size stays apart", len(read(row("a title that is long", 10, 10, 20.0),
+                                                   row("small text under it", 10, 34, 14.0))) == 2)
+
+# ---- the page saves the Length setting ----
+page = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+check("Settings: the length is saved when it is changed", "len.onchange = saveVideos" in page)
 
 sys.exit(1 if failed else 0)

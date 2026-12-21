@@ -7,7 +7,7 @@ Every video request is routed here first (route()):
     plan      a topic with a plan (its numbers replaced by the student's, when given)
     chapter   a whole chapter, or several topics: their plans in course order
     narrow    a question inside a planned topic: only its matching scenes
-    auto      a course topic with no plan: one is drafted on the spot (lesson_plans.auto_plan)
+    auto      a course topic with no plan: one is drafted on the spot (plan_router.auto_plan, kept in the data folder)
     outside   not in the course material: no video, and the closest course topic offered
 """
 import json

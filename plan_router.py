@@ -15,8 +15,9 @@ or {"message": ...} for the chat when no video should be made:
  d) a narrower question inside a planned topic ("explain the conditional GET"): only
     the matching scenes, with a short intro and summary
  e) a course topic with no plan: a plan drafted on the spot from its slides or pages
-    (auto_plan), checked, saved to lesson_plans/drafts/ (auto) and added to the map; the
-    chat says NO_PLAN_NOTE
+    (auto_plan), checked, saved to the data folder's auto_plans/ and added to the map; the
+    chat says NO_PLAN_NOTE. One of the course's own exercises (its sources have an answer
+    key): no video that solves it; its ideas, a hint or a similar problem are offered
  f) not in the course material: no video; the closest course topics are offered
 
 A hand-written draft is used for its topic (it is better than one drafted on the spot),
@@ -61,6 +62,30 @@ def plan_of(entry):
             if best is None or rank > best[0]:
                 best = (rank, plan, "reviewed" if status == "reviewed" else ("auto" if plan.auto else "draft"))
     return (best[1], best[2]) if best else (None, "none")
+
+
+def exercise(entry):
+    """True for one of the course's own exercises, whose answers must stay hidden: the chat gives
+    hints for it (homework.py), so a video must not work it out either."""
+    return _answer_key(entry) and plan_of(entry)[0] is None
+
+
+def _named_exercise(text):
+    """The exercise a request names in full, or None."""
+    return next((t for score, t in course_map.matches(text)[:1] if score > 10 and exercise(t)), None)
+
+
+def _about_exercise(entry):
+    """What the chat says instead of a video that solves an exercise."""
+    words = _words(" ".join([entry["title"], *entry.get("aliases", [])])) - {"chapter", "homework", "problem", "exercise"}
+    near = [(len(words & _words(" ".join([t["title"], *t.get("aliases", [])]))), -t["order"], t)
+            for t in course_map.chapter_topics(entry["course"], entry["chapter"]) if not _answer_key(t)]
+    near = [t["title"] for shared, _, t in sorted(near, key=lambda x: x[:2], reverse=True) if shared][:3]
+    ideas = f"I can make a video about the ideas it uses: {_join(near)}. " if near else \
+        "I can make a video about any topic of its chapter. "
+    return {"message": f"**{entry['title']}** is one of the course's own exercises, so I will not make a video that "
+                       f"solves it. 💡 {ideas}Or send me your own attempt here in the chat: I will give you a hint, or a "
+                       "similar practice problem with other numbers."}
 
 
 def recap(scenes, most=4):
@@ -406,7 +431,9 @@ def _found(phrase, text):
 
 def auto_plan(entry, topic, request=""):
     """A plan drafted now from the topic's course material, checked and saved to
-    lesson_plans/drafts/<id>.json (auto). None when the AI cannot draft one."""
+    lesson_plans.AUTO_DIR/<id>.json. None when the AI cannot draft one, and for an exercise."""
+    if exercise(entry):
+        return None
     import visual_kit
     import video_tools
     found = material(entry)
@@ -457,8 +484,8 @@ def auto_plan(entry, topic, request=""):
                         pause_question=pause, never_say=[x for x in got.never_say if x.strip()][:3],
                         notes="Drafted on the spot for: " + str(request or topic)[:200] +
                               (f". must_say not found in the material, dropped: {dropped}" if dropped else ""))
-    L.DRAFTS_DIR.mkdir(parents=True, exist_ok=True)
-    path = L.DRAFTS_DIR / f"{entry['id']}.json"
+    L.AUTO_DIR.mkdir(parents=True, exist_ok=True)
+    path = L.AUTO_DIR / f"{entry['id']}.json"
     path.write_text(json.dumps(plan.model_dump(exclude_defaults=True), indent=2, ensure_ascii=False) + "\n",
                     encoding="utf-8")
     print(f"  (lesson plan drafted on the spot: {path.name}, {len(scenes)} scenes)", flush=True)
@@ -556,6 +583,9 @@ def _several(hits, text):
 def route(topic, request="", part=0):
     """The plan of a video request (see the module's notes), or {"message": ...}."""
     text = f"{topic} {request}".strip()
+    named = _named_exercise(text)
+    if named:                                 # ("chapter 1 homework delays" is not all of chapter 1)
+        return _about_exercise(named)
     asked = course_map.chapter_asked(text)
     if asked == "ask":
         return {"message": "Which chapter do you mean: Computer Networks or Cryptography?"}
@@ -581,6 +611,8 @@ def route(topic, request="", part=0):
             return {"message": f"\"{topic}\" is not in the course material, so I will not make a video about it."
                                + offer}
     plan, status = plan_of(entry)
+    if plan is None and exercise(entry):
+        return _about_exercise(entry)
     if plan is None:
         plan = auto_plan(entry, topic, request)
         status = "auto"
@@ -602,6 +634,8 @@ def scripted(topic):
     """True when route(topic) needs no AI and the request asks for nothing but that topic: a
     chapter, or topics named in full whose lesson plans have every word written. False for a
     word no plan has ("DNS for pirates"): the chat's AI reads such a request."""
+    if _named_exercise(topic):
+        return True                           # (route says why there is no video: no AI either)
     if course_map.chapter_asked(topic) is not None:
         rest = re.sub(r"\b(?:chapter|ch\.?|part)\s*\d+\b", " ", str(topic), flags=re.I)
         return _words(rest) <= {"network", "computer", "crypto", "cryptography", "second", "third", "next"}
@@ -610,9 +644,12 @@ def scripted(topic):
     have = set()
     for entry in entries:
         plan, _ = plan_of(entry)
+        have |= _words(" ".join(course_map._names(entry)))
+        if plan is None and exercise(entry):
+            continue
         if not L.written(plan):
             return False
-        have |= _words(" ".join([*course_map._names(entry), plan.topic, *plan.aliases,
+        have |= _words(" ".join([plan.topic, *plan.aliases,
                                  *(" ".join([s.title, *s.bullets]) for s in plan.scenes)]))
     return bool(entries) and all(_covered(w, have) for w in _words(_numbers_out(topic)))
 

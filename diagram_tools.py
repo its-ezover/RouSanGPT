@@ -7,6 +7,7 @@ from pathlib import Path
 import binaries
 import device_icons
 import looks
+import recipes
 
 
 def _clean_name(name):
@@ -138,7 +139,7 @@ def draw_topology(dot_code: str, name: str) -> dict:
     The picture is saved and shown to the student. If the result contains an
     'error', fix the DOT code and call this tool again."""
     Path("diagrams").mkdir(exist_ok=True)
-    safe = _clean_name(name)
+    safe = recipes.file_name("diagrams", _clean_name(name), ".png")
     dot_file = Path("diagrams") / f"{safe}.dot"
     png_file = Path("diagrams") / f"{safe}.png"
     plain_file = Path("diagrams") / f"{safe}.plain"
@@ -239,7 +240,7 @@ def sequence_picture(title, participants, messages, name, big=False, label_point
     anchors = _matplotlib_boxes(fig, ax, boxes)
 
     Path("diagrams").mkdir(exist_ok=True)
-    png_file = Path("diagrams") / f"{_clean_name(name)}.png"
+    png_file = Path("diagrams") / f"{recipes.file_name('diagrams', _clean_name(name), '.png')}.png"
     fig.savefig(png_file, dpi=150, bbox_inches="tight", facecolor=fig.get_facecolor())
     plt.close(fig)
     _open_image(png_file)
@@ -317,7 +318,7 @@ def header_picture(title, fields, name, big=False):
     anchors = _matplotlib_boxes(fig, ax, {label: (x, -(r + h), x + w, -r) for label, x, w, r, h in items})
 
     Path("diagrams").mkdir(exist_ok=True)
-    png_file = Path("diagrams") / f"{_clean_name(name)}.png"
+    png_file = Path("diagrams") / f"{recipes.file_name('diagrams', _clean_name(name), '.png')}.png"
     fig.savefig(png_file, dpi=150, bbox_inches="tight", facecolor=fig.get_facecolor())
     plt.close(fig)
     _open_image(png_file)

@@ -358,7 +358,8 @@ def run_render(job_id, chat_id, draft_id, detail=None, length=None):
         session = get_session(chat_id)
         with session.lock:                  # not while the tutor answers in this chat
             token.check()
-            made = video_tools.render_draft(draft_id, on_status=show, detail=detail, length=length)
+            with recipes.working():
+                made = video_tools.render_draft(draft_id, on_status=show, detail=detail, length=length)
             if "error" in made:
                 finish_job(job_id, "error", error=made["error"])
                 return

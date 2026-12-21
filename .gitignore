@@ -22,6 +22,7 @@ animations/
 diagrams/
 quizzes/
 slide_cache/
+auto_plans/
 gemini_models.json
 gemini_models.tmp
 voice_samples/

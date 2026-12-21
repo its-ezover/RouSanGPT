@@ -6,10 +6,12 @@ remakes the videos from the scripts kept next to them (videos/name.json), so the
 chats show them in the new look (same file names). Pictures made before recipes
 existed cannot be redrawn; they are counted and reported.
 """
+import contextlib
 import functools
 import inspect
 import json
 import threading
+import time
 from pathlib import Path
 
 SUFFIX = ".recipe.json"
@@ -17,6 +19,60 @@ FOLDERS = ("diagrams", "animations")
 MEDIA = (".png", ".mp4")
 state = {"running": False, "done": 0, "total": 0, "current": "", "redrawn": 0, "failed": [], "older": 0}
 _lock = threading.Lock()
+
+
+_names = {}                       # (folder, file) -> (thread, time): names given out whose file is not there yet
+_mine = threading.local()         # .again: this thread redraws, so its files keep their names
+
+
+def file_name(folder, name, suffix):
+    """The name a new picture gets: `name`, or name_2, name_3... when a chat already has a picture
+    with it (a second "dijkstra" once replaced the first one in every older chat). A redraw
+    (Settings > Look) keeps the name: there the old picture is meant to be replaced."""
+    if getattr(_mine, "again", False):
+        return name
+    me, now = threading.get_ident(), time.time()
+    with _lock:
+        for key in [k for k, (_, at) in _names.items() if now - at > 600]:
+            del _names[key]
+        n, free = 1, name
+        while (Path(folder) / (free + suffix)).exists() or _names.get((str(folder), free + suffix), (me, 0))[0] != me:
+            n += 1
+            free = f"{name}_{n}"
+        _names[(str(folder), free + suffix)] = (me, now)
+    return free
+
+
+@contextlib.contextmanager
+def redrawing():
+    _mine.again = True
+    try:
+        yield
+    finally:
+        _mine.again = False
+
+
+class Work:
+    """One answer, video or redraw while it is made. alone: nothing else was made meanwhile, so
+    every new file is its own."""
+    alone = True
+
+
+_working = []
+
+
+@contextlib.contextmanager
+def working():
+    work = Work()
+    with _lock:
+        for other in _working:
+            other.alone = work.alone = False
+        _working.append(work)
+    try:
+        yield work
+    finally:
+        with _lock:
+            _working.remove(work)
 
 
 def recipe_path(media_path):
@@ -36,6 +92,8 @@ def remember(func):
             if saved and not Path(saved).name.startswith("video_"):
                 bound = signature.bind(*args, **kwargs)
                 bound.apply_defaults()
+                if "name" in bound.arguments:            # (redrawn under the name it really got)
+                    bound.arguments["name"] = Path(saved).stem
                 recipe_path(saved).write_text(json.dumps({"tool": func.__name__, "args": bound.arguments},
                                                          ensure_ascii=False, default=str), encoding="utf-8")
         except Exception as e:                       # a recipe is a bonus: never break the tool
@@ -73,6 +131,11 @@ def plan():
 
 
 def _run(jobs, older):
+    with working(), redrawing():
+        _redraw(jobs)
+
+
+def _redraw(jobs):
     import animation_tools
     import video_tools
     tools = _tools()

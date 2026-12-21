@@ -41,9 +41,10 @@ def _rows(chars):
     (l, t, r, b))] in the order the page gives them, top-down boxes in page units:
     characters next to each other on the same row are one piece; pieces of the same
     row close together (a sentence and its coloured end, "= 1.50/1.54 =" and "97.4%")
-    are joined; then the rows of one wrapped bullet are joined into one line."""
+    are joined; then the rows of one wrapped bullet are joined into one line. A character can
+    come with its font size: (char, box, size)."""
     pieces = []
-    for ch, (l, t, r, b) in chars:
+    for ch, (l, t, r, b), *font in chars:
         if b - t <= 0:
             if pieces and ch.strip() == "":
                 pieces[-1][0].append(ch)              # a space has no box: it still parts words
@@ -57,16 +58,17 @@ def _rows(chars):
             if overlap > 0.5 * min(h, lh) and -0.5 * h <= l - lr <= 1.5 * max(h, lh):
                 last[0].append(ch)
                 last[1] = [min(ll, l), min(lt, t), max(lr, r), max(lb, b)]
+                last[2].update(font)
                 continue
-        pieces.append([[ch], [l, t, r, b]])
-    pieces = [("".join(p[0]), p[1]) for p in pieces]
+        pieces.append([[ch], [l, t, r, b], set(font)])
+    pieces = [("".join(p[0]), p[1], p[2]) for p in pieces]
     joined = True
     while joined:                                     # pieces of one row: one line
         joined = False
         pieces.sort(key=lambda p: (p[1][1], p[1][0]))
-        for i, (ta, a) in enumerate(pieces):
+        for i, (ta, a, fa) in enumerate(pieces):
             for j in range(i + 1, len(pieces)):
-                tb, b = pieces[j]
+                tb, b, fb = pieces[j]
                 h = min(a[3] - a[1], b[3] - b[1])
                 overlap = min(a[3], b[3]) - max(a[1], b[1])
                 gap = max(b[0] - a[2], a[0] - b[2])
@@ -75,45 +77,91 @@ def _rows(chars):
                     first, second = (ta, tb) if a[0] <= b[0] else (tb, ta)
                     space = "" if gap < 0.15 * h or first.endswith(" ") or second.startswith(" ") else " "
                     pieces[i] = (first + space + second,
-                                 [min(a[0], b[0]), min(a[1], b[1]), max(a[2], b[2]), max(a[3], b[3])])
+                                 [min(a[0], b[0]), min(a[1], b[1]), max(a[2], b[2]), max(a[3], b[3])], fa | fb)
                     del pieces[j]
                     joined = True
                     break
             if joined:
                 break
-    rows = [(_clean(t), box, bool(_BULLET.match(t))) for t, box in pieces if _useful(_clean(t))]
+    rows = [(_clean(t), box, bool(_BULLET.match(t)), fonts) for t, box, fonts in pieces if _useful(_clean(t))]
     return _paragraphs(rows)
+
+
+def _same_size(a, b, h, h2):
+    """Two rows written in the same size: by their fonts, else by how tall they are. ("cached
+    version" is not as tall as "cache has up-to-date", which has a "p", but it is the same text.)"""
+    if a and b:
+        return any(abs(x - y) <= 0.05 * max(x, y) for x in a for y in b)
+    return abs(h - h2) <= 0.12 * max(h, h2)
+
+
+_ITEM = re.compile(r"^\(?(?:\d{1,2}|[a-z])[.)]\s")      # "1. address of ...", "b) ..."
+_COUNT = re.compile(r"^(\d{1,3})\s")
+
+
+def _own_line(above, text):
+    """True for the next item of a list ("2. ...", or a row numbered 3 under the row numbered 2)."""
+    a, b = _COUNT.match(above), _COUNT.match(text)
+    return bool(_ITEM.match(text)) or bool(a and b and int(b[1]) == int(a[1]) + 1)
+
+
+def _wrapped(chain, rows):
+    """The rows that follow each other in one text box, parted where a line really ends: a row
+    goes on in the next one only when its next word did not fit on it, one-word labels on top of
+    each other (application, transport, network) are labels, and a line never covers another row."""
+    if len(chain) > 1 and not rows[chain[0]][2] and all(len(rows[k][0].split()) == 1 for k in chain):
+        return [[k] for k in chain]
+    right = max(rows[k][1][2] for k in chain)
+    lines = [[chain[0]]]
+    for k in chain[1:]:
+        text, box = rows[k][:2]
+        above, up = rows[lines[-1][-1]][:2]
+        word = (box[2] - box[0]) * (len(text.split()[0]) + 1) / max(1, len(text))
+        fitted = up[2] + word < right - 0.5 * (box[3] - box[1]) and not above.endswith("-")
+        boxes = [rows[n][1] for n in lines[-1] + [k]]
+        whole = [min(x[0] for x in boxes), min(x[1] for x in boxes), max(x[2] for x in boxes), max(x[3] for x in boxes)]
+        covers = any(_inside(r[1], whole) > 0.5 and not any(_inside(r[1], x) > 0.5 for x in boxes)
+                     for n, r in enumerate(rows) if n not in chain)
+        if fitted or covers or _own_line(above, text):
+            lines.append([k])
+        else:
+            lines[-1].append(k)
+    return lines
 
 
 def _paragraphs(rows):
     """The rows of one wrapped bullet (or title) joined: a row right under another, of the
     same text size, starting where its text starts (or a little to the right) and not
-    with a bullet of its own, goes on the line above."""
+    with a bullet of its own, goes on the line above (see _wrapped)."""
     rows = sorted(rows, key=lambda r: (r[1][1], r[1][0]))
     used, out = set(), []
-    for i, (text, box, bullet) in enumerate(rows):
+    for i, (text, box, _, fonts) in enumerate(rows):
         if i in used:
             continue
-        box = list(box)
-        last = box[:]
+        last, right, chain, said = box, box[2], [i], text
         for j in range(i + 1, len(rows)):
             if j in used:
                 continue
-            t2, b2, bullet2 = rows[j]
+            t2, b2, bullet2, fonts2 = rows[j]
             h, h2 = last[3] - last[1], b2[3] - b2[1]
             if b2[1] - last[3] > 0.6 * max(h, h2):
                 break                                 # rows are sorted: nothing nearer below
-            if bullet2 or abs(h - h2) > 0.12 * max(h, h2) or not -0.3 * h <= b2[1] - last[3] <= 0.6 * max(h, h2):
+            if bullet2 or not _same_size(fonts, fonts2, h, h2) or not -0.3 * h <= b2[1] - last[3] <= 0.6 * max(h, h2):
                 continue
-            if not (last[0] - 0.5 * h <= b2[0] <= last[0] + 4 * h) or b2[0] > box[2]:
+            if not (last[0] - 0.5 * h <= b2[0] <= last[0] + 4 * h) or b2[0] > right:
                 continue
-            if text.rstrip().endswith(":") and len(text) < 30:
+            if said.rstrip().endswith(":") and len(said) < 30:
                 break                                 # a heading ("assumptions:"), not a wrapped row
-            text = text + ("" if text.endswith("-") else " ") + t2
-            box = [min(box[0], b2[0]), min(box[1], b2[1]), max(box[2], b2[2]), max(box[3], b2[3])]
-            last = list(b2)
+            last, right, fonts, said = b2, max(right, b2[2]), fonts2, said + " " + t2
+            chain.append(j)
             used.add(j)
-        out.append((text, box, rows[i][1][3] - rows[i][1][1]))
+        for line in _wrapped(chain, rows):
+            text, box = rows[line[0]][0], list(rows[line[0]][1])
+            for k in line[1:]:
+                t2, b2 = rows[k][:2]
+                text += ("" if text.endswith("-") else " ") + t2
+                box = [min(box[0], b2[0]), min(box[1], b2[1]), max(box[2], b2[2]), max(box[3], b2[3])]
+            out.append((text, box, rows[line[0]][1][3] - rows[line[0]][1][1]))
     return out
 
 
@@ -155,7 +203,9 @@ def _pdf_lines(pdf, number):
             for i in range(text.count_chars()):
                 ch = text.get_text_range(i, 1)
                 l, b, r, t = text.get_charbox(i)
-                chars.append((ch, (l, height - t, r, height - b)))
+                size = pdfium_c.FPDFText_GetFontSize(text.raw, i)      # (a space can say 1)
+                chars.append((ch, (l, height - t, r, height - b), *([size] if size > 1 and ch.strip() and
+                                                                    not _BULLET.match(ch) else [])))
             pictures = []
             for obj in page.get_objects(filter=[pdfium_c.FPDF_PAGEOBJ_IMAGE], max_depth=4):
                 l, b, r, t = (obj.get_bounds if hasattr(obj, "get_bounds") else obj.get_pos)()   # pypdfium2 5 or 4
@@ -201,6 +251,9 @@ def _picture_lines(png, box):
     return lines
 
 
+LINES = 2                   # raise it when lines are read from a page differently: kept ones are read again
+
+
 def _cache_file(name, number):
     pdf = slide_images.slide_pdf(name)
     if pdf is None:
@@ -222,10 +275,12 @@ def lines(name, number, read_pictures=True):
             return _memory[cache]
         try:
             kept = json.loads(cache.read_text(encoding="utf-8"))
-            _memory[cache] = kept["lines"]
-            return kept["lines"]
+            before = kept["lines"]                    # read by an older version: what Gemini read in the slide's
+            if kept.get("version") == LINES:          # pictures is still good (its quota is not used again)
+                _memory[cache] = before
+                return before
         except (OSError, ValueError, KeyError):
-            pass
+            before = None
     try:
         found, pictures = _pdf_lines(pdf, number)
     except Exception as e:
@@ -233,11 +288,14 @@ def lines(name, number, read_pictures=True):
         return []
     complete = True
     for box in pictures:                              # a pasted picture (a screenshot of text) is read once;
-        if not read_pictures or ASK is None:          # a label written over it stays the real text
+        if before is not None:                        # a label written over it stays the real text
+            read = [line for line in before if _inside(line["box"], box) > 0.5]
+        elif not read_pictures or ASK is None:
             complete = False
             continue
-        png = slide_images.slide_png(name, number)
-        read = _picture_lines(png, box) if png else None
+        else:
+            png = slide_images.slide_png(name, number)
+            read = _picture_lines(png, box) if png else None
         if read is None:
             complete = False
             continue
@@ -250,7 +308,7 @@ def lines(name, number, read_pictures=True):
             _memory[cache] = found
             try:
                 slide_images.CACHE.mkdir(parents=True, exist_ok=True)
-                cache.write_text(json.dumps({"lines": found}), encoding="utf-8")
+                cache.write_text(json.dumps({"lines": found, "version": LINES}), encoding="utf-8")
             except OSError:
                 pass
     return found

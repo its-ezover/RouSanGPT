@@ -2502,7 +2502,7 @@ async function openSettings(note) {
       vmsg.className = "ok"; vmsg.textContent = "Saved.";
     } catch (e) { vmsg.className = "err"; vmsg.textContent = e.message; }
   }
-  quality.onchange = saveVideos; res.onchange = saveVideos; det.onchange = saveVideos; caps.onchange = saveVideos; masc.onchange = saveVideos; nbook.onchange = saveVideos; ask.onchange = saveVideos;
+  quality.onchange = saveVideos; res.onchange = saveVideos; det.onchange = saveVideos; len.onchange = saveVideos; caps.onchange = saveVideos; masc.onchange = saveVideos; nbook.onchange = saveVideos; ask.onchange = saveVideos;
 
   // Local model
   const box = section("Local model (Ollama)", "Answers without the internet, on your own computer. Slower than Gemini and needs a few GB of disk space.");

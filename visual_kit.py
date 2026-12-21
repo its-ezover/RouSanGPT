@@ -29,6 +29,7 @@ import animation_tools as at
 import device_icons
 import diagram_tools
 import looks
+import recipes
 import rich_text as rich
 
 W, H = at.W, at.H
@@ -410,7 +411,7 @@ def save_still(visual, name):
         img = img.crop(cut)
         marked = {k: (b[0] - cut[0], b[1] - cut[1], b[2] - cut[0], b[3] - cut[1]) for k, b in marked.items()}
     Path("diagrams").mkdir(exist_ok=True)
-    png = Path("diagrams") / f"{diagram_tools._clean_name(name)}.png"
+    png = Path("diagrams") / f"{recipes.file_name('diagrams', diagram_tools._clean_name(name), '.png')}.png"
     img.save(png)
     diagram_tools._open_image(png)
     result = {"saved_to": str(png), "result": visual["result"],

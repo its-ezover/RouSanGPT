@@ -79,14 +79,14 @@ def _expect_narrow(board, answer):
 
 
 def _expect_auto(board, answer):
-    draft = lesson_plans.DRAFTS_DIR / "cookies.json"
+    draft = lesson_plans.AUTO_DIR / "cookies.json"
     if not draft.exists() or not json.loads(draft.read_text()).get("auto"):
-        return "no auto draft saved in lesson_plans/drafts/cookies.json"
+        return f"no auto draft saved in {draft}"
     if board is None or isinstance(board, dict):
         return "no storyboard"
     import course_map
-    if (course_map.by_id("cookies") or {}).get("status") != "auto":
-        return "not marked auto in course_map.json"
+    if next((t["status"] for t in course_map.refresh() if t["id"] == "cookies"), "") != "auto":
+        return "not marked auto in the course map"
     if lesson_plans.NO_PLAN_NOTE not in answer:
         return "the chat is not told to check the video"
     return ""
@@ -229,14 +229,18 @@ def request_cases(stamp):
     for name, topic, request, expect in REQUESTS:
         print(f"\n=== {name}", flush=True)
         started = time.time()
-        if "cookies" in topic:                        # an auto plan is drafted now, every run
-            (lesson_plans.DRAFTS_DIR / "cookies.json").unlink(missing_ok=True)
+        every = lesson_plans._files
+        if "cookies" in topic:                        # an auto plan is drafted now, every run: as if its own
+            (lesson_plans.AUTO_DIR / "cookies.json").unlink(missing_ok=True)      # draft were not there (never deleted)
+            lesson_plans._files = lambda drafts=False: [f for f in every(drafts) if f.stem != "cookies" or
+                                                        f.parent == lesson_plans.AUTO_DIR]
         board, model, fallback, error = write_one(name, topic, request)
         answer = ""
         if board is not None and not isinstance(board, dict):
             plan = lesson_plans.board_plan(board, request)
             answer = video_tools.plan_note(plan) if plan else lesson_plans.NO_PLAN_NOTE
         wrong = expect(board, answer)
+        lesson_plans._files = every
         row = {"topic": name, "model": model or "-", "fallback": fallback, "plan": "", "length": "",
                "problems": [], "status": ("ok" if not wrong else f"FAILED: {wrong}") if not error or
                isinstance(board, dict) else error, "seconds_taken": round(time.time() - started)}

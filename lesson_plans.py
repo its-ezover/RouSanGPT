@@ -48,6 +48,8 @@ import app_paths
 
 PLANS_DIR = app_paths.CODE_DIR / "lesson_plans"
 DRAFTS_DIR = PLANS_DIR / "drafts"
+AUTO_DIR = app_paths.DATA_DIR / "auto_plans"       # drafted on the spot (plan_router.auto_plan): an update of the
+                                                   # app replaces its program folder, never this one
 NO_PLAN_NOTE = "No reviewed lesson plan for this topic yet - please check this video before sharing."
 PICTURES = ("course_slide", "explainer", "anim_explainer", "sequence", "anim_message_exchange", "none")
 
@@ -108,7 +110,7 @@ class LessonPlan(BaseModel):
 
 # ---------- finding a plan ----------
 def _files(drafts=False):
-    folders = [PLANS_DIR] + ([DRAFTS_DIR] if drafts else [])
+    folders = [PLANS_DIR] + ([DRAFTS_DIR, AUTO_DIR] if drafts else [])
     return [f for folder in folders if folder.is_dir() for f in sorted(folder.glob("*.json"))]
 
 
@@ -127,7 +129,7 @@ def all_plans(drafts=True):
     for f in _files(drafts):
         plan = load(f)
         if plan:
-            out.append((f, plan, "draft" if f.parent == DRAFTS_DIR else "reviewed"))
+            out.append((f, plan, "reviewed" if f.parent == PLANS_DIR else "draft"))
     return out
 
 

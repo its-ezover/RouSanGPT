@@ -58,7 +58,7 @@ internet. It runs on **Windows**, **Linux** and **Android**.
 | **The slides' figures** | 40 figures from the lectures (Go-Back-N, congestion window, CRC division, fragmentation, a router's queues and HOL blocking, switching fabrics, output port scheduling, IPv6 tunneling, NAT, extended Euclid, Playfair…), with every number calculated. Each one is a picture or an animation that builds step by step. |
 | **Narrated videos** | 1–3 minute lessons with a voice, slides, animations, your own lecture slides, captions, a talking mascot, a "pause and think" question, and buttons to jump to each scene. You approve the plan first, and you can redo one scene. |
 | **Quizzes** | Multiple choice, fill in the blank and Wireshark-style packet questions from your materials, graded by the app, not the AI. |
-| **Hint mode** | Homework gets hints and similar practice problems, never the final answer. Answer keys are hidden from the tutor. |
+| **Hint mode** | Homework gets hints and similar practice problems, never the final answer. Answer keys are hidden from the tutor, and no video solves one of the course's own exercises: it offers videos about the ideas behind it. |
 | **Voice** | Ask by speaking in English or Arabic. Listen to any answer, with a Jordanian voice for Arabic. |
 | **Your own tools** | Describe a formula in words, and the AI turns it into a calculator that the tutor can use. |
 | **Two AIs** | Google Gemini (online, free key), or a local model with Ollama (offline). It switches automatically when one is unavailable. |
