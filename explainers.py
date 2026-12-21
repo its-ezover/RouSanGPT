@@ -7,6 +7,7 @@ every kind with the inputs it needs.
 import crypto_visuals  # noqa: F401  (registers the cryptography kinds)
 import cipher_steps  # noqa: F401  (AES, modes, PRNGs, RC4, RSA: chapters 6 to 9)
 import net_visuals  # noqa: F401  (registers the networking kinds)
+import hierarchy_visuals  # noqa: F401  (anything built in levels)
 import visual_kit as vk
 
 

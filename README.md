@@ -674,7 +674,7 @@ voice are free services.
 | `number_theory_tools.py`, `finite_field_tools.py`, `cipher_tools.py` | exact cryptography solvers |
 | `formula_tools.py` | your own formula tools (safe evaluator, AI drafts) |
 | `diagram_tools.py`, `animation_tools.py` | diagrams and animations |
-| `explainers.py`, `net_visuals.py`, `crypto_visuals.py`, `visual_kit.py` | the slides' figures, as pictures and animations |
+| `explainers.py`, `net_visuals.py`, `crypto_visuals.py`, `hierarchy_visuals.py`, `visual_kit.py` | the slides' figures, as pictures and animations |
 | `device_icons.py`, `looks.py`, `rich_text.py`, `ui_icons.py` | icons, the five looks, math in pictures |
 | `video_tools.py` | the video maker: script, plan, scenes, joining, redoing a scene |
 | `video_script.py` | the script made better after it is written, pass by pass in a fixed order (`polish`): must-cover scenes, slides, terms, repeats, the numeric question |

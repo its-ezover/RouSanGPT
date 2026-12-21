@@ -165,7 +165,7 @@ moved = board.model_copy(update={"scenes": [s.model_copy(update={"diagram_type":
 check("check: a scene with a picture the plan does not give is found",
       any(k == 2 and "picture" in p for k, p in L.problems(dns, moved)))
 check("follow: a pass that changed a picture is put back on the plan",
-      L.follow(dns, moved).scenes[1].diagram_type == "none" and L.problems(dns, L.follow(dns, moved)) == [])
+      L.same_picture(L.follow(dns, moved).scenes[1], L.picture_fields(dns.scenes[1], {})) and L.problems(dns, L.follow(dns, moved)) == [])
 built = board.model_copy(update={"scenes": [s.model_copy(update={"diagram_type": "sequence"}) if k == 2 else s
                                             for k, s in enumerate(board.scenes)]})
 check("follow: a still message diagram is the same picture as its animation (not reset)",

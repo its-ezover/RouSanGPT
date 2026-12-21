@@ -2682,6 +2682,10 @@ def _slide_base(scene, i, total, diagram_png, times, seconds, light, diagram_anc
                 count[beat.step] = times[k][1]
             else:
                 entrance[beat.step] = beat.effect if beat.effect in video_beats.ENTRANCE else "fade_in"
+    told = sorted(b.step for b in beats if 0 <= b.step < len(bullets))
+    for k in appear:                               # a bullet no sentence starts comes with the one before it
+        if told and k not in told:
+            appear[k] = appear[max((s for s in told if s < k), default=told[0])]
     pictures = {}
 
     def picture(visible, texts=None):
@@ -2766,7 +2770,7 @@ def still_clip(png, mp3, clip, pause=0.6, overlay=None):
 # scene is made again in the same way (same text and picture, look, voice, quality and
 # mascot): making a video again, or changing one scene, then takes seconds.
 CACHE_DAYS = 30            # clips not used for this long are deleted
-CACHE_VERSION = 26         # raise it when scenes are drawn differently: old clips are not used
+CACHE_VERSION = 27         # raise it when scenes are drawn differently: old clips are not used
 
 
 def _cache_dir():

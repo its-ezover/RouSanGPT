@@ -2318,13 +2318,44 @@ def _best_with_address(scene, sentence):
     return max(same, key=lambda p: len(said & set(_numbers(p[1]))), default=(name, ""))[0]
 
 
+STARTS, STRAYS, SKIPS = 4, 0.3, 2       # steps_told's weights, chosen over every lesson plan's scenes
+
+
+def steps_told(sentences, steps, spread):
+    """The step each sentence is told on: the first step with the first sentence, and never back.
+    Of all the ways to do that, the one whose sentences share the most words with what they show,
+    above all the sentence a step STARTS with ("The root server answers with..." draws that arrow,
+    not the sentence before it); a word that many steps or many sentences have says little. Where the words do not
+    tell, near `spread`, the steps given out evenly. A step can be skipped (one sentence tells two
+    arrows, or there are fewer sentences than steps): it is shown with the one before it."""
+    words, said = [_aim_words(s) for s in steps], [_aim_words(x) for x in sentences]
+
+    def count(sets):
+        out = {}
+        for w in (w for one in sets for w in one):
+            out[w] = out.get(w, 0) + 1
+        return out
+    shown, spoken = count(words), count(said)
+    fit = [[sum(1 / (shown[w] * spoken[w] ** 0.5) for w in x & step) for step in words] for x in said]
+    best = {0: (0.0, [0])}                          # step of the sentence -> (what it is worth so far, the steps)
+    for i in range(1, len(sentences)):
+        now = {}
+        for s, (value, path) in best.items():
+            for to in range(s, len(steps)):
+                worth = value + fit[i][to] * (STARTS if to > s else 1) - STRAYS * abs(to - spread[i]) - \
+                    SKIPS * max(0, to - s - 1)
+                if to not in now or worth > now[to][0]:
+                    now[to] = (worth, path + [to])
+        best = now
+    return max(best.items(), key=lambda x: x[1][0] - SKIPS * (len(steps) - 1 - x[0]))[1][1]
+
+
 def aim_beats(scene, beats, detail=None):
     """The beats of a written scene with what each sentence is about shown, found
     without the AI: on a lecture slide the line it talks about (a box, and the camera
     zooms to it), on a message exchange the message it names (and the animation is at
-    that message), on a figure, header or network the part it names (the steps follow
-    the numbers it says). What a beat already points at is kept; the steps only go
-    forward, and the last sentence shows the whole picture."""
+    that message), on a figure, header or network the part it names. The steps follow the
+    words (steps_told). What a beat already points at is kept."""
     if not beats:
         return beats
     import slide_lines
@@ -2346,12 +2377,13 @@ def aim_beats(scene, beats, detail=None):
         for name in info["anchors"]:
             if name.lower() not in ("picture", "row", "title") and not name.lower().startswith("bullet "):
                 targets.append((name, name, None))
-    step_words = [_aim_words(s) for s in info["steps"]]
     sequence = kind in ("sequence", "anim_message_exchange")
-    out, last, message = [], 0, 0                  # (the step shown, the next message told)
+    told = steps_told([b.sentence for b in beats], info["steps"],
+                      [min(max(b.step, 0), n_steps - 1) for b in beats]) if n_steps else []
+    out, message = [], 0                           # (the next message told)
     for i, beat in enumerate(beats):
         said = _aim_words(beat.sentence)
-        point, best, on_step = beat.point_at, 0, None
+        point, best = beat.point_at, 0
         if not point and kind in ("course_slide", "topology", "flowchart"):   # (as parts_said: the part that
             point = _best_with_address(scene, beat.sentence) or part_said(scene, beat.sentence)   # shows its address
             best = 2 if point else 0                                             # or its numbers is lit)
@@ -2360,33 +2392,24 @@ def aim_beats(scene, beats, detail=None):
                        if not re.fullmatch(r"\d(?:\.0+)?", str(n).strip())}   # (a small count says nothing: "set to 1")
             fit = 0.0
             for j, (name, text, step) in enumerate(targets):
-                if sequence and not message <= j <= message + 1:
-                    continue                          # the messages are told in their order
+                if sequence and (not told[i] <= step <= max(told[i], (told + [n_steps])[i + 1] - 1) if told else
+                                 not message <= j <= message + 1):
+                    continue                          # a message this sentence tells (or, still, in their order)
                 if kind == "course_slide" and re.fullmatch(r"[A-Z]+(?:[ _][A-Z0-9]+)+", text.strip()):   # a state, FIN_WAIT_1:
                     state = re.sub(r"\W+|_", " ", text).strip().lower()                  # only when its name is said
                     if re.search(rf"\b{re.escape(state)}\b", re.sub(r"\W+|_", " ", beat.sentence).lower()) \
                             and best < 50:
-                        point, best, on_step = name, 50, step
+                        point, best = name, 50
                     continue
                 score = 2 * len(numbers & set(slide_lines.numbers_in(text))) + len(said & _aim_words(text))
                 close = score - len(said & _aim_words(text)) + _fits(beat.sentence, text) if kind == "course_slide" and score >= 2 else score
                 if best < 50 and close > fit:
-                    point, best, on_step, fit = name, score, step, close
+                    point, best, fit = name, score, close
             if best < 2:
-                point, on_step = "", None
+                point = ""
             elif sequence:
                 message = int(point.split()[-1])      # the next sentence: this message's answer, or the next
-        step = beat.step
-        if n_steps:
-            if on_step is None and not sequence:
-                hits = [(len(said & w), -k, k) for k, w in enumerate(step_words) if last <= k <= last + 1]
-                top = max(hits, default=(0, 0, None))
-                on_step = top[2] if top[0] >= 2 and i else None
-            base = 0 if i == 0 else min(max(step, 0), n_steps - 1)       # the first sentence: the first step
-            step = max(last, min(base, last + 1), on_step if on_step is not None and on_step <= last + 1 else 0)
-            if i == len(beats) - 1:
-                step = n_steps - 1                      # the whole picture by the end
-            last = step
+        step = told[i] if told else beat.step
         word = next((w for w in re.findall(r"[\w.=+/-]+", beat.sentence)
                      if point and _aim_words(w) & _aim_words(dict((n, t) for n, t, _ in targets).get(point, ""))), "")
         effect = beat.effect or ("arrow" if point.startswith("message ") else "")

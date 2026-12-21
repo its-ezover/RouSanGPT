@@ -123,6 +123,73 @@ for name in ("rsa", "tcp_3_way_handshake", "dns"):
     check(f"{name}: the first bullet comes with the first sentence", [b.step for b in first].count(0) == 1
           and first[0].step == 0)
 
+# ---- a step comes with the sentence about it, whatever the topic ----
+def told(name, title):
+    plan = plan_router.concrete(lesson_plans.load(lesson_plans.PLANS_DIR / f"{name}.json"))
+    board = video_tools.built_step_by_step(lesson_plans.write_board(plan, plan.topic, "", "normal"))
+    found = next(s for s in board.scenes if s.title == title)
+    return found, {b.step: b.sentence for b in video_tools._fixed_beats(found, "normal") if b.step >= 0}
+
+
+_, dns = told("dns", "What DNS does")
+check("a bullet comes with its own sentence", "port 53" in dns[1] and "load distribution" in dns[2])
+_, records = told("dns", "DNS records")
+check("a list comes when it is said, not after it", "A, NS, CNAME and MX" in records[1])
+steps = ["SYN is sent", "SYNACK is sent", "the ACK is sent"]
+check("steps are never told backwards, and start with the first sentence", video_beats.steps_told(
+    ["The ACK matters.", "The SYNACK comes.", "The SYN is first."], steps, [0, 1, 2])[0] == 0 and all(
+    a <= b for p in [video_beats.steps_told(["The ACK matters.", "The SYNACK comes.", "The SYN is first."], steps, [0, 1, 2])]
+    for a, b in zip(p, p[1:])))
+check("words that say nothing: the steps are spread evenly", video_beats.steps_told(["Yes."] * 4, ["a b", "c d"],
+                                                                                   [0, 0, 1, 1]) == [0, 0, 1, 1])
+check("more steps than sentences still works", video_beats.steps_told(["One."], ["x", "y", "z"], [0]) == [0])
+late = video_tools.Scene.model_validate({**video_tools._BLANK_SCENE, "title": "T", "diagram_type": "none",
+    "bullets": ["One", "Two", "Three"], "narration": "First. Last.", "beats": [
+        {"sentence": x, "step": s, "mood": "calm", "point_at": "", "on_word": "", "effect": ""}
+        for x, s in (("First.", 0), ("Last.", 1))]})
+drawn, _, _ = video_tools._slide_base(late, 1, 5, None, [("First.", 0.0, 4.0), ("Last.", 5.0, 9.0)], 9.0, True, None)
+alone = video_tools.draw_slide("T", late.bullets, 1, 5, None, None, shown={0})[0]
+check("a bullet no sentence starts waits for the one before it", drawn(3.0)[0].tobytes() == alone.tobytes()
+      and drawn(8.0)[0].tobytes() != alone.tobytes())
+
+# ---- the levels figure, and a message exchange whose labels never touch ----
+import animation_tools  # noqa: E402
+import visual_kit  # noqa: E402
+
+tree, by_step = told("dns", "The DNS hierarchy")
+check("the DNS levels are drawn as they are told", tree.explainer_kind == "hierarchy" and "root servers" in by_step[1]
+      and "TLD server" in by_step[2] and "authoritative" in by_step[3].lower() and by_step[4].startswith("Besides the hierarchy"))
+other = visual_kit.build("hierarchy", ["Tier 1: AT&T | NTT", "Regional: A < NTT | B < AT&T", "Access: you < B"])
+check("it draws any levels", other["steps"] == 3 and "Regional" in other["result"] and "NTT" in other["step_texts"][0])
+for wrong in (["Root"], ["A: x"], ["A: x", "B: y < z"], [f"L{k}: x" for k in range(9)]):
+    try:
+        visual_kit.build("hierarchy", wrong)
+        check(f"levels that make no sense are refused: {wrong}", False)
+    except ValueError as e:
+        check(f"levels that make no sense are refused: {str(e)[:50]}", True)
+
+
+def label_boxes(parties, messages, bare):
+    """[(top of the label, its arrow's y)] of an exchange, from its own anchors when all is drawn."""
+    kept = animation_tools._CAPTURE = []
+    try:
+        animation_tools.animate_message_exchange("t", parties, messages)
+    finally:
+        animation_tools._CAPTURE = None
+    visual_kit._BARE[0] = bare
+    try:
+        return [(kept[0][3][f"message {k + 1}"](99)[1] + 2, kept[0][3][f"message {k + 1}"](99)[3] - 12)
+                for k in range(len(messages))]
+    finally:
+        visual_kit._BARE[0] = False
+
+
+for name, (_, _, parties, messages, _) in video_tools.SEQUENCES.items():
+    for bare in (True, False):
+        boxes = label_boxes(parties, messages, bare)
+        check(f"{name}: no label touches the arrow above it ({'video' if bare else 'chat'})",
+              all(top >= arrow - 1 for (_, arrow), (top, _) in zip(boxes, boxes[1:])) and boxes[-1][1] <= 690)
+
 # ---- LM Studio runs on this computer: its answers are not sent out, and a retry keeps the question ----
 sent = []
 

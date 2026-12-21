@@ -209,6 +209,8 @@ def _two_lines(text):
     if not spaces:
         return [text]
     cut = min(spaces, key=lambda i: abs(i - len(text) / 2))
+    if re.fullmatch(r"\d+\.", text[:cut]):          # "8. 128.119.245.12": never its number alone on a line
+        return [text]
     return [text[:cut], text[cut + 1:]]
 
 
@@ -250,10 +252,42 @@ def animate_message_exchange(title: str, participants: list[str],
         xs = [int(180 + i * (W - 360) / (n - 1)) for i in range(n)]
         return xs, 150, 64, 210, 280, min(90, (H - 50 - 250 - 20) / len(steps)), H - 50, 24
 
+    placed = {}                                     # bare? -> [(y of the arrow, label lines, font size)]
+
+    def rows(bare):
+        """Where each arrow is and how its label is written. The arrows are evenly spaced; when a
+        label on two lines would touch the arrow or label above it, each row gets the height its
+        own label needs instead (and the rest is shared), so no text covers another."""
+        if bare in placed:
+            return placed[bare]
+        xs, _, _, line_top, first, step_h, _, size = layout(bare)
+        least, said = message_label_least(bare), []     # never under 16 px at 720p (video_rules)
+        for k, (s, r, label) in enumerate(steps):
+            text, fit, room = f"{k + 1}. {label}", size, abs(xs[r] - xs[s]) - 24
+            while fit > least and font(fit).getlength(text) > room:   # it fits between the parties
+                fit -= 1
+            said.append(([text] if font(fit).getlength(text) <= room else _two_lines(text), fit))
+
+        def tall(k):                                    # the label above its arrow, and the arrow's head
+            return 12 + len(said[k][0]) * (said[k][1] + 4) + 10
+        ys = [int(first + k * step_h) for k in range(len(steps))]
+        top, end = line_top + 8, H - (34 if bare else 50)
+        if ys[0] - tall(0) + 10 < line_top or any(b - a < tall(k + 1) for k, (a, b) in enumerate(zip(ys, ys[1:]))):
+            spare = max(0.0, end - top - sum(tall(k) for k in range(len(steps)))) / len(steps)
+            squeeze = min(1.0, (end - top) / sum(tall(k) for k in range(len(steps))))
+            y, ys = float(top), []
+            for k in range(len(steps)):
+                y += tall(k) * squeeze + min(spare, 40)
+                ys.append(int(y - 10))
+        placed[bare] = [(y, lines, fit) for y, (lines, fit) in zip(ys, said)]
+        return placed[bare]
+
     def frame(t):
         import visual_kit
         bare = bool(visual_kit._BARE[0])
-        xs, icon_y, icon, line_top, first, step_h, bottom, size = layout(bare)
+        xs, icon_y, icon, line_top, _, _, bottom, size = layout(bare)
+        where = rows(bare)
+        bottom = max(bottom, where[-1][0] + 20)
         if bare:
             th = visual_kit.bare_theme()
             img, d = visual_kit.canvas(title, th)
@@ -267,12 +301,12 @@ def animate_message_exchange(title: str, participants: list[str],
         for pname, x in zip(participants, xs):
             device_icons.device(d, pname, x, icon_y, icon, theme, text, size - 2)
             d.line([(x, line_top), (x, bottom)], fill=line, width=3)
-        for k, (s, r, label) in enumerate(steps):
+        for k, (s, r, _) in enumerate(steps):
             start = 0.6 + k * per_msg
             if t < start:
                 break
             p = min(1.0, (t - start) / (per_msg * 0.6))
-            y = int(first + k * step_h)
+            y, lines, fit = where[k]
             x1, x2 = xs[s], xs[r]
             xe = x1 + (x2 - x1) * ease(p)
             color = packets[k % len(packets)]
@@ -281,12 +315,6 @@ def animate_message_exchange(title: str, participants: list[str],
             d.polygon([(xe, y), (xe - direction * 18, y - 10), (xe - direction * 18, y + 10)],
                       fill=color)
             if p > 0.25:
-                said, fit = f"{k + 1}. {label}", size
-                least = message_label_least(bare)       # never under 16 px at 720p (video_rules)
-                room = abs(x2 - x1) - 24
-                while fit > least and font(fit).getlength(said) > room:   # it fits between the parties
-                    fit -= 1
-                lines = [said] if font(fit).getlength(said) <= room else _two_lines(said)
                 for j, part in enumerate(reversed(lines)):              # a long label: 2 lines, not tiny
                     d.text(((x1 + x2) / 2, y - 12 - j * (fit + 4)), part, font=font(fit), fill=text, anchor="ms")
         return img
@@ -296,7 +324,8 @@ def animate_message_exchange(title: str, participants: list[str],
         only once its arrow is drawn (a highlight waits for it)."""
         def box(t):
             import visual_kit
-            xs, icon_y, icon, _, first, step_h, _, size = layout(bool(visual_kit._BARE[0]))
+            bare = bool(visual_kit._BARE[0])
+            xs, icon_y, icon, _, _, _, _, size = layout(bare)
             if name in participants:
                 x = xs[participants.index(name)]
                 return (x - 70, icon_y - icon / 2 - 6, x + 70, icon_y + icon / 2 + size * 1.2)
@@ -304,8 +333,8 @@ def animate_message_exchange(title: str, participants: list[str],
             if t < 0.6 + k * per_msg:
                 return None
             s, r, _ = steps[k]
-            y = int(first + k * step_h)
-            return (min(xs[s], xs[r]), y - size - 14, max(xs[s], xs[r]), y + 12)
+            y, lines, fit = rows(bare)[k]
+            return (min(xs[s], xs[r]), y - max(size, len(lines) * (fit + 4)) - 14, max(xs[s], xs[r]), y + 12)
         return box
 
     anchors = {p: anchor(p) for p in participants}
