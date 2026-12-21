@@ -598,6 +598,25 @@ def route(topic, request="", part=0):
     return {"plan": plan, "note": "" if status == "reviewed" else L.NO_PLAN_NOTE, "series": {}}
 
 
+def scripted(topic):
+    """True when route(topic) needs no AI and the request asks for nothing but that topic: a
+    chapter, or topics named in full whose lesson plans have every word written. False for a
+    word no plan has ("DNS for pirates"): the chat's AI reads such a request."""
+    if course_map.chapter_asked(topic) is not None:
+        rest = re.sub(r"\b(?:chapter|ch\.?|part)\s*\d+\b", " ", str(topic), flags=re.I)
+        return _words(rest) <= {"network", "computer", "crypto", "cryptography", "second", "third", "next"}
+    hits = course_map.matches(topic)
+    entries = _several(hits, topic) or [t for score, t in hits[:1] if score >= 10]
+    have = set()
+    for entry in entries:
+        plan, _ = plan_of(entry)
+        if not L.written(plan):
+            return False
+        have |= _words(" ".join([*course_map._names(entry), plan.topic, *plan.aliases,
+                                 *(" ".join([s.title, *s.bullets]) for s in plan.scenes)]))
+    return bool(entries) and all(_covered(w, have) for w in _words(_numbers_out(topic)))
+
+
 _PART = re.compile(r"\bpart\s*(\d+)\b|\b(second|third|fourth|next) part\b", re.I)
 
 

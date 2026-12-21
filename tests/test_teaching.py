@@ -61,7 +61,7 @@ def ask(question, quiz=None):
     session._answer = lambda prompt, backend, slides=(): (prompts.append(prompt), ("Fine.", [], [], "local: fake"))[1]
     prompts.clear()
     session.ask(question, backend="local")
-    return agent.QUICK_CHECK_NOTE in prompts[0]
+    return bool(prompts) and agent.QUICK_CHECK_NOTE in prompts[0]      # (no prompt: no AI was needed)
 
 
 QUIZ = {"questions": [{"type": "multiple_choice", "question": "Which layer?", "packet_capture": "",
@@ -149,6 +149,28 @@ check("a retry sends LM Studio the question again", len(sent) == 2 and "Animate 
 check("an LM Studio answer is never sent to Gemini or Groq", not online)
 check("nor a homework attempt", not studio(["Try the first step."], "this is my homework: how long does it take to send "
                                            "8000 bits at 1000 bps? i got 8 seconds"))
+
+# ---- a scripted video needs no chat model at all ----
+for text, wanted in (("make a video about DNS", ("DNS", "")), ("Make a video explaining how DNS works", ("DNS", "")),
+                     ("can you make me a quick video about web caching please?", ("web caching", "quick")),
+                     ("create a detailed video on RSA with p=7, q=13, e=5", ("RSA with p=7, q=13, e=5", "detailed")),
+                     ("make a video about networks chapter 4", ("networks chapter 4", ""))):
+    check(f"understood without an AI: {text}", agent.video_request(text) == wanted)
+for text in ("make a video about DNS for pirates", "make a video about this", "make a video about DNS and then quiz me",
+             "make a video about the web page download time problem", "explain DNS", "don't make a video about DNS",
+             "make a video about 5G phones", "why is the video about DNS so long?"):
+    check(f"left to the AI: {text}", agent.video_request(text) is None)
+video_tools.PREPARE_EARLY = False
+session = agent.Session()
+session._answer = lambda *a, **k: (_ for _ in ()).throw(AssertionError("the chat model was asked"))
+made = session.ask("make a video about web caching", backend="lmstudio")
+check("its plan card is shown", [p["video_title"] for p in made["plans"]] == ["Web caching"] and "Make video" in made["reply"])
+check("and the plan can be made", video_tools.load_draft(made["plans"][0]["draft_id"]) is not None)
+check("the chat remembers it", session.transcript[-1]["text"] == made["reply"] and session.made[-1]["tool"] == "video_plan")
+bad = agent.Session()
+bad._answer = session._answer
+check("numbers that cannot work are explained, with no plan", (r := bad.ask("make a video about RSA with p=4, q=13, e=5",
+      backend="lmstudio")) and not r["plans"] and "numbers" in r["reply"])
 
 # ---- a wrong number never reaches a video ----
 BLANK = dict(video_tools._BLANK_SCENE)

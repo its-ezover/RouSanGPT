@@ -780,6 +780,32 @@ _CHANGES_GRAPH = re.compile(
     r"(?:\b(?:link|edge|cost|node|weight)s?\b|\b[a-z]\s*-\s*[a-z]\b)|(?:غير|بدل|احذف|شيل|ضيف|زيد).*(?:[a-z]|لينك|رابط)", re.I)
 
 
+# "make a quick video about DNS": the whole message, so nothing else that was asked is missed
+_VIDEO_REQUEST = re.compile(
+    r"\W*(?:(?:please|now|ok|okay|hi|hey|hello)\W+)*(?:(?:can|could|will|would) you (?:please )?)?"
+    r"(?:(?:i (?:want|need)|i'd like)(?: you to)? )?(?:(?:make|create|generate|produce|show|give)(?: me| us)? )?"
+    r"(?:(?:an?|the|another) )?(?P<detail>quick|short|normal|detailed|full|long)?[- ]?(?:educational )?video"
+    r"(?: (?:about|on|of|for|explaining|to explain|that explains|which explains)| explain(?:s|ing)?)"
+    r" (?P<topic>.+?)(?:,? (?:please|thanks|thank you))?\W*", re.I)
+_VIDEO_DETAIL = {"quick": "quick", "short": "quick", "normal": "normal", "detailed": "detailed", "full": "full",
+                 "long": "full"}
+
+
+def video_request(text):
+    """(topic, detail or "") when a message only asks for a video of a topic whose lesson plan is
+    written (plan_router.scripted), else None: no AI is needed to understand it."""
+    m = _VIDEO_REQUEST.fullmatch(text.strip())
+    if not m:
+        return None
+    topic = re.sub(r"^how (?:does |do |the )?|\bworks?$", "", m.group("topic").strip(), flags=re.I).strip() or m.group("topic")
+    import plan_router
+    try:
+        return (topic, _VIDEO_DETAIL.get((m.group("detail") or "").lower(), "")) if plan_router.scripted(topic) else None
+    except Exception as e:                       # the AI reads the message, as before
+        print(f"  (video request left to the AI: {str(e)[:100]})", flush=True)
+        return None
+
+
 HINT_OFF_NOTE = ("Hint mode is OFF (decided by the app). An exam date, studying, a quiz, a slide or an example from "
                  "this chat is not homework: answer directly, say the result the student asks for (do not only "
                  "ask them to find it), and do not mention hint mode. Only if this message itself is an exercise "
@@ -1340,6 +1366,42 @@ class Session:
         self.gemini_stale = True                 # Gemini's memory misses this turn
         return {"reply": text, "tools": [], "sources": [], "media": [], "model": by}
 
+    def _direct_video(self, question, topic, detail):
+        """A scripted video's plan card (or the video, when Settings does not ask first) without
+        the chat's AI: a local model is not loaded for it. None when that did not work."""
+        _media.paths, _media.plans = [], []
+        try:
+            made = video_tools.create_video(topic, detail=detail)
+        except Exception as e:                   # (Stop is not an Exception: it ends the answer)
+            print(f"  (direct video failed, asking the AI: {str(e)[:120]})", flush=True)
+            return None
+        finally:
+            plans, _media.plans = _media.plans or [], None
+            _media.paths = None
+        if "error" in made:
+            return None
+        import lesson_plans
+        note = made.get("note", "")
+        if "video_plan" in made:
+            plan = made["video_plan"]
+            minutes = plan["minutes"][plan["detail"]]
+            text = (f"🎬 Here is the plan for your video: **{plan['video_title']}** ({len(plan['scenes'])} scenes, about "
+                    f"{minutes} minute{'s' if minutes != 1 else ''}).\n\nPress **Make video** when it looks right, or "
+                    "**Change** to ask for something else. You can pick another detail level on the card first.")
+            draft = video_tools.load_draft(made["draft_id"])
+            if draft:
+                note = video_tools.plan_note(lesson_plans.board_plan(draft[1]) or lesson_plans.LessonPlan(topic="", scenes=[]))
+                if draft[1].next_part:
+                    text += f"\n\n{draft[1].next_part} Ask for part {draft[1].part + 1} when you are ready."
+            self._remember([("video_plan", {"draft_id": made["draft_id"], "title": plan["video_title"]})])
+        elif "saved_to" in made:
+            text = f"🎬 Here is your video: **{made['video_title']}**."
+        else:
+            text = made.get("message", "")       # which chapter?, numbers that do not work
+        answer = self._direct(question, text + (f"\n\n_{note}_" if note else ""), "RouSanGPT app")
+        return {**answer, "tools": ["create_video"], "plans": newest_plans(plans),
+                "media": media_from_paths([made["saved_to"]] if "saved_to" in made else [])}
+
     def _slides_to_check(self, turn, turns, earlier, question, slides):
         """The slides whose graph the tools must match: none after the student changed
         it ("change the u-w link to 10"), until the slide is named again."""
@@ -1378,6 +1440,9 @@ class Session:
         hint, problem, attempts = homework.status(earlier, question)
         if not hint and (direct := slide_problem(turns[-1], language)):
             return self._direct(question, direct)
+        if not hint and language == "english" and (wanted := video_request(question)) and \
+                (direct := self._direct_video(question, *wanted)):
+            return direct
         if hint != self.hint:
             self.hint, self.gemini_stale = hint, True    # Gemini's memory can hold results of the tools
         if hint and not private and (checked := self._check_attempt(question, problem, attempts)):
