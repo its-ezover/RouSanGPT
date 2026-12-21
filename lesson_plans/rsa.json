@@ -13,7 +13,7 @@
     {
       "title": "What RSA does",
       "slides": [],
-      "picture": "none",
+      "picture": "anim_message_exchange:rsa_padlock",
       "inputs": [],
       "calculator": "",
       "must_say": [
@@ -29,7 +29,7 @@
         "Public key (e, n) encrypts",
         "Private key (d, n) decrypts"
       ],
-      "narration": "How can a stranger send you a secret message when the two of you never shared a key? RSA works like an open padlock: anyone can snap it shut, but only you have the key to open it. RSA is a public-key cryptosystem: each user has a public key, which anyone may know, and a private key, which only its owner knows. The public key (e, n) encrypts, and the private key (d, n) decrypts. Anyone can encrypt a message with your public key, but only your private key can decrypt it. This video builds a small RSA key with p = {p} and q = {q}, encrypts the message m = {m}, and decrypts it again."
+      "narration": "You give your public key (e, n) to a stranger, and in fact to anyone who wants it. The stranger encrypts a message with (e, n), and sends it to you. How can that be safe, when the two of you never shared a secret key? RSA works like an open padlock: anyone can snap it shut, but only you have the key to open it. Only your private key (d, n) can decrypt the message, and you never give that one to anybody. So RSA is a public-key cryptosystem: the public key encrypts, and the private key decrypts. Let's build a small RSA key with p = {p} and q = {q}, encrypt the message m = {m}, and decrypt it again."
     },
     {
       "title": "Making n and phi(n)",
@@ -56,7 +56,7 @@
         "n = p x q = {n}",
         "phi(n) = (p - 1)(q - 1) = {phi}"
       ],
-      "narration": "RSA starts with two prime numbers, p = {p} and q = {q}. Their product is the modulus: n = p times q = {p} times {q} = {n}. The modulus n is part of both keys. Next comes Euler's totient: phi(n) = (p - 1) times (q - 1), which is {phi}. phi(n) counts the numbers below n that share no factor with n, and RSA uses it to make the keys. Only someone who knows p and q can compute phi(n) easily."
+      "narration": "RSA starts with two prime numbers, p = {p} and q = {q}, which the owner keeps secret. Their product is the modulus: n = p times q, so {p} times {q} = {n}. The modulus n is part of both keys, so everybody may know it. Next comes Euler's totient, phi(n): the number of values below n that share no factor with n. For a product of two primes, it is easy to compute: phi(n) = (p - 1) times (q - 1), which is {phi}. Here is the secret of RSA. Computing phi(n) is easy only for someone who knows p and q. Everybody else must first split n into p and q, and that is very hard when n is large."
     },
     {
       "title": "Choosing e and finding d",
@@ -93,7 +93,7 @@
         "e = {e} shares no factor with {phi}",
         "Inverse of e: d = {d}"
       ],
-      "narration": "The public exponent e must share no common factor with phi(n) = {phi}. With e = {e}, gcd({e}, {phi}) = 1: {e} and {phi} share no factor, so e = {e} works. The private exponent d is the inverse of e modulo phi(n): e times d leaves a remainder of 1 when divided by {phi}. The figure finds d with the extended Euclidean algorithm: {inverse_story}. So d = {d}, the inverse of {e}, and indeed {e} times {d} = {ed}, which is {k} times {phi} plus 1."
+      "narration": "The public exponent e must share no common factor with phi(n) = {phi}. Why? Otherwise e would have no inverse, and nothing could undo the encryption. With e = {e}, gcd({e}, {phi}) = 1: {e} and {phi} share no factor, so e = {e} works. The private exponent d is the inverse of e modulo phi(n): e times d leaves a remainder of 1 when divided by {phi}. The table finds d with the extended Euclidean algorithm, one division per row. In short: {inverse_story}. So d = {d}, and indeed {e} times {d} = {ed}, which is {k} times {phi} plus 1."
     },
     {
       "title": "Encrypting m = {m}",
@@ -118,7 +118,7 @@
         "c = m^e mod n",
         "c = {c}"
       ],
-      "narration": "To encrypt the message m = {m}, the sender uses the public key ({e}, {n}): c = m to the power e, mod n. Here {m} to the power {e} is {me}. Dividing that by {n} leaves a remainder of {c}, so the ciphertext is c = {c}. The figure computes the power step by step, taking mod {n} after each multiplication, so the numbers stay small. The ciphertext {c} looks nothing like the message {m}, and without d it cannot be turned back."
+      "narration": "To encrypt the message m = {m}, the sender uses the public key ({e}, {n}): c = m to the power e, mod n. The power can be huge, so the table works through the bits of the exponent. For each bit it squares, and when the bit is 1 it also multiplies by m. After each step it takes mod {n}, so the numbers stay small. Here {m} to the power {e} is {me}. Divided by {n}, that leaves a remainder of {c}, so the ciphertext is c = {c}."
     },
     {
       "title": "Decrypting c = {c}",
@@ -149,7 +149,7 @@
         "m = c^d mod n",
         "The original message {m} comes back"
       ],
-      "narration": "To decrypt, the owner uses the private key ({d}, {n}): m = c to the power d, mod n. Here that is {c} to the power {d}, mod {n}. Decryption works for every message smaller than n, because e and d undo each other modulo phi(n). The result of {c} to the power {d}, mod {n}, is {m}: the original message comes back. Only the owner knows d = {d}, so only the owner can get the original message back."
+      "narration": "To decrypt, the owner uses the private key ({d}, {n}): m = c to the power d, mod n. Here that is {c} to the power {d}, mod {n}. Why does this give back the message? Because e and d undo each other modulo phi(n), so raising to e and then to d leads back to m, for every message smaller than n. The table again squares and multiplies, bit by bit. The result of {c} to the power {d}, mod {n}, is {m}: the original message comes back."
     },
     {
       "title": "Summary: RSA",
@@ -170,7 +170,7 @@
         "Public ({e}, {n}), private ({d}, {n})",
         "{m} to {c}, and back to {m}"
       ],
-      "narration": "To sum up, RSA built n = {n} from p = {p} and q = {q}, and phi(n) = {phi}. The public key is ({e}, {n}) and the private key is ({d}, {n}). Encrypting m = {m} gave c = {c}, and decrypting c = {c} gave back {m}. RSA is safe because factoring a large n into p and q is hard: without p and q, nobody can compute phi(n) or d. Real RSA keys use primes hundreds of digits long, so that factoring n would take far too long."
+      "narration": "RSA built n = {n} from p = {p} and q = {q}, and phi(n) = {phi}. The public key is ({e}, {n}), and the private key is ({d}, {n}). Encrypting m = {m} gave c = {c}, and decrypting gave back {m}. RSA is safe because factoring a large n into p and q is hard: without p and q, nobody can compute phi(n) or d. Real keys use primes hundreds of digits long, so that factoring n would take far too long."
     }
   ],
   "prediction": {

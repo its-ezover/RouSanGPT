@@ -47,7 +47,7 @@
         "UDP, port 53",
         "Aliasing and load distribution"
       ],
-      "narration": "How does your computer find the IP address of gaia.cs.umass.edu when you only typed its name? DNS works like the contacts on your phone: you pick a name, and it finds the number. The Domain Name System, DNS, maps hostnames to IP addresses. People remember hostnames such as gaia.cs.umass.edu, but routers forward datagrams by IP address, so every connection to a name starts with a DNS lookup. DNS is a distributed database, kept on many name servers, and an application-layer protocol that hosts use to query it. DNS queries and replies travel over UDP, to port 53. Over UDP, a query and its reply usually fit in one message, with no connection to set up first. Besides translating names, DNS gives host aliasing, mail server aliasing and load distribution: one name can map to several addresses, so the requests spread over replicated web servers."
+      "narration": "You type gaia.cs.umass.edu, but routers forward datagrams by IP address, not by name, so how does your computer find the address? DNS works like the contacts on your phone: you pick a name, and it finds the number. The Domain Name System, DNS, maps hostnames to IP addresses. People remember names easily, and machines need numbers, so every connection to a name starts with a DNS lookup. DNS is a distributed database, kept on many name servers, and the application-layer protocol that hosts use to ask it. A DNS query and its reply travel over UDP, to port 53. Why UDP? A question and its answer usually fit in one message each, so a connection setup would only add delay. DNS does more than translate names: it gives host aliasing, mail server aliasing and load distribution. With load distribution, one busy name maps to several addresses, so the requests spread over several copies of a web server."
     },
     {
       "title": "The DNS hierarchy",
@@ -85,7 +85,7 @@
         "Root, TLD, authoritative",
         "The local DNS server"
       ],
-      "narration": "Why is DNS not one central server? One central DNS server would be a single point of failure, would carry the whole traffic volume of the Internet, would be distant from most of its clients, and would be hard to maintain. DNS servers form a hierarchy with three levels. From the top, the levels are the root servers, the TLD servers such as .com, .org and .edu, and the authoritative servers. The root servers know the addresses of the TLD servers. Each TLD server knows the authoritative servers of the organizations in its domain. An authoritative server belongs to an organization, such as umass.edu, and holds the real mappings of its hostnames. Besides the hierarchy, each host has a local DNS server, also called the resolver, near the host, often run by its ISP or campus. The host sends every query to its local DNS server, which then asks the hierarchy."
+      "narration": "Why is DNS not one central server, with one big table? Such a server would be a single point of failure: if it broke, the whole Internet would lose its names. It would also carry the whole traffic volume of the Internet, it would be distant from most of its clients, and it would be very hard to maintain. So the work is split into a hierarchy with three levels. From the top, the levels are the root servers, the TLD servers, such as .com, .org and .edu, and the authoritative servers. The root servers know the addresses of the TLD servers. Each TLD server knows the authoritative servers of the organizations in its domain. An authoritative server belongs to one organization, such as umass.edu, and holds the real mappings of its hostnames. So no server needs to know everything: each one only knows the level below it. Besides the hierarchy, each host has a local DNS server, also called the resolver, near the host, often run by its ISP or campus. The host sends every query to its local DNS server, which then asks the hierarchy for it."
     },
     {
       "title": "An iterated query",
@@ -119,12 +119,12 @@
         "Iterated: ask the next server",
         "Answer: 128.119.245.12"
       ],
-      "narration": "Here the host cis.poly.edu wants the IP address of gaia.cs.umass.edu, so it asks its local DNS server. The local DNS server first asks a root server. In an iterated query, each server answers with the next server to ask, instead of the final answer. The root server answers with the address of the .edu TLD server. Next, the local DNS server asks the .edu TLD server, which answers with the authoritative server of umass.edu. The authoritative server for umass.edu finally answers with the IP address of gaia.cs.umass.edu, 128.119.245.12. The local DNS server passes that answer back to cis.poly.edu, which can now open its connection."
+      "narration": "The host cis.poly.edu wants the IP address of gaia.cs.umass.edu, so it asks its local DNS server. The local DNS server knows nothing about the name yet, so it asks a root server. In an iterated query, the root server answers with the next server to ask: the .edu TLD server. So the local DNS server asks the .edu TLD server the same question. The TLD server answers with the next server again: dns.umass.edu, the authoritative server of umass.edu. Then the local DNS server asks that authoritative server. The authoritative server knows the name, and answers with the IP address 128.119.245.12. The local DNS server passes that answer back to cis.poly.edu, which can now open its connection. Notice that the local DNS server did all the asking, and each other server answered only once."
     },
     {
       "title": "Iterated or recursive",
       "slides": [],
-      "picture": "none",
+      "picture": "anim_message_exchange:dns_recursive",
       "inputs": [],
       "calculator": "",
       "must_say": [
@@ -144,15 +144,16 @@
         }
       ],
       "bullets": [
-        "Recursive queries",
-        "Recursive, then iterated"
+        "Recursive: the server asked finds the answer",
+        "The answer comes back the same way",
+        "In practice: recursive, then iterated"
       ],
-      "narration": "DNS can also resolve the same name with recursive queries. In a recursive query, the server asked finds the answer itself: it passes the question one level down the hierarchy and waits, and the answer comes back the same way. In practice, the host's query to its local DNS server is recursive, and the local DNS server's queries to the root, TLD and authoritative servers are iterated. The iterated queries keep the work off the root and TLD servers, which answer local DNS servers from all over the Internet."
+      "narration": "DNS can also resolve the same name with recursive queries. cis.poly.edu again asks its local DNS server: where is gaia.cs.umass.edu? This time the local DNS server tells the root server: find it for me. The root server does not answer with a name, it asks the TLD server: find it for me. The TLD server asks the authoritative server in the same way. The authoritative server answers the TLD server: 128.119.245.12. The TLD server passes the answer to the root server. The root server passes it to the local DNS server. And the local DNS server gives cis.poly.edu the address 128.119.245.12. So in a recursive query, the server asked finds the answer itself, and every server waits for the one below it. In practice, the host's query to its local DNS server is recursive, and the local DNS server's queries are iterated. Why? A root server answers local DNS servers from all over the Internet, so it must not wait for anybody."
     },
     {
       "title": "Caching and TTL",
       "slides": [],
-      "picture": "none",
+      "picture": "anim_message_exchange:dns_cache",
       "inputs": [],
       "calculator": "",
       "must_say": [
@@ -182,7 +183,7 @@
         "Each entry has a TTL",
         "Root servers skipped"
       ],
-      "narration": "Every DNS server caches the mappings it learns, so the next query for the same name is answered at once, from the cache. The local DNS server that resolved gaia.cs.umass.edu keeps its address, and the address of the .edu TLD server, in its cache. A cached entry does not stay: each one expires after its TTL, its time to live, and is then removed. When a mapping changes, the old entry stays in the caches until its TTL runs out. TLD servers are usually cached in local DNS servers, so the root servers are often skipped. With the root servers skipped, most queries save a round trip."
+      "narration": "If every lookup climbed the whole hierarchy, DNS would be slow and the root servers overloaded. So every DNS server caches the mappings it learns. A first host asks the local DNS server: where is gaia.cs.umass.edu? The local DNS server finds 128.119.245.12, gives it to the first host, and keeps it in its cache. Later a second host asks the local DNS server the same question. This time the answer, 128.119.245.12, comes at once, from the cache, with no other server asked. But each cached entry expires after its TTL, its time to live, and is then removed. That matters because mappings change, and an old entry stays in the caches until its TTL runs out. The local DNS server also caches the addresses of TLD servers, so the root servers are often skipped. Skipping the root saves a round trip on most queries."
     },
     {
       "title": "DNS records",
@@ -214,7 +215,7 @@
         "Name, value, type, TTL",
         "A, NS, CNAME, MX"
       ],
-      "narration": "DNS stores its mappings as resource records. Each resource record has four fields: a name, a value, a type and a TTL. The type says what the name and the value mean, and the four types you meet most are A, NS, CNAME and MX. Type A gives the IP address of a hostname. Type NS gives the authoritative name server of a domain. Type CNAME maps an alias to the real, canonical name. Type MX names the mail exchanger for a domain's email."
+      "narration": "How does a DNS server store its mappings? As resource records. Each resource record has four fields: a name, a value, a type and a TTL. The type says what the name and the value mean, and the four types you meet most are A, NS, CNAME and MX. Type A gives the IP address of a hostname: the name is gaia.cs.umass.edu, and the value is 128.119.245.12. Type NS gives the authoritative name server of a domain, so a TLD server can point to the right next server. Type CNAME maps an alias to the real, canonical name, for example when a short, easy name stands for a long server name. And type MX names the mail exchanger for a domain's email, so that mail to a domain finds its mail server."
     },
     {
       "title": "Summary: DNS",
@@ -224,11 +225,11 @@
       "calculator": "",
       "must_say": [],
       "bullets": [
-        "Names to addresses",
+        "Names to addresses, over UDP port 53",
         "Root, TLD, authoritative",
         "Caching with a TTL"
       ],
-      "narration": "To sum up, DNS maps hostnames to IP addresses, over UDP port 53. The hierarchy goes from the root servers to the TLD servers to the authoritative servers, and the local DNS server asks it for the host. In an iterated query each server names the next one to ask, and in a recursive query the server asked finds the answer itself. Caching with a TTL keeps most answers close to the host, and takes load off the root servers."
+      "narration": "DNS maps hostnames to IP addresses, over UDP port 53. The hierarchy goes from the root servers to the TLD servers to the authoritative servers. The local DNS server asks it for the host. In an iterated query, each server names the next one to ask, and in a recursive query, the server asked finds the answer itself. Caching with a TTL keeps most answers close to the host, and takes load off the root servers."
     }
   ],
   "prediction": {

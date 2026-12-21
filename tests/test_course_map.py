@@ -68,7 +68,7 @@ check("b) the student's numbers: 10.0.5.77/26 -> network 10.0.5.64, broadcast 10
 check("b) ... and the must_say checks use the new numbers", not L.problems(r["plan"], _board := L.assemble(
     r["plan"], L.written_script(r["plan"]))))
 r = R.route("RSA", "RSA with p=7, q=13, e=5")
-check("b) RSA with p=7, q=13, e=5: n = 91, d = 29", "n = p times q = 7 times 13 = 91" in
+check("b) RSA with p=7, q=13, e=5: n = 91, d = 29", "7 times 13 = 91" in
       " ".join(s.narration for s in r["plan"].scenes) and "d = 29" in " ".join(s.narration for s in r["plan"].scenes))
 r = R.route("RSA", "RSA with p=15, q=11, e=3")
 check("b) p not prime: the chat asks for new numbers, no video", "message" in r and "not a prime" in r["message"]

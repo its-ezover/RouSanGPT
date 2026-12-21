@@ -40,8 +40,16 @@
         "A cache answers for the origin server",
         "The browser asks the cache first"
       ],
-      "narration": "Why does a page you opened a minute ago load almost at once the second time? A web cache is like a shop near your home: you get popular things there, without a trip to the factory. A web cache, also called a proxy server, satisfies the client's request without involving the origin server. The user sets the browser to send all its HTTP requests to the cache. When the cache already holds the object, the cache returns it to the browser straight away. When the cache does not hold it, the cache asks the origin server for the object, keeps a copy, and then returns it to the client.",
-      "points": ["", "-", "", "", "", ""]
+      "narration": "Why does a page you opened a minute ago load almost at once the second time? A web cache is like a shop near your home: you get popular things there, without a trip to the factory. A web cache, also called a proxy server, satisfies the client's request without involving the origin server. The origin server is where the object really lives. The user sets the browser so that it sends all its HTTP requests to the cache. If the cache already holds the object, it returns the object to the browser straight away. If not, the cache gets the object from the origin server, keeps a copy, and returns it to the client.",
+      "points": [
+        "",
+        "-",
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
     },
     {
       "title": "Why web caching",
@@ -72,7 +80,7 @@
         "Cache: client and server",
         "Response time and access link traffic"
       ],
-      "narration": "The cache acts as both a client and a server at the same time. The cache is a server to the browser that asked, and a client to the origin server that holds the object. Typically the cache is installed by an ISP, such as a university, a company or a residential ISP. Caching reduces the response time for a client request, and it reduces the traffic on the institution's access link, the link that joins its network to the Internet. Every request the cache answers is one request fewer on the access link. The response time drops because the cache is closer to the client than the origin server."
+      "narration": "Notice that the cache plays two roles. It acts as both a client and a server: a server to the browser that asked, and a client to the origin server that holds the object. Who puts a cache there? Typically an ISP, such as a university, a company or a residential ISP. Why would it pay for one? First, caching reduces the response time for a client request, because the cache is much closer to the client than the origin server. Second, it reduces the traffic on the institution's access link, the link that joins its network to the Internet. Every request the cache answers is one request fewer on that link, which the institution pays for."
     },
     {
       "title": "The access link bottleneck",
@@ -106,7 +114,7 @@
         "Browsers' traffic",
         "Access link {util_none_pct}% busy"
       ],
-      "narration": "Take an institution whose network joins the Internet through a {access_mbps} Mbps access link. Each object is {object_kbits} kilobits, and the browsers ask for {requests} objects a second, so the browsers' traffic is {traffic_mbps} Mbps. The round trip from the institutional router to any origin server takes {internet_delay} seconds. On the access link, {traffic_mbps} Mbps divided by {access_mbps} Mbps gives a utilization of {util_none}, which is {util_none_pct}%. The LAN runs at {lan_gbps} Gbps, so the browsers' traffic keeps it only {lan_util_pct}% busy: the slide shows 15%, but the correct value is {lan_util_pct}%. With the access link {util_none_pct}% busy, the queueing delay on it grows to minutes, and so does the total delay."
+      "narration": "Let's see how much this matters, with numbers: an institution joins the Internet through a {access_mbps} Mbps access link. Each object is {object_kbits} kilobits, and the browsers ask for {requests} objects a second. So the browsers' traffic is {object_kbits} kilobits times {requests}, which is {traffic_mbps} Mbps. The round trip from the institutional router to any origin server takes {internet_delay} seconds. On the access link, {traffic_mbps} Mbps divided by {access_mbps} Mbps gives a utilization of {util_none}, which is {util_none_pct}%. The LAN runs at {lan_gbps} Gbps, so the same traffic keeps it only {lan_util_pct}% busy. The slide shows 15%, but the correct value is {lan_util_pct}%. Now remember the traffic intensity: when a link is close to 100% busy, the queue grows without limit. With the access link {util_none_pct}% busy, its queueing delay grows to minutes, and so does the total delay."
     },
     {
       "title": "Option 1: a faster access link",
@@ -141,7 +149,7 @@
         "Access link nearly idle",
         "Fast, but expensive"
       ],
-      "narration": "One way out is to buy a faster access link. With a {upgraded_mbps} Mbps link, the utilization is {traffic_mbps} divided by {upgraded_mbps}, which is {util_fast_pct}%. The slide shows 9.7%, but the correct value is {util_fast_pct}%, so the access link is nearly idle. With the access link nearly idle, its queueing delay almost disappears, and the total delay drops to about {internet_delay} seconds, the Internet delay itself. But the faster link is expensive, so the institution should look for a cheaper way that works as well."
+      "narration": "How can the institution fix it? One way is to buy a faster access link. With a {upgraded_mbps} Mbps link, the utilization is {traffic_mbps} divided by {upgraded_mbps}, which is {util_fast_pct}%. The slide shows 9.7%, but the correct value is {util_fast_pct}%. With the access link nearly idle, its queueing delay almost disappears. The total delay drops to about {internet_delay} seconds, which is the Internet delay itself. So the delay is fixed. But a link a hundred times faster is expensive. Is there a cheaper way that works as well?"
     },
     {
       "title": "Option 2: a local web cache",
@@ -178,7 +186,7 @@
         "Access link {util_cache} busy",
         "About {delay_cache} seconds"
       ],
-      "narration": "The other way is to install a web cache on the institution's network. Suppose the hit rate is {hit_rate}: {hit_pct}% of the requests are satisfied by the cache, almost at once, and {miss_pct}% are satisfied by the origin servers. Only those {miss_pct}% cross the access link, so the traffic on it is {miss_pct}% of {traffic_mbps} Mbps, which is {cache_mbps} Mbps. The utilization of the access link is {cache_mbps} Mbps divided by {access_mbps} Mbps, which is {util_cache}, and at that utilization its queueing delay stays small. The total delay is {miss_pct}% times about {internet_delay} seconds, plus {hit_pct}% times a few milliseconds. So with a hit rate of {hit_rate}, the total delay is about {delay_cache} seconds: the cache is faster than the {upgraded_mbps} Mbps link, and much cheaper."
+      "narration": "The other way is to install a web cache in the institution's network. Suppose the hit rate is {hit_rate}: {hit_pct}% of the requests are satisfied by the cache, almost at once. The other {miss_pct}% are satisfied by the origin servers. Only those {miss_pct}% cross the access link. So the traffic on it is {miss_pct}% of {traffic_mbps} Mbps, which is {cache_mbps} Mbps. The utilization of the access link is {cache_mbps} Mbps divided by {access_mbps} Mbps, which is {util_cache}, and at that utilization its queueing delay stays small. Now the total delay. {miss_pct}% of the requests take about {internet_delay} seconds, and {hit_pct}% take only a few milliseconds. So with a hit rate of {hit_rate}, the total delay is about {delay_cache} seconds. The cache is faster than the {upgraded_mbps} Mbps link, and much cheaper."
     },
     {
       "title": "Conditional GET",
@@ -214,7 +222,7 @@
         "304 Not Modified: no object",
         "200 OK: the new object"
       ],
-      "narration": "A cached copy can be out of date, and the conditional GET solves that. Its goal is to send no object when the cache already has an up-to-date copy. The cache puts the date of its copy in its request, in an If-modified-since header. The server compares that date with the date the object last changed. When the object has not changed since that date, the server answers 304 Not Modified, with no object in the response. Sending no object saves the transmission delay and the capacity of the link. When the object has changed, the server answers 200 OK with the new object, and the cache stores that new object for the next request."
+      "narration": "There is one danger: a cached copy can be out of date. The conditional GET solves that. Its goal is to send no object when the cache already has an up-to-date copy. The cache puts the date of its copy into its request, in an If-modified-since header. The server compares that date with the date the object last changed. If the object has not changed since then, the server answers 304 Not Modified, with no object in the response. Sending no object saves the transmission delay, and capacity on the link. If the object has changed, the server answers 200 OK with the new object. The cache stores that new object for the next request."
     },
     {
       "title": "Summary: why caches win",
@@ -228,7 +236,7 @@
         "Cheaper than a faster link",
         "Conditional GET keeps it fresh"
       ],
-      "narration": "To sum up, a web cache answers requests near the client, without involving the origin server. With a hit rate of {hit_rate}, the cache cut the access link's utilization from {util_none} to {util_cache}, and the total delay to about {delay_cache} seconds. The cache is faster than the {upgraded_mbps} Mbps link, and cheaper. The conditional GET keeps the cached copies fresh: 304 Not Modified when nothing changed, and 200 OK with the new object when it did."
+      "narration": "A web cache answers requests near the client, without involving the origin server. With a hit rate of {hit_rate}, it cut the access link's utilization from {util_none} to {util_cache}, and the total delay to about {delay_cache} seconds. That is faster than the {upgraded_mbps} Mbps link, and cheaper. The conditional GET keeps the cached copies fresh: 304 Not Modified when nothing changed, and 200 OK with the new object when it did."
     }
   ],
   "prediction": {

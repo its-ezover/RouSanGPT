@@ -2387,6 +2387,9 @@ def computed_sentences(scene, detail=None):
     return {OTHER_ROWS} | {x for text in scene_steps(scene, detail)["steps"][:-1] for x in _sentences_of_step(text, before)}
 
 
+_POINTS_BACK = re.compile(r"(?:[\w,]+\s+){0,4}?(?:that|it|this|these|those)\b", re.I)
+
+
 def walked(scene, beats, detail=None):
     """Detailed and Full: a calculation's figure is not only shown, each of its steps is SAID, with
     the sentences the app computes for it (its numbers are the figure's own), between what the lesson
@@ -2412,7 +2415,8 @@ def walked(scene, beats, detail=None):
     asked = numbers(" ".join(map(str, scene.explainer_inputs)))
     result = {n for n in numbers(info["facts"]) - asked if len(n) > 1} or numbers(info["facts"]) - asked
     after = next((i for i, b in enumerate(beats) if i and numbers(b.sentence) & result), len(beats) - 1)
-    while after > 1 and _LEANS.match(beats[after].sentence):    # "That gives ...": with the sentence it is about
+    while after > 1 and (_LEANS.match(beats[after].sentence) or _POINTS_BACK.match(beats[after].sentence)):
+        # "That gives ...", "Divided by 55, that leaves ...": with the sentence it is about
         after -= 1
     plain = {"mood": "calm", "point_at": "", "on_word": "", "effect": ""}
     out, before = [b.model_copy(update={"step": -1}) for b in beats[:after]], set()

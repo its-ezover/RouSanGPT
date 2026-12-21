@@ -30,7 +30,7 @@
         "Agree to talk",
         "Agree on first sequence numbers"
       ],
-      "narration": "Before a TCP client and server exchange any data, how do they agree to talk? TCP starts like a phone call: before the real talk, both sides check that they hear each other. TCP is connection-oriented: the client and the server set up a connection first. They do it with the 3-way handshake, three segments sent before any data. In the handshake, both sides agree to talk and agree on their first sequence numbers. Each side chooses its own initial sequence number, and the other side learns it from the handshake. After the handshake, both sides know the connection is established, and both are ready to send data."
+      "narration": "Before a TCP client and server exchange any data, how do they agree to talk? TCP starts like a phone call: before the real talk, both sides check that they hear each other. TCP is connection-oriented, which means the client and the server set up a connection before any data flows. Why bother? TCP numbers every byte it sends, so both sides must agree where the numbering starts, before the first byte arrives. They do it with the 3-way handshake: three segments, sent before any data, in which both sides agree to talk and agree on their first sequence numbers. Each side chooses its own initial sequence number, and tells it to the other side. After the handshake, both sides know that the connection is established, and both are ready to send data."
     },
     {
       "title": "The three segments",
@@ -66,7 +66,7 @@
         "SYNACK: ACKnum=x+1",
         "ACK: ACKnum=y+1"
       ],
-      "narration": "First, the client chooses an initial sequence number, x, and sends a SYN segment, with the SYN bit set to 1 and Seq=x. Second, the server chooses its own initial sequence number, y, and answers with a SYNACK segment: SYN bit 1, Seq=y, and ACKnum=x+1, which acknowledges the client's SYN. Third, the client sends an ACK segment with ACKnum=y+1, which acknowledges the server's SYNACK, and this segment may already carry client-to-server data. Each ACK number is one more than the sequence number it acknowledges, because a SYN counts as one byte in the sequence numbers."
+      "narration": "First, the client chooses an initial sequence number, x, and sends a SYN segment, with the SYN bit set to 1 and Seq=x. Second, the server chooses its own initial sequence number, y, and answers with a SYNACK segment: SYN bit 1, Seq=y, and ACKnum=x+1, which acknowledges the client's SYN. Third, the client sends an ACK segment with ACKnum=y+1, which acknowledges the server's SYNACK, and this segment may already carry client-to-server data. Why plus 1? An ACK number names the next byte expected, and a SYN counts as one byte in the sequence numbers. So x+1 says: I got your SYN, x, and I expect x+1 next."
     },
     {
       "title": "The states on each side",
@@ -103,7 +103,7 @@
         "Server: LISTEN, SYN RCVD, ESTAB",
         "Client: CLOSED, SYNSENT, ESTAB"
       ],
-      "narration": "The server waits in the LISTEN state, ready for a client. The client starts in the CLOSED state. The client sends its SYN and moves to SYNSENT, where it waits for the answer. When the server receives the SYN and sends its SYNACK, the server moves to the SYN RCVD state. The SYNACK tells the client that the server is live, so the client moves to ESTAB and sends its ACK. When that ACK arrives, the server enters ESTAB as well. So the client goes from SYNSENT to ESTAB, the server goes from SYN RCVD to ESTAB, and the connection is open in both directions.",
+      "narration": "The server waits in the LISTEN state, ready for any client that knocks. The client starts in the CLOSED state, because it has no connection yet. The client sends its SYN and moves to SYNSENT, where it waits for an answer. When the server receives the SYN and sends its SYNACK, it moves to the SYN RCVD state. The SYNACK tells the client that the server is live, so the client moves to ESTAB, and sends its ACK. When that ACK arrives, it tells the server that the client is live, so the server enters ESTAB as well. So the client goes from SYNSENT to ESTAB, the server goes from SYN RCVD to ESTAB, and each side learned that the other one is really there.",
       "points": [
         "LISTEN#2",
         "-",
@@ -148,7 +148,7 @@
         "SYNACK: Seq={y}, ACKnum={x1}",
         "ACK: ACKnum={y1}"
       ],
-      "narration": "The same handshake works with real numbers. The client chooses {x} as its initial sequence number and sends a SYN with Seq={x}. The server chooses {y} and answers with a SYNACK with Seq={y} and ACKnum={x1}, one more than the client's {x}. The client then sends its ACK with Seq={x1} and ACKnum={y1}, one more than the server's {y}. Each side acknowledges the other's SYN by asking for the next byte: {x1} after {x}, and {y1} after {y}.",
+      "narration": "Let's put real numbers into the same handshake. The client chooses {x} as its initial sequence number, and sends a SYN with Seq={x}. The server chooses {y}, and answers with a SYNACK with Seq={y} and ACKnum={x1}, one more than the client's {x}. The client then sends its ACK with Seq={x1} and ACKnum={y1}, one more than the server's {y}. So each side acknowledges the other's SYN by asking for the next byte: {x1} after {x}, and {y1} after {y}.",
       "points": [
         "-",
         "Seq=10",
@@ -160,7 +160,7 @@
     {
       "title": "Why not a 2-way handshake",
       "slides": [],
-      "picture": "none",
+      "picture": "anim_message_exchange:two_way",
       "inputs": [],
       "calculator": "",
       "must_say": [
@@ -184,7 +184,7 @@
         "A half-open connection",
         "The third segment confirms the client"
       ],
-      "narration": "Why does TCP need a third segment, when two would seem enough? With a 2-way handshake, the server would open the connection as soon as it answers a SYN. Suppose an old SYN from an earlier connection was delayed in the network and arrives late. The server would answer that old SYN and open a half-open connection that the client does not know about, and keep resources for it. The client never sends anything on that half-open connection, so the server waits for data that never comes. With the third segment, the server opens the connection only when the client's ACK arrives. The third segment confirms that the client is really there and wants this connection."
+      "narration": "Why does TCP need a third segment, when two would seem enough? With a 2-way handshake, the server would open the connection as soon as it answers a SYN. Suppose an old SYN, from an earlier connection, was delayed in the network, and arrives at the server late. The server answers it with a SYN ACK, and for the server, the connection is now open. But the client has long forgotten that SYN, so it ignores the answer. The server keeps a half-open connection that the client does not know about, and waits for data that never comes, using up its resources. With the third segment, the server opens the connection only when the client's ACK arrives. The third segment confirms that the client is really there, and wants this connection."
     },
     {
       "title": "Summary: the handshake",
@@ -198,7 +198,7 @@
         "Each ACK: the other's number plus 1",
         "Both sides end in ESTAB"
       ],
-      "narration": "To sum up, the 3-way handshake opens a TCP connection with three segments: SYN, SYNACK and ACK. The client's SYN gives its initial sequence number, x, and the server's SYNACK gives y and acknowledges with x+1. The client's ACK acknowledges with y+1, and that segment may hold the first data. After the handshake, both sides are in ESTAB and know that the other side is live."
+      "narration": "The 3-way handshake opens a TCP connection with three segments: SYN, SYNACK and ACK. The client's SYN gives its initial sequence number, x, and the server's SYNACK gives y and acknowledges with x+1. The client's ACK acknowledges with y+1, and it may already carry data. After the handshake, both sides are in ESTAB, and each knows that the other side is live."
     }
   ],
   "prediction": {
