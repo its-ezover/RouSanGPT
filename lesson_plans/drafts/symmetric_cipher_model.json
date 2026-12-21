@@ -15,8 +15,8 @@
   "scenes": [
     {
       "title": "Five ingredients",
-      "slides": [],
-      "picture": "none",
+      "slides": ["Ch03-Classical Cryptosystems.pptx#4"],
+      "picture": "course_slide",
       "inputs": [],
       "calculator": "",
       "must_say": [
@@ -44,8 +44,8 @@
     },
     {
       "title": "Two requirements",
-      "slides": [],
-      "picture": "none",
+      "slides": ["Ch03-Classical Cryptosystems.pptx#18"],
+      "picture": "course_slide",
       "inputs": [],
       "calculator": "",
       "must_say": [
@@ -65,8 +65,8 @@
     },
     {
       "title": "Cryptanalysis and brute force",
-      "slides": [],
-      "picture": "none",
+      "slides": ["Ch03-Classical Cryptosystems.pptx#10"],
+      "picture": "course_slide",
       "inputs": [],
       "calculator": "",
       "must_say": [
@@ -87,8 +87,8 @@
     },
     {
       "title": "Unconditional and computational security",
-      "slides": [],
-      "picture": "none",
+      "slides": ["Ch03-Classical Cryptosystems.pptx#14"],
+      "picture": "course_slide",
       "inputs": [],
       "calculator": "",
       "must_say": [

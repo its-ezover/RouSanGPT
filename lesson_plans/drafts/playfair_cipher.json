@@ -12,8 +12,8 @@
   "scenes": [
     {
       "title": "The Playfair matrix",
-      "slides": [],
-      "picture": "none",
+      "slides": ["Ch03-Classical Cryptosystems.pptx#28"],
+      "picture": "course_slide",
       "inputs": [],
       "calculator": "",
       "must_say": [
@@ -34,8 +34,8 @@
     },
     {
       "title": "The rules",
-      "slides": [],
-      "picture": "none",
+      "slides": ["Ch03-Classical Cryptosystems.pptx#29"],
+      "picture": "course_slide",
       "inputs": [],
       "calculator": "",
       "must_say": [
@@ -83,8 +83,8 @@
     },
     {
       "title": "Strength of Playfair",
-      "slides": [],
-      "picture": "none",
+      "slides": ["Ch03-Classical Cryptosystems.pptx#31"],
+      "picture": "course_slide",
       "inputs": [],
       "calculator": "",
       "must_say": [

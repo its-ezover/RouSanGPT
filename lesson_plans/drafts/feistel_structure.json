@@ -13,8 +13,8 @@
   "scenes": [
     {
       "title": "Confusion and diffusion",
-      "slides": [],
-      "picture": "none",
+      "slides": ["Ch04-Block Cipher Concepts.pdf#7"],
+      "picture": "course_slide",
       "inputs": [],
       "calculator": "",
       "must_say": [
@@ -62,8 +62,8 @@
     },
     {
       "title": "Design parameters",
-      "slides": [],
-      "picture": "none",
+      "slides": ["Ch04-Block Cipher Concepts.pdf#13"],
+      "picture": "course_slide",
       "inputs": [],
       "calculator": "",
       "must_say": [

@@ -36,8 +36,8 @@
     },
     {
       "title": "Confidentiality and integrity in detail",
-      "slides": [],
-      "picture": "none",
+      "slides": ["Ch01-Introduction.pdf#5"],
+      "picture": "course_slide",
       "inputs": [],
       "calculator": "",
       "must_say": [
@@ -57,8 +57,8 @@
     },
     {
       "title": "Beyond the triad",
-      "slides": [],
-      "picture": "none",
+      "slides": ["Ch01-Introduction.pdf#6"],
+      "picture": "course_slide",
       "inputs": [],
       "calculator": "",
       "must_say": [

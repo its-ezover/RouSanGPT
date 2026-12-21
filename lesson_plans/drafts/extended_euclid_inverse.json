@@ -17,8 +17,8 @@
   "scenes": [
     {
       "title": "The extended Euclidean algorithm",
-      "slides": [],
-      "picture": "none",
+      "slides": ["Ch02-Number Theory.pdf#25"],
+      "picture": "course_slide",
       "inputs": [],
       "calculator": "",
       "must_say": [

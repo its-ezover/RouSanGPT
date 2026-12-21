@@ -13,8 +13,8 @@
   "scenes": [
     {
       "title": "The Vernam cipher",
-      "slides": [],
-      "picture": "none",
+      "slides": ["Ch03-Classical Cryptosystems.pptx#37"],
+      "picture": "course_slide",
       "inputs": [],
       "calculator": "",
       "must_say": [
@@ -34,8 +34,8 @@
     },
     {
       "title": "The one-time pad",
-      "slides": [],
-      "picture": "none",
+      "slides": ["Ch03-Classical Cryptosystems.pptx#38"],
+      "picture": "course_slide",
       "inputs": [],
       "calculator": "",
       "must_say": [
@@ -62,8 +62,8 @@
     },
     {
       "title": "Practical difficulties",
-      "slides": [],
-      "picture": "none",
+      "slides": ["Ch03-Classical Cryptosystems.pptx#40"],
+      "picture": "course_slide",
       "inputs": [],
       "calculator": "",
       "must_say": [

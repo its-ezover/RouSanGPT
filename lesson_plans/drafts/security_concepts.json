@@ -13,8 +13,8 @@
   "scenes": [
     {
       "title": "Cybersecurity",
-      "slides": [],
-      "picture": "none",
+      "slides": ["Ch01-Introduction.pdf#3"],
+      "picture": "course_slide",
       "inputs": [],
       "calculator": "",
       "must_say": [
@@ -35,8 +35,8 @@
     },
     {
       "title": "Information and network security",
-      "slides": [],
-      "picture": "none",
+      "slides": ["Ch01-Introduction.pdf#4"],
+      "picture": "course_slide",
       "inputs": [],
       "calculator": "",
       "must_say": [
@@ -56,8 +56,8 @@
     },
     {
       "title": "Why security is hard",
-      "slides": [],
-      "picture": "none",
+      "slides": ["Ch01-Introduction.pdf#7"],
+      "picture": "course_slide",
       "inputs": [],
       "calculator": "",
       "must_say": [

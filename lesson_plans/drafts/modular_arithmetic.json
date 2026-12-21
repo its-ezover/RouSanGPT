@@ -14,8 +14,8 @@
   "scenes": [
     {
       "title": "The modulus",
-      "slides": [],
-      "picture": "none",
+      "slides": ["Ch02-Number Theory.pdf#14"],
+      "picture": "course_slide",
       "inputs": [],
       "calculator": "",
       "must_say": [
@@ -35,8 +35,8 @@
     },
     {
       "title": "Properties of modular arithmetic",
-      "slides": [],
-      "picture": "none",
+      "slides": ["Ch02-Number Theory.pdf#16"],
+      "picture": "course_slide",
       "inputs": [],
       "calculator": "",
       "must_say": [
@@ -56,8 +56,8 @@
     },
     {
       "title": "Z_n and inverses",
-      "slides": [],
-      "picture": "none",
+      "slides": ["Ch02-Number Theory.pdf#23"],
+      "picture": "course_slide",
       "inputs": [],
       "calculator": "",
       "must_say": [

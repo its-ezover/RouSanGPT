@@ -14,8 +14,8 @@
   "scenes": [
     {
       "title": "Arbitrary substitution",
-      "slides": [],
-      "picture": "none",
+      "slides": ["Ch03-Classical Cryptosystems.pptx#23"],
+      "picture": "course_slide",
       "inputs": [],
       "calculator": "",
       "must_say": [
@@ -34,8 +34,8 @@
     },
     {
       "title": "Frequency analysis",
-      "slides": [],
-      "picture": "none",
+      "slides": ["Ch03-Classical Cryptosystems.pptx#24"],
+      "picture": "course_slide",
       "inputs": [],
       "calculator": "",
       "must_say": [
@@ -61,8 +61,8 @@
     },
     {
       "title": "Homophones",
-      "slides": [],
-      "picture": "none",
+      "slides": ["Ch03-Classical Cryptosystems.pptx#26"],
+      "picture": "course_slide",
       "inputs": [],
       "calculator": "",
       "must_say": [

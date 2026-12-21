@@ -17,8 +17,8 @@
   "scenes": [
     {
       "title": "Divisibility and the division algorithm",
-      "slides": [],
-      "picture": "none",
+      "slides": ["Ch02-Number Theory.pdf#3"],
+      "picture": "course_slide",
       "inputs": [],
       "calculator": "",
       "must_say": [
@@ -38,8 +38,8 @@
     },
     {
       "title": "The greatest common divisor",
-      "slides": [],
-      "picture": "none",
+      "slides": ["Ch02-Number Theory.pdf#9"],
+      "picture": "course_slide",
       "inputs": [],
       "calculator": "",
       "must_say": [
@@ -58,8 +58,8 @@
     },
     {
       "title": "The Euclidean algorithm",
-      "slides": [],
-      "picture": "none",
+      "slides": ["Ch02-Number Theory.pdf#12"],
+      "picture": "course_slide",
       "inputs": [],
       "calculator": "",
       "must_say": [

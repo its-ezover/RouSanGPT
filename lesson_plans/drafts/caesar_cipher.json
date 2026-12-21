@@ -16,8 +16,8 @@
   "scenes": [
     {
       "title": "The Caesar cipher",
-      "slides": [],
-      "picture": "none",
+      "slides": ["Ch03-Classical Cryptosystems.pptx#20"],
+      "picture": "course_slide",
       "inputs": [],
       "calculator": "",
       "must_say": [
@@ -60,8 +60,8 @@
     },
     {
       "title": "Breaking the Caesar cipher",
-      "slides": [],
-      "picture": "none",
+      "slides": ["Ch03-Classical Cryptosystems.pptx#22"],
+      "picture": "course_slide",
       "inputs": [],
       "calculator": "",
       "must_say": [

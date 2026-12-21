@@ -17,8 +17,8 @@
   "scenes": [
     {
       "title": "Why GF(2^n)",
-      "slides": [],
-      "picture": "none",
+      "slides": ["Ch05-Finite Fields.pdf#21"],
+      "picture": "course_slide",
       "inputs": [],
       "calculator": "",
       "must_say": [
@@ -38,8 +38,8 @@
     },
     {
       "title": "Building GF(2^n)",
-      "slides": [],
-      "picture": "none",
+      "slides": ["Ch05-Finite Fields.pdf#22"],
+      "picture": "course_slide",
       "inputs": [],
       "calculator": "",
       "must_say": [

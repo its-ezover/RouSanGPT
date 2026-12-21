@@ -16,8 +16,8 @@
   "scenes": [
     {
       "title": "Testing primality",
-      "slides": [],
-      "picture": "none",
+      "slides": ["Ch02-Number Theory.pdf#37"],
+      "picture": "course_slide",
       "inputs": [],
       "calculator": "",
       "must_say": [
@@ -37,8 +37,8 @@
     },
     {
       "title": "The test",
-      "slides": [],
-      "picture": "none",
+      "slides": ["Ch02-Number Theory.pdf#40"],
+      "picture": "course_slide",
       "inputs": [],
       "calculator": "",
       "must_say": [
@@ -83,8 +83,8 @@
     },
     {
       "title": "Repeating the test",
-      "slides": [],
-      "picture": "none",
+      "slides": ["Ch02-Number Theory.pdf#42"],
+      "picture": "course_slide",
       "inputs": [],
       "calculator": "",
       "must_say": [

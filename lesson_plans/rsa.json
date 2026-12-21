@@ -118,7 +118,7 @@
         "c = m^e mod n",
         "c = {c}"
       ],
-      "narration": "To encrypt the message m = {m}, the sender uses the public key ({e}, {n}): c = m to the power e, mod n. Here {m} to the power {e} is {me}. Dividing {me} by {n} leaves a remainder of {c}, so the ciphertext is c = {c}. The figure computes the power step by step, taking mod {n} after each multiplication, so the numbers stay small. The ciphertext {c} looks nothing like the message {m}, and without d it cannot be turned back."
+      "narration": "To encrypt the message m = {m}, the sender uses the public key ({e}, {n}): c = m to the power e, mod n. Here {m} to the power {e} is {me}. Dividing that by {n} leaves a remainder of {c}, so the ciphertext is c = {c}. The figure computes the power step by step, taking mod {n} after each multiplication, so the numbers stay small. The ciphertext {c} looks nothing like the message {m}, and without d it cannot be turned back."
     },
     {
       "title": "Decrypting c = {c}",

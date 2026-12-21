@@ -36,8 +36,8 @@
     },
     {
       "title": "GF(p)",
-      "slides": [],
-      "picture": "none",
+      "slides": ["Ch05-Finite Fields.pdf#9"],
+      "picture": "course_slide",
       "inputs": [],
       "calculator": "",
       "must_say": [

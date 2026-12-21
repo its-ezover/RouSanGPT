@@ -15,8 +15,8 @@
   "scenes": [
     {
       "title": "Groups",
-      "slides": [],
-      "picture": "none",
+      "slides": ["Ch05-Finite Fields.pdf#3"],
+      "picture": "course_slide",
       "inputs": [],
       "calculator": "",
       "must_say": [
@@ -38,8 +38,8 @@
     },
     {
       "title": "Rings",
-      "slides": [],
-      "picture": "none",
+      "slides": ["Ch05-Finite Fields.pdf#4"],
+      "picture": "course_slide",
       "inputs": [],
       "calculator": "",
       "must_say": [
@@ -65,8 +65,8 @@
     },
     {
       "title": "Fields",
-      "slides": [],
-      "picture": "none",
+      "slides": ["Ch05-Finite Fields.pdf#5"],
+      "picture": "course_slide",
       "inputs": [],
       "calculator": "",
       "must_say": [

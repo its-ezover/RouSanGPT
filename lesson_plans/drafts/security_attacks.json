@@ -37,8 +37,8 @@
     },
     {
       "title": "Passive attacks",
-      "slides": [],
-      "picture": "none",
+      "slides": ["Ch01-Introduction.pdf#11"],
+      "picture": "course_slide",
       "inputs": [],
       "calculator": "",
       "must_say": [
@@ -65,8 +65,8 @@
     },
     {
       "title": "Active attacks",
-      "slides": [],
-      "picture": "none",
+      "slides": ["Ch01-Introduction.pdf#12"],
+      "picture": "course_slide",
       "inputs": [],
       "calculator": "",
       "must_say": [

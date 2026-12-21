@@ -62,8 +62,8 @@
     },
     {
       "title": "Row transposition",
-      "slides": [],
-      "picture": "none",
+      "slides": ["Ch03-Classical Cryptosystems.pptx#44"],
+      "picture": "course_slide",
       "inputs": [],
       "calculator": "",
       "must_say": [

@@ -357,4 +357,19 @@ check("text of another size stays apart", len(read(row("a title that is long", 1
 page = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
 check("Settings: the length is saved when it is changed", "len.onchange = saveVideos" in page)
 
+with recipes.working():
+    twice = [draw("three", ["A", "B"], ["A -> B: once"], "asked_again")["saved_to"] for _ in range(2)]
+    other = draw("three", ["A", "B"], ["B -> A: other"], "asked_again")["saved_to"]
+check("the same drawing asked for twice in one answer is one picture", twice[0] == twice[1])
+check("another drawing in the same answer is its own", other != twice[0] and Path(other).exists())
+
+# ---- RSA with big numbers: right, and never thousands of digits read aloud ----
+for e in (3533, 5003, 65537):
+    p, q = (101, 113) if e == 3533 else (1009, 1013) if e == 5003 else (10007, 10009)
+    big = plan_router.route("RSA", f"make a video about RSA with p={p}, q={q}, e={e}")
+    said = " ".join(s.narration for s in big["plan"].scenes) if "plan" in big else ""
+    check(f"RSA with e = {e} is explained", f"remainder of {pow(9, e, p * q)}" in said)
+    check(f"and no endless number is said (e = {e})", said and max(map(len, __import__("re").findall(r"\d+", said))) <= 20)
+check("a small power is still said", "is 729." in " ".join(s.narration for s in plan_router.route("RSA")["plan"].scenes))
+
 sys.exit(1 if failed else 0)

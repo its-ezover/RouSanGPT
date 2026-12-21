@@ -15,8 +15,8 @@
   "scenes": [
     {
       "title": "Security services",
-      "slides": [],
-      "picture": "none",
+      "slides": ["Ch01-Introduction.pdf#13"],
+      "picture": "course_slide",
       "inputs": [],
       "calculator": "",
       "must_say": [
@@ -36,8 +36,8 @@
     },
     {
       "title": "Authentication and access control",
-      "slides": [],
-      "picture": "none",
+      "slides": ["Ch01-Introduction.pdf#16"],
+      "picture": "course_slide",
       "inputs": [],
       "calculator": "",
       "must_say": [
@@ -58,8 +58,8 @@
     },
     {
       "title": "Confidentiality, integrity and nonrepudiation",
-      "slides": [],
-      "picture": "none",
+      "slides": ["Ch01-Introduction.pdf#19"],
+      "picture": "course_slide",
       "inputs": [],
       "calculator": "",
       "must_say": [

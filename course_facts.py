@@ -5,7 +5,10 @@ Each calculator returns {fact name: "value, said as written"} for the course's o
 example, or the student's numbers. facts_for(topic) gives the facts of every calculator
 whose topic words match.
 """
+import math
 import re
+
+SAID_DIGITS = 12            # a longer number is not written out: its length is said
 
 
 def _pct(x):
@@ -120,6 +123,13 @@ def inverse_story(e, phi):
     return f"{said}, so {tail}"
 
 
+def power(base, exponent):
+    """base^exponent as a video or an answer can show it: the number itself, or how long it is
+    (9^3533 has 3372 digits: nobody reads that aloud, and Python will not even print 9^5003)."""
+    digits = 1 if base < 2 else int(exponent * math.log10(base)) + 1
+    return str(base ** exponent) if digits <= SAID_DIGITS else f"a number of {digits} digits"
+
+
 def rsa(p=5, q=11, e=3, m=9):
     """RSA worked out: n, phi(n), d, the ciphertext and the decryption."""
     n, phi = p * q, (p - 1) * (q - 1)
@@ -127,7 +137,7 @@ def rsa(p=5, q=11, e=3, m=9):
     k = (e * d - 1) // phi
     c = pow(m, e, n)
     values = {"p": str(p), "q": str(q), "e": str(e), "m": str(m), "n": str(n), "phi": str(phi), "d": str(d),
-              "c": str(c), "ed": str(e * d), "k": str(k), "me": str(m ** e), "inverse_story": inverse_story(e, phi),
+              "c": str(c), "ed": str(e * d), "k": str(k), "me": power(m, e), "inverse_story": inverse_story(e, phi),
               "d_binary": bin(d)[2:]}
     facts = {
         "n": f"n = p x q = {p} x {q} = {n}",
@@ -135,7 +145,8 @@ def rsa(p=5, q=11, e=3, m=9):
         "e": f"e = {e}: gcd({e}, {phi}) = 1",
         "d": f"d = {d}, because {e} x {d} = {e * d} = {k} x {phi} + 1 (d is the inverse of e mod {phi})",
         "public and private key": f"public key (e, n) = ({e}, {n}); private key (d, n) = ({d}, {n})",
-        "encryption": f"c = m^e mod n = {m}^{e} mod {n} = {m ** e} mod {n} = {c}",
+        "encryption": f"c = m^e mod n = {m}^{e} mod {n} = " +
+                      (f"{power(m, e)} mod {n} = " if power(m, e).isdigit() else "") + f"{c}",
         "decryption": f"m = c^d mod n = {c}^{d} mod {n} = {m}",
     }
     return facts, values

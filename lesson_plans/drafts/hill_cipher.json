@@ -13,8 +13,8 @@
   "scenes": [
     {
       "title": "The Hill cipher",
-      "slides": [],
-      "picture": "none",
+      "slides": ["Ch03-Classical Cryptosystems.pptx#32"],
+      "picture": "course_slide",
       "inputs": [],
       "calculator": "",
       "must_say": [

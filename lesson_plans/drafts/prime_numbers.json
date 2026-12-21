@@ -14,8 +14,8 @@
   "scenes": [
     {
       "title": "Prime numbers",
-      "slides": [],
-      "picture": "none",
+      "slides": ["Ch02-Number Theory.pdf#29"],
+      "picture": "course_slide",
       "inputs": [],
       "calculator": "",
       "must_say": [
@@ -34,8 +34,8 @@
     },
     {
       "title": "Unique factorization",
-      "slides": [],
-      "picture": "none",
+      "slides": ["Ch02-Number Theory.pdf#30"],
+      "picture": "course_slide",
       "inputs": [],
       "calculator": "",
       "must_say": [

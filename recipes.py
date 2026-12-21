@@ -54,8 +54,11 @@ def redrawing():
 
 class Work:
     """One answer, video or redraw while it is made. alone: nothing else was made meanwhile, so
-    every new file is its own."""
+    every new file is its own. made: its drawings, by tool and inputs."""
     alone = True
+
+    def __init__(self):
+        self.made = {}
 
 
 _working = []
@@ -68,9 +71,11 @@ def working():
         for other in _working:
             other.alone = work.alone = False
         _working.append(work)
+    before, _mine.work = getattr(_mine, "work", None), work
     try:
         yield work
     finally:
+        _mine.work = before
         with _lock:
             _working.remove(work)
 
@@ -86,7 +91,13 @@ def remember(func):
 
     @functools.wraps(func)
     def tool(*args, **kwargs):
+        work = None if getattr(_mine, "again", False) else getattr(_mine, "work", None)
+        same = (func.__name__, repr(args), repr(sorted(kwargs.items())))
+        if work and same in work.made:               # the AI was asked again and draws the same: one picture is enough
+            return dict(work.made[same])
         result = func(*args, **kwargs)
+        if work and isinstance(result, dict) and result.get("saved_to"):
+            work.made[same] = dict(result)
         try:
             saved = result.get("saved_to") if isinstance(result, dict) else None
             if saved and not Path(saved).name.startswith("video_"):

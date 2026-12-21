@@ -19,8 +19,8 @@
   "scenes": [
     {
       "title": "Fermat's theorem",
-      "slides": [],
-      "picture": "none",
+      "slides": ["Ch02-Number Theory.pdf#32"],
+      "picture": "course_slide",
       "inputs": [],
       "calculator": "",
       "must_say": [
@@ -64,8 +64,8 @@
     },
     {
       "title": "Euler's totient function",
-      "slides": [],
-      "picture": "none",
+      "slides": ["Ch02-Number Theory.pdf#33"],
+      "picture": "course_slide",
       "inputs": [],
       "calculator": "",
       "must_say": [
@@ -85,8 +85,8 @@
     },
     {
       "title": "Euler's theorem",
-      "slides": [],
-      "picture": "none",
+      "slides": ["Ch02-Number Theory.pdf#35"],
+      "picture": "course_slide",
       "inputs": [],
       "calculator": "",
       "must_say": [

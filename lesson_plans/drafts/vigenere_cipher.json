@@ -17,8 +17,8 @@
   "scenes": [
     {
       "title": "Polyalphabetic ciphers",
-      "slides": [],
-      "picture": "none",
+      "slides": ["Ch03-Classical Cryptosystems.pptx#33"],
+      "picture": "course_slide",
       "inputs": [],
       "calculator": "",
       "must_say": [

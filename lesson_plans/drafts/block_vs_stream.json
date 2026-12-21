@@ -34,8 +34,8 @@
     },
     {
       "title": "Block ciphers",
-      "slides": [],
-      "picture": "none",
+      "slides": ["Ch04-Block Cipher Concepts.pdf#4"],
+      "picture": "course_slide",
       "inputs": [],
       "calculator": "",
       "must_say": [
@@ -55,8 +55,8 @@
     },
     {
       "title": "The ideal block cipher",
-      "slides": [],
-      "picture": "none",
+      "slides": ["Ch04-Block Cipher Concepts.pdf#5"],
+      "picture": "course_slide",
       "inputs": [],
       "calculator": "",
       "must_say": [

@@ -16,8 +16,8 @@
   "scenes": [
     {
       "title": "Three kinds of polynomial arithmetic",
-      "slides": [],
-      "picture": "none",
+      "slides": ["Ch05-Finite Fields.pdf#11"],
+      "picture": "course_slide",
       "inputs": [],
       "calculator": "",
       "must_say": [
@@ -38,8 +38,8 @@
     },
     {
       "title": "Coefficients in GF(2)",
-      "slides": [],
-      "picture": "none",
+      "slides": ["Ch05-Finite Fields.pdf#17"],
+      "picture": "course_slide",
       "inputs": [],
       "calculator": "",
       "must_say": [
@@ -59,8 +59,8 @@
     },
     {
       "title": "Irreducible polynomials and gcd",
-      "slides": [],
-      "picture": "none",
+      "slides": ["Ch05-Finite Fields.pdf#18"],
+      "picture": "course_slide",
       "inputs": [],
       "calculator": "",
       "must_say": [
