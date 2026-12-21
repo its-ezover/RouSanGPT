@@ -36,12 +36,12 @@
         }
       ],
       "bullets": [
-        "FIFO: order of arrival",
-        "Tail drop",
-        "Priority drop",
-        "Random drop"
+        "FIFO: in order of arrival",
+        "Full queue: tail drop",
+        "Or by priority",
+        "Or at random"
       ],
-      "narration": "Scheduling means choosing the next packet to send on a link. FIFO, first in first out, scheduling sends packets in the order of their arrival to the queue. If a packet arrives to a full queue, a discard policy decides which packet to discard. With tail drop, the arriving packet is dropped. With priority, packets are dropped or removed on a priority basis. With random, a packet is dropped or removed at random."
+      "narration": "Packets are waiting at an output port. Which one should go next? Choosing the next packet to send on a link is called scheduling. The simplest rule is FIFO, first in, first out: send in the order of arrival to the queue, like a line at a supermarket. But what if a packet arrives and the queue is full? A discard policy decides who is dropped. With tail drop, the arriving packet is dropped. With priority, packets are dropped or removed on a priority basis, so the less important ones go first. With random, a packet is dropped or removed at random."
     },
     {
       "title": "Priority scheduling",
@@ -68,10 +68,10 @@
       ],
       "bullets": [
         "Highest priority first",
-        "Classes from header info",
+        "Classes from header information",
         "VoIP high, email low"
       ],
-      "narration": "Priority scheduling sends the highest priority queued packet. Arriving packets are classified into multiple classes with different priorities. The class may depend on marking or other header information, such as the IP source or destination addresses and the port numbers. The slide's real world example: VoIP packets get high priority, and SMTP email gets low priority."
+      "narration": "FIFO treats all packets the same. But a voice call suffers from a few milliseconds of delay, and an email does not care. Priority scheduling sends the highest priority packet that is waiting. Arriving packets are sorted into multiple classes, each with its own priority and its own queue. How does the router know the class? From a marking, or from other header information, such as the IP source or destination address, or the port numbers. A real world example: VoIP packets get high priority, and SMTP email gets low priority. The low queue is only served when the high queue is empty."
     },
     {
       "title": "Round robin",
@@ -91,10 +91,10 @@
         }
       ],
       "bullets": [
-        "Multiple classes",
-        "One packet per class, in turn"
+        "Several classes",
+        "One packet from each, in turn"
       ],
-      "narration": "Round robin, RR, scheduling has multiple classes too. It cyclically scans the class queues, sending one complete packet from each class, if one is available. The slide asks for a real world example: a bank teller who serves one customer from each queue in turn, so no queue waits forever."
+      "narration": "Priority has a danger: if high-priority traffic never stops, the low queue waits forever. Round robin, RR, avoids that. It also has multiple classes. It scans the class queues cyclically, and sends one complete packet from each class, if one is waiting. Then it starts again with the first class. Think of a bank teller who serves one customer from each queue in turn. Every class gets its turn, so no queue waits forever."
     },
     {
       "title": "Weighted fair queuing",
@@ -114,10 +114,10 @@
         }
       ],
       "bullets": [
-        "Generalized round robin",
+        "A generalized round robin",
         "Service by weight Wi"
       ],
-      "narration": "Weighted fair queuing, WFQ, is a generalized round robin: each class gets a weighted amount of service in each cycle, according to its weight, Wi. A class with twice the weight gets twice the share of the link."
+      "narration": "But what if some classes deserve more than others? Weighted fair queuing, WFQ, is a generalized round robin. In each cycle, each class gets an amount of service according to its weight, Wi. For example, a class with twice the weight gets twice the share of the link. So important traffic gets more, and unimportant traffic still gets something."
     },
     {
       "title": "WFQ in a wireless link",
@@ -146,9 +146,9 @@
       "bullets": [
         "Classes: low, high, voice",
         "Weights 20, 30, 50",
-        "Voice gets half; low never starved"
+        "Voice: half. Low: never starved"
       ],
-      "narration": "The slide shows WFQ in a real product, the QoS scheduler of a wireless access point and subscriber module. Packets are sorted into three classes: low priority, high priority and voice. The weights are Low 20, High 30 and Voice 50, so voice packets get half of the wireless link, while low priority traffic still gets its 20 percent and is never starved. The same mechanism works on the uplink and the downlink."
+      "narration": "Here is WFQ in a real product: the QoS scheduler of a wireless access point. QoS means quality of service. Packets are sorted into three classes: low priority, high priority, and voice. The weights are Low 20, High 30 and Voice 50. The weights add up to 100, so voice gets 50 percent, half of the wireless link. And low priority traffic still gets its 20 percent, so it is never starved. The same scheduler works in both directions, on the uplink and on the downlink."
     },
     {
       "title": "Five packets, four policies",
@@ -172,7 +172,7 @@
         "RR: 1 2 3 5 4",
         "WFQ: 1 3 2 4 5"
       ],
-      "narration": "The figure shows the same five arrivals, from two classes, sent with each policy. FIFO sends them in the order they arrived: 1, 2, 3, 4, 5. Priority scheduling sends class A first: 1, 3, 4, 2, 5. Round robin takes one packet from each class in turn: 1, 2, 3, 5, 4. Weighted fair queueing gives class A twice the share of class B, so the WFQ order is 1, 3, 2, 4, 5."
+      "narration": "Let's compare the four policies on the same five packets, which belong to two classes, A and B. Packet 1 arrives first, then 2, and so on. Watch how each policy picks the next packet. FIFO sends 1, 2, 3, 4, 5, priority sends 1, 3, 4, 2, 5, round robin sends 1, 2, 3, 5, 4, and WFQ sends 1, 3, 2, 4, 5."
     },
     {
       "title": "Summary: packet scheduling",
@@ -181,8 +181,13 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "A scheduler picks the next packet to send. FIFO goes by arrival, priority by class, round robin takes classes in turn, and WFQ gives each class a share by weight. When the queue is full, tail drop, priority or random discard decides who is lost."
+      "bullets": [
+        "FIFO: by arrival",
+        "Priority: by class",
+        "Round robin: classes in turn",
+        "WFQ: a share by weight"
+      ],
+      "narration": "A scheduler picks the next packet to send. FIFO goes by arrival, priority by class, round robin takes the classes in turn, and WFQ gives each class a share by weight. When the queue is full, tail drop, priority or random discard decides who is lost."
     }
   ],
   "never_say": [],
@@ -190,7 +195,7 @@
   "notes": "",
   "prediction": {
     "before_scene": 6,
-    "question": "Class A has priority over class B. In what order does priority scheduling send the five packets?",
+    "question": "Class A has priority over class B. In what order do you think priority scheduling sends the five packets?",
     "answer": "1, 3, 4, 2, 5."
   },
   "pause_question": {

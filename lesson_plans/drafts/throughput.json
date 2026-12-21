@@ -40,11 +40,11 @@
         }
       ],
       "bullets": [
-        "Rate of bits from sender to receiver",
+        "Bits per second from sender to receiver",
         "Instantaneous vs average",
         "Server link Rs, client link Rc"
       ],
-      "narration": "Throughput is the rate, in bits per time unit, at which bits are transferred between a sender and a receiver. The instantaneous throughput is the rate at a given point in time, and the average throughput is the rate over a longer period. Picture a server sending a file of F bits to a client. The server's link is a pipe that carries bits at rate Rs bits per second, and the client's link carries them at rate Rc bits per second."
+      "narration": "Delay says how long one bit takes. But when you download a large file, you care about something else: how many bits arrive each second. That is the throughput: the rate, in bits per time unit, at which bits are transferred between a sender and a receiver. It can change from moment to moment. The instantaneous throughput is the rate at a given point in time. The average throughput is the rate over a longer period, for example the whole download. Picture a server that sends a file to a client. Think of the links as water pipes. The server's link can carry bits at Rs bits per second, and the client's link at Rc bits per second."
     },
     {
       "title": "The bottleneck link",
@@ -71,9 +71,9 @@
       "bullets": [
         "Rs < Rc: throughput Rs",
         "Rs > Rc: throughput Rc",
-        "Bottleneck link"
+        "The bottleneck link sets the rate"
       ],
-      "narration": "What is the average end to end throughput? If Rs is less than Rc, the server's link is the limit, and the throughput is Rs. If Rs is greater than Rc, the client's link is the limit, and the throughput is Rc. The link on the end to end path that constrains the throughput is called the bottleneck link. So the throughput is the minimum of the rates along the path. With Rs = {Rs} Mbps and Rc = {Rc} Mbps, it is {two} Mbps."
+      "narration": "What is the average end to end throughput? Think of the pipes. If Rs is less than Rc, the server's pipe is the narrow one. The client's pipe could take more, but no more arrives, so the throughput is Rs. If Rs is greater than Rc, bits arrive faster than the client's pipe can take them, so the throughput is Rc. The link that limits the end to end throughput is called the bottleneck link, like the narrow neck of a bottle. So the throughput is the minimum of the rates along the path. With Rs = {Rs} Mbps and Rc = {Rc} Mbps, it is {two} Mbps."
     },
     {
       "title": "Throughput in the Internet",
@@ -98,10 +98,10 @@
         }
       ],
       "bullets": [
-        "min(Rc, Rs, R/10)",
-        "Rc or Rs often the bottleneck"
+        "Per connection: min(Rc, Rs, R/10)",
+        "Often Rc or Rs is the bottleneck"
       ],
-      "narration": "In the Internet, 10 connections may fairly share a backbone bottleneck link of R bits per second. Each connection then gets R over 10 of it, so the per connection end to end throughput is the minimum of Rc, Rs and R over 10. With Rs = {Rs}, Rc = {Rc} and R = {R} Mbps shared by {n} connections, each gets the minimum of {Rs}, {Rc} and {share}, which is {tput} Mbps. In practice, Rc or Rs is often the bottleneck."
+      "narration": "In the real Internet, a path also crosses backbone links, and those are shared. Suppose 10 connections fairly share a backbone bottleneck link of R bits per second. Each connection then gets R over 10. So the per connection end to end throughput is the minimum of Rc, Rs and R over 10. Let's take Rs = {Rs}, Rc = {Rc} and R = {R} Mbps, shared by {n} connections. Each gets the minimum of {Rs}, {Rc} and {share}, which is {tput} Mbps. In practice, Rc or Rs is often the bottleneck, because backbone links are very fast. That is why a faster home connection usually makes downloads faster."
     },
     {
       "title": "Summary: throughput",
@@ -110,8 +110,13 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "Throughput is the rate at which bits reach the receiver. It is set by the bottleneck link: the minimum of the rates along the path, including a shared link's fair share. In the Internet today, the access links at the edges are usually the bottleneck."
+      "bullets": [
+        "Throughput: bits per second that arrive",
+        "Set by the bottleneck link",
+        "Shared links: your fair share",
+        "Usually the access links limit it"
+      ],
+      "narration": "Throughput is the rate at which bits reach the receiver. It is set by the bottleneck link, the smallest rate along the path, where a shared link counts with its fair share. In the Internet today, the access links at the edges are usually the bottleneck."
     }
   ],
   "never_say": [],
@@ -119,11 +124,11 @@
   "notes": "",
   "prediction": {
     "before_scene": 2,
-    "question": "The server's link sends {Rs} Mbps and the client's link {Rc} Mbps. What is the end to end throughput?",
-    "answer": "{two} Mbps: the minimum of the two."
+    "question": "The server's link sends {Rs} Mbps, and the client's link takes {Rc} Mbps. What end to end throughput do you expect?",
+    "answer": "{two} Mbps: the minimum of the two, because the narrower pipe limits the flow."
   },
   "pause_question": {
-    "question": "With Rs = {Rs}, Rc = {Rc} and a {R} Mbps link shared by {n} connections, what is each connection's throughput?",
+    "question": "With Rs = {Rs}, Rc = {Rc}, and a {R} Mbps link shared by {n} connections, what is each connection's throughput?",
     "answer": "min({Rs}, {Rc}, {share}) = {tput} Mbps."
   }
 }

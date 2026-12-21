@@ -13,8 +13,10 @@
   "inputs": {},
   "scenes": [
     {
-      "title": "Arbitrary substitution",
-      "slides": ["Ch03-Classical Cryptosystems.pptx#23"],
+      "title": "Any order of the alphabet",
+      "slides": [
+        "Ch03-Classical Cryptosystems.pptx#23"
+      ],
       "picture": "course_slide",
       "inputs": [],
       "calculator": "",
@@ -27,14 +29,17 @@
         }
       ],
       "bullets": [
-        "Any permutation of 26 letters",
-        "26! > 4 x 10^26 keys"
+        "Any order of the 26 letters",
+        "26! keys: more than 4 x 10^26",
+        "Far too many to try"
       ],
-      "narration": "Instead of a shift, a monoalphabetic cipher may map the plain alphabet to any permutation of the 26 letters. There are 26 factorial such keys, more than 4 times 10^26: far too many for a brute-force attack, many orders of magnitude more than DES's key space."
+      "narration": "The Caesar cipher has only 25 keys. How can we get more? Stop shifting, and mix the alphabet freely. Write the plain alphabet, and under it the 26 letters in any order you like: a may become D, b may become X, and so on. That order is the key. How many keys are there now? For a there are 26 choices, then 25 left for b, 24 for c, and so on. Multiplied together, that is 26 factorial, more than 4 times 10^26 keys. Nobody can try them all. Since each plain letter always becomes the same cipher letter, this is called a monoalphabetic cipher, from one alphabet."
     },
     {
       "title": "Frequency analysis",
-      "slides": ["Ch03-Classical Cryptosystems.pptx#24"],
+      "slides": [
+        "Ch03-Classical Cryptosystems.pptx#24"
+      ],
       "picture": "course_slide",
       "inputs": [],
       "calculator": "",
@@ -53,15 +58,17 @@
         }
       ],
       "bullets": [
-        "e: about 12.7%",
+        "e is the most common letter",
         "Then t, a, o, i, n",
-        "Digrams such as th"
+        "Pairs such as th give more clues"
       ],
-      "narration": "But a monoalphabetic cipher keeps the frequencies of the language. In English, e is the most common letter, at about 12.7 percent, followed by t, a, o, i and n, and common digrams such as th. The cryptanalyst counts the ciphertext letters, matches the most frequent with e and t, and uses digrams and trigrams to fill in the rest, so the cipher falls even with this huge key space."
+      "narration": "So is the cipher safe? No, and the reason is the language itself. In English, some letters are much more common than others. The letter e is the most common, at about 12.7 percent of all letters, followed by t, a, o, i and n. Now look at a long ciphertext, and count its letters. Suppose P is the most frequent. Then P probably stands for e, because every e became the same letter. The next most frequent is probably t. Pairs of letters help too: th is very common in English. So guess by guess, the attacker fills in the plaintext. This is frequency analysis. The huge number of keys does not help, because the attacker never tries keys at all."
     },
     {
-      "title": "Homophones",
-      "slides": ["Ch03-Classical Cryptosystems.pptx#26"],
+      "title": "Homophones: a fix that is not enough",
+      "slides": [
+        "Ch03-Classical Cryptosystems.pptx#26"
+      ],
       "picture": "course_slide",
       "inputs": [],
       "calculator": "",
@@ -74,11 +81,11 @@
         }
       ],
       "bullets": [
-        "Several symbols per letter",
-        "Flattens letter counts",
-        "Digram patterns survive"
+        "Several symbols for one letter",
+        "Single-letter counts look flat",
+        "Letter pairs still give it away"
       ],
-      "narration": "One countermeasure gives each plaintext letter several substitutes, called homophones, in proportion to its frequency: e might be assigned 17 different cipher symbols. This flattens the single-letter frequencies, but the multiletter patterns such as digram frequencies survive, so the cipher can still be broken. Monoalphabetic ciphers are easy to break because they reflect the frequency data of the original alphabet."
+      "narration": "Can we hide the frequencies? One idea gives each plain letter several cipher symbols, called homophones. A common letter like e gets many of them, and a rare letter like z gets only one. Each time e appears, the sender picks one of its symbols in turn. The symbols must all be different, so that the receiver still knows that each one means e. If the number of symbols matches each letter's frequency, every single symbol is about equally common. But pairs of letters still keep their pattern. Th stays common, whichever symbols are chosen, and so the cipher can still be broken. The deeper problem is this: each plain letter is still replaced in a fixed way, so the language shines through."
     },
     {
       "title": "Summary: monoalphabetic ciphers",
@@ -87,8 +94,12 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "A monoalphabetic cipher has an enormous key space, 26 factorial keys, but it maps each plaintext letter to the same cipher letter every time. That preserves the language's letter and digram frequencies, which frequency analysis exploits."
+      "bullets": [
+        "26! keys, but still weak",
+        "Letter frequencies survive",
+        "Count the letters to break it"
+      ],
+      "narration": "A monoalphabetic cipher has an enormous number of keys, 26 factorial. But each plain letter always becomes the same cipher letter, so the frequencies of the language stay visible. Counting letters and pairs breaks it, without trying a single key."
     }
   ],
   "never_say": [],
@@ -96,11 +107,11 @@
   "notes": "Textbook only: Stallings, Cryptography and Network Security, 7th ed., section 3.2 (pp. 97-101); no course slides.",
   "prediction": {
     "before_scene": 2,
-    "question": "A monoalphabetic cipher has more than 4 x 10^26 keys. Is it secure?",
-    "answer": "No: frequency analysis breaks it, because letter frequencies survive."
+    "question": "A monoalphabetic cipher has more than 4 x 10^26 keys. Is it therefore secure?",
+    "answer": "No: the letter frequencies stay the same, and counting them breaks it."
   },
   "pause_question": {
-    "question": "Which English letter does frequency analysis of a monoalphabetic cipher look for first?",
-    "answer": "e, the most common letter."
+    "question": "In a long English ciphertext from a monoalphabetic cipher, the letter K is the most common. Which plain letter does K probably stand for?",
+    "answer": "e, the most common letter in English."
   }
 }

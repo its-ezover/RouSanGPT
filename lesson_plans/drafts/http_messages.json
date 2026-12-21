@@ -37,12 +37,12 @@
         }
       ],
       "bullets": [
-        "ASCII: human-readable",
+        "ASCII: readable by people",
         "Request line: GET /index.html HTTP/1.1",
         "Header lines",
-        "Blank line ends headers"
+        "An empty line ends them"
       ],
-      "narration": "There are two types of HTTP messages: request and response. The HTTP request message is in ASCII, a human-readable format. Its first line is the request line, such as GET /index.html HTTP/1.1, with the method, the URL and the version. Then come header lines, such as Host: www-net.cs.umass.edu, the User-Agent, the accepted languages, and Connection: keep-alive. A carriage return and a line feed character end each header, and one more pair of them marks the end of the header lines."
+      "narration": "What does an HTTP request actually look like? There are two types of HTTP messages, request and response, and both are written in ASCII, a human-readable format. You could type one yourself. A request starts with the request line, for example GET /index.html HTTP/1.1. It says the method, GET, which object, /index.html, and the version, HTTP/1.1. Then come the header lines, each with one piece of information. Host says which server is meant, User-Agent says which browser asks, and Connection: keep-alive asks for a persistent connection. Every line ends with a carriage return and a line feed character. One more of these, on an empty line, marks the end of the header lines."
     },
     {
       "title": "The general format",
@@ -68,11 +68,11 @@
         }
       ],
       "bullets": [
-        "method, URL, version",
-        "Header: name, value",
+        "Method, URL, version",
+        "Header lines: name and value",
         "Entity body"
       ],
-      "narration": "In general, a request message has a request line with three fields separated by spaces: the method, the URL and the version. Then come the header lines, each with a header field name and its value. After the blank line comes the entity body, which carries data sent to the server."
+      "narration": "In general, a request message has three parts. First the request line, with three fields separated by spaces: the method, the URL and the version. Then the header lines, each with a header field name and its value, such as Host and a server name. After the empty line comes the entity body. For a GET request it is usually empty, because the client only asks for something. When the client sends data to the server, the data goes in the entity body."
     },
     {
       "title": "Uploading form input",
@@ -96,7 +96,7 @@
         "POST: input in the entity body",
         "GET: input in the URL"
       ],
-      "narration": "A web page often includes form input. With the POST method, the input is uploaded to the server in the entity body. With the URL method, which uses GET, the input is uploaded in the URL field of the request line, as in www.somesite.com/animalsearch?monkeys&banana."
+      "narration": "A web page often has a form, such as a search box. How does what you typed reach the server? There are two ways. With the POST method, the input is uploaded to the server in the entity body. With the URL method, the browser uses GET, and the input is put into the URL field of the request line. For example, www.somesite.com/animalsearch?monkeys&banana sends the two words monkeys and banana. The URL way is visible in the address bar, and can be saved as a bookmark. POST is better for large or private input, such as a password."
     },
     {
       "title": "Method types",
@@ -122,11 +122,11 @@
         }
       ],
       "bullets": [
-        "1.0: GET, POST, HEAD",
-        "1.1: + PUT, DELETE",
-        "PUT: client picks the URI"
+        "HTTP/1.0: GET, POST, HEAD",
+        "HTTP/1.1 adds PUT, DELETE",
+        "PUT: the client picks the URI"
       ],
-      "narration": "HTTP/1.0 has the methods GET, POST and HEAD. HEAD asks the server to leave the requested object out of the response. HTTP/1.1 adds PUT, which uploads a file in the entity body to the path given in the URL field, and DELETE, which deletes the file given in the URL field. PUT updates a resource on the server: it replaces whatever exists at the target URL. With PUT, the client decides which URI the resource gets; with POST, the server decides."
+      "narration": "Which methods exist? HTTP/1.0 has GET, POST and HEAD. HEAD asks the server to leave the requested object out of the response. Why would anyone want that? To check whether a page exists, or whether it changed, without downloading it. HTTP/1.1 adds two more. PUT uploads a file in the entity body, to the path given in the URL field. It replaces whatever exists at that URL, or makes a new resource there. DELETE deletes the file given in the URL field. Here is the difference between PUT and POST: with PUT, the client decides which URI the resource gets. With POST, the server decides."
     },
     {
       "title": "The HTTP response message",
@@ -150,7 +150,7 @@
         "Header lines",
         "Data: the requested file"
       ],
-      "narration": "The HTTP response message starts with a status line: the protocol, a status code and a status phrase, such as HTTP/1.1 200 OK. Header lines follow: the Date, the Server, Last-Modified, Content-Length: 2652, Keep-Alive, Connection: Keep-Alive, and the Content-Type, text/html. After the blank line comes the data, such as the requested HTML file. Connection: Keep-Alive is the instruction that keeps a single TCP connection open for multiple requests and responses."
+      "narration": "Now the answer. The HTTP response message starts with a status line: the protocol, a status code and a status phrase, such as HTTP/1.1 200 OK. Then come the header lines. Date says when the response was made, Server names the server software, and Last-Modified says when the object last changed. Content-Length: 2652 gives the size of the data in bytes, so the browser knows when it has everything. Content-Type says it is text/html. Connection: Keep-Alive keeps the TCP connection open for more requests and responses. After the empty line comes the data, here the requested HTML file."
     },
     {
       "title": "Status codes",
@@ -177,7 +177,7 @@
         "404 Not Found",
         "505 Version Not Supported"
       ],
-      "narration": "The server's response begins with the status code. 200 OK means the request succeeded and the requested object is later in the message. 301 Moved Permanently means the object moved, and the new location is given by the Location header. 400 Bad Request means the server did not understand the request. 404 Not Found means the requested document is not on this server. 505 means the HTTP version is not supported."
+      "narration": "The status code tells the browser at once what happened. 200 OK means the request succeeded, and the requested object follows in the message. 301 Moved Permanently means the object has moved, and a Location line gives its new address. The browser then asks there, without bothering you. 400 Bad Request means the server did not understand the request message. 404 Not Found means the requested document is not on this server. You have probably seen that one after a typo. And 505 HTTP Version Not Supported means the server does not speak this version of HTTP."
     },
     {
       "title": "HEAD, then GET, on one connection",
@@ -206,9 +206,9 @@
       "bullets": [
         "HEAD: header lines only",
         "GET: header lines and the HTML",
-        "Keep-Alive: timeout=5, max=100, then max=99"
+        "Keep-Alive: max=100, then max=99"
       ],
-      "narration": "The slide shows two real requests on one connection to host.test, both with Connection: keep-alive. The first is HEAD / HTTP/1.1. Its response, HTTP/1.1 200 OK, has only header lines, such as the Date, the Server and Keep-Alive: timeout=5, max=100, and no body. The second request is GET / HTTP/1.1. Its response carries Content-Length: 271 and the HTML itself. Its Keep-Alive line now says max=99: the server counts down the requests still allowed on this connection, and closes it after 5 idle seconds."
+      "narration": "Here are two real requests on one connection to host.test, both with Connection: keep-alive. The first is HEAD / HTTP/1.1. Its response, HTTP/1.1 200 OK, has only header lines, such as the Date, the Server, and Keep-Alive: timeout=5, max=100. There is no body, exactly as HEAD asked. The second request is GET / HTTP/1.1. Its response carries Content-Length: 271, and then the HTML itself. Look at its Keep-Alive line: it now says max=99. The server counts down how many more requests it will allow on this connection. And timeout=5 means it closes the connection after 5 idle seconds, so idle connections do not stay open forever."
     },
     {
       "title": "A 401 Unauthorized response",
@@ -232,7 +232,7 @@
         "WWW-Authenticate: NTLM",
         "Keep-Alive: timeout=300, max=99"
       ],
-      "narration": "Not every response carries the object. The slide's response starts with HTTP/1.1 401 Unauthorized: the server needs the client to authenticate first. The header line WWW-Authenticate: NTLM names the authentication method. The connection still stays open, with Keep-Alive: timeout=300, max=99, and the marked line, Proxy-Support: Session-Based-Authentication, says the authentication holds for the whole connection."
+      "narration": "Not every response carries the object. This response starts with HTTP/1.1 401 Unauthorized. It means: I will not give you this until you prove who you are. The header line WWW-Authenticate: NTLM names the method the client must use to authenticate. The connection still stays open, with Keep-Alive: timeout=300, max=99. Why keep it open? The client will answer with its credentials right away, so a new handshake would be wasted. And the line Proxy-Support: Session-Based-Authentication says that the authentication holds for the whole connection."
     },
     {
       "title": "Summary: HTTP messages",
@@ -241,8 +241,13 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "HTTP messages are human-readable ASCII. A request has a request line with method, URL and version, header lines and an optional body. A response has a status line with a status code, header lines and the data. GET, POST, HEAD, PUT and DELETE are the methods, codes like 200, 401 and 404 report the outcome, and the Keep-Alive header says how long and for how many requests the connection stays open."
+      "bullets": [
+        "Request: request line, headers, body",
+        "Response: status line, headers, data",
+        "Methods: GET, POST, HEAD, PUT, DELETE",
+        "Codes: 200, 301, 400, 401, 404, 505"
+      ],
+      "narration": "HTTP messages are readable ASCII text. A request has a request line with the method, URL and version, then header lines and an optional body. A response has a status line with a status code, header lines and the data. The status code reports the outcome, and the Keep-Alive header says how long the connection stays open."
     }
   ],
   "never_say": [],
@@ -254,7 +259,7 @@
     "answer": "404 Not Found."
   },
   "pause_question": {
-    "question": "Where does the POST method put the form input in the HTTP request message?",
-    "answer": "In the entity body."
+    "question": "Where does the POST method put the form input in the HTTP request message, and where does the URL method put it?",
+    "answer": "POST puts it in the entity body. The URL method, with GET, puts it in the URL of the request line."
   }
 }

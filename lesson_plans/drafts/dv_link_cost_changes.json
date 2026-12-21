@@ -30,11 +30,11 @@
         }
       ],
       "bullets": [
-        "y detects the drop",
-        "t0, t1, t2",
-        "Good news travels fast"
+        "y notices the cheaper link",
+        "t0: y tells z. t1: z tells y",
+        "t2: nothing changes, silence"
       ],
-      "narration": "When a node detects a local link cost change, it updates its routing information and recalculates its distance vector, and if the DV changes, it notifies its neighbors. On the slide, the cost of the link from y to x drops to 1. At time t0, y detects the change, updates its DV, and informs its neighbors. At t1, z receives the update, computes a new least cost to x, and sends its neighbors its DV. At t2, y receives z's update, and its least costs do not change, so it sends no message. Good news travels fast."
+      "narration": "What happens in distance vector routing when a link cost changes? The node at the link notices. It updates its routing information, recalculates its distance vector, and if the vector changed, it tells its neighbours. Here the cost of the link between y and x drops from 4 to 1. At time t0, y notices the change, updates its vector, and informs its neighbours. At t1, z receives y's update. It computes a new, lower cost to x, and sends its own vector to its neighbours. At t2, y receives z's update. Its own least costs do not change, so it sends no message, and everything is quiet again. Two short exchanges were enough. Good news travels fast."
     },
     {
       "title": "Bad news travels slow",
@@ -54,11 +54,11 @@
         }
       ],
       "bullets": [
-        "Cost rises to 60",
+        "The cost rises to 60",
         "y and z route through each other",
         "Count to infinity: 44 iterations"
       ],
-      "narration": "Now the link cost from y to x rises from 4 to 60. y still believes z can reach x at a cost of 5, not knowing that z's path goes through y itself. So y routes through z, z routes back through y, and they raise their costs only a little at each exchange. Bad news travels slow: this is the count to infinity problem. The slide notes that 44 iterations pass before the algorithm stabilizes."
+      "narration": "Now the opposite. The link cost between y and x rises from 4 to 60. y looks for another way. z says that it can reach x at a cost of 5. But y does not know that z's path goes through y itself! So y now routes to x through z, with a cost of 6. z hears that y's cost went up, and raises its own cost a little, to 7. Then y raises its cost to 8, and so on. Each exchange raises the costs by only a little. Bad news travels slow, and this is called the count to infinity problem. 44 iterations pass before the algorithm finally settles. During all that time, packets to x bounce between y and z."
     },
     {
       "title": "Poisoned reverse",
@@ -78,11 +78,11 @@
         }
       ],
       "bullets": [
-        "Lie: distance infinite",
-        "Stops two-node loops",
+        "Say your distance is infinite",
+        "Stops loops of two nodes",
         "Not loops of three or more"
       ],
-      "narration": "Poisoned reverse is the fix: if z routes through y to get to x, z tells y that its own distance to x is infinite, so y won't route to x via z. Will this completely solve the count to infinity problem? No: it helps for loops between two neighbors, but loops of three or more nodes can still count to infinity."
+      "narration": "Is there a fix? Poisoned reverse. The rule: if z routes through y to get to x, then z tells y that its own distance to x is infinite. It is a small lie, but a useful one. Now y will never route to x through z, because z claims it cannot reach x at all. In our example, y would have chosen the direct link immediately. Does this completely solve the count to infinity problem? No. It works for loops between two neighbours. But loops of three or more nodes can still count to infinity, because the lie only reaches the direct neighbour."
     },
     {
       "title": "Link state versus distance vector",
@@ -102,11 +102,11 @@
         }
       ],
       "bullets": [
-        "LS: O(nE) messages, O(n^2)",
-        "DV: neighbors only, loops",
-        "DV errors propagate"
+        "LS: O(nE) messages, an O(n^2) algorithm",
+        "DV: talks to neighbours only, may loop",
+        "DV: errors spread through the network"
       ],
-      "narration": "The slide compares the two kinds of algorithms. Message complexity: link state, with n nodes and E links, sends O of n times E messages; distance vector exchanges messages only between neighbors. Speed of convergence: link state is an O of n squared algorithm and needs O of n E messages; distance vector's convergence time varies, with possible routing loops and the count to infinity problem. Robustness, if a router malfunctions: in link state, a node can advertise an incorrect link cost, but each node computes only its own table; in distance vector, a node can advertise an incorrect path cost, and each node's table is used by others, so errors propagate through the network."
+      "narration": "Which is better, link state or distance vector? Let's compare. Message complexity: with n nodes and E links, link state sends O of n times E messages, because every node floods its links to all. Distance vector exchanges messages only between neighbours. Speed of convergence: link state is an O of n squared algorithm, and it needs those O of n E messages. Distance vector's convergence time varies: there may be routing loops, and the count to infinity problem. Robustness, if a router malfunctions: in link state, a node can advertise a wrong link cost, but every node computes only its own table. Distance vector is worse here: a wrong path cost is used by others, so the error can propagate through the whole network."
     },
     {
       "title": "Summary: link cost changes",
@@ -115,8 +115,13 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "In distance vector routing, a cheaper link spreads quickly, but a more expensive one can make routers count to infinity as they route through each other. Poisoned reverse stops two-node loops only. Link state algorithms avoid this, at the cost of more messages."
+      "bullets": [
+        "Cheaper link: spreads fast",
+        "Dearer link: count to infinity",
+        "Poisoned reverse: only two-node loops",
+        "LS: more messages, fewer surprises"
+      ],
+      "narration": "In distance vector routing, news of a cheaper link spreads quickly. A more expensive link can make routers count to infinity, as they route through each other. Poisoned reverse stops loops of two nodes, but not longer ones. Link state algorithms avoid this, at the cost of more messages."
     }
   ],
   "never_say": [],
@@ -125,10 +130,10 @@
   "prediction": {
     "before_scene": 2,
     "question": "In distance vector routing, the y-x link cost rises from 4 to 60. Do you expect y and z to find the new costs quickly?",
-    "answer": "No: bad news travels slow; they count up for 44 iterations."
+    "answer": "No: bad news travels slow, and they count up for 44 iterations."
   },
   "pause_question": {
-    "question": "What does poisoned reverse tell the neighbor in distance vector routing?",
-    "answer": "That its distance to the destination is infinite, so the neighbor won't route back through it."
+    "question": "What does poisoned reverse tell the neighbour in distance vector routing?",
+    "answer": "That its distance to the destination is infinite, so the neighbour won't route back through it."
   }
 }

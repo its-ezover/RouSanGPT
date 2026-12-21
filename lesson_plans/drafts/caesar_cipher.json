@@ -16,7 +16,9 @@
   "scenes": [
     {
       "title": "The Caesar cipher",
-      "slides": ["Ch03-Classical Cryptosystems.pptx#20"],
+      "slides": [
+        "Ch03-Classical Cryptosystems.pptx#20"
+      ],
       "picture": "course_slide",
       "inputs": [],
       "calculator": "",
@@ -29,11 +31,12 @@
         }
       ],
       "bullets": [
-        "Shift each letter by k",
+        "Each letter moves k places on",
+        "a = 0, b = 1, ..., z = 25",
         "C = (p + k) mod 26",
         "p = (C - k) mod 26"
       ],
-      "narration": "The earliest known substitution cipher, used by Julius Caesar, replaces each letter with the letter standing three places further down the alphabet, wrapping from z back to a. With numbers a = 0 to z = 25, encryption is C = (p + k) mod 26, and decryption is p = (C minus k) mod 26, where the shift k can be any value from 1 to 25."
+      "narration": "More than two thousand years ago, Julius Caesar hid his letters with a simple trick. He replaced every letter by the letter three places further in the alphabet. So a becomes D, b becomes E, and c becomes F. But what comes three places after y? We start again at the front: x becomes A, y becomes B, and z becomes C. To write this as a formula, give each letter a number: a is 0, b is 1, and so on up to z, which is 25. Encryption is then C = (p + k) mod 26, where p is the plain letter, k the shift, and mod 26 does the wrapping around. Decryption goes back: p = (C minus k) mod 26. Caesar used k = 3, but any shift from 1 to 25 works."
     },
     {
       "title": "Encrypting with shift {shift}",
@@ -53,14 +56,16 @@
         }
       ],
       "bullets": [
-        "{first} = {first_n} -> {first_cn} = {first_c}",
+        "{first} = {first_n}, plus {shift} = {first_cn} = {first_c}",
         "Ciphertext: {cipher}"
       ],
-      "narration": "The figure shows the plain alphabet over the cipher alphabet shifted by {shift}, then each letter of \"{text}\". The first letter, {first}, is number {first_n}; adding {shift} gives {first_cn}, which is {first_c}. Letter by letter, the ciphertext is {cipher}."
+      "narration": "Let's encrypt \"{text}\" with the shift {shift}. The plain alphabet is written above, and the shifted alphabet below it. To encrypt, find a letter above, and take the letter under it. The first letter, {first}, has the number {first_n}. Adding {shift} gives {first_cn}, which is the letter {first_c}. Every other letter moves in the same way. The spaces are left out, so that they give nothing away. The whole ciphertext is {cipher}."
     },
     {
       "title": "Breaking the Caesar cipher",
-      "slides": ["Ch03-Classical Cryptosystems.pptx#22"],
+      "slides": [
+        "Ch03-Classical Cryptosystems.pptx#22"
+      ],
       "picture": "course_slide",
       "inputs": [],
       "calculator": "",
@@ -73,11 +78,11 @@
         }
       ],
       "bullets": [
-        "Known algorithm",
+        "The method is known",
         "Only {keys} keys",
-        "Recognizable plaintext"
+        "The right answer is easy to see"
       ],
-      "narration": "A brute-force attack breaks the Caesar cipher easily, for three reasons: the encryption and decryption algorithms are known, there are only {keys} keys to try, and the language of the plaintext is known and easily recognized. The attacker simply tries every shift and reads off the one that makes sense."
+      "narration": "How hard is it to break? You do not need to be clever at all. First, the encryption and decryption methods are known. Second, there are only {keys} keys. Third, the plaintext is in a language that we recognise immediately. So the attacker simply tries all {keys} shifts, one after the other. Only one of them gives readable words, and with a computer this takes less than a second. This is a brute-force attack. Each of the three points is a lesson for better ciphers: a cipher needs a huge number of keys. And it helps if the plaintext is not easy to recognise."
     },
     {
       "title": "Summary: the Caesar cipher",
@@ -86,8 +91,12 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "The Caesar cipher shifts every letter by the same key, C = (p + k) mod 26. With so few keys and a recognizable language, a brute-force search breaks it at once."
+      "bullets": [
+        "Move every letter by the same key",
+        "C = (p + k) mod 26",
+        "Only {keys} keys: try them all"
+      ],
+      "narration": "The Caesar cipher moves every letter the same number of places: C = (p + k) mod 26. With only {keys} keys and a language we recognise at once, trying every key breaks it immediately. A good cipher needs far more keys."
     }
   ],
   "never_say": [],
@@ -95,11 +104,11 @@
   "notes": "Textbook only: Stallings, Cryptography and Network Security, 7th ed., section 3.2 (pp. 94-97); no course slides.",
   "prediction": {
     "before_scene": 3,
-    "question": "How many keys must a brute-force attack try to break the Caesar cipher?",
-    "answer": "At most {keys}."
+    "question": "How many keys must an attacker try, at most, to break any Caesar cipher?",
+    "answer": "{keys}, one for each possible shift."
   },
   "pause_question": {
-    "question": "What is the Caesar cipher's encryption formula?",
-    "answer": "C = (p + k) mod 26."
+    "question": "Write the Caesar cipher's encryption as a formula, and say what mod 26 does in it.",
+    "answer": "C = (p + k) mod 26. The mod 26 wraps around from z back to a."
   }
 }

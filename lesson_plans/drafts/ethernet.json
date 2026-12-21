@@ -30,11 +30,11 @@
         }
       ],
       "bullets": [
-        "Dominant wired LAN",
-        "Simple, cheap",
-        "10 Mbps to 10 Gbps"
+        "The dominant wired LAN",
+        "Simple and cheap",
+        "From 10 Mbps to 10 Gbps"
       ],
-      "narration": "Ethernet is the dominant wired LAN technology. It is the first widely used LAN technology, it is simpler and cheaper, and it has kept up with the speed race, from 10 Mbps to 10 Gbps. A single chip, such as the Broadcom BCM5761, supports multiple speeds. The slide shows Metcalfe's original Ethernet sketch."
+      "narration": "Almost every wired network you have used is Ethernet, the dominant wired LAN technology. Why did it win? Ethernet was the first widely used LAN technology. It is simpler and cheaper than its rivals. And it kept up with the speed race, from 10 Mbps to 10 Gbps. Today a single chip, such as the Broadcom BCM5761, supports several speeds. Ethernet began as a sketch by Bob Metcalfe in the 1970s, which is still worth a look."
     },
     {
       "title": "Physical topology: bus and star",
@@ -55,10 +55,10 @@
       ],
       "bullets": [
         "Bus: one collision domain",
-        "Star: switch in the center",
-        "No collisions"
+        "Star: a switch in the center",
+        "No collisions in a star"
       ],
-      "narration": "With a bus topology, popular through the mid 90s, all nodes are in the same collision domain, so they can collide with each other; the bus was a coaxial cable. The star topology prevails today: an active switch sits in the center, each spoke runs a separate Ethernet protocol, and the nodes do not collide with each other."
+      "narration": "How are the computers connected? Until the mid 90s, the bus topology was popular. All nodes hung on one coaxial cable, so they were all in the same collision domain: any two could collide. Today the star topology prevails. An active switch sits in the center, and each node has its own cable to it. Each spoke runs a separate Ethernet protocol, so the nodes do not collide with each other. The switch stores frames and sends them on one at a time, so the shared-medium problem disappears."
     },
     {
       "title": "Bus Ethernet: 10Base5 and 10Base2",
@@ -82,7 +82,7 @@
         "Vampire tap, transceiver, AUI",
         "10Base2: thin coax"
       ],
-      "narration": "The old bus Ethernets used coax. In 10Base5, thick coax of maximum length 500 m ran past the machines; each one clamped on with a vampire tap and a transceiver, and a transceiver cable with an AUI connector went to the PC's NIC card. The name says it all: 10 Mbps, baseband, 500 m. 10Base2 used thinner coax, daisy-chained from machine to machine. A cable end terminated each end of the bus."
+      "narration": "The old bus Ethernets used coaxial cable. In 10Base5, a thick coax cable, at most 500 meters long, ran past the machines. Each machine clamped onto it with a vampire tap and a transceiver. A transceiver cable with an AUI connector then went to the network card in the PC. The name says it all: 10 means 10 Mbps, Base means baseband, and 5 means 500 meters. 10Base2 used thinner coax, chained from machine to machine. A terminator closed each end of the bus, so signals did not bounce back."
     },
     {
       "title": "Star Ethernet",
@@ -103,10 +103,10 @@
       ],
       "bullets": [
         "10BaseT, 100BaseFX",
-        "One cable per host to the switch",
-        "1000 Mb/s, PoE"
+        "One cable from each host to the switch",
+        "1000 Mb/s, and power over Ethernet"
       ],
-      "narration": "Today's Ethernet is a star. 10BaseT, 100BaseFX and their successors run a separate cable from each host to a switch, such as the slide's 10-port Gigabit PoE managed switch, whose ports run at 1000 Mb/s and can also power the devices plugged into them."
+      "narration": "Today's Ethernet is a star. 10BaseT, 100BaseFX and their successors run a separate cable from each host to a switch. T stands for twisted pair, and FX for fiber. Here is a 10-port Gigabit PoE managed switch. Its ports run at 1000 Mb/s. PoE means power over Ethernet: the cable can also power the devices plugged into it, such as cameras or phones. So one cable brings both data and electricity."
     },
     {
       "title": "The Ethernet frame",
@@ -132,11 +132,11 @@
         }
       ],
       "bullets": [
-        "Preamble, dest, source, type, data, CRC",
-        "Preamble: 7 x 10101010 + 10101011",
-        "Synchronizes clocks"
+        "Preamble, destination, source, type, data, CRC",
+        "Preamble: 7 x 10101010, then 10101011",
+        "It synchronizes the clocks"
       ],
-      "narration": "The sending adapter encapsulates the IP datagram in an Ethernet frame with the fields preamble, destination address, source address, type, data, the payload, and CRC. The preamble is 7 bytes with the pattern 10101010, followed by one byte with the pattern 10101011, 8 bytes in total. It is used to synchronize the receiver's and sender's clock rates."
+      "narration": "What does an Ethernet frame look like? The sending adapter puts the IP datagram into a frame with these fields: preamble, destination address, source address, type, data, which is the payload, and CRC. The preamble is 7 bytes with the pattern 10101010, followed by one byte with the pattern 10101011. That is 8 bytes in total. Why such a strange pattern? The alternating ones and zeros let the receiver synchronize its clock rate with the sender's clock. The final 11 says: the real frame starts now."
     },
     {
       "title": "Addresses, type and CRC",
@@ -162,11 +162,11 @@
       ],
       "bullets": [
         "6-byte MAC addresses",
-        "Match or broadcast: pass up",
-        "Type: higher protocol",
-        "CRC: drop on error"
+        "Match or broadcast: pass it up",
+        "Type: the higher protocol",
+        "CRC error: drop it"
       ],
-      "narration": "The addresses are the 6-byte source and destination MAC addresses. If the adapter receives a frame with a matching destination address, or with the broadcast address, as an ARP packet has, it passes the data in the frame to the network layer protocol; otherwise it discards the frame. The type field indicates the higher layer protocol, mostly IP, but others are possible, such as Novell IPX and AppleTalk. The CRC, a cyclic redundancy check at the receiver, detects errors: if one is found, the frame is dropped."
+      "narration": "Next come the addresses: the 6-byte destination and source MAC addresses. If an adapter receives a frame with its own address as destination, or the broadcast address, as an ARP packet has, it passes the data to the network layer. Otherwise it discards the frame, because it is meant for somebody else. The type field says which higher layer protocol is inside, mostly IP, but others are possible, such as Novell IPX and AppleTalk. That is how the receiver knows where to deliver the data. At the end, the CRC, a cyclic redundancy check, lets the receiver detect errors. If an error is found, the frame is dropped."
     },
     {
       "title": "Unreliable and connectionless",
@@ -192,11 +192,11 @@
         }
       ],
       "bullets": [
-        "No handshaking",
-        "No ACKs or NAKs",
+        "No handshake",
+        "No ACKs, no NAKs",
         "Unslotted CSMA/CD, binary backoff"
       ],
-      "narration": "Ethernet is connectionless: there is no handshaking between the sending and receiving NICs. It is unreliable: the receiving NIC doesn't send ACKs or NAKs to the sending NIC. Data in dropped frames is recovered only if the initial sender uses a higher layer reliable data transfer, such as TCP; otherwise the dropped data is lost. Ethernet's MAC protocol is unslotted CSMA/CD with binary backoff."
+      "narration": "Ethernet keeps things simple. It is connectionless: there is no handshake between the sending and receiving network cards. It is unreliable: the receiving card sends no ACKs and no NAKs. So what happens to a dropped frame? Its data is recovered only if the original sender uses a reliable transfer at a higher layer, such as TCP. Otherwise the data is lost. Why so simple? Wired links rarely make errors, so checking every frame would cost more than it saves. Ethernet's MAC protocol is unslotted CSMA/CD, with binary backoff."
     },
     {
       "title": "802.3 Ethernet standards",
@@ -216,11 +216,11 @@
         }
       ],
       "bullets": [
-        "Common MAC protocol and frame",
-        "2 Mbps to 40 Gbps",
+        "One MAC protocol and frame format",
+        "From 2 Mbps to 40 Gbps",
         "Fiber or copper"
       ],
-      "narration": "There are many different Ethernet standards, with a common MAC protocol and frame format. They differ in speed, from 2 Mbps, 10 Mbps and 100 Mbps to 1 Gbps, 10 Gbps and 40 Gbps, and in the physical layer media: fiber or copper cable, as in 100BASE-TX, 100BASE-T4 and 100BASE-FX."
+      "narration": "There are many different Ethernet standards, all called 802.3. They share a common MAC protocol and frame format. Their speeds range from 2 Mbps, through 10 and 100 Mbps, 1 and 10 Gbps, up to 40 Gbps. And they differ in the physical medium: fiber, or copper twisted pair, as in 100BASE-TX, 100BASE-T4 and 100BASE-FX. Because the frame stays the same, a frame can cross from a slow link to a fast one without being changed. That is a big reason why Ethernet could grow so long."
     },
     {
       "title": "Summary: Ethernet",
@@ -229,8 +229,13 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "Ethernet is the dominant wired LAN: today a star around a switch. Its frame carries a preamble, 6-byte MAC addresses, a type field and a CRC. It is connectionless and unreliable, leaving recovery to TCP, and it shares a medium with unslotted CSMA/CD and binary backoff."
+      "bullets": [
+        "The dominant wired LAN, a star",
+        "Frame: preamble, MACs, type, data, CRC",
+        "Connectionless and unreliable",
+        "Unslotted CSMA/CD"
+      ],
+      "narration": "Ethernet is the dominant wired LAN, today a star around a switch. Its frame carries a preamble, 6-byte MAC addresses, a type field, the data and a CRC. It is connectionless and unreliable, and leaves recovery to TCP. On a shared medium it uses unslotted CSMA/CD, with binary backoff."
     }
   ],
   "never_say": [],
@@ -244,11 +249,11 @@
   "notes": "",
   "prediction": {
     "before_scene": 4,
-    "question": "An Ethernet adapter receives a frame whose destination is another adapter's MAC address, not broadcast. What does it do?",
+    "question": "An Ethernet adapter receives a frame for another adapter's MAC address, not a broadcast. What do you think it does?",
     "answer": "It discards the frame."
   },
   "pause_question": {
     "question": "What is the Ethernet preamble used for?",
-    "answer": "To synchronize the receiver's and the sender's clock rates."
+    "answer": "To synchronize the receiver's clock rate with the sender's."
   }
 }

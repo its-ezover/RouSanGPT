@@ -31,13 +31,13 @@
       ],
       "bullets": [
         "State XOR round key",
-        "Column with one key word",
-        "Simple, touches every bit"
+        "One column with one key word",
+        "Simple, but touches every bit"
       ],
-      "narration": "In AddRoundKey, the 128 bits of State are bitwise XORed with the 128 bits of the round key. The operation is viewed as a columnwise operation between the 4 bytes of a State column and one word of the round key, and can also be viewed as a byte-level operation. It is as simple as possible and affects every bit of State; the complexity of the round key expansion, plus the complexity of the other stages, ensures security."
+      "narration": "Of the four AES steps, only one uses the key: AddRoundKey. The 128 bits of State are XORed with the 128 bits of the round key. You can see it column by column: the 4 bytes of a State column are XORed with one word of the round key. Or byte by byte: each State byte is XORed with one key byte. Why so simple? XOR is fast, it affects every bit of the State, and it is undone by doing it again. The security does not come from this step alone. It comes from the complexity of the key expansion, together with the other three stages."
     },
     {
-      "title": "Inputs for a single round",
+      "title": "What a single round needs",
       "slides": [
         "Ch06-AES.pdf#28"
       ],
@@ -54,11 +54,11 @@
         }
       ],
       "bullets": [
-        "S-box, matrix: constant",
-        "Round key: variable",
-        "One State in, one out"
+        "S-box and matrix: the same every round",
+        "The round key: different every round",
+        "One State in, one State out"
       ],
-      "narration": "The figure collects the inputs to a single round. The State matrix at the beginning of the round passes through SubBytes, which uses the S-box; ShiftRows; MixColumns, which uses the MixColumns matrix; and AddRoundKey, which uses the round key, giving the State matrix at the end of the round. SubBytes and MixColumns use constant inputs, the same in every round; only AddRoundKey takes a variable input, the round key."
+      "narration": "Let's collect what a single round needs. The State at the beginning of the round goes through SubBytes, which uses the S-box. Then ShiftRows, which needs nothing extra. Then MixColumns, which uses the MixColumns matrix. And then AddRoundKey, which uses the round key. Out comes the State at the end of the round. The S-box and the matrix are constant inputs, the same in every round, and they are public. Only AddRoundKey takes a variable input, the round key. So if every round had the same key, every round would do exactly the same thing. That is why each round needs its own round key."
     },
     {
       "title": "Key expansion",
@@ -83,11 +83,11 @@
         }
       ],
       "bullets": [
-        "Input: a 16-byte key",
-        "44 words out",
-        "Initial key plus 10 rounds"
+        "Input: a key of 16 bytes",
+        "Output: 44 words",
+        "Enough for the first step and 10 rounds"
       ],
-      "narration": "AES key expansion takes as input a four-word, 16-byte key and produces a linear array of 44 words, 176 bytes, in the case of a 128-bit key. This is sufficient to provide a four-word round key for the initial AddRoundKey stage and each of the 10 rounds of the cipher. The key is copied into the first four words of the expanded key, and the remainder is filled in four words at a time."
+      "narration": "Where do the round keys come from? From key expansion. For a 128-bit key, it takes four words, which is 16 bytes, and produces 44 words, 176 bytes. Why 44? The first AddRoundKey needs four words, and each of the 10 rounds needs four more. That is 4 plus 40, so 44 words. The key itself is copied into the first four words. The rest is filled in four words at a time, each new word built from earlier ones."
     },
     {
       "title": "The function g",
@@ -109,9 +109,10 @@
       ],
       "bullets": [
         "w[i] = w[i - 1] XOR w[i - 4]",
-        "g: RotWord, SubWord, Rcon"
+        "Every 4th word: g first",
+        "g = RotWord, SubWord, Rcon"
       ],
-      "narration": "Each added word w[i] depends on the immediately preceding word, w[i minus 1], and the word four positions back, w[i minus 4]: they are XORed. For a word whose position is a multiple of 4, a more complex function g is applied to w[i minus 1] first. g consists of three subfunctions. RotWord performs a one-byte circular left shift on a word, so B0, B1, B2, B3 becomes B1, B2, B3, B0. SubWord performs a byte substitution on each byte of its input word, using the S-box. And the result of steps 1 and 2 is XORed with a round constant, Rcon[j]."
+      "narration": "How is each new word built? Each word w[i] is the word just before it, w[i minus 1], XOR the word four places back, w[i minus 4]. But that alone would be linear, and too easy to undo. So every fourth word first passes w[i minus 1] through a function g, which has three parts. RotWord rotates the word by one byte to the left: B0, B1, B2, B3 becomes B1, B2, B3, B0. SubWord replaces each of the four bytes, using the S-box. That brings in the nonlinearity. Then the result is XORed with a round constant, Rcon[j], which is different for every round."
     },
     {
       "title": "Expanding a key",
@@ -128,10 +129,10 @@
         }
       ],
       "bullets": [
-        "w[0..3] = the key",
-        "g every fourth word"
+        "w[0] to w[3]: the key itself",
+        "Every fourth word passes through g"
       ],
-      "narration": "The figure runs AES key expansion. The first four words, w[0] to w[3], are the key itself. Each next word XORs the word before it with the word four back, and every fourth word first passes the previous word through g: RotWord, SubWord and the round constant Rcon."
+      "narration": "Let's watch the expansion run. The first four words, w[0] to w[3], are the key itself. The rule from before builds each next word, and every fourth word first passes the word before it through g: RotWord, SubWord and the round constant. Notice how fast a change in the key spreads: every word depends on the words before it."
     },
     {
       "title": "Expanded once, used every round",
@@ -151,10 +152,10 @@
       ],
       "bullets": [
         "Expand once, at the start",
-        "Four words per round",
-        "Used in each round"
+        "Four words for each round",
+        "The State moves through the rounds"
       ],
-      "narration": "The key is expanded at the beginning: the key bytes become the words of the expanded key, and the round keys, four words each, are then used in each round, while the input block moves through the State array to the output."
+      "narration": "When is the key expanded? Once, at the beginning. The key bytes become the first words of the expanded key, and the expansion makes the rest. Then the input block moves through the State array, round by round, and each round takes its four words of round key. So encrypting many blocks with the same key costs the expansion only once. That saves time, because the expansion uses the S-box many times."
     },
     {
       "title": "Why this design",
@@ -173,11 +174,11 @@
         }
       ],
       "bullets": [
-        "Resists known attacks",
-        "Rcon breaks the symmetry",
-        "Partial key reveals little"
+        "Built to resist known attacks",
+        "Rcon: no two rounds alike",
+        "Part of the key reveals little"
       ],
-      "narration": "The Rijndael developers designed the key expansion algorithm to be resistant to known cryptanalytic attacks. The round-dependent round constant eliminates the symmetry between the ways in which round keys are generated in different rounds. Knowledge of a part of the cipher key or round key does not enable calculation of many other round-key bits."
+      "narration": "The Rijndael developers designed the key expansion to resist the known cryptanalytic attacks. Why the round constant? Without it, the round keys of different rounds would be made in exactly the same way. An attacker could use that symmetry, for example to find related keys. The round-dependent constant eliminates this symmetry. A second goal: suppose an attacker learns a part of the key, or of one round key. That must not let them calculate many other round-key bits, and the mixing in g makes sure that it does not."
     },
     {
       "title": "Summary: AddRoundKey and key expansion",
@@ -186,8 +187,13 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "AddRoundKey XORs the State with a 128-bit round key, the only step that uses the key. Key expansion stretches a 16-byte key into 44 words, XORing each word with the one four back and passing every fourth through g, so each round gets a different key."
+      "bullets": [
+        "AddRoundKey: State XOR round key",
+        "The only step that uses the key",
+        "16 bytes become 44 words",
+        "g every 4th word: rotate, S-box, Rcon"
+      ],
+      "narration": "AddRoundKey XORs the State with a 128-bit round key, and it is the only step that uses the key. Key expansion stretches a 16-byte key into 44 words, one round key for the start and for each of the 10 rounds. Each word is the word before XOR the word four back. Every fourth word first passes through g, so that each round gets a different key."
     }
   ],
   "never_say": [],
@@ -195,8 +201,8 @@
   "notes": "",
   "prediction": {
     "before_scene": 2,
-    "question": "How many words does AES key expansion produce from a 128-bit key?",
-    "answer": "44 words: four for the initial AddRoundKey and four for each of the 10 rounds."
+    "question": "The S-box and the MixColumns matrix are the same in every round. What would happen if every round also used the same key?",
+    "answer": "Every round would do exactly the same thing. That is why key expansion makes a different round key for each round."
   },
   "pause_question": {
     "question": "What are the three steps of the AES key expansion function g?",

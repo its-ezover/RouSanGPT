@@ -37,7 +37,7 @@
         "Reduce after every multiplication",
         "Square and multiply"
       ],
-      "narration": "Both encryption and decryption in RSA raise an integer to an integer power, mod n. They use a property of modular arithmetic: [(a mod n) times (b mod n)] mod n = (a times b) mod n, so we can reduce after every multiplication. With potentially large exponents, efficiency matters, so we square and multiply, instead of n multiplications for x^n."
+      "narration": "RSA encrypts by raising a number to a power, modulo n, and decrypts in the same way. The exponents have hundreds of digits. If we first computed the full power and reduced at the end, the number would have more digits than there are atoms in the universe. So we use a property of modular arithmetic. [(a mod n) times (b mod n)] mod n is the same as (a times b) mod n. That means we may reduce after every multiplication, and the numbers stay smaller than n. But even then, multiplying x by itself a huge number of times would take forever. So we square and multiply, as the next slide shows."
     },
     {
       "title": "Fast modular exponentiation",
@@ -58,9 +58,9 @@
       "bullets": [
         "Write b in binary",
         "Square for every bit",
-        "Multiply on 1 bits"
+        "Multiply when the bit is 1"
       ],
-      "narration": "To find a^b mod n, express b as a binary number, b_k b_(k minus 1) down to b_0, so b is a sum of powers of 2. The algorithm then walks the bits from left to right: square for every bit, and multiply by a when the bit is 1, reducing mod n each time."
+      "narration": "How can a few squarings give a huge power? Squaring doubles the exponent: x squared is x^2, squared again is x^4, then x^8, x^16. So in ten steps you reach x^1024. Now write the exponent b in binary, as a sum of powers of 2. For example, 13 is 1101 in binary, which is 8 + 4 + 1. To find a^b mod n, walk through the bits of b from left to right. For every bit, square the result. When the bit is 1, also multiply by a. And reduce modulo n each time."
     },
     {
       "title": "{base}^{e} mod {n}",
@@ -81,13 +81,13 @@
         }
       ],
       "bullets": [
-        "{e} = {bits}",
+        "{e} = {bits} in binary",
         "Result: {result}"
       ],
-      "narration": "The figure computes {base}^{e} mod {n}. The exponent {e} is {bits} in binary, {nbits} bits. The table squares once per bit and multiplies on the 1 bits, {squares} squarings and {mults} multiplications in all, reducing mod {n} after each, and the result is {result}."
+      "narration": "Let's compute {base}^{e} mod {n}. The exponent {e} is {bits} in binary, which has {nbits} bits. Each row handles one bit: it squares, and if the bit is 1, it also multiplies by {base}. After each step the value is reduced modulo {n}. With only {squares} squarings and {mults} multiplications, the result is {result}."
     },
     {
-      "title": "The course example",
+      "title": "The course example: 7^560 mod 561",
       "slides": [
         "Ch09-Public-Key Cryptography and RSA.pdf#27"
       ],
@@ -109,11 +109,11 @@
         }
       ],
       "bullets": [
-        "c: the exponent so far",
+        "c: the exponent built so far",
         "f: the result so far",
         "7^560 mod 561 = 1"
       ],
-      "narration": "The algorithm keeps c, which ends as the value of the exponent, and f, the result: c starts at 0 and f at 1, and for each bit from the left, c doubles and f is squared mod n; on a 1 bit, c increases by 1 and f is multiplied by a. With a = 7, b = 560 = 1000110000 and n = 561, c runs 1, 2, 4, 8, 17, 35, 70, 140, 280, 560, and f runs 7, 49, 157, 526, 160, 241, 298, 166, 67, 1. So 7^560 mod 561 = 1."
+      "narration": "The algorithm keeps two values. c is the exponent built so far, and f is the result so far. c starts at 0 and f at 1. For each bit from the left, c doubles, and f is squared mod n. On a 1 bit, c also increases by 1, and f is multiplied by a. Take a = 7, b = 560, which is 1000110000 in binary, and n = 561. Then c runs 1, 2, 4, 8, 17, 35, 70, 140, 280, 560: the exponent grows until it is complete. And f runs 7, 49, 157, 526, 160, 241, 298, 166, 67 and 1. So 7^560 mod 561 = 1. Here is a surprise: 561 is 3 times 11 times 17, not a prime. Yet the result is 1, just as Fermat's theorem predicts for a prime. So a test of this kind alone cannot prove that a number is prime."
     },
     {
       "title": "Key generation",
@@ -132,11 +132,11 @@
         }
       ],
       "bullets": [
-        "Pick primes p and q",
+        "Choose two primes, p and q",
         "Choose e, compute d",
-        "Large, efficient primes"
+        "Primes: large, and quick to find"
       ],
-      "narration": "Before using a public-key cryptosystem, each participant must generate a pair of keys: determine two prime numbers p and q, select either e or d, and calculate the other. Because n = p q will be known to any potential adversary, the primes must be chosen from a sufficiently large set, and the method for finding large primes must be reasonably efficient."
+      "narration": "Before anyone can use RSA, they need a key pair. They must determine two prime numbers p and q, then select either e or d, and calculate the other. Now, n = p times q is part of the public key, so every attacker knows it. If p and q were small, an attacker could simply try them. So the primes must come from a very large set, hundreds of digits long. And the method for finding them must be reasonably fast, because everybody who makes a key needs it."
     },
     {
       "title": "Picking a prime",
@@ -155,11 +155,11 @@
         }
       ],
       "bullets": [
-        "Random odd n",
-        "Random a < n",
-        "Probabilistic test, repeated"
+        "Pick a random odd number",
+        "Pick a random a",
+        "Test, and repeat with new values of a"
       ],
-      "narration": "To pick a prime: pick an odd integer n at random; pick an integer a less than n at random; perform the probabilistic primality test, such as Miller-Rabin, with a as a parameter, and if n fails, reject it and go back to step 1. If n has passed a sufficient number of tests, accept n; otherwise, go to step 2."
+      "narration": "How do we find a large prime? We guess and test. First, pick a random odd integer n. Second, pick a random integer a less than n. Third, run a probabilistic primality test, such as Miller-Rabin, with a. If n fails, it is certainly not prime: reject it, and start again with a new n. If n passes, we test it again with a new a. When n has passed enough tests, we accept it as prime. Is that slow? No, because primes are not rare. Among numbers of a few hundred digits, about one in several hundred is a prime, so a few hundred guesses are usually enough."
     },
     {
       "title": "Summary: computing RSA",
@@ -168,8 +168,13 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "RSA's powers are computed by square and multiply, walking the exponent's bits and reducing mod n at every step. Its keys start from two large random primes, found by testing random odd numbers with a probabilistic test such as Miller-Rabin until one passes enough rounds."
+      "bullets": [
+        "Reduce after every multiplication",
+        "Square for each bit, multiply on 1s",
+        "Primes: guess, then test",
+        "Repeated tests give confidence"
+      ],
+      "narration": "RSA computes its powers by square and multiply. It walks through the bits of the exponent, and reduces modulo n at every step. Its keys start from two large random primes. We find them by testing random odd numbers with a probabilistic test such as Miller-Rabin, until one passes enough rounds."
     }
   ],
   "never_say": [],
@@ -177,11 +182,11 @@
   "notes": "",
   "prediction": {
     "before_scene": 3,
-    "question": "How many squarings will fast exponentiation need for the exponent {e} = {bits}?",
-    "answer": "One per bit after the first, about {nbits}."
+    "question": "Fast exponentiation squares once for each bit of the exponent after the first. How many squarings do you expect in fast modular exponentiation for {e} = {bits}?",
+    "answer": "{squares}: one for each bit after the first."
   },
   "pause_question": {
-    "question": "In fast modular exponentiation for RSA, when does the algorithm multiply instead of only squaring?",
-    "answer": "When the exponent's bit is 1: fast exponentiation squares for every bit and multiplies on the 1 bits."
+    "question": "In fast modular exponentiation, when does the algorithm multiply, and not only square?",
+    "answer": "When the bit of the exponent is 1."
   }
 }

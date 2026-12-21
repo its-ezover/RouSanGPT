@@ -161,4 +161,31 @@ SEQUENCES = {
          "Alice -> Bob: the encrypted message (an opponent sees only this)"],
         "a trusted third party gives both sides the same secret key, then only the encrypted message crosses the "
         "network"),
+    "tcp_close": (
+        r"\btcp close exchange\b", "Closing a TCP connection: a FIN and an ACK each way",
+        ["Client", "Server"],
+        ["Client -> Server: FIN, seq = x (client: FIN WAIT 1)",
+         "Server -> Client: ACK, ACKnum = x + 1 (server: CLOSE WAIT)",
+         "Server -> Client: FIN, seq = y (server: LAST ACK)",
+         "Client -> Server: ACK, ACKnum = y + 1 (client: TIMED WAIT)"],
+        "the client sends FIN and the server ACKs it; later the server sends its own FIN, and the client ACKs it and "
+        "waits in TIMED WAIT"),
+    "day_in_life": (
+        r"\bday in the life exchange\b", "Getting connected: DHCP, ARP and DNS",
+        ["Laptop", "Router", "DNS server"],
+        ["Laptop -> Router: DHCP request (broadcast)",
+         "Router -> Laptop: DHCP ACK: an IP address, the router, the DNS server",
+         "Laptop -> Router: ARP query (broadcast): the router's MAC address?",
+         "Router -> Laptop: ARP reply: the router's MAC address",
+         "Laptop -> DNS server: DNS query: www.google.com?",
+         "DNS server -> Laptop: DNS reply: 64.233.169.105"],
+        "the laptop gets an address with DHCP, the router's MAC address with ARP, and Google's address with DNS"),
+    "day_in_life_web": (
+        r"\bday in the life web exchange\b", "Fetching the page: TCP, then HTTP",
+        ["Laptop", "Web server"],
+        ["Laptop -> Web server: TCP SYN",
+         "Web server -> Laptop: TCP SYNACK",
+         "Laptop -> Web server: HTTP request",
+         "Web server -> Laptop: HTTP reply: the web page"],
+        "the laptop opens a TCP connection to the web server and fetches the page with HTTP"),
 }

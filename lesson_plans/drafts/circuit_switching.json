@@ -39,10 +39,10 @@
       ],
       "bullets": [
         "Resources reserved for a call",
-        "Dedicated, guaranteed",
-        "Idle if not used"
+        "Dedicated: guaranteed performance",
+        "Idle when not used"
       ],
-      "narration": "Circuit switching is the alternative to packet switching. End to end resources are allocated to, and reserved for, a call between the source and the destination. In the slide's diagram, each link has four circuits, and the call gets the second circuit in the top link and the first circuit in the right link. The resources are dedicated, with no sharing, so the performance is circuit-like, which means guaranteed. But a circuit segment sits idle when the call does not use it. Circuit switching is commonly used in traditional telephone networks."
+      "narration": "Packet switching lets everyone share the links, and sometimes packets must wait. Is there another way? Yes: reserve everything in advance. That is circuit switching. End to end resources are allocated to, and reserved for, a call between the source and the destination. In the diagram, each link has four circuits. The call gets the 2nd circuit in the top link and the 1st circuit in the right link. Those resources are dedicated: no sharing. So the performance is circuit-like, which means guaranteed. But a circuit segment is idle if not used by the call, and nobody else may use it either. Circuit switching is commonly used in traditional telephone networks."
     },
     {
       "title": "The telephone network",
@@ -69,11 +69,11 @@
         }
       ],
       "bullets": [
-        "Caller 214-403-2211, called 707-663-2211",
+        "From 214-403-2211 to 707-663-2211",
         "End office, long-distance office, trunk",
         "Area code, exchange code, line number"
       ],
-      "narration": "The telephone network is the classic circuit-switched network. On the slide, a caller in Dallas, Texas, with number 214-403-2211, calls 707-663-2211 in Rohnert Park, California. Thousands of users connect directly to their end office. The call goes from the caller's end office to a long-distance office, over an intercity trunk to the long-distance office of area code 707, then to the called user's end office. The North American Numbering Plan splits each number into an area code, an exchange code and a subscriber line number, and international calls add a country code."
+      "narration": "The telephone network is the classic circuit-switched network. Let's follow a call. A caller in Dallas, Texas, with the number 214-403-2211, calls 707-663-2211 in Rohnert Park, California. Thousands of users are connected directly to their end office. The call goes from the caller's end office to a long-distance office. From there it crosses an intercity trunk to the long-distance office for area code 707, and then to the called user's end office. The number itself tells the network the way. In North America, it has an area code, an exchange code and a subscriber line number, and international calls add a country code. The whole path is reserved before the first word is said."
     },
     {
       "title": "Packet switching allows more users",
@@ -100,10 +100,10 @@
       ],
       "bullets": [
         "1 Mb/s link, 100 kb/s per active user",
-        "Circuit: 10 users",
-        "Packet: 35 users, P(> 10 active) < 0.0004"
+        "Circuit switching: 10 users",
+        "Packet switching: 35 users, P(> 10 active) < 0.0004"
       ],
-      "narration": "Which uses the link better? The slide's example has a 1 Mb per second link, and each user needs 100 kb per second when active. A user is active only 10 percent of the time. With circuit switching, each user reserves 100 kb per second, so the link supports 10 users. With packet switching and 35 users, more than 10 users are active at the same time with a probability of less than 0.0004. So packet switching lets 35 users share the link almost as well as 10 reserved circuits."
+      "narration": "Which way uses a link better? Take a 1 Mb per second link. Each user needs 100 kb per second when active, but is active only 10 percent of the time. With circuit switching, each user reserves 100 kb per second, even while silent. So the link supports 1 Mb divided by 100 kb, which is 10 users. With packet switching, users take the link only while they send. Suppose we let 35 users share it. Trouble comes only when more than 10 of them are active at the same time. The probability of that is less than 0.0004. So packet switching serves 35 users almost as well as circuit switching serves 10. But how did we get the value 0.0004?"
     },
     {
       "title": "Binomial coefficients",
@@ -130,9 +130,9 @@
       "bullets": [
         "C(n, r) = n! / (r! (n - r)!)",
         "C(7, 3) = 35",
-        "Exactly 10 of 35: C(35,10) p^10 (1-p)^25"
+        "Exactly 10 of 35: C(35, 10) p^10 (1 - p)^25"
       ],
-      "narration": "Where does that small probability come from? From the binomial distribution. The number of ways to choose r users out of n is the binomial coefficient: n factorial over r factorial times n minus r factorial. On the slide, C of 7 and 3 works out to 35: there are 35 ways to pick 3 users out of 7. The chance that exactly 10 of 35 users are active is C of 35 and 10, times p to the 10, times 1 minus p to the 35 minus 10."
+      "narration": "The answer is a binomial coefficient. First a smaller question: in how many ways can you choose 3 users out of 7? The formula is n factorial over r factorial times n minus r factorial. With 7 and 3, we divide 5040 by 6 times 24, and get 35 ways. Now back to our link. Each user is active with probability p, independently of the others. The chance that one particular group of 10 is active, and the other 25 are not, is p to the 10, times 1 minus p to the 25. There are C of 35 and 10 such groups. So the chance that exactly 10 users are active is C of 35 and 10, times p to the 10, times 1 minus p to the 35 minus 10."
     },
     {
       "title": "Adding up the terms",
@@ -158,12 +158,12 @@
         }
       ],
       "bullets": [
-        "p = 0.1, 1 - p = 0.9",
+        "p = 0.1, so 1 - p = 0.9",
         "P(k > 10) = 1 - P(k <= 10)",
-        "Sum of 11 terms = 0.99957",
-        "Answer: 0.00042"
+        "11 terms add to 0.99957",
+        "Answer: about 0.00042"
       ],
-      "narration": "The handwritten solution uses the complement. A given user is active with probability p equal to 0.1, so it is idle with probability 0.9. The chance that more than 10 users are active is 1 minus the chance that at most 10 are. That chance is the sum, for k from 0 to 10, of C of 35 and k, times 0.1 to the k, times 0.9 to the 35 minus k. The eleven terms add up to 0.99957, so the answer is 1 minus 0.99957, about 0.00042."
+      "narration": "We need the chance of more than 10 active users: 11, or 12, and so on up to 35. That is 25 terms. It is easier to compute the opposite, at most 10, and subtract it from 1. A user is active with probability p = 0.1, so it is idle with probability 0.9. For each k from 0 to 10, we take C of 35 and k, times 0.1 to the k, times 0.9 to the 35 minus k. These eleven terms add up to 0.99957. So the chance of more than 10 active users is 1 minus 0.99957, about 0.00042."
     },
     {
       "title": "The same sum in a spreadsheet",
@@ -187,10 +187,10 @@
         "Sum for k = 0 to 10: 0.999576",
         "1 - 0.999576 = 0.000424"
       ],
-      "narration": "The cumulative distribution function gives the same sum: F of k, n and p is the probability that X is at most k. The slide's spreadsheet lists, for N equal to 35 and each k from 0 to 10, the factorials, p to the k, 1 minus p to the N minus k, and the binomial term. The column adds up to 0.999576, so the probability of more than 10 active users is 0.000424."
+      "narration": "Adding eleven terms by hand is tiring, so let a spreadsheet do it. The sum we want has a name: the cumulative distribution function, F of k, n and p. It is the probability that X, the number of active users, is at most k. For N = 35 and each k from 0 to 10, the spreadsheet lists the factorials and the powers of p and 1 minus p. The last column holds each binomial term. The column adds up to 0.999576. So the probability of more than 10 active users is 0.000424, which agrees with the hand calculation."
     },
     {
-      "title": "Where 0.0004 comes from",
+      "title": "Seeing where 0.0004 comes from",
       "slides": [],
       "picture": "explainer:packet_vs_circuit",
       "inputs": [
@@ -210,11 +210,11 @@
         }
       ],
       "bullets": [
-        "Binomial: k of {users} active",
-        "Too many: more than {limit}",
+        "Bars: exactly k of {users} active",
+        "Overload: more than {limit}",
         "P = {over}"
       ],
-      "narration": "The figure draws the whole distribution. Each bar is the chance that exactly k of the {users} users are active at the same time, when each one is active with probability {p}. The link is overloaded only when more than {limit} users are active, so we add up the red bars to the right of {limit}. They add up to {over}. So with packet switching, the {users} users almost never overload the link."
+      "narration": "A picture shows the same result at a glance. It is a binomial distribution, with one bar for each possible number of active users. Watch where most of the bars are, because only the bars on the far right are dangerous. Most of the probability sits near {mean} active users, and everything beyond {limit} adds up to only {over}."
     },
     {
       "title": "Packet switching: great, but not free",
@@ -241,10 +241,10 @@
       ],
       "bullets": [
         "Great for bursty data",
-        "No call setup",
+        "Simpler: no call setup",
         "Congestion: delay and loss"
       ],
-      "narration": "Packet switching is great for bursty data: resources are shared, and it is simpler, with no call setup. But excessive congestion is possible, which brings packet delay and loss. So protocols are needed for reliable data transfer and congestion control. Giving circuit-like behavior on a packet network, such as bandwidth guarantees for audio and video apps, is still an unsolved problem."
+      "narration": "So is packet switching the clear winner? Packet switching is great for bursty data, which comes in short bursts with pauses, like web browsing. Resources are shared, and it is simpler, because there is no call setup. But excessive congestion is possible, and then packets suffer delay and loss. So we need protocols for reliable data transfer and for congestion control, as later chapters show. And how could a packet network behave like a circuit, for example to guarantee bandwidth for audio and video? That is still an unsolved problem. Think of a restaurant: a reservation guarantees a table, but walking in fits more guests on a normal evening."
     },
     {
       "title": "Summary: circuit vs packet switching",
@@ -253,8 +253,13 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "Circuit switching reserves resources for each call, which guarantees performance but wastes idle circuits. Packet switching shares the link on demand. With bursty users, it serves many more of them, 35 instead of 10 in the example, at the cost of possible delay and loss."
+      "bullets": [
+        "Circuit: reserved, guaranteed, often idle",
+        "Packet: shared on demand",
+        "Example: 35 users instead of 10",
+        "Price: possible delay and loss"
+      ],
+      "narration": "Circuit switching reserves resources for each call. That guarantees performance, but reserved circuits sit idle when nobody speaks. Packet switching shares the link on demand. With bursty users, it serves many more of them, 35 instead of 10 in the example, at the price of possible delay and loss."
     }
   ],
   "never_say": [],
@@ -268,11 +273,11 @@
   "notes": "",
   "prediction": {
     "before_scene": 3,
-    "question": "A 1 Mbps link, users that need 100 kbps when active and are active 10% of the time. How many users can circuit switching support?",
-    "answer": "10 users: 1 Mbps / 100 kbps."
+    "question": "A 1 Mbps link, and users who need 100 kbps when active, but are active only 10% of the time. How many users can circuit switching support?",
+    "answer": "10 users: 1 Mbps divided by 100 kbps, because each one reserves its share."
   },
   "pause_question": {
-    "question": "With {users} users each active with probability {p}, what is the chance that more than {limit} are active at once?",
+    "question": "With {users} users, each active with probability {p}, what is the chance that more than {limit} are active at once?",
     "answer": "About {over}."
   }
 }

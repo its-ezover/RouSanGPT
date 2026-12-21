@@ -557,9 +557,9 @@ def _say_steps(kind, visual):
                        f"{ones} one{'' if ones == 1 else 's'}, and an {'odd' if ones % 2 else 'even'} number of ones XORs to {r[4]}")
         elif kind == "aes_shiftrows":
             out.append(f"In {r[0]} the bytes {r[2]} " + ("stay where they are." if r[1] == "no change" else
-                       f"move {r[1].replace('left by ', '')} places to the left, wrapping around, and become {r[3]}."))
+                       f"move {r[1].replace('left by ', '')} place{'' if r[1].endswith(' 1') else 's'} to the left, wrapping around, and become {r[3]}."))
         elif kind == "aes_mixcolumns":
-            out.append(f"The new byte {r[0]} multiplies the matrix row {r[1]} with the column in GF(2^8); the "
+            out.append(f"New byte {r[0][2]} of the column multiplies the matrix row {r[1]} with the column in GF(2^8); the "
                        f"products {r[2]} are XORed together, which gives {r[3]}.")
         elif kind == "aes_key_expansion":
             out.append(f"Word {r[0]} " + ("is copied straight from the key, and holds " + r[2] + "." if r[1] == "the key"

@@ -16,9 +16,9 @@
   "inputs": {},
   "scenes": [
     {
-      "title": "Electronic mail: three components",
+      "title": "The path of an email",
       "slides": [],
-      "picture": "none",
+      "picture": "anim_message_exchange:email_path",
       "inputs": [],
       "calculator": "",
       "must_say": [
@@ -32,14 +32,14 @@
         }
       ],
       "bullets": [
-        "User agents",
-        "Mail servers with mailboxes",
-        "SMTP"
+        "User agent: your mail program",
+        "Mail server: always on, holds the mailbox",
+        "SMTP: carries mail between servers"
       ],
-      "narration": "Internet email has three major components: user agents, mail servers, and the Simple Mail Transfer Protocol, SMTP. A user agent, such as Outlook or Apple Mail, lets the user read, reply to, forward, save and compose messages. Each user has a mailbox on a mail server. A message travels from the sender's user agent to the sender's mail server, then to the recipient's mail server, where it is put in the recipient's mailbox."
+      "narration": "You send a friend an email, and their computer is switched off. Why does the message still arrive? Because three parts work together: user agents, mail servers and a protocol called SMTP. A user agent is the program you read and write mail with, such as Outlook. A mail server is a computer that is always on and keeps a mailbox for each user. First, the sender's user agent gives the message to the sender's mail server. Then the sender's mail server sends the message, by SMTP, to the recipient's mail server, which puts it into the mailbox. There the message is safe until your friend turns the computer on."
     },
     {
-      "title": "SMTP",
+      "title": "SMTP: from server to server",
       "slides": [],
       "picture": "none",
       "inputs": [],
@@ -62,10 +62,10 @@
       "bullets": [
         "Server to server",
         "TCP, port 25",
-        "Message queue, retry",
-        "7-bit ASCII"
+        "Server down: keep it and try again",
+        "Old rule: 7-bit ASCII only"
       ],
-      "narration": "SMTP transfers messages from the sender's mail server to the recipient's mail server. It uses TCP, on port 25, for reliable transfer. The mail server that sends acts as the SMTP client, and the receiving one acts as the SMTP server. SMTP normally sends a message directly, without intermediate mail servers. If the recipient's server is down, the message stays in the sender's message queue and is tried again later. SMTP is old: it requires message bodies in 7-bit ASCII."
+      "narration": "SMTP is the Simple Mail Transfer Protocol, and it carries mail from one mail server to another. No part of a message may get lost, so SMTP runs over TCP, on port 25. The server that sends plays the client, and the server that receives plays the server. Usually there is no other mail server in between. What if the receiving server is down? Then the message waits in the sender's queue, and the sender tries again later. SMTP is very old, and one old rule remains: the message body must be 7-bit ASCII, which is plain English text. So a picture must first be turned into such text, and turned back after it arrives."
     },
     {
       "title": "An SMTP dialogue: greeting and addresses",
@@ -84,12 +84,12 @@
         }
       ],
       "bullets": [
-        "220, then HELO",
+        "220, then HELO: the greeting",
         "MAIL FROM: the sender",
         "RCPT TO: the recipient",
-        "Each answered with 250"
+        "250 means OK"
       ],
-      "narration": "The textbook's dialogue runs between the SMTP client crepes.fr and the SMTP server hamburger.edu, once the TCP connection is set up. The server opens with 220 hamburger.edu. The client says HELO crepes.fr. The server answers 250 Hello crepes.fr, pleased to meet you. The client gives the sender with MAIL FROM alice at crepes.fr. The server answers 250, Sender ok. The client gives the recipient with RCPT TO bob at hamburger.edu. The server answers 250, Recipient ok."
+      "narration": "What do the two servers say to each other? The answer is almost a polite conversation, in plain text. Here crepes.fr has a message for hamburger.edu, and the TCP connection is already open. The server hamburger.edu speaks first: 220 hamburger.edu, I am ready. The client says HELO crepes.fr, which gives its own name. The server answers 250 Hello crepes.fr, pleased to meet you. Then the client names the sender, with MAIL FROM alice at crepes.fr. The server answers 250, Sender ok. The client names the recipient, with RCPT TO bob at hamburger.edu. The server accepts it with 250, Recipient ok. Each step waits for its 250, so that both sides always know how far they are."
     },
     {
       "title": "An SMTP dialogue: the message",
@@ -108,17 +108,16 @@
         }
       ],
       "bullets": [
-        "DATA, then 354",
-        "The message",
-        "A line with only a period",
-        "QUIT, then 221"
+        "DATA: now comes the message",
+        "A line with only a period ends it",
+        "QUIT ends the dialogue"
       ],
-      "narration": "Then comes the message itself. The client says DATA. The server answers 354: enter the mail, and end it with a period on a line by itself. The client sends the message, Do you like ketchup? How about pickles? Then it sends a line with only a period. The server answers 250, message accepted for delivery. The client says QUIT. The server answers 221 and closes the connection."
+      "narration": "The addresses are settled, so now the message itself can go. But how will the server know where the message ends? The client says DATA, which means: the text follows. The server answers 354, and gives the rule: end with a period on a line by itself. The client sends the message: Do you like ketchup? How about pickles? Then it sends the line with only a period, and so the server knows that the message is complete. The server answers 250, message accepted for delivery. The client has nothing more to send, so it says QUIT. The server answers 221 and closes the connection."
     },
     {
-      "title": "SMTP compared with HTTP",
+      "title": "SMTP compared with HTTP: push and pull",
       "slides": [],
-      "picture": "none",
+      "picture": "anim_message_exchange:pull_push",
       "inputs": [],
       "calculator": "",
       "must_say": [
@@ -133,14 +132,14 @@
       "bullets": [
         "HTTP: pull",
         "SMTP: push",
-        "SMTP: 7-bit ASCII, one message"
+        "SMTP: one message with everything in it"
       ],
-      "narration": "Both protocols transfer files over persistent TCP connections, but they differ. HTTP is mainly a pull protocol: the user pulls information from the server when convenient. SMTP is a push protocol: the sending server pushes the message to the receiving server. SMTP requires 7-bit ASCII, while HTTP has no such restriction. And HTTP puts each object in its own response message, while SMTP places all of a message's objects into one message."
+      "narration": "HTTP and SMTP both carry files over TCP, so what is the difference? Ask who wants the data to move. With HTTP, the browser sends a GET, which means: I want this object. The web server then sends the object back. We call this a pull, because the receiver starts it. With SMTP, the sending mail server just sends the message to the receiving server, which did not ask for it. We call this a push, because the sender starts it. There is one more difference: HTTP sends each object in a response of its own. SMTP puts all the parts of an email, such as text and pictures, into one message."
     },
     {
-      "title": "Mail formats and access protocols",
+      "title": "The last step is a pull",
       "slides": [],
-      "picture": "none",
+      "picture": "anim_message_exchange:email_access",
       "inputs": [],
       "calculator": "",
       "must_say": [
@@ -153,10 +152,10 @@
       ],
       "bullets": [
         "Headers: From, To, Subject",
-        "Access: HTTP or IMAP",
+        "The last step: HTTP or IMAP",
         "IMAP: folders on the server"
       ],
-      "narration": "A mail message has header lines, such as From:, To: and Subject:, then a blank line and the message body. SMTP cannot deliver mail to the recipient's user agent, because the agent is not always on; that last step is a pull. Mail access uses HTTP for web-based email and smartphone apps, or IMAP, the Internet Mail Access Protocol, for clients such as Outlook. IMAP lets the user keep messages in folders on the server."
+      "narration": "The message is now almost there, but your friend's computer may be off. SMTP can only push, and you cannot push to a computer that is off. So the sender's mail server pushes the message only as far as the recipient's mail server. Later the recipient's user agent asks: any new mail? For this pull it uses HTTP, if your friend reads mail in a browser, or IMAP, in a program such as Outlook. The mail server then sends the message from the mailbox. IMAP is the Internet Mail Access Protocol, and it keeps the messages in folders on the server, so every device shows the same mail. What arrives has header lines, such as From, To and Subject, then an empty line, and then the text."
     },
     {
       "title": "Summary: electronic mail",
@@ -165,8 +164,12 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "Email moves from the sender's user agent to its mail server, then over SMTP, a push protocol on TCP port 25, to the recipient's mail server. The recipient then pulls it with HTTP or IMAP. An SMTP session is a short dialogue of HELO, MAIL FROM, RCPT TO, DATA and QUIT."
+      "bullets": [
+        "User agent to mail server to mail server",
+        "SMTP pushes, over TCP port 25",
+        "HTTP or IMAP pulls the mail at the end"
+      ],
+      "narration": "An email goes from the sender's user agent to the sender's mail server. SMTP pushes it on to the recipient's mail server, over TCP port 25. The two servers do that in a short dialogue, from HELO to QUIT. The last step is a pull: the recipient fetches the mail with HTTP or IMAP, whenever they switch on their computer."
     }
   ],
   "never_say": [],
@@ -174,11 +177,11 @@
   "notes": "Textbook section 2.3 (Kurose 7th ed. pp. 146-155); the slides skip it.",
   "prediction": {
     "before_scene": 6,
-    "question": "When you read your email in a browser, which protocol do you think brings the messages to you: SMTP or HTTP?",
-    "answer": "HTTP: SMTP only pushes mail between servers."
+    "question": "Your friend's computer is off when your email arrives at their mail server. How will the message get to their computer later?",
+    "answer": "Their user agent asks for it: a pull, with HTTP or IMAP. SMTP can only push."
   },
   "pause_question": {
-    "question": "Is SMTP a push or a pull protocol?",
-    "answer": "A push protocol: the sending mail server pushes the message to the receiving one."
+    "question": "Is SMTP a push or a pull protocol, and why?",
+    "answer": "A push protocol: the side that has the message starts the transfer."
   }
 }

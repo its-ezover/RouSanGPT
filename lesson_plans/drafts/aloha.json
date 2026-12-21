@@ -32,11 +32,11 @@
         }
       ],
       "bullets": [
-        "Full rate R, no coordination",
-        "Detect and recover from collisions",
-        "ALOHA, CSMA"
+        "Send at the full rate R",
+        "Collisions can happen",
+        "Detect them, then recover"
       ],
-      "narration": "In a random access protocol, when a node has a packet to send, it transmits at the full channel data rate R, with no a priori coordination among nodes. Two or more transmitting nodes cause a collision. So a random access MAC protocol specifies how to detect collisions, and how to recover from them, for example with delayed retransmissions. Examples are slotted ALOHA, ALOHA, CSMA, CSMA/CD and CSMA/CA."
+      "narration": "Channel partitioning wastes the pieces of silent nodes. Random access takes the opposite approach. When a node has a packet to send, it simply transmits at the full channel rate R, without asking anyone first. There is no coordination among the nodes. If two or more nodes transmit at once, there is a collision. So a random access protocol must say two things. How to detect collisions, and how to recover from them, for example by sending again after a delay. The examples we will meet are slotted ALOHA, ALOHA, CSMA, CSMA/CD and CSMA/CA."
     },
     {
       "title": "Slotted ALOHA",
@@ -56,10 +56,10 @@
       ],
       "bullets": [
         "Equal slots, synchronized nodes",
-        "Fresh frame: next slot",
+        "New frame: send in the next slot",
         "Collision: retry with probability p"
       ],
-      "narration": "Slotted ALOHA assumes that all frames are the same size, that time is divided into equal size slots, each the time to transmit one frame, that nodes start to transmit only at a slot beginning, and that nodes are synchronized. If 2 or more nodes transmit in a slot, all nodes detect the collision. Operation: when a node obtains a fresh frame, it transmits in the next slot. If there is no collision, it can send a new frame in the next slot. If there is a collision, the node retransmits the frame in each later slot with probability p, until it succeeds."
+      "narration": "The first one is slotted ALOHA, named after a radio network built in Hawaii. It makes some assumptions. All frames have the same size. Time is divided into equal slots, each as long as one frame takes to send. Nodes start sending only at the beginning of a slot, so their clocks must be synchronized. And if two or more nodes send in the same slot, all nodes detect the collision. Here is how it works. When a node has a fresh frame, it sends it in the next slot. If there is no collision, it can send a new frame in the slot after. If there is a collision, it retries the frame in each later slot with probability p, until it succeeds. Why only with probability p? If both colliding nodes retried at once, they would collide again forever. With p, sooner or later only one of them tries."
     },
     {
       "title": "Pros and cons",
@@ -84,11 +84,11 @@
         }
       ],
       "bullets": [
-        "Pro: full rate for one node",
-        "Pro: decentralized, simple",
-        "Con: collisions, idle slots, sync"
+        "Pro: one node gets the full rate",
+        "Pro: decentralized and simple",
+        "Con: collisions, idle slots, clock sync"
       ],
-      "narration": "Slotted ALOHA's pros: a single active node can continuously transmit at the full rate of the channel; it is highly decentralized, since only the slots in the nodes need to be in sync; and it is simple. Its cons: collisions, wasting slots; idle slots; nodes may be able to detect a collision in less than the time to transmit a packet; and clock synchronization."
+      "narration": "What is good about slotted ALOHA? When only one node is active, it gets the whole channel, slot after slot. It is highly decentralized: only the slots in the nodes need to be in sync. And it is simple. What is bad? Collisions waste slots. Some slots stay idle, because every node happened not to try. Nodes might notice a collision before the slot ends, but they still waste the whole slot. And clock synchronization is needed: every node's clock must agree with the others."
     },
     {
       "title": "Slotted ALOHA efficiency",
@@ -107,10 +107,10 @@
         }
       ],
       "bullets": [
-        "Slotted: Np(1-p)^(N-1)",
-        "Best: 1/e = 0.37"
+        "Success in a slot: N p (1 - p)^(N - 1)",
+        "Best case: 1/e = 0.37"
       ],
-      "narration": "Efficiency is the long-run fraction of successful slots, when there are many nodes, all with many frames to send. With N nodes that each transmit in a slot with probability p, the probability that a given node succeeds is p times 1 minus p to the N minus 1, so some node succeeds with probability N p, 1 minus p to the N minus 1. Finding the p that maximizes it, and letting N go to infinity, gives a maximum efficiency of 1 over e, which is 0.37."
+      "narration": "How good is it, in numbers? We measure efficiency: the long-run fraction of slots that carry a successful frame. Assume many nodes, all with many frames to send. Say there are N nodes, and each sends in a slot with probability p. A given node succeeds if it sends, and the other N minus 1 nodes do not. That has probability p times 1 minus p to the N minus 1. Any of the N nodes can be the lucky one, so some node succeeds with probability N p, times 1 minus p to the N minus 1. Now find the p that makes this largest, and let N grow very large. The maximum efficiency is 1 over e, which is 0.37. So at best, only 37 percent of the time carries useful data."
     },
     {
       "title": "Problem 8: deriving 1/e",
@@ -135,12 +135,12 @@
         }
       ],
       "bullets": [
-        "E(p) = Np(1 - p)^(N-1)",
-        "E'(p) = 0: p* = 1/N",
-        "lim (1 - 1/N)^N = 1/e",
-        "lim E(p*) = 1/e"
+        "E(p) = N p (1 - p)^(N - 1)",
+        "E'(p) = 0 gives p* = 1/N",
+        "(1 - 1/N)^N tends to 1/e",
+        "So E(p*) tends to 1/e"
       ],
-      "narration": "Problem 8 derives that number. Part a: E of p is N p, times 1 minus p to the N minus 1. Its derivative is N times 1 minus p to the N minus 2, times 1 minus p minus p times N minus 1. Setting it to 0 gives p star = 1 over N. Part b: put p star back in, and E of p star is 1 minus 1 over N to the N, divided by 1 minus 1 over N. As N grows, 1 minus 1 over N goes to 1, and 1 minus 1 over N to the N goes to 1 over e. So the limit of E of p star is 1 over e."
+      "narration": "Where does that number come from? Problem 8 derives it. Part a: E of p is N p, times 1 minus p to the N minus 1. To find its maximum, we set its derivative to 0. The derivative is N times 1 minus p to the N minus 2, times 1 minus p, minus p times N minus 1. It is 0 when 1 minus p equals p times N minus 1, which gives p star = 1 over N. That makes sense: on average, one node tries in each slot. Part b: put p star back in. E of p star is 1 minus 1 over N to the N, divided by 1 minus 1 over N. As N grows, 1 minus 1 over N goes to 1. And 1 minus 1 over N to the N goes to 1 over e, a famous limit. So the limit of E of p star is 1 over e."
     },
     {
       "title": "The two curves",
@@ -160,11 +160,11 @@
         }
       ],
       "bullets": [
-        "G = offered load = Np",
-        "Slotted: 37%",
-        "Pure: 18%"
+        "Load G = N p",
+        "Slotted: peak 37%",
+        "Pure: peak 18%"
       ],
-      "narration": "The graph plots efficiency against G, the offered load, which is N times p. Slotted ALOHA peaks at 37 percent, 0.37, and pure ALOHA peaks at only 18 percent, 0.18, at half the load. Past its peak, each curve falls, because more load means more collisions."
+      "narration": "Let's see it as a graph. It plots the efficiency against G, the offered load, which is N times p, the average number of nodes that try. Slotted ALOHA peaks at 37 percent, at a load of 1. Pure ALOHA, which we meet next, peaks at only 18 percent, at half that load. Past the peak, each curve falls again. Why? More load means more nodes try at once, so more collisions, and fewer successes."
     },
     {
       "title": "Throughput against offered load",
@@ -183,11 +183,11 @@
         }
       ],
       "bullets": [
-        "Throughput s vs load G",
-        "Slotted above unslotted",
-        "Unslotted tops out at 0.5"
+        "Throughput s against load G",
+        "Slotted stays above unslotted",
+        "Unslotted peaks at a load of 0.5"
       ],
-      "narration": "The second graph shows the same comparison as throughput, s, against the offered load, G. The slotted curve stays above the unslotted one everywhere, and the unslotted curve reaches its top much earlier, at a load of 0.5."
+      "narration": "A second graph shows the same comparison as throughput, s, against the offered load, G. The slotted curve stays above the unslotted one everywhere. And the unslotted curve reaches its top much earlier, at a load of 0.5. After that, it gets worse with every extra frame. So slots, although they need synchronized clocks, are clearly worth it."
     },
     {
       "title": "Pure ALOHA",
@@ -207,11 +207,11 @@
         }
       ],
       "bullets": [
-        "Transmit at once, no slots",
-        "Vulnerable from t0 - 1 to t0 + 1",
-        "Overlap at the start or the end"
+        "Send at once, no slots",
+        "Danger zone: t0 - 1 to t0 + 1",
+        "Overlap at the start, or at the end"
       ],
-      "narration": "Pure, unslotted ALOHA is simpler, with no synchronization: when a frame first arrives, the node transmits it immediately. But the collision probability increases: a frame sent at t0 collides with other frames sent in t0 minus 1 to t0 plus 1. A frame that started just before will overlap with the start of node i's frame, and one that starts just after will overlap with its end."
+      "narration": "Pure ALOHA, without slots, is even simpler: no synchronization at all. When a frame arrives, the node sends it immediately. But that raises the chance of a collision. Suppose node i starts a frame at time t0, where time is counted in frame lengths. A frame that started up to one frame time before, after t0 minus 1, still overlaps with the start of node i's frame. And a frame that starts before node i finishes, before t0 plus 1, overlaps with its end. So node i's frame is in danger during a window of two frame times, from t0 minus 1 to t0 plus 1. With slots, that window would be only one slot."
     },
     {
       "title": "Pure ALOHA efficiency",
@@ -230,10 +230,10 @@
         }
       ],
       "bullets": [
-        "Window twice as long",
+        "Danger window twice as long",
         "Best: 1/(2e) = 0.18"
       ],
-      "narration": "Choosing the optimum p and letting N go to infinity gives 1 over 2e, which is 0.18: even worse than slotted ALOHA."
+      "narration": "What does the longer window cost? Node i succeeds if it sends, and no other node sends during the whole window. The window is twice as long, so the probability of no other sender is squared. With the best p, and N growing large, the efficiency becomes 1 over 2e, which is 0.18. That is half of slotted ALOHA: even worse."
     },
     {
       "title": "Efficiency with {N} nodes",
@@ -253,10 +253,10 @@
         }
       ],
       "bullets": [
-        "Slotted best: {slotted}",
-        "Pure best: {pure}"
+        "Slotted, best: {slotted}",
+        "Pure, best: {pure}"
       ],
-      "narration": "The figure draws both efficiencies against p for {N} nodes. Slotted ALOHA's curve, N p times 1 minus p to the N minus 1, is highest at p = 1 over N, {p}, where it reaches {slotted}; as N grows it tends to 1 over e, 0.37. Pure ALOHA's curve is lower, because a frame can collide with frames that start in a window twice as long; its best is {pure}, tending to 0.18."
+      "narration": "Let's draw both efficiencies against p, for {N} nodes. The formulas are the ones we just derived. Each curve rises, reaches a peak, and falls again, because too few tries waste slots and too many cause collisions. With {N} nodes, slotted ALOHA is best at p = {p}, where it reaches {slotted}, and pure ALOHA reaches at most {pure}."
     },
     {
       "title": "Summary: ALOHA",
@@ -265,8 +265,13 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "In ALOHA, nodes send at the full rate and retry after collisions with probability p. Slotted ALOHA's efficiency peaks at 1 over e, 0.37, and pure ALOHA's at 1 over 2e, 0.18, because unslotted frames are exposed to collisions for twice as long."
+      "bullets": [
+        "Send at full rate, retry with probability p",
+        "Slotted: at best 1/e = 0.37",
+        "Pure: at best 1/(2e) = 0.18",
+        "Pure: twice the danger window"
+      ],
+      "narration": "In ALOHA, nodes send at the full rate, and retry after a collision with probability p. Slotted ALOHA's efficiency peaks at 1 over e, 0.37. Pure ALOHA peaks at 1 over 2e, 0.18, because frames without slots are in danger of collision for twice as long."
     }
   ],
   "never_say": [],

@@ -28,15 +28,17 @@
         }
       ],
       "bullets": [
-        "Confidentiality",
-        "Integrity",
-        "Availability"
+        "Confidentiality: nobody else reads it",
+        "Integrity: nobody else changes it",
+        "Availability: it works when you need it"
       ],
-      "narration": "Three key objectives sit at the heart of computer security, and the figure draws them as the CIA triad: confidentiality, integrity and availability, each with an example. Confidentiality means that private or confidential information is not made available or disclosed to unauthorized individuals. Integrity means that information and programs are changed only in a specified and authorized manner. Availability means that systems work promptly and service is not denied to authorized users."
+      "narration": "What does it mean to say that a computer system is secure? Experts answer with three goals: confidentiality, integrity and availability. Each goal answers one simple question. Who may read the information? Who may change it? And can we use it when we need it? Here are the three, each with an example. The first letters, C, I and A, give the name: the CIA triad."
     },
     {
       "title": "Confidentiality and integrity in detail",
-      "slides": ["Ch01-Introduction.pdf#5"],
+      "slides": [
+        "Ch01-Introduction.pdf#5"
+      ],
       "picture": "course_slide",
       "inputs": [],
       "calculator": "",
@@ -50,14 +52,16 @@
         }
       ],
       "bullets": [
-        "Data confidentiality and privacy",
-        "Data integrity and system integrity"
+        "Confidentiality: the data, and privacy",
+        "Integrity: the data, and the system"
       ],
-      "narration": "Confidentiality covers two concepts: data confidentiality, and privacy, which means that individuals control what information related to them may be collected and stored, and by whom. Integrity also covers two concepts: data integrity, and system integrity, which means that a system performs its intended function, free from deliberate or inadvertent unauthorized manipulation."
+      "narration": "Confidentiality and integrity each have two sides. For confidentiality, the first side is the data itself: private information is not disclosed to unauthorized individuals. The second side is privacy, and it is about control. Suppose a shop knows everything you bought. Privacy means that you influence what it may collect and store, and to whom it may disclose it. Now integrity. Data integrity means that information and programs are changed only in an authorized manner. System integrity means that the system performs its intended function, with no manipulation. Why do we need both? Because a virus can leave your files untouched, and still make the computer do something it should not."
     },
     {
-      "title": "Beyond the triad",
-      "slides": ["Ch01-Introduction.pdf#6"],
+      "title": "Beyond the triad: who did it?",
+      "slides": [
+        "Ch01-Introduction.pdf#6"
+      ],
       "picture": "course_slide",
       "inputs": [],
       "calculator": "",
@@ -71,16 +75,20 @@
         }
       ],
       "bullets": [
-        "Authenticity: genuine and verifiable",
-        "Accountability: actions traced to an entity"
+        "Authenticity: is it really you?",
+        "Accountability: who did this?"
       ],
-      "narration": "Two more objectives are often added. Authenticity means being genuine, verifiable and trusted: users are who they say they are, and each input comes from a trusted source. Accountability means that the actions of an entity can be traced uniquely to that entity, which supports non-repudiation, deterrence, fault isolation and legal action."
+      "narration": "The triad leaves two questions open: who are you, and who did this? Suppose a message says it comes from your bank. Authenticity means verifying that users are who they say they are, and that each input came from a trusted source. Without it, anyone could pretend to be the bank. Now suppose a file was deleted, and we want to know by whom. Accountability means that every action can be traced uniquely to one entity, for example with a log. This matters because no system is perfectly secure. When something goes wrong, the log helps us find the cause, and nobody can simply deny what they did."
     },
     {
-      "title": "Levels of impact",
+      "title": "How bad would a loss be?",
       "slides": [],
-      "picture": "none",
-      "inputs": [],
+      "picture": "explainer:hierarchy",
+      "inputs": [
+        "FIPS 199: impact of a loss",
+        "Level: low | moderate | high",
+        "Harm: limited < low | serious < moderate | severe or catastrophic < high"
+      ],
       "calculator": "",
       "must_say": [
         {
@@ -93,11 +101,11 @@
         }
       ],
       "bullets": [
-        "Low: limited effect",
-        "Moderate: serious effect",
-        "High: severe or catastrophic"
+        "Low: limited harm",
+        "Moderate: serious harm",
+        "High: severe or catastrophic harm"
       ],
-      "narration": "FIPS 199 rates the potential loss of each objective at three levels, low, moderate and high, for limited, serious, and severe or catastrophic harm. A student grade database, for example, needs high confidentiality, while a university's public web site mostly needs integrity and availability."
+      "narration": "Protecting everything perfectly would cost too much, so we ask: how bad would a loss be? An American standard, FIPS 199, answers with the impact of a loss. It has three levels: low, moderate and high. If a loss would hurt only a little, the level is low. Serious harm means moderate, and severe or catastrophic harm means high. The same system can get a different level for each objective. Take student grades: they need high confidentiality, because the law protects them. The university's public web site is different, because everybody may read it. There, integrity and availability matter, and confidentiality hardly does."
     },
     {
       "title": "Summary: the CIA triad",
@@ -106,20 +114,25 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "Security has three core objectives: confidentiality keeps information from unauthorized eyes, integrity allows only authorized changes, and availability keeps service running for authorized users. Authenticity and accountability complete the picture, and the impact of losing each one is graded low, moderate or high."
+      "bullets": [
+        "Confidentiality: only allowed people read",
+        "Integrity: only allowed changes",
+        "Availability: it works when needed",
+        "Plus authenticity and accountability"
+      ],
+      "narration": "Security starts with three objectives. Confidentiality keeps information away from the wrong eyes, integrity allows only authorized changes, and availability keeps the system working for its users. Authenticity and accountability add who you are, and who did what. For each objective we then ask how bad a loss would be: low, moderate or high."
     }
   ],
   "never_say": [],
   "slide_typos": [],
   "notes": "Textbook only: Stallings, Cryptography and Network Security, 7th ed., section 1.1 (pp. 24-27); no course slides.",
   "prediction": {
-    "before_scene": 1,
-    "question": "An attacker changes a student's grade in the database without reading anything else. Which CIA objective is broken?",
-    "answer": "Integrity."
+    "before_scene": 2,
+    "question": "An attacker secretly raises one grade in a university database, and does nothing else. Which of the three objectives is broken?",
+    "answer": "Integrity: the data was changed without permission."
   },
   "pause_question": {
-    "question": "Which CIA triad objective does a denial of service attack break?",
-    "answer": "Availability."
+    "question": "An attack floods a web site, so that nobody can open it. Which objective of the CIA triad is broken?",
+    "answer": "Availability: authorized users can no longer use the service."
   }
 }

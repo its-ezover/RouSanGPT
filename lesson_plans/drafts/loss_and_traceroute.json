@@ -39,7 +39,7 @@
         "3 probes per router",
         "Time from sending to reply"
       ],
-      "narration": "What do real Internet delay and loss look like? The traceroute program measures the delay from the source to each router along the end to end path towards a destination. For every router i on the path, the source sends three packets that will reach router i. Router i returns packets to the sender, and the sender times the interval between transmission and reply. So each router on the path gets three probes."
+      "narration": "So far the delays were theory. What do real Internet delay and loss look like? A program called traceroute measures them. It provides the delay from the source to each router along the end to end path towards a destination. For every router i on the path, the source sends three packets that will reach router i. Router i returns packets to the sender. The sender times the interval between transmission and reply. Why three packets for each router? Because delays change from moment to moment, and three measurements show how much."
     },
     {
       "title": "A traceroute output",
@@ -65,10 +65,10 @@
       ],
       "bullets": [
         "One line per router",
-        "Three delays per router",
-        "* = no response"
+        "Three delays for each",
+        "* means no response"
       ],
-      "narration": "The slide shows a traceroute from gaia.cs.umass.edu to www.eurecom.fr. For each router on the path, the output gives its number, its name and address, and the three delay measurements. The first router, cs-gw, answers within 1 to 2 milliseconds. Further along the path the delays grow, and the largest jump appears where the path crosses the ocean on a trans-oceanic link. A star in the output means no response: the probe was lost, or the router did not reply."
+      "narration": "Here is a real traceroute, from gaia.cs.umass.edu to www.eurecom.fr in France. For each router on the path, we see its number, its name and address, and the three delay measurements. The first router, cs-gw, answers in 1 ms, 1 ms and 2 ms. Further along, the delays grow, slowly. Then, at router 8, the delay jumps from 22 ms to about 105 ms. Why? Between routers 7 and 8 lies the trans-oceanic link, which crosses the Atlantic. The propagation delay over thousands of kilometers adds up. Routers 17 and 18 show only stars. A star means no response: the probe was lost, or the router did not reply."
     },
     {
       "title": "Packet loss",
@@ -95,11 +95,11 @@
         }
       ],
       "bullets": [
-        "Buffer has finite capacity",
-        "Full buffer: packet dropped",
-        "Retransmitted, or not at all"
+        "The buffer has a finite size",
+        "Full buffer: the packet is dropped",
+        "Resent, or not at all"
       ],
-      "narration": "Loss happens because the queue, or buffer, before a link has a finite capacity. A packet arriving to a full queue is dropped, that is, lost. A lost packet may be retransmitted by the previous node, by the source end system, or not at all."
+      "narration": "Why are packets lost at all? The queue, or buffer, in front of a link has a finite capacity. A packet that arrives to a full queue is dropped, which means lost. What happens to it then? A lost packet may be retransmitted by the previous node, by the source end system, or not at all. Which one happens depends on the protocols, as later chapters show. For a video call, a lost packet is simply skipped. For a file, every byte must arrive, so it is sent again."
     },
     {
       "title": "Summary: loss and traceroute",
@@ -108,8 +108,13 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "Traceroute shows real delays by probing each router on the path three times and timing the replies. Delays grow along the path, and a star marks a lost probe. Loss itself comes from finite buffers: a packet that arrives to a full queue is dropped."
+      "bullets": [
+        "Traceroute: 3 probes per router",
+        "Delays grow along the path",
+        "*: a lost probe",
+        "Full buffers drop packets"
+      ],
+      "narration": "Traceroute shows real delays: it probes each router on the path three times, and times the replies. The delays grow along the path, and jump on a long link such as one across an ocean. A star marks a probe without a reply. Loss itself comes from finite buffers: a packet that arrives at a full queue is dropped."
     }
   ],
   "never_say": [],
@@ -117,11 +122,11 @@
   "notes": "",
   "prediction": {
     "before_scene": 2,
-    "question": "Along a path that crosses an ocean, where do you expect the traceroute delays to jump?",
-    "answer": "At the trans-oceanic link."
+    "question": "A path from the USA to France crosses the Atlantic. Where in the traceroute output do you expect the delays to jump?",
+    "answer": "At the trans-oceanic link, because of the long propagation delay."
   },
   "pause_question": {
-    "question": "How many probe packets does traceroute send to each router on the path?",
-    "answer": "Three."
+    "question": "How many probe packets does traceroute send to each router on the path, and why more than one?",
+    "answer": "Three, because the delay changes from moment to moment."
   }
 }

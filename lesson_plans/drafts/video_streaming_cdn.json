@@ -14,7 +14,7 @@
   "inputs": {},
   "scenes": [
     {
-      "title": "Video traffic",
+      "title": "What a video needs from the network",
       "slides": [],
       "picture": "none",
       "inputs": [],
@@ -29,16 +29,16 @@
         }
       ],
       "bullets": [
-        "Images at a constant rate",
-        "Compressed: several bit rates",
-        "Throughput >= bit rate"
+        "Video: 24 or 30 images each second",
+        "Compressed, in several qualities",
+        "Throughput must reach the bit rate"
       ],
-      "narration": "Streaming video is the largest share of Internet traffic. A video is a sequence of images, displayed at a constant rate, such as 24 or 30 images per second. Video can be compressed, trading quality for bit rate, so the same video comes in several versions, from about 100 kbps to over 3 Mbps for high definition. The most important performance measure is the average end to end throughput: it must be at least the video's bit rate."
+      "narration": "Most of the traffic on the Internet is video. What does a video need so that it does not stop in the middle? A video is a series of images, shown at a constant rate, such as 24 or 30 images per second. The images are compressed, which means they are written with fewer bits. More compression means fewer bits and a worse picture. The bits needed for one second are called the bit rate. It goes from about 100 kbps for poor quality to more than 3 Mbps for high definition. Now the rule is simple: the network must deliver bits at least as fast as you watch them. So the average throughput must be at least the bit rate. Otherwise the player runs empty, and you see the waiting circle."
     },
     {
-      "title": "HTTP streaming and DASH",
+      "title": "DASH: the player picks the quality",
       "slides": [],
-      "picture": "none",
+      "picture": "anim_message_exchange:dash",
       "inputs": [],
       "calculator": "",
       "must_say": [
@@ -51,17 +51,21 @@
         }
       ],
       "bullets": [
-        "HTTP streaming: one encoding",
-        "DASH: several versions, chunks",
-        "Manifest file; client picks the rate"
+        "One quality does not fit everyone",
+        "Manifest: a list of all the versions",
+        "The client chooses for each chunk"
       ],
-      "narration": "In HTTP streaming, the video is a file on an HTTP server, fetched with a GET request; the client buffers the bytes and plays them once the buffer has enough. But every client gets the same encoding, whatever its bandwidth. DASH, Dynamic Adaptive Streaming over HTTP, fixes this. The video is encoded into several versions, cut into chunks of a few seconds. A manifest file gives the URL of each version. The client measures its bandwidth and asks for each chunk at the highest rate it can sustain."
+      "narration": "On a train, your connection changes from minute to minute, so one version of a video cannot fit. DASH, Dynamic Adaptive Streaming over HTTP, solves this with several versions, each cut into chunks of a few seconds. The client first asks for the manifest file. The server answers with the URL of each version. The client does not know its speed yet, so it asks for chunk 1 at a low rate. The server sends chunk 1, and the client measures how fast it arrives. It was fast, so the client asks for chunk 2 at a higher rate. The server sends chunk 2, and the picture gets sharper. If the train enters a tunnel, the next chunk is simply a smaller one."
     },
     {
       "title": "Content distribution networks",
       "slides": [],
-      "picture": "none",
-      "inputs": [],
+      "picture": "explainer:hierarchy",
+      "inputs": [
+        "Network: content distribution network",
+        "Strategy: enter deep | bring home",
+        "Servers: inside access ISPs, close to users < enter deep | at a few Internet exchange points < bring home"
+      ],
       "calculator": "",
       "must_say": [
         {
@@ -73,11 +77,12 @@
         }
       ],
       "bullets": [
-        "One data center: single point of failure",
+        "One data center is far, and can fail",
         "CDN: copies in many places",
-        "Enter deep vs bring home"
+        "Enter deep: close to users",
+        "Bring home: few, large places"
       ],
-      "narration": "One giant data center for all the videos would be a single point of failure, far from many clients, and would send the same popular video over the same links again and again. So companies use content distribution networks, CDNs, that copy the content to servers in many places. Enter deep puts servers inside access ISPs, close to users, as Akamai does. Bring home puts larger clusters at a smaller number of Internet exchange points."
+      "narration": "Could one giant data center send all the videos of the world? If it fails, everything stops, and for many users it is very far away. So companies use a content distribution network, a CDN, which keeps copies of the videos in many places. Where should the copies be? There are two strategies: enter deep and bring home. Enter deep puts servers inside access ISPs, close to the users, and bring home puts them at a few Internet exchange points. An Internet exchange point is a place where many ISPs meet. Enter deep gives the shortest way, but thousands of small sites are hard to look after. Bring home is easier to run, and the way to the user is a little longer. But how does your click reach the right copy? DNS does it, the system that turns names into addresses. Let's follow one click, at a company that lets a CDN called KingCDN deliver its videos."
     },
     {
       "title": "How a CDN redirects a request",
@@ -101,14 +106,14 @@
         }
       ],
       "bullets": [
-        "NetCinema DNS hands over to KingCDN",
-        "KingCDN DNS picks a server",
-        "GET, then manifest and chunks"
+        "NetCinema's DNS gives another name",
+        "KingCDN's DNS chooses the server",
+        "Then a normal HTTP GET"
       ],
-      "narration": "How does a request reach a nearby CDN server? With DNS, in the textbook's example: NetCinema's videos are served by the CDN company KingCDN. The user clicks a link to video.netcinema.com, and the user's host asks its local DNS server where video.netcinema.com is. That query is relayed to NetCinema's authoritative server. Instead of an address, that server answers with a host name in KingCDN's domain, a1105.kingcdn.com. So a second query enters KingCDN's private name system. KingCDN's DNS answers with the IP address of one of its content servers. That address is forwarded back to the requesting machine. The host sends an HTTP GET for the video to the KingCDN server. The server sends the manifest file, then the video in chunks."
+      "narration": "A user clicks on a film at the company NetCinema, so the user's host asks its local DNS server: where is video.netcinema.com? The local DNS server asks NetCinema's DNS the same. That server does not give an address: it says, ask for a1105.kingcdn.com instead. So the local DNS server asks KingCDN's DNS where a1105.kingcdn.com is. KingCDN now decides, and answers with the IP address of one of its content servers. The local DNS server gives that address to the user's host. The host sends an HTTP GET for the video to the KingCDN server. The server sends the manifest file, and then the video in chunks."
     },
     {
-      "title": "Choosing a cluster",
+      "title": "Which server is the best one?",
       "slides": [],
       "picture": "none",
       "inputs": [],
@@ -123,10 +128,11 @@
         }
       ],
       "bullets": [
-        "Geographically closest",
-        "Or real-time delay and loss measurements"
+        "Simple: the nearest place on the map",
+        "But near on the map can be slow",
+        "Better: measure delay and loss"
       ],
-      "narration": "Choosing the cluster is the CDN's own strategy. The simplest assigns the client to the geographically closest cluster, but closest in distance is not always closest in the network. So CDNs also take real-time measurements of delay and loss between their clusters and the local DNS servers, and send each client to the cluster that performs best."
+      "narration": "When KingCDN chooses a server for you, how does it choose? The simple way is to take the geographically closest cluster, where a cluster is a group of servers in one place. That is often right, but not always. Suppose the nearest city is only 50 kilometers away, but the link to it is full every evening. Then a cluster in another country can be faster. So many CDNs take real-time measurements: they test the delay and the loss from their clusters to the local DNS servers around the world. A user then gets the cluster with the best result right now. There is one weak point. The CDN sees the address of your local DNS server, and not your own. If that server is far from you, the choice can be wrong."
     },
     {
       "title": "Summary: video streaming and CDNs",
@@ -135,8 +141,13 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "Streaming needs a throughput at least as high as the video's bit rate. DASH lets the client pick the rate chunk by chunk from a manifest, and CDNs bring copies close to the users, with DNS sending each request to a good cluster."
+      "bullets": [
+        "Throughput must reach the bit rate",
+        "DASH: the client picks each chunk's rate",
+        "CDN: copies close to the users",
+        "DNS sends you to a good copy"
+      ],
+      "narration": "A video plays well when the throughput is at least its bit rate. With DASH, the client reads a manifest and chooses the quality chunk by chunk. A CDN keeps copies close to the users. DNS then sends each request to a good cluster."
     }
   ],
   "never_say": [],
@@ -144,11 +155,11 @@
   "notes": "Textbook section 2.6 (Kurose 7th ed. pp. 177-186); the slides skip it.",
   "prediction": {
     "before_scene": 3,
-    "question": "Why not serve all the videos from one giant data center?",
-    "answer": "It would be a single point of failure, far from many clients, and would send the same video over the same links again and again."
+    "question": "Why not send all the videos of the world from one giant data center?",
+    "answer": "If it fails, everything stops. It is far from many users, and the same video would cross the same links again and again."
   },
   "pause_question": {
-    "question": "In DASH, who decides which bit rate each chunk of the video is fetched at?",
-    "answer": "The client, from its measured bandwidth."
+    "question": "In DASH, who decides the quality of each chunk, and from what?",
+    "answer": "The client, from the bandwidth it measures."
   }
 }

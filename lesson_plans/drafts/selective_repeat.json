@@ -40,11 +40,11 @@
         }
       ],
       "bullets": [
-        "Individual ACKs",
-        "Receiver buffers out-of-order packets",
-        "Timer per packet; resend only those"
+        "Every packet ACKed on its own",
+        "The receiver buffers out-of-order packets",
+        "One timer per packet, resend only those"
       ],
-      "narration": "In selective repeat, the receiver individually acknowledges all correctly received packets. It buffers packets as needed, for their eventual in-order delivery to the upper layer. The sender only resends packets for which no ACK was received, and it keeps a timer for each unacked packet. The sender window is N consecutive sequence numbers, and it limits the sequence numbers of sent, unacked packets."
+      "narration": "Go-Back-N throws away good packets just because one before them was lost. Can we keep them? Selective repeat does. The receiver individually acknowledges all correctly received packets. It buffers packets that arrive out of order, so that it can later deliver them to the upper layer in order. Why must they be delivered in order? Because the app expects the bytes in the order they were sent. The sender only resends packets for which no ACK was received. For that, it keeps a timer for each unacked packet. The sender window is N consecutive sequence numbers, and it limits the sequence numbers of sent, unacked packets."
     },
     {
       "title": "Sender and receiver windows",
@@ -70,11 +70,12 @@
         }
       ],
       "bullets": [
-        "Sender: send_base, nextseqnum",
+        "Sender: from send_base",
         "Acked, sent, usable",
-        "Receiver: rcv_base, buffered, acceptable"
+        "Receiver: from rcv_base",
+        "Buffered, acceptable"
       ],
-      "narration": "The slide shows both windows. The sender's window of size N starts at send base. Inside it, some sequence numbers are already ACKed, some are sent but not yet ACKed, and the rest, from next seq num on, are usable but not yet sent. The receiver's window starts at rcv base, the expected packet that has not arrived yet. Inside it, some packets are out of order, buffered but already ACKed, and the rest are acceptable. Numbers beyond either window are not usable."
+      "narration": "Now both sides have a window. The sender's window of size N starts at send base. Inside it, some sequence numbers are already ACKed, some are sent but not yet ACKed, and the rest, from next seq num on, are usable but not yet sent. The receiver's window starts at rcv base, the expected packet that has not arrived yet. Inside it, some packets are out of order: buffered, but already ACKed. The rest are acceptable. Numbers beyond either window are not usable. Notice that the two windows are not always in the same place, because each side only knows what it has seen."
     },
     {
       "title": "Sender and receiver rules",
@@ -100,14 +101,14 @@
         }
       ],
       "bullets": [
-        "Sender: timeout(n) resends n",
+        "Sender: timeout(n) resends only n",
         "Receiver: buffer out of order",
-        "Re-ACK old packets"
+        "Old packets: ACK again"
       ],
-      "narration": "The sender: when data comes from above, if the next sequence number is in the window, it sends the packet. On timeout n, it resends packet n and restarts its timer. On ACK n, it marks packet n as received, and if n is the smallest unacked packet, it advances the window. The receiver: a packet n in its window is ACKed; if it is out of order it is buffered; if it is in order it is delivered, with any buffered in-order packets, and the window advances. A packet n from the previous window is ACKed again, because it was ACKed before."
+      "narration": "Here are the rules for each side. The sender: when data comes from above, and the next sequence number is in the window, it sends the packet. On a timeout for packet n, it resends packet n and restarts its timer. On ACK n, it marks packet n as received. If n was the smallest unacked packet, it advances the window to the next unacked one. The receiver: a packet n inside its window is ACKed. Out of order, it goes into the buffer. In order, it is delivered, together with any buffered packets that now follow in order, and the window advances. And a packet n from the previous window is ACKed again. Why? The packet was ACKed before, but that ACK may have been lost, and the sender is still waiting for it."
     },
     {
-      "title": "Selective repeat on the slide",
+      "title": "Selective repeat in action",
       "slides": [
         "Chapter_3_V7.01-DRRousan-July2023.pptx#56"
       ],
@@ -131,12 +132,12 @@
       "bullets": [
         "pkt3, 4, 5 buffered and ACKed",
         "pkt2 timeout: resend only pkt2",
-        "ack2: window jumps to 6"
+        "ack2: the window jumps to 6"
       ],
-      "narration": "The slide runs the same case as Go-Back-N: window N = 4, and packet 2 is lost. Now the receiver buffers packets 3, 4 and 5 and sends ack3, ack4 and ack5, and the sender records each one. When packet 2's timer runs out, only packet 2 is sent again. The receiver then delivers packets 2, 3, 4 and 5 together and sends ack2. The slide asks what happens when ack2 arrives: packets 2 to 5 are now all ACKed, so the sender's window jumps forward to start at packet 6."
+      "narration": "Let's run the same case as for Go-Back-N: a window of N = 4, and packet 2 is lost. This time the receiver buffers packets 3, 4 and 5, and sends ack3, ack4 and ack5. The sender records each of these ACKs. When packet 2's timer runs out, only packet 2 is sent again. The receiver gets it, and now it has 2, 3, 4 and 5 in order. So it delivers all four together, and sends ack2. What happens when ack2 arrives at the sender? Packets 2 to 5 are now all ACKed, so the sender's window jumps forward, to start at packet 6. Compare: Go-Back-N sent four packets again, selective repeat only one."
     },
     {
-      "title": "Selective repeat in action",
+      "title": "Selective repeat in action, step by step",
       "slides": [],
       "picture": "anim_explainer:selective_repeat",
       "inputs": [
@@ -154,11 +155,11 @@
         }
       ],
       "bullets": [
-        "Packets after {lost} buffered",
-        "Only {lost} resent",
-        "Then all delivered in order"
+        "Packets after {lost} are buffered",
+        "Only {lost} is resent",
+        "Then all are delivered in order"
       ],
-      "narration": "The animation replays it with {packets} packets. Watch the receiver's buffer fill while packet {lost} is missing, then empty at once when only packet {lost} is resent and arrives."
+      "narration": "Here is the same idea with {packets} packets and a window of {window}. The losses are the same as for Go-Back-N, so you can compare the two. Watch the receiver's buffer fill up while packet {lost} is missing. Then it empties at once, when only packet {lost} is resent and arrives."
     },
     {
       "title": "The selective repeat dilemma",
@@ -177,11 +178,11 @@
         }
       ],
       "bullets": [
-        "Seq # 0-3, window 3",
-        "Old packet 0 looks new",
-        "Window <= half the seq # space"
+        "Sequence numbers 0 to 3, window 3",
+        "An old packet 0 looks new",
+        "Window: at most half the numbers"
       ],
-      "narration": "The window size has a limit. The slide's example uses sequence numbers 0, 1, 2 and 3, with a window size of 3. In one scenario all the ACKs are lost and the sender retransmits the old packet 0. In the other, everything arrives and the sender sends a new packet 0. The receiver can't see the sender's side: its behavior is identical in both cases, and it accepts the old duplicate as new data. That is why the selective repeat window must be at most half of the sequence number space."
+      "narration": "Why must the window be so small? Take sequence numbers 0, 1, 2 and 3, and a window size of 3. In the first scenario, everything goes well. Packets 0, 1 and 2 arrive, the ACKs arrive, and the sender sends packets 3 and then a new packet 0. In the second scenario, packets 0, 1 and 2 arrive, but all three ACKs are lost. The sender times out, and retransmits the old packet 0. Now look at the receiver. In both scenarios it has moved its window, and now accepts a packet with sequence number 0. The receiver can't see the sender's side, so its behaviour is identical in both cases. In the second case it accepts duplicate data as new. To avoid that, the window must be at most half of the sequence number space."
     },
     {
       "title": "Summary: selective repeat",
@@ -191,12 +192,12 @@
       "calculator": "",
       "must_say": [],
       "bullets": [
-        "Every packet ACKed on its own",
-        "Out-of-order packets are buffered",
+        "Each packet ACKed on its own",
+        "Out-of-order packets buffered",
         "Resend only the lost packet",
-        "Window: at most half the sequence numbers"
+        "Window: at most half the numbers"
       ],
-      "narration": "Selective repeat ACKs every packet on its own, buffers out-of-order packets at the receiver, and retransmits only the packets whose own timer expires. It wastes less than Go-Back-N, but its window can be at most half of the sequence number space."
+      "narration": "Selective repeat ACKs every packet on its own, and the receiver buffers out-of-order packets. The sender retransmits only a packet whose own timer runs out. It wastes much less than Go-Back-N, but its window can be at most half of the sequence number space."
     }
   ],
   "never_say": [],
@@ -204,7 +205,7 @@
   "notes": "",
   "prediction": {
     "before_scene": 4,
-    "question": "With selective repeat, packet {lost} is lost in a window of {window}. Which packets does the sender resend?",
+    "question": "With selective repeat, packet {lost} is lost in a window of {window}. Which packets do you think the sender resends?",
     "answer": "Only packet {lost}."
   },
   "pause_question": {

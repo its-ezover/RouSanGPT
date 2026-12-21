@@ -21,7 +21,7 @@
   },
   "scenes": [
     {
-      "title": "Why modes of operation",
+      "title": "Why modes of operation?",
       "slides": [
         "Ch07-Modes of Operation.pdf#2"
       ],
@@ -37,11 +37,12 @@
         }
       ],
       "bullets": [
-        "Break the message into blocks",
-        "Same key: security issues",
-        "Five NIST modes"
+        "A block cipher: one block at a time",
+        "Messages are longer",
+        "Same key on many blocks: risks",
+        "NIST defines five modes"
       ],
-      "narration": "A block cipher takes a fixed-length block of text of b bits and a key, and produces a b-bit block of ciphertext. To encrypt a large message, we break it into smaller pieces and encrypt each piece. But when a message of multiple blocks is encrypted using the same key, a number of security issues arise. A mode of operation adapts the block cipher to such an application, and NIST defines five modes."
+      "narration": "AES encrypts exactly one block of 128 bits, which is 16 characters. But an email or a file has thousands of blocks. What do we do? The obvious answer is: cut the message into blocks, and encrypt each one. But when many blocks are encrypted with the same key, a number of security problems appear, as we will see. A mode of operation is a rule for using a block cipher on a long message. It says how the blocks are connected, and how the key is used for each one. NIST defines five modes."
     },
     {
       "title": "What a mode is",
@@ -61,14 +62,14 @@
         }
       ],
       "bullets": [
-        "Adapt a cipher to an application",
-        "Any symmetric block cipher",
+        "Adapts a cipher to a task",
+        "Works with any block cipher",
         "Triple DES, AES"
       ],
-      "narration": "A mode of operation is a technique for enhancing the effect of a cryptographic algorithm or adapting it for an application, such as applying a block cipher to a sequence of data blocks or a data stream. The five NIST modes are intended to cover a wide variety of applications, and they can be used with any symmetric block cipher, including triple DES and AES."
+      "narration": "For example, a mode lets a block cipher encrypt a long series of blocks, or a continuous data stream such as a phone call. The mode is separate from the cipher itself. So the five NIST modes can be used with any symmetric block cipher, including triple DES and AES. Think of the block cipher as an engine, and of the mode as the car built around it. The same engine can drive a truck or a racing car."
     },
     {
-      "title": "The five modes",
+      "title": "The five modes and their uses",
       "slides": [
         "Ch07-Modes of Operation.pdf#4"
       ],
@@ -90,12 +91,12 @@
         }
       ],
       "bullets": [
-        "ECB: single values, e.g. a key",
-        "CBC, CFB: general purpose, authentication",
-        "OFB: noisy channels",
+        "ECB: single values, such as a key",
+        "CBC, CFB: general purpose",
+        "OFB: noisy channels, such as satellites",
         "CTR: high speed"
       ],
-      "narration": "The table lists the five modes and their typical applications. ECB encodes each block independently with the same key: for secure transmission of single values, such as an encryption key. CBC XORs the next plaintext block with the preceding ciphertext block: for general-purpose block-oriented transmission and authentication. CFB processes s bits at a time, feeding back ciphertext: for general-purpose stream-oriented transmission and authentication. OFB is like CFB but feeds back the encryption output, with full blocks: for stream-oriented transmission over a noisy channel, such as satellite communication. And CTR XORs each block with an encrypted counter: for general-purpose block-oriented transmission and high-speed requirements."
+      "narration": "Why five modes, and not just one? Because different jobs have different needs. ECB encrypts each block on its own, and is meant for single short values, such as an encryption key. CBC links each block to the one before it, and is the general-purpose choice for block data. CFB works on small pieces of s bits, so it suits data that arrives as a stream. OFB is similar, but a bit error does not spread. That suits a noisy channel, such as satellite communication. CTR encrypts a counter, and every block can be done at the same time. That suits high-speed requirements. We start with the two block modes, ECB and CBC."
     },
     {
       "title": "Electronic codebook",
@@ -115,10 +116,10 @@
       ],
       "bullets": [
         "Each block encrypted alone",
-        "Same key for every block",
-        "Same block, same ciphertext"
+        "The same key every time",
+        "Same block in, same block out"
       ],
-      "narration": "The simplest mode is the electronic codebook, ECB, mode. The message is broken into b-bit blocks, padding the last block if necessary, and each block of plaintext is encrypted using the same key: C_i = E(K, P_i). Decryption is done one block at a time with the same key. The term codebook is used because, for a given key, there is a unique ciphertext for every b-bit block of plaintext."
+      "narration": "The simplest mode is the electronic codebook, ECB. Cut the message into blocks of b bits, and pad the last block if it is too short. In symbols, C_i = E(K, P_i). To decrypt, do the same backwards, one block at a time. Why the name codebook? For a fixed key, every possible plaintext block has exactly one ciphertext block. You could print all of them in a giant book, like a dictionary from plaintext to ciphertext."
     },
     {
       "title": "ECB, drawn",
@@ -140,9 +141,9 @@
       "bullets": [
         "C_i = E(K, P_i)",
         "P_i = D(K, C_i)",
-        "No link between blocks"
+        "No link between the blocks"
       ],
-      "narration": "The ECB figure shows the blocks side by side, C_i = E(K, P_i) and P_i = D(K, C_i), with no arrow joining one block to the next."
+      "narration": "Drawn as a picture, ECB is just the cipher repeated side by side. For encryption, C_i = E(K, P_i), for each block i. For decryption, P_i = D(K, C_i). Notice what is missing: no arrow joins one block to the next. Each block is completely on its own. That makes ECB simple, but, as we will see, it is also its weakness."
     },
     {
       "title": "The weakness of ECB",
@@ -161,14 +162,14 @@
         }
       ],
       "bullets": [
-        "Structured messages leak",
-        "Known plaintext pairs",
-        "Repeated blocks visible"
+        "Equal blocks: equal ciphertext",
+        "Fixed fields give known pairs",
+        "Structure shows through"
       ],
-      "narration": "For lengthy messages, the ECB mode may not be secure. If the message is highly structured, a cryptanalyst may exploit these regularities: if it is known that the message always starts out with certain predefined fields, the cryptanalyst may have a number of known plaintext and ciphertext pairs to work with, and repeated blocks show up as repeated ciphertext."
+      "narration": "Imagine a message that is highly structured, such as a form. If two plaintext blocks are repeated, their ciphertext blocks are repeated too. So the attacker sees the regularities, without breaking the cipher. Suppose every message starts with the same fixed fields, such as a header. Then the attacker also gets pairs of known plaintext and ciphertext for free. For long messages, ECB may therefore not be secure. ECB is the wrong choice for files, images or long messages."
     },
     {
-      "title": "ECB error propagation",
+      "title": "Errors in ECB",
       "slides": [
         "Ch07-Modes of Operation.pdf#8"
       ],
@@ -185,9 +186,9 @@
       ],
       "bullets": [
         "One bad bit: one bad block",
-        "Other blocks unaffected"
+        "Other blocks: unaffected"
       ],
-      "narration": "In ECB, a single bit error in transmission can create errors in several bits of the corresponding block. However, the error does not have any effect on the other blocks."
+      "narration": "What happens if one bit of the ciphertext is damaged on the way? When that block is decrypted, many of its bits come out wrong, because a good cipher mixes every bit. But the error does not have any effect on the other blocks. Each block is decrypted on its own, so the damage stays in one block. This is the good side of having no links between blocks."
     },
     {
       "title": "Cipher block chaining",
@@ -212,11 +213,11 @@
         }
       ],
       "bullets": [
-        "XOR with the previous ciphertext",
-        "IV for the first block",
-        "Repeats hidden"
+        "XOR with the previous ciphertext block",
+        "An IV for the first block",
+        "Repeats are hidden"
       ],
-      "narration": "Cipher block chaining, CBC, makes the same plaintext block, if repeated, produce different ciphertext blocks. The input to the encryption algorithm is the XOR of the current plaintext block and the preceding ciphertext block, and the same key is used for each block. So repeating patterns are not exposed, and a ciphertext block depends on all blocks before it. An initialization vector, IV, is XORed with the first block; it must be known to both sender and receiver, but unpredictable by a third party."
+      "narration": "How do we stop equal blocks from looking equal? Cipher block chaining, CBC, mixes the previous result into each block. Before a plaintext block is encrypted, it is XORed with the preceding ciphertext block. Now two equal plaintext blocks meet different previous ciphertexts, so they give different ciphertext blocks. Each ciphertext block depends on all the blocks before it. But the first block has no block before it. So it is XORed with an initialization vector, IV, a starting block that both sender and receiver know. A third party must not be able to predict it."
     },
     {
       "title": "CBC, drawn",
@@ -237,9 +238,9 @@
       "bullets": [
         "C_1 = E(K, [IV XOR P_1])",
         "C_j = E(K, [C_(j-1) XOR P_j])",
-        "Decrypt: XOR cancels"
+        "Decrypt: the extra XOR cancels"
       ],
-      "narration": "In the CBC figure, encryption computes C_1 = E(K, [IV XOR P_1]), and then C_j = E(K, [C_(j-1) XOR P_j]): each ciphertext block is carried over to the next XOR. Decryption reverses it: P_1 = IV XOR D(K, C_1), and C_(j-1) XOR D(K, C_j) = C_(j-1) XOR C_(j-1) XOR P_j = P_j, because XORing C_(j-1) twice cancels."
+      "narration": "In a picture, CBC has an arrow from each block to the next. The first block is C_1 = E(K, [IV XOR P_1]). Every later block is C_j = E(K, [C_(j-1) XOR P_j]). Why does decryption work? Decrypting C_j gives back C_(j-1) XOR P_j. The receiver already has C_(j-1), so it XORs it once more. XORing the same block twice cancels it, and P_j is left."
     },
     {
       "title": "Protecting the IV",
@@ -258,11 +259,11 @@
         }
       ],
       "bullets": [
-        "Unpredictable in advance",
-        "Fixed, or sent with ECB",
-        "A changed IV flips bits of P_1"
+        "Must not be predictable",
+        "A fixed value, or sent with ECB",
+        "A false IV flips bits of P_1"
       ],
-      "narration": "On decryption, the same IV is XORed with the output of the decryption algorithm to recover the first block of plaintext. For any given plaintext, it must not be possible to predict the IV in advance. The IV can be a fixed value or sent using ECB encryption. One reason for protecting it: if an opponent can fool the receiver into using a different IV, the opponent can invert selected bits in the first block of plaintext. So long as it is unpredictable, the specific choice of IV is unimportant."
+      "narration": "The receiver needs the same IV to recover the first plaintext block. Can the IV be sent openly? It must be protected, and here is why. Suppose an attacker can make the receiver use a different IV. The IV is XORed directly into the first plaintext block. So every bit the attacker flips in the IV flips the same bit in P_1. The attacker can invert selected bits of the first block, for example change an amount of money. So the IV is a fixed value, or it is sent encrypted with ECB. It must also be unpredictable for any given plaintext. Apart from that, the specific choice of IV is unimportant."
     },
     {
       "title": "{mode} block by block",
@@ -275,23 +276,15 @@
         "{iv}"
       ],
       "calculator": "",
-      "must_say": [
-        {
-          "say": "the ciphertext",
-          "said": [
-            "{c1}",
-            "{c2}"
-          ]
-        }
-      ],
+      "must_say": [],
       "bullets": [
         "C1 = {c1}",
         "C2 = {c2}"
       ],
-      "narration": "The figure runs {mode} on the plaintext blocks {plaintext}, with a toy 8-bit block cipher under key {key} and IV {iv}. The first block is XORed with the IV and encrypted, giving {c1}; the second block is XORed with {c1} and encrypted, giving {c2}. So the ciphertext is {cipher}."
+      "narration": "Let's run {mode} on two small blocks, {plaintext}. We use a toy cipher with 8-bit blocks and the key {key}, and the IV {iv}. For each block, the table shows what is XORed in, and what the toy cipher makes of it. Watch how the first ciphertext block comes back in the second row. The last ciphertext block is {c2}, and it depends on both plaintext blocks."
     },
     {
-      "title": "CBC error propagation",
+      "title": "Errors in CBC",
       "slides": [
         "Ch07-Modes of Operation.pdf#12"
       ],
@@ -307,11 +300,11 @@
         }
       ],
       "bullets": [
-        "P_j garbled",
-        "One bit of P_(j+1) flipped",
-        "Other blocks fine"
+        "P_j: garbled",
+        "P_(j+1): one bit flipped",
+        "Later blocks: fine"
       ],
-      "narration": "In CBC mode, a single bit error in ciphertext block C_j may create an error in most bits of plaintext block P_j during decryption, and it flips the corresponding bit position in plaintext block P_(j+1). Other blocks remain the same."
+      "narration": "And what happens to a bit error in CBC? Suppose one bit of ciphertext block C_j is wrong. Decrypting it garbles most bits of P_j. But C_j is also XORed into the next block, P_(j+1). There it flips exactly the same bit position, and nothing more. From the block after that on, everything is fine again. So an error damages one block and one bit of the next one. That is a small price for hiding repeated blocks."
     },
     {
       "title": "Summary: ECB and CBC",
@@ -320,8 +313,13 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "ECB encrypts every block independently, so equal plaintext blocks give equal ciphertext and structure leaks. CBC XORs each block with the previous ciphertext block, starting from an unpredictable IV, which hides repeats; an error garbles one block and one bit of the next."
+      "bullets": [
+        "ECB: each block alone, repeats show",
+        "CBC: XOR with the previous ciphertext",
+        "The IV: unpredictable, protected",
+        "CBC error: one block and one bit"
+      ],
+      "narration": "A mode tells us how to use a block cipher on a long message. ECB encrypts every block alone, so equal blocks give equal ciphertext, and structure leaks. CBC XORs each block with the previous ciphertext block, starting from an unpredictable IV, which hides repeats. An error in CBC damages one block and one bit of the next."
     }
   ],
   "never_say": [],
@@ -335,11 +333,11 @@
   "notes": "",
   "prediction": {
     "before_scene": 5,
-    "question": "In ECB mode, what happens when the same plaintext block appears twice?",
-    "answer": "It gives the same ciphertext block twice."
+    "question": "In ECB mode, the same plaintext block appears twice in a message. What will the attacker see?",
+    "answer": "The same ciphertext block twice: ECB shows where the plaintext repeats."
   },
   "pause_question": {
-    "question": "In CBC mode, what is XORed with the first plaintext block?",
-    "answer": "The initialization vector, IV."
+    "question": "In CBC mode, what is XORed with the first plaintext block, and why is it needed?",
+    "answer": "The initialization vector, IV. The first block has no previous ciphertext block to be XORed with."
   }
 }

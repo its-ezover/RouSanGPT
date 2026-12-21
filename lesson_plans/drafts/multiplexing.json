@@ -32,11 +32,11 @@
         }
       ],
       "bullets": [
-        "SMTP: TCP 25, HTTP: TCP 80",
-        "DNS: UDP 53, DHCP: UDP 67",
+        "SMTP: TCP 25. HTTP: TCP 80",
+        "DNS: UDP 53. DHCP: UDP 67",
         "Mixed on one link, sorted by port"
       ],
-      "narration": "The slide's picture shows four applications on a client talking to four on a server: SMTP over TCP port 25, HTTP over TCP port 80, DNS over UDP port 53, and DHCP over UDP port 67. Their segments leave the client mixed together on one link, each labelled with its protocol and port, and the server sorts them back out to the right application."
+      "narration": "Picture a client and a server, each running four applications at the same time. SMTP uses TCP port 25, HTTP uses TCP port 80, DNS uses UDP port 53, and DHCP uses UDP port 67. All their segments leave the client through one network link, mixed together. Each segment is labelled with its protocol and its port. At the server, the segments arrive mixed in the same way. How does each one find its application? It reads the label, because the label names the port. Mixing many streams onto one link is called multiplexing, and sorting them out again is called demultiplexing."
     },
     {
       "title": "Multiplexing and demultiplexing",
@@ -57,15 +57,10 @@
         }
       ],
       "bullets": [
-        "Multiplexing: from many sockets, add header",
-        "Demultiplexing: header picks the socket"
+        "Multiplexing: collect data, add a header",
+        "Demultiplexing: the header picks the socket"
       ],
-      "narration": "Many processes on one host use the network at the same time. Multiplexing at the sender means handling data from multiple sockets and adding a transport header, which is later used for demultiplexing. Demultiplexing at the receiver means using the header information to deliver each received segment to the correct socket.",
-      "points": [
-        "-",
-        "handle data",
-        "use header info"
-      ]
+      "narration": "Let's say it more exactly. Multiplexing happens at the sender. The transport layer handles data from multiple sockets, and adds a transport header to each piece. That header is later used for demultiplexing. Demultiplexing happens at the receiver. It uses the header information to deliver each received segment to the correct socket. Think of a family mailbox: the letters for everyone arrive together, and the name on each envelope says who gets it. The port number plays the role of the name."
     },
     {
       "title": "Ports in real apps: YouTube and Zoom",
@@ -92,12 +87,12 @@
         }
       ],
       "bullets": [
-        "YouTube: 443 UDP (QUIC), 443 TCP",
-        "Zoom: UDP 8801-8810 media",
-        "UDP 3478, 3479; TCP 443",
-        "TCP 8801, 8802 if UDP blocked"
+        "YouTube: 443 over UDP (QUIC) and TCP",
+        "Zoom: UDP 8801 to 8810 for media",
+        "UDP 3478, 3479. TCP 443",
+        "TCP 8801, 8802 if UDP is blocked"
       ],
-      "narration": "A student's note on the slide lists the ports two real apps use. YouTube uses port 443 over UDP for the video itself, with the QUIC protocol, and port 443 over TCP for HTTPS and the web page; 443 is the standard port for encrypted traffic. Zoom uses UDP ports 8801 to 8810 for audio and video, UDP 3478 and 3479 to get through firewalls and routers, TCP 443 for joining meetings and control data, and TCP 8801 and 8802 when UDP is blocked. Zoom needs many ports because it does more at once: two-way audio, video and screen sharing."
+      "narration": "Here are the ports of two real apps, from a student's note. YouTube uses port 443 over UDP for the video itself, with a protocol called QUIC. It uses port 443 over TCP for HTTPS and the web page. Why 443 both times? Port 443 is the standard port for encrypted traffic, so firewalls let it through. Zoom uses UDP ports 8801 to 8810 for audio and video. It uses UDP 3478 and 3479 to get through firewalls and routers, and TCP 443 for joining meetings and for control data. If UDP is blocked, it falls back to TCP 8801 and 8802. Zoom needs more ports because it does more at once: two-way audio, video and screen sharing."
     },
     {
       "title": "How demultiplexing works",
@@ -121,7 +116,7 @@
         "Segment: source and destination port",
         "Addresses + ports pick the socket"
       ],
-      "narration": "The host receives IP datagrams. Each datagram has a source IP address and a destination IP address, and carries one transport-layer segment. Each segment has a source port number and a destination port number. The host uses the IP addresses and port numbers to direct the segment to the appropriate socket."
+      "narration": "What exactly does the receiving host look at? The host receives IP datagrams. Each datagram has a source IP address and a destination IP address. Each datagram carries one transport-layer segment. And each segment starts with a source port number and a destination port number, each 16 bits. The host uses the IP addresses and the port numbers to direct the segment to the appropriate socket. Which of these four values it uses depends on the protocol, because UDP and TCP sort differently."
     },
     {
       "title": "Connectionless demultiplexing: UDP",
@@ -141,11 +136,11 @@
         }
       ],
       "bullets": [
-        "Socket has a port number",
-        "Receiver checks only the destination port",
-        "Different sources, same socket"
+        "A socket has a port number",
+        "The receiver checks only the destination port",
+        "Different senders, same socket"
       ],
-      "narration": "A UDP socket has a host-local port number, such as 12534 on the slide. When a host sends a datagram into a UDP socket, it must give the destination IP address and the destination port number. When a host receives a UDP segment, it checks the destination port number in the segment and directs the segment to the socket with that port number. So IP datagrams with the same destination port but different source IP addresses or source port numbers are directed to the same socket at the destination."
+      "narration": "Start with UDP. A UDP socket is created with a host-local port number, for example 12534. When a host sends a datagram into a UDP socket, it must give two things: the destination IP address and the destination port number. When a host receives a UDP segment, it checks only the destination port number. It directs the segment to the socket with that port number. What does that mean for different senders? IP datagrams with the same destination port, but different source IP addresses or source ports, all go to the same socket. A DNS server, for example, has one socket on port 53, and all questions from all clients arrive in it."
     },
     {
       "title": "The UDP example",
@@ -165,17 +160,11 @@
         }
       ],
       "bullets": [
-        "Server socket: 6428",
-        "Client: 9157 to 6428",
-        "Reply: 6428 to 9157"
+        "Server socket: port 6428",
+        "Client: from 9157 to 6428",
+        "Reply: from 6428 to 9157"
       ],
-      "narration": "On the slide, the server's socket uses port 6428, and two clients use ports 9157 and 5775. A segment from the client on port 9157 to the server carries source port 9157 and destination port 6428. The server's answer swaps them: source port 6428, destination port 9157. The source port is the return address the server uses to reply.",
-      "points": [
-        "(6428)",
-        "dest port: 6428",
-        "dest port: 9157",
-        "-"
-      ]
+      "narration": "Here is an example. The server's socket uses port 6428, and two clients use ports 9157 and 5775. A segment from the client on port 9157 to the server carries source port 9157, and destination port 6428. How does the server answer? It swaps them: the reply has source port 6428, and destination port 9157. So the source port is the return address. The server reads it from the arriving segment, and uses it to send its answer to the right client."
     },
     {
       "title": "UDP and TCP clients in code",
@@ -204,15 +193,9 @@
         "UDP: SOCK_DGRAM, sendto with the address",
         "TCP: SOCK_STREAM, connect first",
         "Then send and recv",
-        "Source port: chosen by the OS"
+        "The OS picks the source port"
       ],
-      "narration": "The two client programs on the slide show the difference in code. UDPClient creates its socket with SOCK DGRAM and sends each message with sendto, giving the server's name and port 12000 every time, then reads the answer with recvfrom. TCPClient creates a SOCK STREAM socket and first calls connect to the server name and port 12000; after that it just calls send and recv, because the connection already knows both ends. The client's own source port is picked by the operating system, as the handwritten note marks.",
-      "points": [
-        "UDPClient.py",
-        "SOCK_DGRAM",
-        "clientSocket.connect",
-        "-"
-      ]
+      "narration": "The difference also shows in code. UDPClient creates its socket with SOCK DGRAM, which means datagrams. It sends each message with sendto, and gives the server's name and port 12000 every time. Then it reads the answer with recvfrom. TCPClient creates a SOCK STREAM socket, which means a byte stream. It first calls connect, with the server's name and port 12000. After that it only calls send and recv, without any address, because the connection already knows both ends. Neither client picks its own source port. The operating system chooses a free one."
     },
     {
       "title": "Connection-oriented demultiplexing: TCP",
@@ -232,9 +215,9 @@
       ],
       "bullets": [
         "4-tuple: source IP, source port, dest IP, dest port",
-        "One socket per client"
+        "Each connection: its own socket"
       ],
-      "narration": "A TCP socket is identified by a 4-tuple: the source IP address, the source port number, the destination IP address and the destination port number. The receiver uses all four values to direct the segment to the right socket. A server host may support many simultaneous TCP sockets, each identified by its own 4-tuple. Web servers have a different socket for each connecting client, and non-persistent HTTP even has a different socket for each request."
+      "narration": "TCP is different, because it has connections. A TCP socket is identified by a 4-tuple, four values: the source IP address, the source port number, the destination IP address and the destination port number. The receiver uses all four values to direct a segment to the right socket. So a server host may support many TCP sockets at the same time, each identified by its own 4-tuple. Why would we want that? A web server has a different socket for each connecting client, so their data never gets mixed. Non-persistent HTTP even has a different socket for each request."
     },
     {
       "title": "The TCP example",
@@ -260,17 +243,10 @@
       ],
       "bullets": [
         "All to B, port 80",
-        "A,9157 / C,9157 / C,5775",
+        "A, 9157. C, 9157. C, 5775",
         "Three different sockets"
       ],
-      "narration": "On the slide, three segments all go to IP address B, destination port 80. One comes from host A, port 9157. Two come from host C, from ports 9157 and 5775. Although they share the destination address and port, the segments are demultiplexed to different sockets, because their source addresses or source ports differ. Even the two segments with source port 9157 are told apart by their source IP addresses, A and C.",
-      "points": [
-        "three segments",
-        "A,9157 dest IP, port: B,80",
-        "C,5775",
-        "demultiplexed to different",
-        "C,9157"
-      ]
+      "narration": "Now three segments go to B, port 80. One comes from host A, port 9157. Two come from host C, from ports 9157 and 5775. With UDP, all three would land in one socket. With TCP, they are demultiplexed to different sockets, because their source addresses or source ports differ. Look closely at the two segments with source port 9157. Their ports are equal, but one comes from A and one from C. The source IP address alone tells them apart."
     },
     {
       "title": "A threaded server",
@@ -290,17 +266,11 @@
         }
       ],
       "bullets": [
-        "One process P4, many threads",
+        "One process, P4, with threads",
         "Still one socket per 4-tuple",
-        "Socket is not a process"
+        "A socket is not a process"
       ],
-      "narration": "Many servers are threaded instead. On this slide, server B runs one process, P4, with a thread for each connection. The segments from A, port 9157, and from C, ports 5775 and 9157, still go to three different sockets, because their 4-tuples differ, but all three sockets now belong to the same process. So a socket is not the same thing as a process: one process can hold many connection sockets.",
-      "points": [
-        "threaded server",
-        "P4",
-        "A,9157 dest IP, port: B,80",
-        "P4"
-      ]
+      "narration": "Many servers work with threads instead of separate processes. A thread is a light part of a program that runs side by side with others. Here server B runs one process, P4, with one thread for each connection. The segments from A, port 9157, and from C, ports 5775 and 9157, still go to three different sockets, because their 4-tuples differ. But all three sockets now belong to the same process. So a socket is not the same thing as a process: one process can hold many connection sockets."
     },
     {
       "title": "Summary: multiplexing",
@@ -311,10 +281,11 @@
       "must_say": [],
       "bullets": [
         "Sender multiplexes: adds port numbers",
-        "UDP: destination port only, one shared socket",
-        "TCP: the whole 4-tuple, a socket per connection"
+        "UDP: destination port only",
+        "TCP: the whole 4-tuple",
+        "So: one TCP socket per connection"
       ],
-      "narration": "The sender multiplexes data from many sockets by adding port numbers; the receiver demultiplexes by reading them. UDP uses only the destination port, so many senders share one socket. TCP uses the full 4-tuple, so every connection gets its own socket."
+      "narration": "The sender multiplexes data from many sockets by adding port numbers, and the receiver demultiplexes by reading them. UDP uses only the destination port, so many senders share one socket. TCP uses the full 4-tuple, so every connection gets its own socket."
     }
   ],
   "never_say": [],
@@ -322,11 +293,11 @@
   "notes": "",
   "prediction": {
     "before_scene": 9,
-    "question": "Three TCP segments reach B on port 80, from A port 9157, C port 9157 and C port 5775. How many sockets receive them?",
+    "question": "Three TCP segments reach B on port 80: from A port 9157, from C port 9157 and from C port 5775. How many sockets receive them?",
     "answer": "Three different sockets: TCP demultiplexes with the whole 4-tuple."
   },
   "pause_question": {
     "question": "Which values does UDP demultiplexing use to choose the socket?",
-    "answer": "Only the destination port number (and the destination IP address)."
+    "answer": "Only the destination port number, on the destination host."
   }
 }

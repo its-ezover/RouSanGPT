@@ -15,7 +15,7 @@
   "inputs": {},
   "scenes": [
     {
-      "title": "Two approaches",
+      "title": "Two ways to get random bits",
       "slides": [
         "Ch08-Stream Ciphers and PRNGs.pdf#1"
       ],
@@ -32,13 +32,13 @@
         }
       ],
       "bullets": [
-        "PRNG: algorithm, deterministic",
-        "TRNG: physical source"
+        "PRNG: computed by an algorithm",
+        "TRNG: taken from the physical world"
       ],
-      "narration": "Generating random bit streams is very important in cryptography, and there are two approaches. Pseudorandom number generators, PRNGs, also called deterministic random bit generators, DRBGs, compute bits deterministically using an algorithm. True random number generators, TRNGs, also called non-deterministic random bit generators, NRBGs, produce bits non-deterministically, using a physical source that produces some sort of random output."
+      "narration": "Cryptography needs random bits all the time, for keys and for other secret values. Where do they come from? There are two approaches. A pseudorandom number generator, PRNG, computes the bits with an algorithm. It is deterministic, which means: the same start always gives the same bits. Its other name says just that: a deterministic random bit generator, DRBG. A true random number generator, TRNG, measures something in the physical world that is really unpredictable. So it is non-deterministic, and it is also called an NRBG."
     },
     {
-      "title": "Uses in cryptography",
+      "title": "What cryptography uses them for",
       "slides": [
         "Ch08-Stream Ciphers and PRNGs.pdf#2"
       ],
@@ -58,12 +58,12 @@
         "Nonces against replay",
         "Session keys",
         "RSA primes",
-        "Stream cipher key streams"
+        "Key streams"
       ],
-      "narration": "Random numbers are used in key distribution and mutual authentication schemes, where nonces in handshaking prevent replay attacks; in session key generation; in generating keys for RSA, by selecting a random possible prime and checking whether it is prime; and in generating a bit stream, the key stream, for symmetric stream encryption."
+      "narration": "Here are four uses of random numbers. First, nonces in handshakes. A fresh random value in each login stops an attacker from replaying an old recorded message. Second, session keys: a new key for each connection. Third, keys for RSA. RSA needs large primes, so we pick a random large number and test whether it is prime. Fourth, the key stream of a stream cipher, which is XORed with the data."
     },
     {
-      "title": "Randomness and unpredictability",
+      "title": "What makes a number random enough?",
       "slides": [
         "Ch08-Stream Ciphers and PRNGs.pdf#3"
       ],
@@ -81,11 +81,11 @@
         }
       ],
       "bullets": [
-        "Uniform",
-        "Independent",
-        "Unpredictable"
+        "Uniform: as many 1s as 0s",
+        "Independent: no part reveals another",
+        "Unpredictable: no guessing the next"
       ],
-      "narration": "In all these applications, the numbers must be statistically uniform, meaning the frequency of ones and zeros is approximately equal; independent, so no subsequence can be inferred from the others; and unpredictable, so the next numbers cannot be guessed. True random numbers provide this, and care is needed with generated random numbers."
+      "narration": "What must these numbers be like? Three things. They must be uniform: in a long stream, there are about as many ones as zeros. They must be independent: no part of the stream can be worked out from the other parts. And they must be unpredictable. Here is why the last one is separate. The digits of pi look uniform and independent, but anyone can calculate them. A key made from them would be worthless. True random numbers have all three properties. Generated numbers need care."
     },
     {
       "title": "Pseudorandom numbers",
@@ -105,14 +105,14 @@
         }
       ],
       "bullets": [
-        "Deterministic algorithms",
-        "Pass many randomness tests",
-        "Unbounded-length stream"
+        "Computed, so not truly random",
+        "But they pass randomness tests",
+        "Any length: a stream"
       ],
-      "narration": "Cryptographic applications typically use algorithmic techniques for random number generation. These algorithms are deterministic, so the sequences are not statistically random, but if the algorithm is good, the resulting sequences will pass many tests of randomness. They are called pseudorandom numbers, created by pseudorandom number generators, and under most circumstances they perform as well as random numbers would for a given use. A PRNG delivers an unbounded-length sequence: a stream."
+      "narration": "In practice, cryptography mostly uses algorithms to make random numbers. An algorithm is deterministic, so its numbers are not truly random. But if the algorithm is good, the numbers pass many tests of randomness. We call them pseudorandom numbers, which means they only seem random. For almost every use, they work as well as true random numbers. A PRNG can deliver a sequence of any length, a stream of bits that never has to end."
     },
     {
-      "title": "TRNG and PRNG sources",
+      "title": "Where the randomness comes from",
       "slides": [
         "Ch08-Stream Ciphers and PRNGs.pdf#4"
       ],
@@ -128,11 +128,11 @@
         }
       ],
       "bullets": [
-        "TRNG: disk, mouse, keystroke timing",
-        "/dev/random in Linux",
-        "PRNG: output fixed by the seed"
+        "TRNG: disk timing, mouse, keystrokes",
+        "Linux: /dev/random",
+        "PRNG: everything follows from the seed"
       ],
-      "narration": "A TRNG is based on physical randomness: the operating system can gather disk timing, mouse moves, keystroke timing patterns and disk electrical activity, as /dev/random does in Linux, or a special-purpose device such as a noisy diode can be used. A PRNG takes a fixed value, the seed, and its output bit stream is determined solely by that seed; quite often, the seed is generated by a TRNG."
+      "narration": "A TRNG needs a physical source. The operating system can collect timings that nobody controls exactly: the timing of the disk, the moves of the mouse, and the moments between your keystrokes. Linux collects such events in /dev/random. A special device can also be used, such as a noisy diode. A PRNG works differently. It starts from a fixed value, the seed, and its output is determined solely by that seed. Same seed, same stream, every time. That is why the seed is often made by a TRNG."
     },
     {
       "title": "TRNG, PRNG and PRF",
@@ -153,13 +153,13 @@
       ],
       "bullets": [
         "TRNG: entropy source to bits",
-        "PRNG: seed to open-ended stream",
-        "PRF: fixed length, keys and nonces"
+        "PRNG: seed to an endless stream",
+        "PRF: seed to a fixed-length value"
       ],
-      "narration": "The figure compares three generators. A TRNG converts a source of true randomness, often referred to as an entropy source, to binary, giving a random bit stream. A PRNG feeds a seed, a fixed value, into a deterministic algorithm, with its output fed back, and produces an open-ended pseudorandom bit stream, the key stream; the output is determined solely by the input value. A PRF takes a seed plus context-specific values and produces a fixed-length pseudorandom value, such as keys and nonces. Quite often, the seed is generated by a TRNG."
+      "narration": "Let's compare three kinds of generators. A TRNG takes a source of true randomness, called an entropy source, and turns it into bits. A PRNG takes a seed and runs a deterministic algorithm. Its output is fed back into it, and out comes an open-ended stream of pseudorandom bits. A third kind, a pseudorandom function, PRF, takes a seed plus some values for the specific use. It produces a single fixed-length value, such as a key or a nonce. In all three cases, the output can only be as unpredictable as what went in."
     },
     {
-      "title": "Why use a PRNG",
+      "title": "Why use a PRNG at all?",
       "slides": [
         "Ch08-Stream Ciphers and PRNGs.pdf#8"
       ],
@@ -175,11 +175,11 @@
         }
       ],
       "bullets": [
-        "Seed must be secret",
-        "Seed from a TRNG",
-        "Stream ciphers need a PRNG"
+        "The seed must stay secret",
+        "Seed: usually from a TRNG",
+        "A stream cipher needs a PRNG"
       ],
-      "narration": "The seed must be secure: if an adversary knows it, they can determine the output, so it must be random or pseudorandom, and is typically generated by a TRNG. If a TRNG is available, why use a PRNG? For a stream cipher, a TRNG is not practical: the sender would need to generate a keystream of bits as long as the plaintext, and then transmit both the keystream and the ciphertext securely."
+      "narration": "The seed must be kept secret. An attacker who knows it can compute the whole output. So the seed itself should be random, and is typically made by a TRNG. But then why not use the TRNG for everything? Think of a stream cipher. With a TRNG, the sender would make a key stream as long as the message. Then the receiver needs that stream too, so it must be sent securely, as long as the message itself. That is not practical. With a PRNG, both sides share only a short seed, and each makes the same long stream."
     },
     {
       "title": "Summary: random and pseudorandom numbers",
@@ -188,8 +188,13 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "Cryptography needs random numbers that are uniform, independent and unpredictable, for nonces, keys and key streams. TRNGs collect physical randomness; PRNGs stretch a secret seed, often from a TRNG, into a long deterministic stream that a receiver can regenerate."
+      "bullets": [
+        "Uniform, independent, unpredictable",
+        "TRNG: physical randomness",
+        "PRNG: a secret seed, stretched",
+        "The seed often comes from a TRNG"
+      ],
+      "narration": "Cryptography needs random numbers that are uniform, independent and unpredictable, for nonces, keys and key streams. A TRNG collects physical randomness. A PRNG stretches a secret seed into a long deterministic stream, which the receiver can make again. The seed often comes from a TRNG."
     }
   ],
   "never_say": [],
@@ -197,8 +202,8 @@
   "notes": "",
   "prediction": {
     "before_scene": 5,
-    "question": "Why do stream ciphers use a PRNG instead of a TRNG for the key stream?",
-    "answer": "Because the receiver can regenerate a PRNG stream from the seed; a TRNG stream would have to be sent securely."
+    "question": "A stream cipher needs a key stream as long as the message. Why not simply use a true random number generator for it?",
+    "answer": "The receiver would need the same stream, sent securely and as long as the message. A PRNG only needs a short shared seed."
   },
   "pause_question": {
     "question": "What are the three requirements for random numbers in cryptography?",

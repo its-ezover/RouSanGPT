@@ -35,10 +35,10 @@
         }
       ],
       "bullets": [
-        "Per datagram: guaranteed delivery, < 40 ms",
-        "Per flow: order, bandwidth, jitter"
+        "One datagram: guaranteed delivery, under 40 ms",
+        "A flow: order, bandwidth, little jitter"
       ],
-      "narration": "What service model should the channel that transports datagrams from the sender to the receiver offer? For individual datagrams, example services are guaranteed delivery, and guaranteed delivery with less than 40 milliseconds of delay. For a flow of datagrams, example services are in-order delivery, a guaranteed minimum bandwidth, and restrictions on changes in the inter-packet spacing, the jitter."
+      "narration": "The network layer carries datagrams from sender to receiver. But what exactly should it promise? That promise is called its service model. Think about what an app might want. For individual datagrams, one example is guaranteed delivery: every datagram arrives. A stronger one is guaranteed delivery with less than 40 milliseconds of delay, which a phone call would love. For a whole flow of datagrams, other services are possible. In-order delivery means that datagrams arrive in the order they were sent. A guaranteed minimum bandwidth means that the flow always gets at least some rate. And limits on jitter mean that the spacing between packets stays steady, so a video plays smoothly. Jitter is the variation in that spacing."
     },
     {
       "title": "Service models compared",
@@ -65,10 +65,10 @@
       ],
       "bullets": [
         "Internet: best effort, no guarantees",
-        "ATM CBR: constant rate",
-        "ABR: minimum + feedback"
+        "ATM CBR: constant rate, guaranteed",
+        "ATM ABR: a minimum, plus feedback"
       ],
-      "narration": "The table compares network architectures. The Internet offers best effort: no bandwidth guarantee, no loss guarantee, no order guarantee, no timing guarantee, and no congestion feedback; congestion is inferred via loss. ATM, Asynchronous Transfer Mode, offers more. ATM CBR gives a constant rate, with guarantees on loss, order and timing. ATM VBR gives a guaranteed rate. ATM ABR gives a guaranteed minimum, keeps order, and gives congestion feedback. ATM UBR gives no guarantees but keeps order."
+      "narration": "So what does the Internet promise? Best effort, which gives no bandwidth guarantee, no loss guarantee, no order guarantee, and no timing guarantee. It does not even report congestion: senders must infer it from losses. Other network architectures promised more. ATM, Asynchronous Transfer Mode, offered several service classes. ATM CBR, constant bit rate, guarantees a constant rate, no loss, the order, and the timing. ATM VBR guarantees a variable rate. ATM ABR guarantees a minimum rate, keeps the order, and gives congestion feedback. ATM UBR gives no guarantees, but keeps the order. So the Internet offers the least of all."
     },
     {
       "title": "Why best effort is enough",
@@ -86,11 +86,11 @@
         }
       ],
       "bullets": [
-        "Simple, widely deployed",
-        "Enough bandwidth provisioned",
-        "CDNs, congestion control"
+        "Simple: it spread everywhere",
+        "Enough bandwidth, most of the time",
+        "CDNs and congestion control help"
       ],
-      "narration": "Why does the Internet succeed with best effort? Its simplicity made it widely deployed. Enough bandwidth is often provisioned, so real-time apps such as voice and video perform well enough most of the time. Replication of services, with content distribution networks close to the clients, helps further, and congestion control of elastic services keeps the network usable."
+      "narration": "If the Internet promises nothing, why did it win? First, its simplicity. A network that promises nothing is easy to build, so it was deployed everywhere. Second, enough bandwidth is often provisioned. When links are fast and not too busy, voice and video work well enough most of the time, even without guarantees. Third, services are replicated: content distribution networks keep copies close to the clients, so data travels only a short way. And congestion control in elastic apps, like TCP, keeps the network usable when it is busy. In short, guarantees are expensive, and plenty of capacity was cheaper."
     },
     {
       "title": "Summary: network service models",
@@ -99,8 +99,13 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "A network layer could promise delivery, delay, order, bandwidth or jitter. The Internet promises none: it is best effort, and congestion is inferred from loss. ATM offered guaranteed classes, but the Internet's simple model, with enough bandwidth and CDNs, has been enough."
+      "bullets": [
+        "Possible: delivery, delay, order, bandwidth",
+        "Internet: best effort, no promises",
+        "ATM: guaranteed classes",
+        "Best effort plus capacity was enough"
+      ],
+      "narration": "A network layer could promise delivery, delay, order, bandwidth or low jitter. The Internet promises none of them. It is best effort, and congestion is inferred from loss. ATM offered guaranteed classes, but the Internet's simple model, with enough bandwidth and CDNs, has been enough."
     }
   ],
   "never_say": [],
@@ -108,11 +113,11 @@
   "notes": "",
   "prediction": {
     "before_scene": 2,
-    "question": "Does the Internet network service model guarantee delivery, order or timing?",
+    "question": "Does the Internet's network service model guarantee delivery, order or timing?",
     "answer": "None of them: it is best effort."
   },
   "pause_question": {
-    "question": "Which ATM network service model class gives a constant rate?",
+    "question": "Which ATM service class gives a constant rate?",
     "answer": "ATM CBR, constant bit rate."
   }
 }

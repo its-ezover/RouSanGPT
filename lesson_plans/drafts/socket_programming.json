@@ -13,7 +13,7 @@
   "inputs": {},
   "scenes": [
     {
-      "title": "Socket programming",
+      "title": "A socket: the door of a program",
       "slides": [],
       "picture": "none",
       "inputs": [],
@@ -28,16 +28,16 @@
         }
       ],
       "bullets": [
-        "Client and server programs",
-        "UDP: independent packets",
-        "TCP: reliable byte stream"
+        "Client and server: two programs",
+        "Socket: the door to the network",
+        "UDP: single packets. TCP: a byte stream"
       ],
-      "narration": "A network application is a pair of programs, a client and a server, that talk through sockets. The developer chooses the transport protocol: UDP, which sends independent packets, or TCP, which gives a reliable byte stream over a connection. The textbook writes the same app both ways: the client sends a line of text, and the server answers."
+      "narration": "How does your own program send something over the Internet? A network application is really two programs: a client on one computer, and a server on another. A program does not touch the network itself. It uses a socket, which is like a door: what you push out of it, the operating system delivers. When you create a socket, you must choose what stands behind the door. UDP carries single, independent packets, like postcards. TCP first opens a connection, and then carries a stream of bytes, in order and without loss. Let's build the same small application with both: the client sends a line of text, and the server answers."
     },
     {
-      "title": "UDP sockets",
+      "title": "UDP sockets: an address on every packet",
       "slides": [],
-      "picture": "none",
+      "picture": "anim_message_exchange:udp_sockets",
       "inputs": [],
       "calculator": "",
       "must_say": [
@@ -56,14 +56,14 @@
         }
       ],
       "bullets": [
-        "No connection",
-        "Address on every packet",
-        "sendto / recvfrom"
+        "No connection first",
+        "sendto: message plus address",
+        "recvfrom: message plus sender's address"
       ],
-      "narration": "With UDP there is no connection. The sender attaches the destination's IP address and port number to each packet, and the receiver reads them from each packet it receives. The UDP client creates a socket with SOCK DGRAM, and calls sendto with the message and the server's address. The UDP server binds its socket to its port, then waits in recvfrom; each message comes with the client's address, which the server uses to send the answer back."
+      "narration": "UDP is the simple case, because there is no connection. The UDP client calls sendto with two things: the message, and the server's address. That address is an IP address and a port number, and it must be attached to each packet, as on every postcard. The server waits in a call named recvfrom. It gets the message, and also the address of the client that sent it. Without that address, it would not know where to answer. So the server calls sendto with the answer and the client's address. If a packet is lost, UDP does nothing about it: your program has to notice."
     },
     {
-      "title": "A TCP server and client",
+      "title": "A TCP server and client in Python",
       "slides": [
         "Chapter_2_V7.01-DrRousan-July2023.pptx#70"
       ],
@@ -91,7 +91,7 @@
         "Loop: recv, then sendall",
         "Client: connect, sendall, recv"
       ],
-      "narration": "With TCP, the client and server first set up a connection. The slide's server, written in Python, creates a socket with AF INET and SOCK STREAM, binds it to host 127.0.0.1 and port 65432, and calls listen. Then accept waits for a client. In its loop, the server receives data with recv, up to 1024 bytes at a time, and sends it back with sendall; when recv returns no data, the loop ends. The client creates its own socket, calls connect with the same host and port, reads a message typed by the user, sends it with sendall, and prints what recv brings back."
+      "narration": "With TCP, the server must be ready before anybody can connect. So it creates a socket, and binds it to a host and a port: here host 127.0.0.1, port 65432. The address 127.0.0.1 means this same computer, which is handy for a test. Then the server calls listen, and accept waits until a client comes. After that it runs a loop. It receives data with recv, up to 1024 bytes at a time, and sends the same data back with sendall. If recv brings no data, the client is gone, so the loop breaks. The client is shorter. It calls connect with the same host and port, sends the message that the user typed, and prints what comes back. Notice that sendall needs no address, because the connection already knows both ends."
     },
     {
       "title": "The echo on the network",
@@ -116,16 +116,15 @@
       ],
       "bullets": [
         "connect: SYN, SYNACK, ACK",
-        "Message to the server",
-        "Same bytes back",
-        "close"
+        "The message, then the same bytes",
+        "close: recv returns nothing"
       ],
-      "narration": "On the network, the client's connect call starts the TCP handshake with a SYN to port 65432. The server's TCP answers with SYNACK, and accept hands the program a socket for this client. The client's ACK completes the connection. The client's sendall carries the typed message to the server. The server's sendall carries the same bytes back. Finally the client closes the connection, so the server's next recv returns nothing."
+      "narration": "What travels on the network while these two programs run? The client calls connect, and its TCP sends a SYN to port 65432: may I open a connection? The server's TCP answers with a SYNACK, and accept returns a new connection socket. The client sends an ACK, and now both sides know that the connection is open. Your program did not write these three messages, TCP did. Next comes the user's text, with sendall. The server's sendall returns the same bytes, like an echo in the mountains. At the end the client closes the connection, and the server's recv returns nothing."
     },
     {
-      "title": "Welcoming socket and connection socket",
+      "title": "Two kinds of server sockets",
       "slides": [],
-      "picture": "none",
+      "picture": "anim_message_exchange:tcp_sockets",
       "inputs": [],
       "calculator": "",
       "must_say": [
@@ -138,10 +137,11 @@
         }
       ],
       "bullets": [
-        "Welcoming socket: listens",
-        "accept: one connection socket per client"
+        "Welcoming socket: only for connecting",
+        "Connection socket: one for each client",
+        "Data never gets mixed"
       ],
-      "narration": "A TCP server has two kinds of sockets. The welcoming socket is the one it listens on: every client first knocks on it. For each client that connects, accept creates a new connection socket, dedicated to that client. So a server can serve many clients at the same time, each over its own connection socket, while the welcoming socket keeps waiting for new ones."
+      "narration": "How can one server talk with many clients, and not mix up their data? Client 1 connects to the welcoming socket, which is like knocking at the front door. The server then makes a connection socket for this client alone, and client 1 sends its data there. Now client 2 knocks at the same door. It gets connection socket 2, and sends its data to that one. So the welcoming socket never carries any data, it only lets clients in. Think of a restaurant: one person welcomes everybody at the door, and each table then has its own waiter. The call accept is the moment when the guest is taken to a table."
     },
     {
       "title": "Summary: socket programming",
@@ -150,20 +150,25 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "UDP apps send each packet with its destination address, using sendto and recvfrom, with no connection. TCP apps connect first: the server binds, listens and accepts on a welcoming socket, gets one connection socket per client, and both sides then send and receive a reliable byte stream."
+      "bullets": [
+        "Socket: a program's door to the network",
+        "UDP: sendto with an address each time",
+        "TCP: connect first, then a byte stream",
+        "TCP server: one socket for each client"
+      ],
+      "narration": "A program reaches the network through a socket. With UDP there is no connection, so each packet carries its address: sendto and recvfrom. With TCP the server binds, listens and accepts, and the client connects. The server then has one connection socket for each client, and the bytes arrive in order."
     }
   ],
   "never_say": [],
   "slide_typos": [],
   "notes": "Slide 70 (Python TCP echo) plus textbook section 2.7 (Kurose 7th ed. pp. 187-199).",
   "prediction": {
-    "before_scene": 3,
-    "question": "In the TCP echo server, what does accept return when a client connects?",
-    "answer": "A new connection socket dedicated to that client."
+    "before_scene": 5,
+    "question": "Two clients are connected to the same TCP server at the same port. How do you think the server keeps their data apart?",
+    "answer": "Each client gets a connection socket of its own."
   },
   "pause_question": {
-    "question": "Which socket calls does a UDP client use to send and receive?",
-    "answer": "sendto and recvfrom, with no connection."
+    "question": "Why must a UDP program give the address with every packet, while a TCP program does not?",
+    "answer": "UDP has no connection. A TCP connection already knows both ends."
   }
 }

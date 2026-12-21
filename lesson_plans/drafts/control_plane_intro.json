@@ -30,11 +30,11 @@
         }
       ],
       "bullets": [
-        "Forwarding: data plane",
-        "Routing: control plane",
-        "Per-router vs centralized"
+        "Forwarding: the data plane",
+        "Routing: the control plane",
+        "Per-router or centralized"
       ],
-      "narration": "Recall the two network-layer functions. Forwarding moves packets from a router's input to the appropriate router output: the data plane. Routing determines the route taken by packets from the source to the destination: the control plane. There are two approaches to structuring the network control plane: per-router control, the traditional approach used by OSPF and RIP, and logically centralized control, SDN, software defined networking."
+      "narration": "Let's recall the two network-layer functions. Forwarding moves packets from a router's input to the right router output. That is the data plane. Routing determines the route that packets take from the source to the destination. That is the control plane, and this chapter is about it. Who computes the routes? There are two ways to structure the control plane. Per-router control is the traditional way, used by OSPF and RIP. Logically centralized control is SDN, software defined networking."
     },
     {
       "title": "Per-router control plane",
@@ -53,11 +53,11 @@
         }
       ],
       "bullets": [
-        "An algorithm in every router",
-        "Routers talk to each other",
-        "e.g. RIP"
+        "A routing algorithm in every router",
+        "The routers talk to each other",
+        "For example RIP"
       ],
-      "narration": "In per-router control, individual routing algorithm components in each and every router interact in the control plane. This is called traditional routing. For example, the RIP routing protocol runs on each router and interacts with RIP on the other routers. Each router's routing algorithm then fills its own forwarding table."
+      "narration": "In per-router control, a part of the routing algorithm runs in each and every router. These parts interact with each other in the control plane. This is called traditional routing. For example, the routing protocol RIP runs on each router, and exchanges information with RIP on the neighbouring routers. From what it learns, each router's routing algorithm fills its own forwarding table. No router sees the whole network. Each one only talks to its neighbours, and together they still find good paths."
     },
     {
       "title": "Logically centralized control plane",
@@ -77,11 +77,11 @@
         }
       ],
       "bullets": [
-        "Remote controller",
-        "Local control agents (CAs)",
+        "A remote controller",
+        "Local control agents, CAs",
         "SDN"
       ],
-      "narration": "In a logically centralized control plane, a distinct, typically remote, controller interacts with local control agents, CAs, in the routers. This is SDN. The controller computes the forwarding tables, and the control agents install them; the routers themselves don't run a routing algorithm."
+      "narration": "In a logically centralized control plane, a distinct, typically remote controller computes the routes. It interacts with small local control agents, CAs, in the routers. This is SDN. The controller computes the forwarding tables, and the control agents install them. The routers themselves do not run a routing algorithm. Why logically centralized? It acts as one controller, but in practice it may run on several servers, so that one failure does not stop the network."
     },
     {
       "title": "Summary: the control plane",
@@ -90,8 +90,13 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "The control plane decides the routes that the data plane follows. It can be spread over every router, as in traditional routing with RIP and OSPF, or logically centralized in a remote SDN controller that talks to control agents in the routers."
+      "bullets": [
+        "The control plane picks the routes",
+        "Per-router: RIP and OSPF",
+        "Centralized: an SDN controller",
+        "Data plane: forwards along them"
+      ],
+      "narration": "The control plane decides the routes that the data plane follows. It can be spread over every router, as in traditional routing with RIP and OSPF. Or it can be logically centralized in a remote SDN controller, which talks to control agents in the routers."
     }
   ],
   "never_say": [],
@@ -99,11 +104,11 @@
   "notes": "",
   "prediction": {
     "before_scene": 3,
-    "question": "In an SDN control plane, which part computes the forwarding tables?",
+    "question": "In an SDN control plane, which part do you think computes the forwarding tables?",
     "answer": "The remote, logically centralized controller."
   },
   "pause_question": {
     "question": "Which two approaches can structure the network control plane?",
-    "answer": "Per-router control (traditional) and logically centralized control (SDN)."
+    "answer": "Per-router control, the traditional way, and logically centralized control, SDN."
   }
 }

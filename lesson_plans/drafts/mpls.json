@@ -29,9 +29,10 @@
       ],
       "bullets": [
         "Layer 2.5",
-        "Over ATM, Frame Relay, SONET, Ethernet"
+        "Works over ATM, Frame Relay, SONET, Ethernet",
+        "Packet switched"
       ],
-      "narration": "Multiprotocol label switching, MPLS, operates between layer 2, the data link layer, and layer 3, the network layer: a layer 2.5 protocol. It supports layer 2 technologies such as Asynchronous Transfer Mode, Frame Relay, SONET or Ethernet, and it eliminates the need for multiple layer-2 networks to satisfy different types of traffic. MPLS is a packet-switched network."
+      "narration": "MPLS, multiprotocol label switching, does not fit neatly into one layer. It works between layer 2, the link layer, and layer 3, the network layer. So it is often called a layer 2.5 protocol. It can run over many layer 2 technologies, such as ATM, Frame Relay, SONET or Ethernet. So a provider no longer needs a separate layer 2 network for each type of traffic. MPLS is a packet-switched network, like IP. What it adds is a short label on each packet."
     },
     {
       "title": "The MPLS header",
@@ -57,11 +58,11 @@
         }
       ],
       "bullets": [
-        "Fixed-length label, fast lookup",
-        "Between link and IP headers",
+        "A fixed-length label: a fast lookup",
+        "Between the link and IP headers",
         "20-bit label, Exp, S, TTL"
       ],
-      "narration": "The initial goal of MPLS was high-speed IP forwarding using a fixed length label instead of the IP address: a fast lookup with a fixed length identifier, rather than longest prefix matching. It borrows ideas from the virtual circuit approach, but the IP datagram still keeps its IP address. The MPLS header sits between the link-layer header, PPP or Ethernet, and the IP header. It has a 20-bit label, the Exp bits, reserved for experimental use, an S bit, and a TTL."
+      "narration": "Why add a label at all? The first goal of MPLS was fast IP forwarding. Longest prefix matching on IP addresses is slow. Looking up a short, fixed-length label is fast, like looking up a number in a list. The idea is borrowed from virtual circuits, but the IP datagram still keeps its IP address. The MPLS header sits between the link-layer header, such as PPP or Ethernet, and the IP header. It has a 20-bit label, then the Exp bits, reserved for experiments, then an S bit, and a TTL. The S bit marks the bottom of the label stack: S = 1 means that this is the last label."
     },
     {
       "title": "MPLS operation",
@@ -82,13 +83,12 @@
         }
       ],
       "bullets": [
-        "1a. OSPF, IS-IS: reachability",
-        "1b. LDP: label mappings",
-        "2. Ingress labels",
-        "3. Core swaps",
-        "4. Egress removes"
+        "1a: OSPF, IS-IS find the networks",
+        "1b: LDP hands out labels",
+        "2: the ingress adds a label",
+        "3, 4: the core swaps, the egress removes"
       ],
-      "narration": "MPLS works in four steps. 1a: existing routing protocols, such as OSPF and IS-IS, establish reachability to the destination networks. 1b: the Label Distribution Protocol, LDP, establishes label to destination network mappings. 2: the ingress edge LSR, a label switch router, receives a packet, performs layer 3 value-added services, and labels the packet. 3: the LSRs in the core switch packets using label swapping. 4: the edge LSR at the egress removes the label and delivers the packet."
+      "narration": "MPLS works in four steps. Step 1a: ordinary routing protocols, such as OSPF and IS-IS, find out how to reach the destination networks. Step 1b: the Label Distribution Protocol, LDP, decides which label stands for which destination network. Step 2: a packet arrives at the ingress, the edge label switch router, or LSR, where it enters the MPLS network. The ingress does its layer 3 work once, and adds a label to the packet. Step 3: the LSRs in the core forward the packet by its label alone, and swap the label at each hop. Step 4: the edge LSR at the egress removes the label, and delivers the packet. So the expensive IP lookup happens only at the edge."
     },
     {
       "title": "Encapsulations, and a captured packet",
@@ -108,11 +108,11 @@
         }
       ],
       "bullets": [
-        "PPP, MAC or ATM header, then label",
-        "Type 0x8847",
+        "Label after the PPP or MAC header",
+        "Ethernet type 0x8847",
         "Label 19, S = 1, TTL 254"
       ],
-      "narration": "One or more labels are appended to the packet. Over SONET or SDH, the label goes between the PPP header and the layer 3 packet; on a LAN, between the MAC header and the packet; and in ATM, the label is carried in the cell header itself. The Wireshark capture shows a ping from 192.168.1.1 to 192.168.4.1. Frame 46's Ethernet type is 0x8847, an MPLS label switched packet, and its MPLS header has label 19, experimental bits 0, the bottom of label stack bit S = 1, and a TTL of 254; the IP header follows."
+      "narration": "Where does the label go? One or more labels are put in front of the packet. Over SONET or SDH links, the label sits between the PPP header and the layer 3 packet. On a LAN, it sits between the MAC header and the packet. In ATM, the label is carried in the cell header itself. Here is a real capture with Wireshark, of a ping from 192.168.1.1 to 192.168.4.1. Frame 46 has the Ethernet type 0x8847, which means an MPLS label switched packet. Its MPLS header has label 19, experimental bits 0, the bottom of stack bit S = 1, and a TTL of 254. After it follows the normal IP header."
     },
     {
       "title": "Label-switched routers",
@@ -137,11 +137,11 @@
         }
       ],
       "bullets": [
-        "Forward by label only",
-        "Separate MPLS table",
+        "Forward by the label only",
+        "A separate MPLS table",
         "Traffic engineering, fast reroute"
       ],
-      "narration": "MPLS capable routers are known as label-switched routers. They forward packets to the outgoing interface based only on the label value, without inspecting the IP address. The MPLS forwarding table is distinct from the IP forwarding table. This gives flexibility: MPLS forwarding decisions can differ from those of IP. They can use the destination and source addresses to route flows to the same destination differently, which is traffic engineering, and they can re-route flows quickly if a link fails, with pre-computed backup paths."
+      "narration": "Routers that understand MPLS are called label-switched routers. They forward packets based only on the label value, without looking at the IP address. Their MPLS forwarding table is separate from the IP forwarding table. That gives flexibility: MPLS can make different decisions than IP would. For example, it can send two flows to the same destination along different paths, based on the source address as well. That is called traffic engineering. And if a link fails, it can switch flows quickly to backup paths that were computed in advance. That is useful for voice calls, which cannot wait for routing to settle."
     },
     {
       "title": "IP paths",
@@ -160,11 +160,11 @@
         }
       ],
       "bullets": [
-        "Destination address alone",
-        "R5 and R6 traffic merge at R4",
-        "Both then share one route"
+        "IP: by destination alone",
+        "R5 and R6 traffic meet at R4",
+        "Then both take the same route"
       ],
-      "narration": "With IP routing, the path to a destination is determined by the destination address alone. Traffic to A from R5 and traffic to A from R6 meet at R4, and from there they must follow the same route, through R2, because the IP routers look only at A's address."
+      "narration": "Let's see why that matters. With IP routing, the path to a destination depends on the destination address alone. Here, traffic to A comes from R5, and other traffic to A comes from R6. Both meet at R4. From there, they must follow the same route, through R2. The IP routers cannot treat them differently, because they look only at A's address. Even if the route through R2 is full and another one is free, all traffic to A takes it."
     },
     {
       "title": "MPLS versus IP paths",
@@ -188,7 +188,7 @@
         "MPLS: source and destination",
         "Fast reroute"
       ],
-      "narration": "With MPLS routing, the path to a destination can be based on the source and destination addresses: the entry router, R4, can use different MPLS routes to A, for example based on the source address. Fast reroute precomputes backup routes in case of a link failure."
+      "narration": "With MPLS, the path to a destination can depend on the source and the destination address. So the entry router, R4, can send traffic to A along different MPLS routes, for example one for traffic from R5, and one for traffic from R6. The load is spread over the network. And with fast reroute, backup routes are computed in advance. When a link fails, traffic moves to the backup at once."
     },
     {
       "title": "MPLS signaling and forwarding tables",
@@ -214,11 +214,11 @@
         }
       ],
       "bullets": [
-        "Modified OSPF, IS-IS",
-        "RSVP-TE sets up forwarding",
+        "OSPF and IS-IS carry extra information",
+        "RSVP-TE sets up the paths",
         "In label to out label"
       ],
-      "narration": "MPLS signaling modifies the link-state flooding protocols OSPF and IS-IS to carry information used by MPLS routing, such as the link bandwidth and the amount of reserved link bandwidth. The entry MPLS router uses the RSVP-TE signaling protocol to set up MPLS forwarding at the downstream routers. Each router's MPLS forwarding table maps an in label to an out label and an out interface, so the label changes at every hop."
+      "narration": "How do the routers agree on these paths? MPLS signaling extends the link-state protocols OSPF and IS-IS. They also carry information for MPLS routing, such as the link bandwidth, and how much of it is already reserved. The entry MPLS router then uses a signaling protocol called RSVP-TE to set up the MPLS forwarding at the downstream routers. Each router's MPLS forwarding table maps an in label to an out label and an outgoing interface. So the label changes at every hop, and it only has meaning between two neighbouring routers."
     },
     {
       "title": "MPLS forwarding tables",
@@ -244,11 +244,11 @@
         }
       ],
       "bullets": [
-        "To A: label 10 via R3, or 8 via R2",
-        "R1: in 6, label removed",
+        "To A: label 10 via R3, or label 8 via R2",
+        "R1: in label 6, the label is removed",
         "To D: 12, then 9"
       ],
-      "narration": "Follow the tables to A. R4 has two paths: it can send a packet for A with out label 10 on interface 0, or with out label 8 on interface 1. On the first path, R3 takes in label 10 and sends it out with label 6 on interface 1; on the second, R2 takes in label 8 and sends out label 6 on interface 0. Either way R1 receives in label 6, removes the label, shown by a dash, and delivers to A on interface 0. For D, R4 uses label 12, and R3 swaps 12 for 9 and sends it out of interface 0 toward D."
+      "narration": "Let's follow the tables to A. R4 has two paths. It can send a packet for A with out label 10 on interface 0, or with out label 8 on interface 1. On the first path, R3 takes in label 10, and sends it out with label 6 on interface 1. On the second path, R2 takes in label 8, and sends out label 6 on interface 0. Either way, R1 receives in label 6. Its table shows a dash as the out label, so R1 removes the label, and delivers the plain packet to A on interface 0. For D, R4 uses label 12, and R3 swaps 12 for 9, and sends it out of interface 0 toward D."
     },
     {
       "title": "A label swap on a real router",
@@ -272,7 +272,7 @@
         "Prefix 10.0.0.102/32 via Fa0/1",
         "Pop tag: remove the label"
       ],
-      "narration": "Continuing from the previous example, the packet with label 18 from PE1 arrives on P1, an LSR. P1 examines the label, incoming tag 18, and swaps it with its own label, outgoing tag 16, as its forwarding table shows: local tag 18, outgoing tag 16, for prefix 10.0.0.102/32, out of interface Fa0/1 to the next hop 10.1.1.6. Entries marked Pop tag remove the label instead."
+      "narration": "Here is the same on a real router. A packet with label 18 arrives from PE1 at P1, a label switch router. P1 looks at the label, incoming tag 18, and swaps it for its own outgoing tag, 16. Its forwarding table shows exactly that: local tag 18, outgoing tag 16, for the prefix 10.0.0.102/32, out of interface Fa0/1, to the next hop 10.1.1.6. Some entries say Pop tag instead. That means: remove the label, and send the packet on without one."
     },
     {
       "title": "Another forwarding table",
@@ -292,14 +292,14 @@
         }
       ],
       "bullets": [
-        "Tag 18 out as 21",
-        "Tag 22 out as 16",
+        "Tag 18 leaves as 21",
+        "Tag 22 leaves as 16",
         "One hop away: Pop tag"
       ],
-      "narration": "In a six-router network, Pomerol's table works the same way. A packet arriving with local tag 18 leaves with tag 21 for 10.10.10.4/32 on Se3/0, and local tag 22 leaves with tag 16 for 10.10.10.5/32. For routers that are one hop away, such as 10.10.10.1/32 under local tag 17, the outgoing tag is Pop tag: Pomerol removes the label, because the next router is the destination itself."
+      "narration": "Here is the table of a router called Pomerol, in a network of six routers. A packet with local tag 18 leaves with tag 21, for 10.10.10.4/32, on interface Se3/0. A packet with local tag 22 leaves with tag 16, for 10.10.10.5/32. For destinations one hop away, such as 10.10.10.1/32, under local tag 17, the outgoing tag is Pop tag. Why? The next router is the destination itself, so a label would be useless there. Pomerol removes it, which saves the next router some work."
     },
     {
-      "title": "Example 1: forwarding with LDP",
+      "title": "Example 1: forwarding with labels",
       "slides": [
         "Chapter_6_V7.01-DrRousan-July2020.pptx#97"
       ],
@@ -321,7 +321,7 @@
         "Swap 20 for 30",
         "Pop at the egress"
       ],
-      "narration": "Step 3 of Example 1 forwards traffic hop by hop using labels. The ingress PE node adds a label to the packet, a push: for 128.89.25.4, out label 20 on interface 1, from its MPLS forwarding table. The downstream node uses the label for its forwarding decision: in label 20 is swapped to out label 30, on interface 0. The egress PE has in label 30 with no out label, so it removes the label, a pop, and forwards the original packet. Traffic for 171.69 is pushed with label 21, then swapped to 36."
+      "narration": "In this first example, traffic is forwarded hop by hop using labels. The three label actions have short names: push, swap and pop. The ingress node adds a label to the packet, which is called a push. For 128.89.25.4, its table says: out label 20, on interface 1. The next node uses the label alone to decide. In label 20 is swapped for out label 30, on interface 0. The egress node has in label 30, and no out label. So it removes the label, a pop, and forwards the original packet. Traffic for 171.69 works the same way: pushed with label 21, then swapped to 36."
     },
     {
       "title": "Example 2",
@@ -341,11 +341,11 @@
         }
       ],
       "bullets": [
-        "Ingress: FEC to label",
+        "Ingress: destination to label",
         "Core: swap",
         "Egress: remove"
       ],
-      "narration": "Example 2, to read, draws the same idea as a figure. The ingress edge node maps each destination to an out label and interface, the core MPLS node swaps the in label for an out label, and the egress edge node removes it before delivering 128.89.25.4's packet. Packets for 171.69 split off at the core node, on their own label."
+      "narration": "The second example, which is reading, draws the same idea as a figure. The ingress edge node maps each destination to an out label and an interface. The core MPLS node swaps the in label for an out label. The egress edge node removes the label, before it delivers the packet for 128.89.25.4. Packets for 171.69 split off at the core node, on their own label. So one core node can carry many different paths, told apart only by their labels."
     },
     {
       "title": "Example 3: routing information",
@@ -368,7 +368,7 @@
         "\"You can reach 128.89 through me\"",
         "No labels yet"
       ],
-      "narration": "Example 3 builds MPLS in three steps. First, ordinary routing updates, with OSPF or EIGRP, spread reachability: the router next to 128.89 says you can reach 128.89 through me, the middle router says you can reach 128.89 and 171.69 through me, and so on. The tables now hold address prefixes and out interfaces, but no labels yet."
+      "narration": "The third example builds MPLS from the start, in three steps. First, ordinary routing updates, with OSPF or EIGRP, spread reachability. The router next to 128.89 says: you can reach 128.89 through me. The middle router says: you can reach 128.89 and 171.69 through me, and so on. Now every table holds address prefixes and out interfaces. But there are no labels yet. MPLS always starts from normal IP routing."
     },
     {
       "title": "Example 3: assigning labels",
@@ -389,10 +389,10 @@
       ],
       "bullets": [
         "LDP, downstream allocation",
-        "Middle: 4 to 9, 5 to 7",
-        "Ingress: 4 or 5"
+        "Middle router: 4 to 9, 5 to 7",
+        "Ingress: label 4 or 5"
       ],
-      "narration": "Second, the Label Distribution Protocol, LDP, assigns labels with downstream allocation: each router tells its upstream neighbor which label to use. The egress router says use label 9 for 128.89; the middle router says use label 4 for 128.89 and use label 5 for 171.69; and the router toward 171.69 says use label 7. So the middle router's table maps in label 4 to out label 9, and in label 5 to out label 7."
+      "narration": "Second, the Label Distribution Protocol, LDP, assigns the labels. It uses downstream allocation: each router tells its upstream neighbour which label to use. The egress router says: use label 9 for 128.89. The middle router says: use label 4 for 128.89, and label 5 for 171.69. The router toward 171.69 says: use label 7. So the middle router's table maps in label 4 to out label 9, and in label 5 to out label 7. Why does the downstream router choose? Because it is the one that must recognize the label when the packet arrives."
     },
     {
       "title": "Example 3: forwarding packets",
@@ -416,7 +416,7 @@
         "Core: swap 4 for 9",
         "Egress: pop"
       ],
-      "narration": "Third, the packets. A packet for 128.89.25.4 arrives at the ingress as plain IP and leaves with label 4. The label switch forwards based on the label alone, swapping 4 for 9. The egress router, with in label 9 and no out label, removes it and delivers the plain IP packet."
+      "narration": "Third, the packets themselves. A packet for 128.89.25.4 arrives at the ingress as a plain IP packet. The ingress looks up the address once, and sends the packet out with label 4. The label switch in the middle forwards by the label alone, and swaps 4 for 9. The egress router has in label 9, and no out label. So it removes the label, and delivers the plain IP packet. The address was looked up only once, at the edge."
     },
     {
       "title": "How MPLS works, in ten steps",
@@ -439,9 +439,9 @@
         "IP routing to the ingress",
         "Ingress LER: push 24",
         "LSR: swap to 15",
-        "Egress LER: pop, IP routing out"
+        "Egress LER: pop, then IP again"
       ],
-      "narration": "The last picture tells the whole story in ten steps. The payload is IP routed to the ingress LER, the label edge router, which pushes label 24. The LSR receives label 24 and swaps it for label 15. The egress LER removes label 15, and the payload continues by ordinary IP routing."
+      "narration": "The last picture tells the whole story. The payload travels by IP routing to the ingress LER, the label edge router. The LER pushes label 24 onto it. The next LSR receives label 24, and swaps it for label 15. The egress LER removes label 15. From there, the payload continues by ordinary IP routing. So MPLS is a fast lane inside the provider's network, with IP on both sides."
     },
     {
       "title": "Summary: MPLS",
@@ -450,8 +450,13 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "MPLS adds a short fixed-length label between the link and IP headers. Label-switched routers forward by label alone, along paths set up with RSVP-TE, which allows traffic engineering on source and destination, and fast reroute around failures."
+      "bullets": [
+        "A short label between link and IP headers",
+        "Forward by the label alone",
+        "Push, swap, pop",
+        "Traffic engineering, fast reroute"
+      ],
+      "narration": "MPLS adds a short, fixed-length label between the link and IP headers. Label-switched routers forward by the label alone: the ingress pushes it, the core swaps it, and the egress pops it. Paths set up with RSVP-TE allow traffic engineering by source and destination, and fast reroute around failures."
     }
   ],
   "never_say": [],
@@ -465,8 +470,8 @@
   "notes": "Slide 87 is only a link to an outside MPLS animation (mplsinfo.org). Slide 103: sections 6.6 and 6.7 are reading, with no videos provided, and not included in the final exam.",
   "prediction": {
     "before_scene": 5,
-    "question": "An MPLS label-switched router receives a packet. Does it look at the IP address to forward it?",
-    "answer": "No: it forwards on the label value only."
+    "question": "A label-switched router receives an MPLS packet. Do you think it looks at the IP address to forward it?",
+    "answer": "No: it forwards by the label value only."
   },
   "pause_question": {
     "question": "Where does the MPLS header sit in a frame?",

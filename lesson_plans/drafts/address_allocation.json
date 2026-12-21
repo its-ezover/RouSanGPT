@@ -38,11 +38,11 @@
         }
       ],
       "bullets": [
-        "ISP block: 200.23.16.0/20",
-        "8 blocks of /23",
-        "3 bits: 2^3 = 8"
+        "The ISP's block: 200.23.16.0/20",
+        "Cut into 8 blocks of /23",
+        "3 more bits: 2^3 = 8"
       ],
-      "narration": "How does a network get the subnet part of its IP addresses? It gets an allocated portion of its provider ISP's address space. On the slide, the ISP's block is 200.23.16.0/20. The ISP divides it into 8 blocks of /23 for 8 organizations: Organization 0 gets 200.23.16.0/23, Organization 1 gets 200.23.18.0/23, Organization 2 gets 200.23.20.0/23, and so on up to Organization 7, with 200.23.30.0/23. Why 3 bits? Going from /20 to /23 uses 3 more bits, and 2 to the 3 is 8 organizations."
+      "narration": "A company wants a range of IP addresses for its network. Where does it get them? It gets a portion of its ISP's address space. Here the ISP owns the block 200.23.16.0/20, which means the first 20 bits are fixed. The ISP cuts it into 8 smaller blocks of /23, one for each of 8 organizations. Organization 0 gets 200.23.16.0/23, Organization 1 gets 200.23.18.0/23, Organization 2 gets 200.23.20.0/23, and so on up to Organization 7, with 200.23.30.0/23. Why 8 blocks? Going from /20 to /23 fixes 3 more bits. 3 bits can be set in 2 to the 3 ways, which is 8. Each /23 still has 9 host bits, so 512 addresses."
     },
     {
       "title": "Route aggregation",
@@ -66,7 +66,7 @@
         "Fly-By-Night: 200.23.16.0/20",
         "ISPs-R-Us: 199.31.0.0/16"
       ],
-      "narration": "Hierarchical addressing allows efficient advertisement of routing information. The ISP Fly-By-Night-ISP tells the Internet: send me anything with addresses beginning 200.23.16.0/20. One advertisement covers all eight organizations. Another ISP, ISPs-R-Us, advertises send me anything with addresses beginning 199.31.0.0/16. This is route aggregation."
+      "narration": "Why hand out addresses in such neat blocks? Because then routing becomes simple. The ISP, called Fly-By-Night-ISP, tells the rest of the Internet just one thing: send me anything with addresses beginning 200.23.16.0/20. That single advertisement covers all eight organizations. Routers far away need one entry, not eight. Another ISP, ISPs-R-Us, advertises: send me anything with addresses beginning 199.31.0.0/16. Combining many small blocks into one advertisement is called route aggregation. It keeps forwarding tables in the Internet small."
     },
     {
       "title": "More specific routes",
@@ -88,9 +88,9 @@
       "bullets": [
         "Organization 1 moves",
         "ISPs-R-Us adds 200.23.18.0/23",
-        "Longest prefix wins"
+        "The longest prefix wins"
       ],
-      "narration": "Now Organization 1 moves to ISPs-R-Us, keeping its addresses. ISPs-R-Us now advertises 199.31.0.0/16 or 200.23.18.0/23. Fly-By-Night still advertises 200.23.16.0/20, which also covers 200.23.18.0/23. Routers use longest prefix matching, so datagrams to Organization 1 follow the more specific /23 route to ISPs-R-Us."
+      "narration": "But what if a customer changes ISP? Suppose Organization 1 moves to ISPs-R-Us, and keeps its addresses, 200.23.18.0/23. ISPs-R-Us now advertises two things: 199.31.0.0/16, or 200.23.18.0/23. Fly-By-Night still advertises 200.23.16.0/20, and that also covers 200.23.18.0/23. So a router sees two routes that match Organization 1's addresses. Which one wins? Routers use longest prefix matching. The /23 is longer than the /20, so datagrams to Organization 1 follow the more specific route, to ISPs-R-Us. That is exactly right, and nobody had to change their addresses."
     },
     {
       "title": "Where ISPs get their addresses",
@@ -109,10 +109,10 @@
         }
       ],
       "bullets": [
-        "ICANN allocates addresses",
-        "Manages DNS, domain names"
+        "ICANN allocates the addresses",
+        "It also manages DNS and domain names"
       ],
-      "narration": "And how does an ISP get its block of addresses? From ICANN, the Internet Corporation for Assigned Names and Numbers. ICANN allocates addresses, manages DNS, assigns domain names, and resolves disputes."
+      "narration": "And where does an ISP get its block? From ICANN, the Internet Corporation for Assigned Names and Numbers. ICANN allocates addresses. It also manages DNS, assigns domain names, and resolves disputes about them. So addresses are handed down a hierarchy: from ICANN to the ISPs, and from the ISPs to their customers."
     },
     {
       "title": "Summary: address allocation",
@@ -121,8 +121,13 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "Organizations get blocks from their ISP's address space, and ISPs get theirs from ICANN. Hierarchical blocks let an ISP advertise one aggregated route for all its customers, and a customer that moves is reached through a more specific route, thanks to longest prefix matching."
+      "bullets": [
+        "Organizations: blocks from their ISP",
+        "ISPs: blocks from ICANN",
+        "One aggregated route per ISP",
+        "A moved customer: a more specific route"
+      ],
+      "narration": "Organizations get blocks from their ISP's address space, and ISPs get theirs from ICANN. Because the blocks are nested, an ISP can advertise one aggregated route for all its customers. A customer that moves is reached through a more specific route, thanks to longest prefix matching."
     }
   ],
   "never_say": [],
@@ -130,11 +135,11 @@
   "notes": "",
   "prediction": {
     "before_scene": 3,
-    "question": "The ISP owns 200.23.16.0/20 and gives /23 blocks to organizations. How many routes does it need to advertise to the Internet for them?",
-    "answer": "One: 200.23.16.0/20 covers all eight (route aggregation)."
+    "question": "The ISP owns 200.23.16.0/20, and gives /23 blocks to eight organizations. How many routes must it advertise to the Internet for them?",
+    "answer": "One: 200.23.16.0/20 covers all eight. That is route aggregation."
   },
   "pause_question": {
-    "question": "An ISP's /20 block is split into /23 blocks by address allocation. How many organizations get a block?",
-    "answer": "2^3 = 8."
+    "question": "An ISP's /20 block is split into /23 blocks. How many organizations get a block, and why?",
+    "answer": "2^3 = 8, because going from /20 to /23 fixes 3 more bits."
   }
 }

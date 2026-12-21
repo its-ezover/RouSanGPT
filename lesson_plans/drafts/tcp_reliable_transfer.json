@@ -38,16 +38,10 @@
       ],
       "bullets": [
         "Pipelined segments, cumulative ACKs",
-        "Single retransmission timer",
-        "Timeouts and duplicate ACKs"
+        "One retransmission timer",
+        "Triggers: timeouts, duplicate ACKs"
       ],
-      "narration": "TCP creates a reliable data transfer service on top of IP's unreliable service. It uses pipelined segments, cumulative ACKs and a single retransmission timer. Retransmissions are triggered by two events: timeouts and duplicate ACKs. To keep things simple at first, we consider a TCP sender that ignores duplicate ACKs, flow control and congestion control.",
-      "points": [
-        "TCP creates rdt",
-        "pipelined segments",
-        "triggered by",
-        "ignore flow control"
-      ]
+      "narration": "How does TCP turn IP's unreliable service into a reliable one? It uses the ideas we already know. It sends pipelined segments, it uses cumulative ACKs, and it has a single retransmission timer, not one per segment. One timer saves work, because timers cost the operating system effort. Retransmissions are triggered by two kinds of events: timeouts, and duplicate ACKs. To keep things simple at first, let's look at a TCP sender that ignores duplicate ACKs, flow control and congestion control. We add duplicate ACKs later."
     },
     {
       "title": "TCP sender events",
@@ -66,11 +60,11 @@
         }
       ],
       "bullets": [
-        "Data from app: segment, start timer",
-        "Timeout: retransmit, restart",
+        "Data from the app: segment, start timer",
+        "Timeout: resend, restart timer",
         "ACK: update, restart if needed"
       ],
-      "narration": "The sender reacts to three events. When data comes from the app, it creates a segment whose sequence number is the byte-stream number of the first data byte, and starts the timer if it is not already running; think of the timer as belonging to the oldest unacked segment, with an expiration interval of TimeOutInterval. On a timeout, it retransmits the segment that caused the timeout and restarts the timer. When an ACK acknowledges previously unacked segments, it updates what is known to be ACKed, and starts the timer if there are still unacked segments."
+      "narration": "The simple sender reacts to three events. First, data arrives from the app. The sender creates a segment, whose sequence number is the byte-stream number of the first data byte. If the timer is not already running, it starts it. Think of the timer as belonging to the oldest unacked segment, and its length is the TimeOutInterval. Second, a timeout. The sender retransmits the segment that caused the timeout, only that one, and restarts the timer. Third, an ACK arrives that acknowledges segments not acknowledged before. The sender updates what it knows is ACKed. If there are still unacked segments, it starts the timer again."
     },
     {
       "title": "Retransmission scenarios",
@@ -97,16 +91,9 @@
       ],
       "bullets": [
         "Lost ACK: resend Seq=92",
-        "Premature timeout: ACK=120 covers both"
+        "Early timeout: ACK=120 covers both"
       ],
-      "narration": "In the lost ACK scenario, host A sends Seq = 92 with 8 bytes of data. B's ACK = 100 is lost, so A times out and resends Seq = 92; B answers ACK = 100 again. In the premature timeout scenario, A sends Seq = 92 and Seq = 100 with 20 bytes. Both ACKs are delayed, so A's timer expires and it resends Seq = 92. Then ACK = 120 arrives, a cumulative ACK covering both segments, so SendBase moves to 120 and A does not resend the second segment.",
-      "points": [
-        "Seq=92#1",
-        "ACK=10#1",
-        "Seq=100",
-        "premature timeout",
-        "ACK=12#1"
-      ]
+      "narration": "Let's watch the rules work. In the first scenario, host A sends Seq = 92, with 8 bytes of data. B receives it and sends ACK = 100, but that ACK is lost. A's timer runs out, so A resends Seq = 92. B already has these bytes, so it simply answers ACK = 100 again. In the second scenario, A sends Seq = 92 with 8 bytes, and Seq = 100 with 20 bytes. Both ACKs are only slow, and A's timer expires too early. So the oldest unacked segment, Seq = 92, goes out again. Then ACK = 120 arrives, a cumulative ACK that covers both segments. SendBase moves to 120, and A does not resend the second segment."
     },
     {
       "title": "Cumulative ACK",
@@ -129,13 +116,7 @@
         "ACK=120 arrives in time",
         "Go on with Seq=120"
       ],
-      "narration": "Cumulative ACKs can also save a retransmission. A sends Seq = 92 with 8 bytes and Seq = 100 with 20 bytes. The ACK = 100 is lost, but ACK = 120 arrives before the timeout. Because ACK 120 says every byte before 120 was received, A knows both segments arrived and simply goes on with Seq = 120 and 15 bytes of data.",
-      "points": [
-        "cumulative ACK",
-        "Seq=100",
-        "ACK=12",
-        "Seq=120"
-      ]
+      "narration": "Cumulative ACKs can even prevent a retransmission. A sends Seq = 92 with 8 bytes, and Seq = 100 with 20 bytes. B's ACK = 100 is lost on the way. But B's next ACK, ACK = 120, arrives before A's timer runs out. What does ACK 120 say? Every byte before 120 has arrived. That includes the bytes of the first segment too. So A knows both segments arrived, resends nothing, and goes on with Seq = 120 and 15 bytes of data."
     },
     {
       "title": "Exercise: fill in the numbers",
@@ -158,19 +139,11 @@
       ],
       "bullets": [
         "a = 20",
-        "b = 20 (lost)",
+        "b = 20, and that ACK is lost",
         "c = 40, cumulative",
         "d = 40"
       ],
-      "narration": "The slide's exercise hides the numbers in a cumulative ACK scenario. Host A sends Seq = 10 with 10 bytes, then Seq = a with 20 bytes, then Seq = d with 15 bytes. The first segment carries 10 bytes starting at byte 10, so the next one starts at a = 20. B's first ACK names the next byte it expects, b = 20, and that ACK is lost. The second segment carries 20 bytes starting at byte 20, so the ACK after it is c = 40, a cumulative ACK that covers both. It arrives before the timeout, so A resends nothing and continues with d = 40.",
-      "points": [
-        "-",
-        "Seq=a, 20",
-        "Seq=a=20",
-        "ACK=b=20",
-        "ACK=c=40",
-        "Seq=40"
-      ]
+      "narration": "Here is an exercise with hidden numbers. Host A sends Seq = 10 with 10 bytes, then Seq = a with 20 bytes, then Seq = d with 15 bytes. What is a? The first segment carries 10 bytes, starting at byte 10. So it covers bytes 10 to 19, and the next segment starts at a = 20. B's first ACK names the next byte it expects, so b = 20, and that ACK is lost. The second segment carries 20 bytes starting at byte 20, so it covers bytes 20 to 39. The ACK after it is c = 40, a cumulative ACK that covers both segments. It arrives before the timeout, so A resends nothing, and continues with d = 40."
     },
     {
       "title": "TCP ACK generation",
@@ -195,12 +168,12 @@
         }
       ],
       "bullets": [
-        "In order: delay ACK up to 500 ms",
+        "In order: wait up to 500 ms to ACK",
         "Two in order: one cumulative ACK",
-        "Gap: duplicate ACK now",
-        "Gap filled: ACK now"
+        "Gap: a duplicate ACK at once",
+        "Gap filled: ACK at once"
       ],
-      "narration": "The receiver follows RFC 1122 and RFC 2581. When an in-order segment arrives and everything before it is already ACKed, it delays the ACK, waiting up to 500 ms for the next segment, and sends the ACK if none comes. When an in-order segment arrives while another segment has an ACK pending, it immediately sends one cumulative ACK for both. When an out-of-order segment arrives with a higher sequence number than expected, a gap, it immediately sends a duplicate ACK naming the next expected byte. And when a segment partly or completely fills a gap, it ACKs immediately."
+      "narration": "When exactly does the receiver send an ACK? It follows four rules, from RFC 1122 and RFC 2581. First, an in-order segment arrives, and everything before it is already ACKed. The receiver delays its ACK, and waits up to 500 milliseconds for the next segment, to save one ACK. If no segment comes, it sends the ACK. Second, an in-order segment arrives while another segment has an ACK pending. The receiver immediately sends one cumulative ACK for both. Third, an out-of-order segment arrives, with a higher sequence number than expected, so there is a gap. The receiver immediately sends a duplicate ACK, naming the next byte it expects. Fourth, a segment arrives that partly or completely fills a gap, and the receiver ACKs immediately."
     },
     {
       "title": "TCP fast retransmit",
@@ -221,10 +194,10 @@
       ],
       "bullets": [
         "Timeouts are long",
-        "Lost segment: many duplicate ACKs",
+        "A lost segment: many duplicate ACKs",
         "3 duplicate ACKs: resend now"
       ],
-      "narration": "The time-out period is often relatively long, which delays resending a lost packet. But the sender often sends many segments back to back, so a lost segment usually causes many duplicate ACKs. TCP fast retransmit: if the sender receives 3 ACKs for the same data, a triple duplicate ACK, it resends the unacked segment with the smallest sequence number, without waiting for the timeout."
+      "narration": "Why are duplicate ACKs so useful? The timeout period is often relatively long, so a lost packet waits a long time before it is resent. But the sender usually sends many segments back to back. If one of them is lost, each segment after it makes the receiver send a duplicate ACK. So a lost segment usually causes many duplicate ACKs. This gives TCP a hint long before the timer runs out. TCP fast retransmit: if the sender receives 3 duplicate ACKs for the same data, it resends the unacked segment with the smallest sequence number. It does not wait for the timeout, because that segment is very likely lost."
     },
     {
       "title": "Fast retransmit in a picture",
@@ -248,12 +221,7 @@
         "ACK=100, again and again",
         "Resend Seq=100 at once"
       ],
-      "narration": "In the slide's picture, host A sends Seq = 92 with 8 bytes and Seq = 100 with 20 bytes, and the second segment is lost. Every later segment makes B send ACK = 100 again. After the triple duplicate ACK, A sends Seq = 100 with 20 bytes again, long before its timer would have run out.",
-      "points": [
-        "Seq=100#1",
-        "ACK=10#2",
-        "Seq=100#2"
-      ]
+      "narration": "Here is the idea in a picture. Host A sends Seq = 92 with 8 bytes, and Seq = 100 with 20 bytes, and the second segment is lost. More segments follow. B received byte 99 but not byte 100, so every later segment makes B send ACK = 100 again. After the triple duplicate ACK, A sends Seq = 100 with 20 bytes again. That happens long before its timer would have run out."
     },
     {
       "title": "The textbook's fast retransmit",
@@ -273,16 +241,10 @@
       ],
       "bullets": [
         "seq 100 lost",
-        "Four ack=100",
+        "Four times ack=100",
         "Resent before the timeout"
       ],
-      "narration": "The textbook's Figure 3.37 adds the timer. Host A sends seq 92 with 8 bytes, seq 100 with 20 bytes, which is lost, then seq 120, 135 and 141 with 15, 6 and 16 bytes. Host B answers each with ack 100. When the duplicates arrive, A retransmits seq 100 at once: the retransmission happens before the segment's timer expires, which is the whole point of fast retransmit.",
-      "points": [
-        "-",
-        "seq=100#1",
-        "ack=100#2",
-        "seq=100#2"
-      ]
+      "narration": "The textbook's Figure 3.37 adds the timer to the picture. Host A sends seq 92 with 8 bytes, and seq 100 with 20 bytes, which is lost. Then it sends seq 120, 135 and 141, with 15, 6 and 16 bytes. Check the numbers: 120 plus 15 is 135, and 135 plus 6 is 141. Host B answers each segment with ack 100, because byte 100 is still missing. When the duplicates arrive, A retransmits seq 100 at once. The retransmission happens before the segment's timer expires, which is the whole point of fast retransmit."
     },
     {
       "title": "Fast retransmit with byte ranges",
@@ -308,18 +270,11 @@
       ],
       "bullets": [
         "2001-3000 lost",
-        "ACK 2001 repeated",
+        "ACK 2001 again and again",
         "3rd duplicate: resend 2001-3000",
         "Then ACK 6001"
       ],
-      "narration": "This drawing numbers the bytes instead. The sender sends bytes 1001 to 2000, 2001 to 3000, which is lost, then 3001 to 4000, 4001 to 5000 and 5001 to 6000. The receiver keeps answering ACK 2001, the first byte it is missing. On the third duplicate ACK, the sender retransmits bytes 2001 to 3000. The receiver now holds everything up to byte 6000, so its next ACK jumps straight to 6001.",
-      "points": [
-        "-",
-        "2001-3000#1",
-        "ACK 2001#2",
-        "2001-3000#2",
-        "ACK 6001"
-      ]
+      "narration": "This drawing numbers the bytes instead. The sender sends bytes 1001 to 2000, then 2001 to 3000, which is lost, then 3001 to 4000, 4001 to 5000 and 5001 to 6000. The receiver keeps answering ACK 2001, the first byte it is missing. On the third duplicate ACK, the sender retransmits bytes 2001 to 3000. Now the receiver holds everything up to byte 6000. So its next ACK does not say 3001, it jumps straight to 6001. One retransmission repaired the whole gap."
     },
     {
       "title": "The receiver's buffer",
@@ -346,10 +301,10 @@
       ],
       "bullets": [
         "301-400 lost",
-        "Buffered with a hole: Ack 301",
+        "Buffered behind a hole: Ack 301",
         "Resent: all in order, Ack 701"
       ],
-      "narration": "This last view adds the receiver's buffer. Segments 101 to 200 and 201 to 300 arrive, and the receiver sends Ack 301. Segment 301 to 400 is lost. Segments 401 to 500, 501 to 600 and 601 to 700 wait in the buffer with a hole in front of them, and each one brings another Ack 301. After those 3 ACKs, the sender resends 301 to 400, the hole is filled, all the data is in order, and the receiver sends Ack 701."
+      "narration": "This last view adds the receiver's buffer. Segments 101 to 200 and 201 to 300 arrive, and the receiver sends Ack 301. Segment 301 to 400 is lost. Segments 401 to 500, 501 to 600 and 601 to 700 arrive, but they cannot go to the app yet. They wait in the buffer, with a hole in front of them, and each one brings another Ack 301. After those 3 ACKs, the sender resends 301 to 400. The hole is filled, all the data is in order, and the receiver sends Ack 701."
     },
     {
       "title": "Summary: TCP reliable data transfer",
@@ -361,9 +316,10 @@
       "bullets": [
         "One timer, for the oldest unacked segment",
         "Timeout: resend that one segment",
+        "Cumulative ACKs save resends",
         "3 duplicate ACKs: fast retransmit"
       ],
-      "narration": "TCP builds reliability with pipelined segments, cumulative ACKs and one timer for the oldest unacked segment. A timeout resends that one segment, cumulative ACKs avoid needless resends, and three duplicate ACKs trigger a fast retransmit before the timer expires."
+      "narration": "TCP builds reliability with pipelined segments, cumulative ACKs, and one timer for the oldest unacked segment. A timeout resends that one segment, and cumulative ACKs avoid needless resends. Three duplicate ACKs trigger a fast retransmit, before the timer expires."
     }
   ],
   "never_say": [],
@@ -371,11 +327,11 @@
   "notes": "",
   "prediction": {
     "before_scene": 7,
-    "question": "The TCP sender gets three duplicate ACKs for the same data. Does it wait for the timeout?",
+    "question": "The TCP sender gets three duplicate ACKs for the same data. Do you think it should wait for the timeout?",
     "answer": "No: fast retransmit resends the unacked segment with the smallest sequence number at once."
   },
   "pause_question": {
     "question": "In TCP's premature timeout scenario, why does the sender not resend the Seq=100 segment?",
-    "answer": "The cumulative ACK=120 shows both segments arrived."
+    "answer": "The cumulative ACK=120 shows that both segments arrived."
   }
 }

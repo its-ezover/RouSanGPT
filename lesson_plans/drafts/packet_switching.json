@@ -36,11 +36,11 @@
         }
       ],
       "bullets": [
-        "Mesh of interconnected routers",
-        "Messages broken into packets",
-        "Full link capacity"
+        "A mesh of interconnected routers",
+        "Messages cut into packets",
+        "Each packet at full link capacity"
       ],
-      "narration": "The network core is a mesh of interconnected routers. It uses packet switching: hosts break application-layer messages into packets, and the network forwards each packet from one router to the next, across the links on the path from the source to the destination. Each packet is transmitted at the full link capacity."
+      "narration": "Your message has reached the edge router. How does it cross the world? Through the network core, a mesh of interconnected routers. The core uses packet switching. Hosts break application-layer messages into packets, and the network forwards packets from one router to the next. They travel across the links on the path from the source to the destination. Each packet is transmitted at the full link capacity, which means it uses the whole speed of the link while it is being sent. Why cut messages into packets? So that many users can take turns on the same links, as we will see."
     },
     {
       "title": "Store and forward",
@@ -73,11 +73,11 @@
         }
       ],
       "bullets": [
-        "Whole packet arrives first",
+        "The whole packet arrives first",
         "One hop: L/R = 7.5/1.5 = 5 sec",
         "Two links: 2L/R"
       ],
-      "narration": "A router uses store and forward: the entire packet must arrive at the router before it can be transmitted on the next link. Transmitting a packet of L bits into a link of R bits per second takes L over R seconds. In the slide's one-hop example, L is 7.5 Mbits and R is 1.5 Mbps, so the transmission delay is 7.5 divided by 1.5, which is 5 seconds. With one router between source and destination, the packet is transmitted twice, so the end-to-end delay is 2L over R, assuming zero propagation delay."
+      "narration": "How does a router pass a packet on? It uses store and forward: the entire packet must arrive at the router before it can be transmitted on the next link. Why wait? The router needs the whole packet to check it and to read where it goes. Sending a packet of L bits into a link of R bits per second takes L over R seconds. Take the one-hop example: L is 7.5 Mbits and R is 1.5 Mbps. So the delay is 7.5 divided by 1.5, which is 5 seconds. Now put one router between the source and the destination. The packet is sent twice, first to the router, then on to the destination. So the end-to-end delay is 2L over R, assuming zero propagation delay."
     },
     {
       "title": "A big file as one chunk",
@@ -106,9 +106,9 @@
         "L = 25 Mbits, R = 5 Mbps",
         "3 links: 3 x 25/5 = 15 sec",
         "Zero propagation assumed",
-        "Not possible in practice"
+        "Why files are cut into packets"
       ],
-      "narration": "The next slide's example sends a big message or file of L equal to 25 Mbits over three links of R equal to 5 Mbps, with two routers between the hosts. Sent as one big chunk, the file takes 25 over 5, which is 5 seconds, on each link, and each router waits for all of it. So the end-to-end delay is 3 times 25 over 5, which is 15 seconds, assuming zero propagation. In practice a file is never sent as one chunk: it is split into packets, and the links then work at the same time."
+      "narration": "What if we sent a whole file as one big packet? Take a file of L = 25 Mbits, sent over three links of R = 5 Mbps, with two routers in between. Pushing the file onto one link takes 25 over 5, which is 5 seconds. No router may start before the whole file is in. So the three links work one after the other: 3 times 25 over 5, which is 15 seconds, with zero propagation. While the first link works, the other two stand idle. That is wasteful. If the file were cut into small packets, the links could work at the same time, and the next example shows how much that helps."
     },
     {
       "title": "Worked example: {links} links",
@@ -135,7 +135,7 @@
         "Each link adds L/R + d",
         "Total: {total} ms"
       ],
-      "narration": "Now take one packet of {L} bits over {links} links of {R_mbps} Mbps, with {routers} routers between the sender and the receiver, and a propagation delay of {d} milliseconds on each link. On the first link, pushing all {L} bits out takes L over R, {trans} milliseconds, and then the last bit travels for {d} milliseconds. Each router waits for the whole packet before it sends it on, so every link adds the same {hop} milliseconds again. The packet arrives after {links} times {hop}, which is {total} milliseconds."
+      "narration": "Now let's add the travel time, the propagation delay. Every link costs two things: L over R to push the packet out, here {trans} milliseconds, and d for the last bit to travel. Let's follow one packet of {L} bits over {links} links of {R_mbps} Mbps. The packet arrives after {links} times {hop}, which is {total} milliseconds."
     },
     {
       "title": "Many packets in a pipeline",
@@ -156,10 +156,10 @@
       ],
       "bullets": [
         "L/R = 5000 bits / 5 Mbps = 1 ms",
-        "First packet at 3 ms",
+        "First packet arrives at 3 ms",
         "Total: 3 + 4999 x 1 = 5002 ms"
       ],
-      "narration": "When many packets are sent one after another, the links work at the same time, like a pipeline. In the slide's example, each packet has 5000 bits and every link runs at 5 Mbps, so L over R is 1 millisecond for each packet across any link. The first packet reaches the destination at t equals 3 milliseconds, after three links. After that, a new packet arrives every millisecond. So 5000 packets take 3 plus 4999 times 1 millisecond, which is 5002 milliseconds."
+      "narration": "Now cut a file into many packets, and send them one after another. The links work at the same time, like an assembly line. While packet 2 crosses the first link, packet 1 already crosses the second. In this example, each packet has 5000 bits and each link runs at 5 Mbps. So L over R is 5000 divided by 5 million, which is 1 millisecond for each packet across any link. The first packet arrives at the destination at t = 3 milliseconds, after three links. From then on, the packets are one millisecond apart. So 5000 packets take 3 plus 4999 times 1 millisecond, which is 5002 milliseconds. Sent one link at a time, all 5000 would take three times as long."
     },
     {
       "title": "Queueing and loss",
@@ -185,10 +185,10 @@
         }
       ],
       "bullets": [
-        "Arrival rate > link rate: queue",
-        "Full buffer: packets dropped"
+        "Arrivals faster than the link: a queue",
+        "Buffer full: packets dropped"
       ],
-      "narration": "Packets can also wait. On the slide, two hosts send on 100 Mb per second links into a router whose output link runs at only 1.5 Mb per second. If the arrival rate of bits to a link exceeds its transmission rate for a period of time, packets queue in the router's memory and wait to be transmitted. If that memory, the buffer, fills up, arriving packets are dropped, which means they are lost."
+      "narration": "Packets do not always find the link free. In this picture, two hosts have fast links of 100 Mb per second. But the router's output link runs at only 1.5 Mb per second. What happens when bits arrive faster than they can leave? If the arrival rate to a link exceeds its transmission rate for a period of time, packets queue. They wait in the router's memory to be transmitted. And if that memory, the buffer, fills up, arriving packets are dropped, which means they are lost. This is the price of sharing. Nobody reserved the link, so sometimes too many want it at once."
     },
     {
       "title": "Routing and forwarding",
@@ -208,10 +208,10 @@
         }
       ],
       "bullets": [
-        "Routing: the path, by algorithms",
-        "Forwarding: input to output, by table"
+        "Routing: chooses the path, network-wide",
+        "Forwarding: input to output, in one router"
       ],
-      "narration": "Two key functions make the network core work. Routing determines the source to destination route taken by packets, using routing algorithms. Forwarding moves a packet from the router's input to the right output: the router looks up a header value, the destination address, in its local forwarding table, which gives the output link. Routing is a network-wide decision, and forwarding is a local action in each router."
+      "narration": "How does each router know where to send a packet? Two key functions work together. Routing determines the route that packets take from source to destination, using routing algorithms. It is like planning a whole trip on a map. Forwarding moves a packet from the router's input to the right output. It is like one turn at one crossing. The router reads a header value, the destination address in the arriving packet's header. It looks that up in its local forwarding table, which gives the output link. Who fills the forwarding table? The routing algorithm. So routing is a network-wide decision, and forwarding is a quick local action in each router."
     },
     {
       "title": "Summary: packet switching",
@@ -220,8 +220,13 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "Packet switching splits messages into packets that routers store and forward. Each link costs L over R to transmit a packet, plus its propagation delay. When packets arrive faster than a link can send them, they queue, and a full buffer drops them. Routing picks the path, and forwarding sends each packet to the right output."
+      "bullets": [
+        "Messages travel as packets",
+        "Store and forward: L/R per link",
+        "Too many arrivals: queue, then loss",
+        "Routing picks paths, forwarding uses them"
+      ],
+      "narration": "Packet switching cuts messages into packets, which routers store and forward. Each link costs L divided by R to send a packet, plus its propagation delay, and many packets keep all links busy at once. When packets arrive faster than a link can send them, they queue, and a full buffer drops them. Routing chooses the path, and forwarding sends each packet to the right output."
     }
   ],
   "never_say": [],
@@ -229,11 +234,11 @@
   "notes": "Slide 26 only links to an external animation (wikimedia Packet_Switching.gif); the end_to_end_delay animation shows the same idea.",
   "prediction": {
     "before_scene": 4,
-    "question": "A {L}-bit packet crosses {links} links of {R_mbps} Mbps with {d} ms of propagation each. How long does the whole trip take?",
+    "question": "A packet of {L} bits crosses {links} links of {R_mbps} Mbps, with {d} ms of travel time on each. How long does the whole trip take?",
     "answer": "{links} x ({trans} + {d}) = {total} ms."
   },
   "pause_question": {
-    "question": "With store and forward, how long does a packet of L bits take over two links of R bps, with no propagation delay?",
-    "answer": "2L/R."
+    "question": "With store and forward, how long does a packet of L bits take over two links of R bits per second, with no propagation delay?",
+    "answer": "2L/R: the packet is sent once on each link."
   }
 }

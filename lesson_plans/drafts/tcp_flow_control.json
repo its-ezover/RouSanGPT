@@ -28,11 +28,11 @@
         }
       ],
       "bullets": [
-        "Receive buffer",
-        "Slow reader, fast sender: overflow",
-        "Flow control: speed matching"
+        "Arriving bytes wait in a buffer",
+        "Slow program, fast sender: it overflows",
+        "Flow control: match the speeds"
       ],
-      "narration": "TCP's receiver puts arriving bytes in a receive buffer, and the application reads them from it, maybe much later. If the app reads slowly and the sender sends fast, the buffer overflows. Flow control is a speed-matching service: the sender will not overwhelm the receiver by sending too much, too fast."
+      "narration": "You pour water into a funnel. If you pour faster than it runs out, it overflows. TCP has the same problem. Bytes that arrive are kept in a receive buffer, a piece of memory, until the program reads them. The program may be slow, because it writes to a disk or does something else. If the sender goes on at full speed, the buffer gets full, and new bytes have no place. They would be thrown away, although they crossed the whole network without a problem. Flow control prevents this: the sender must not overwhelm the receiver. It is a speed-matching service between the sender and the program that reads."
     },
     {
       "title": "The receive window",
@@ -56,16 +56,16 @@
         }
       ],
       "bullets": [
-        "rwnd in every segment",
-        "rwnd = RcvBuffer - (LastByteRcvd - LastByteRead)",
-        "Unacked data <= rwnd"
+        "rwnd: the free space in the buffer",
+        "It is sent back in every segment",
+        "Unacknowledged data must fit in rwnd"
       ],
-      "narration": "The receiver advertises how much free buffer space it has in the receive window field, rwnd, of every segment it sends back. RcvBuffer is the size of the buffer, LastByteRcvd and LastByteRead mark what arrived and what was read, and rwnd = RcvBuffer minus the bytes still waiting, LastByteRcvd minus LastByteRead. The sender keeps its unacknowledged data, LastByteSent minus LastByteAcked, at most rwnd."
+      "narration": "How does the sender know how much room is left? The receiver tells it. Every segment that the receiver sends back has a field called the receive window, rwnd, with the free space in bytes. Say the buffer, RcvBuffer, holds 4000 bytes. So far 3000 bytes have arrived, and the program has read 1000 of them. Then 2000 bytes are still waiting, so rwnd is 4000 minus 2000, which is 2000. TCP writes the waiting bytes as LastByteRcvd minus LastByteRead, and rwnd is RcvBuffer minus that number. The sender has its own count: LastByteSent minus LastByteAcked, the bytes that are on their way. It never lets that number grow above rwnd. So even if everything arrives at once, it fits."
     },
     {
       "title": "When rwnd reaches 0",
       "slides": [],
-      "picture": "none",
+      "picture": "anim_message_exchange:zero_window",
       "inputs": [],
       "calculator": "",
       "must_say": [
@@ -77,11 +77,11 @@
         }
       ],
       "bullets": [
-        "rwnd = 0: sender probes",
-        "One data byte per probe",
-        "ACK brings the new rwnd"
+        "rwnd = 0: stop sending data",
+        "But send one byte, again and again",
+        "An ACK will bring the new rwnd"
       ],
-      "narration": "What if rwnd reaches 0, and the receiver has nothing to send back? Then the sender would never learn that space has freed up. So when rwnd is 0, the TCP sender keeps sending segments with one data byte. The receiver acknowledges them, and once the app has read some data, the ACK carries a nonzero rwnd, and the transfer goes on."
+      "narration": "Now a dangerous case: the program does not read, and the buffer is full. The receiver sends an ACK with rwnd = 0, so the sender must stop. Later the program reads, and there is room again. But the receiver only speaks when it has something to answer, so the sender would wait forever. That is why the sender sends a segment with one data byte. That forces an ACK, which says: still rwnd = 0. The sender tries again with one data byte. This time the program has read some data, so the ACK says rwnd > 0, there is room. Now the sender continues with the next data. The small probes cost almost nothing, and they prevent a silence that never ends."
     },
     {
       "title": "Summary: TCP flow control",
@@ -91,11 +91,12 @@
       "calculator": "",
       "must_say": [],
       "bullets": [
-        "rwnd: the receiver's free buffer space",
-        "Unacked bytes stay within rwnd",
-        "rwnd = 0: one-byte probes"
+        "Protects the receiver's buffer",
+        "rwnd: the free space, in every segment",
+        "On the way: at most rwnd bytes",
+        "rwnd = 0: ask with one byte"
       ],
-      "narration": "Flow control matches the sender's speed to the receiving app. The receiver advertises its free buffer space as rwnd, the sender keeps its unacknowledged bytes within rwnd, and with a zero window it keeps probing with one-byte segments."
+      "narration": "Flow control stops a fast sender from filling the buffer of a slow receiver. The receiver reports its free space as rwnd, and the sender never has more than that on the way. When rwnd is 0, the sender keeps asking with one-byte segments, until the answer says there is room again."
     }
   ],
   "never_say": [],
@@ -103,11 +104,11 @@
   "notes": "Textbook section 3.5.5 (Kurose 7th ed. pp. 282-284); the slides skip it.",
   "prediction": {
     "before_scene": 3,
-    "question": "The TCP receiver advertises rwnd = 0 and has no data of its own to send. What should the sender do?",
-    "answer": "Keep sending one-byte segments: their ACKs carry the receive window, so flow control can resume."
+    "question": "The receiver said rwnd = 0, and it has nothing to send. Later its buffer becomes free. With TCP flow control, how can the sender find out?",
+    "answer": "It keeps sending segments with one data byte, and each ACK that comes back carries the newest rwnd."
   },
   "pause_question": {
-    "question": "What does the TCP receiver put in the receive window field rwnd?",
-    "answer": "The free space in its receive buffer."
+    "question": "A receive buffer holds 4000 bytes, and 1500 bytes are waiting to be read. What is rwnd?",
+    "answer": "2500 bytes: the free space, 4000 minus 1500."
   }
 }

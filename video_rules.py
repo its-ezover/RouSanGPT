@@ -2108,8 +2108,8 @@ def check_video(board, plan=None, request="", topic="", srt=None, zooms=None):
         for sentence in said:
             if is_filler(sentence):
                 found.append((k, "filler", f"'{sentence[:80]}'"))
-            elif internal_talk(sentence):
-                found.append((k, "how it is made", f"'{sentence[:80]}'"))
+            elif internal_talk(sentence) and not (scene and sentence in video_beats.computed_sentences(scene, board.detail)):
+                found.append((k, "how it is made", f"'{sentence[:80]}'"))      # (the rows of AES's State are its own)
         reviewed = bool(k) and lesson_plans.scene_written(plan, k - 1)
         for j, reason in padding(said, scene, about):
             if reviewed and "analogy" in reason:

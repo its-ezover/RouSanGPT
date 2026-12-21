@@ -30,14 +30,16 @@
         }
       ],
       "bullets": [
-        "Passive: Eve reads",
-        "Active: Eve changes"
+        "Passive: Eve only reads",
+        "Active: Eve changes something"
       ],
-      "narration": "The figure contrasts the two kinds of security attacks. In a passive attack, Eve only reads Alice's message to Bob; in an active attack, she changes it. A passive attack tries to learn or use information from the system without affecting its resources."
+      "narration": "Alice sends Bob a message, and Eve sits somewhere on the line between them. What can Eve do? There are two kinds of security attacks: passive and active. The difference is whether Eve changes anything. Let's watch one message, first with a passive attacker, then with an active one. The two kinds need different defenses, because a silent listener leaves no trace, and somebody who interferes does."
     },
     {
-      "title": "Passive attacks",
-      "slides": ["Ch01-Introduction.pdf#11"],
+      "title": "Passive attacks: listening",
+      "slides": [
+        "Ch01-Introduction.pdf#11"
+      ],
       "picture": "course_slide",
       "inputs": [],
       "calculator": "",
@@ -58,14 +60,16 @@
       ],
       "bullets": [
         "Release of message contents",
-        "Traffic analysis",
+        "Traffic analysis: who, when, how much",
         "Hard to detect: prevent with encryption"
       ],
-      "narration": "Passive attacks eavesdrop on, or monitor, transmissions. There are two types. Release of message contents: a telephone conversation, an email or a file may hold sensitive information. Traffic analysis: even when the contents are encrypted, an opponent can observe the pattern of messages, the location and identity of the communicating hosts, and the frequency and length of messages, and guess the nature of the communication. Passive attacks are very difficult to detect, because they do not alter the data, so the emphasis is on prevention, usually by means of encryption."
+      "narration": "There are two types of passive attacks. The first is the obvious one, the release of message contents: Eve reads your email or listens to your call. Suppose we encrypt everything. Is Eve now helpless? Not quite, because she still sees who talks to whom, how often, and how long the messages are. If two companies suddenly exchange hundreds of messages a day, she can guess that they are planning something. This second type is called traffic analysis. Passive attacks are hard to detect, because nothing changes and nothing is missing. So we do not wait to catch the listener. We prevent the attack, with encryption, so that what Eve hears is useless to her."
     },
     {
-      "title": "Active attacks",
-      "slides": ["Ch01-Introduction.pdf#12"],
+      "title": "Active attacks: interfering",
+      "slides": [
+        "Ch01-Introduction.pdf#12"
+      ],
       "picture": "course_slide",
       "inputs": [],
       "calculator": "",
@@ -87,12 +91,12 @@
         }
       ],
       "bullets": [
-        "Masquerade",
-        "Replay",
-        "Modification of messages",
-        "Denial of service"
+        "Masquerade: pretend to be someone else",
+        "Replay: send an old message again",
+        "Modification: change or delay it",
+        "Denial of service: block it"
       ],
-      "narration": "Active attacks modify the data stream or create a false stream, in four categories. Masquerade: one entity pretends to be a different entity. Replay: data is captured passively and retransmitted later to produce an unauthorized effect. Modification of messages: some portion of a legitimate message is altered, delayed or reordered. Denial of service: the normal use or management of communications facilities is prevented or inhibited. Active attacks are difficult to prevent absolutely, so the goal is to detect them and recover from any disruption."
+      "narration": "An active attacker changes the data stream, or creates a false one. There are four categories. In a masquerade, Eve pretends to be a different entity, for example she logs in with Alice's stolen password. In a replay, she records a message and sends it again later. Suppose Alice's message says: pay Eve 100 dollars. Eve cannot change it, but if she sends it ten times, she may be paid ten times. Modification of messages means that a part of a real message is altered, delayed or reordered. Denial of service prevents the normal use of a system, for example by flooding it. Active attacks are difficult to prevent, because there are so many possible weak points. So here the goal is to detect them quickly, and to recover from the damage."
     },
     {
       "title": "Summary: security attacks",
@@ -101,8 +105,13 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "A passive attack only listens, by reading message contents or analyzing traffic; it is hard to detect, so we prevent it with encryption. An active attack changes things, by masquerade, replay, modification or denial of service; it is hard to prevent, so we detect it and recover."
+      "bullets": [
+        "Passive: read or watch the traffic",
+        "Hard to detect, so prevent: encrypt",
+        "Active: pretend, replay, modify, block",
+        "Hard to prevent, so detect and recover"
+      ],
+      "narration": "A passive attacker only listens, to the messages or to the pattern of the traffic. That is hard to detect, so we prevent it with encryption. An active attacker interferes, by masquerade, replay, modification or denial of service. That is hard to prevent completely, so we detect it and recover."
     }
   ],
   "never_say": [],
@@ -110,11 +119,11 @@
   "notes": "Textbook only: Stallings, Cryptography and Network Security, 7th ed., section 1.3 (pp. 28-30); no course slides.",
   "prediction": {
     "before_scene": 2,
-    "question": "An opponent cannot read encrypted messages but notes who talks to whom and how often. Which passive attack is this?",
-    "answer": "Traffic analysis."
+    "question": "All messages are encrypted. Eve only notes who talks to whom, and how often. Does this passive attack still give her information about the messages?",
+    "answer": "Yes: a sudden change in the pattern can reveal a lot. This is called traffic analysis."
   },
   "pause_question": {
-    "question": "Why is the emphasis on prevention for passive attacks but on detection for active attacks?",
-    "answer": "Passive attacks alter nothing, so they are hard to detect; active attacks are hard to prevent absolutely."
+    "question": "Why do we try to prevent passive attacks, but to detect active attacks?",
+    "answer": "A passive attack changes nothing, so it is hard to detect. An active attack is difficult to prevent, because there are too many weak points."
   }
 }

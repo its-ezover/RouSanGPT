@@ -34,11 +34,11 @@
         }
       ],
       "bullets": [
-        "Row 1: no change",
-        "Rows 2, 3, 4: shift 1, 2, 3",
-        "Inverse: shift right"
+        "Row 1: stays",
+        "Rows 2, 3, 4: rotate left 1, 2, 3",
+        "Inverse: rotate right"
       ],
-      "narration": "ShiftRows shifts the rows of the State. The first row is not changed, the second row is shifted by 1, the third row by 2 and the fourth row by 3, as a circular shift left in the forward operation. In the slide's example, 43 5a 31 37, shifted by 1, becomes 5a 31 37 43. For the inverse operation, InvShiftRows, the shifting is to the right."
+      "narration": "SubBytes changes each byte on its own, so the bytes never meet. Something must move them around. That is the job of ShiftRows. It shifts the rows of the State, each by a different amount. The first row is not changed. The second row is shifted by 1, the third row by 2, and the fourth row by 3. Each shift is a circular shift left: a byte that falls off the left end comes back on the right. For example, the bytes 43 5a 31 37, shifted by 1, become 5a 31 37 43. To decrypt, InvShiftRows shifts the same rows to the right, by the same amounts."
     },
     {
       "title": "ShiftRows on the State",
@@ -55,10 +55,10 @@
         }
       ],
       "bullets": [
-        "Rotate left by row number",
+        "Rotate left by the row number",
         "Bytes move between columns"
       ],
-      "narration": "The figure shows the State's rows before and after ShiftRows: the first row stays, and the second, third and fourth rows rotate left by one, two and three bytes. Since the State is processed by columns, this step permutes bytes between the columns."
+      "narration": "Let's see it on a whole State. Before the step, each column holds four bytes that arrived together. Watch where the bytes of the first column end up. Now every column holds bytes from four different columns, and so ShiftRows permutes bytes between the columns."
     },
     {
       "title": "Why ShiftRows matters",
@@ -77,11 +77,11 @@
         }
       ],
       "bullets": [
-        "State: four 4-byte columns",
-        "Round key applied by column",
-        "Each byte moves to another column"
+        "The State: four columns of 4 bytes",
+        "MixColumns mixes inside a column",
+        "ShiftRows moves bytes to other columns"
       ],
-      "narration": "ShiftRows is more substantial than it may first appear. The State, as well as the cipher input and output, is treated as an array of four 4-byte columns; on encryption, the first 4 bytes of the plaintext are copied to the first column of State, and so on, and the round key is applied column by column. So a row shift moves an individual byte from one column to another, which is a linear distance of a multiple of 4 bytes, and it spreads each column's bytes across four different columns."
+      "narration": "Moving bytes around may look like a small thing, but it is more important than it seems. The State is treated as four columns of 4 bytes. The first 4 bytes of the plaintext go into the first column, and so on. MixColumns, the next step, mixes the bytes inside each column, but never across columns. Without ShiftRows, each column would stay on its own through all the rounds. AES would then be four separate small ciphers of 4 bytes each, and much weaker. ShiftRows moves each byte from one column to another. So the bytes of one column are spread over four different columns, and the next MixColumns mixes them with new partners."
     },
     {
       "title": "Summary: AES ShiftRows",
@@ -90,8 +90,13 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "ShiftRows rotates the second, third and fourth rows of the State left by one, two and three bytes, and the inverse rotates right. Because the State is handled column by column, this moves bytes between columns, so that MixColumns mixes bytes from different columns in the next round."
+      "bullets": [
+        "Rows rotate left by 0, 1, 2, 3",
+        "Inverse: rotate right",
+        "Bytes move between columns",
+        "With MixColumns: everything mixes"
+      ],
+      "narration": "ShiftRows rotates the second, third and fourth rows of the State left by one, two and three bytes. The inverse rotates them right. Because the State is handled column by column, this moves bytes between columns. Then MixColumns mixes bytes from different columns in the next round."
     }
   ],
   "never_say": [],
@@ -99,11 +104,11 @@
   "notes": "",
   "prediction": {
     "before_scene": 1,
-    "question": "In AES ShiftRows, by how many bytes is the fourth row of the State shifted?",
+    "question": "In AES ShiftRows, the rows are shifted by different amounts. By how many bytes would you expect ShiftRows to move the fourth row?",
     "answer": "By 3, circularly to the left."
   },
   "pause_question": {
-    "question": "Which direction does the inverse of AES ShiftRows shift the rows?",
-    "answer": "To the right."
+    "question": "Without ShiftRows, what would AES become?",
+    "answer": "Four separate small ciphers, one for each column, because MixColumns never mixes across columns."
   }
 }

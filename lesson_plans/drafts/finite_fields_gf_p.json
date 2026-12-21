@@ -15,10 +15,14 @@
   },
   "scenes": [
     {
-      "title": "Finite fields",
+      "title": "Which sizes can a finite field have?",
       "slides": [],
-      "picture": "none",
-      "inputs": [],
+      "picture": "explainer:hierarchy",
+      "inputs": [
+        "Finite field: GF(p^n), with p a prime",
+        "Case: GF(p) | GF(2^n)",
+        "Means: n = 1 < GF(p) | p = 2 < GF(2^n)"
+      ],
       "calculator": "",
       "must_say": [
         {
@@ -29,14 +33,17 @@
         }
       ],
       "bullets": [
-        "Order must be p^n",
-        "GF(p) and GF(2^n)"
+        "A field: add, subtract, multiply, divide",
+        "Finite: only so many numbers",
+        "The size must be p^n"
       ],
-      "narration": "The order of a finite field, its number of elements, must be a power of a prime, p^n. The finite field of order p^n is written GF(p^n), GF for Galois field. Two cases matter in cryptography: GF(p), with n = 1, and GF(2^n)."
+      "narration": "A field is a set of numbers in which we can add, subtract, multiply and divide, and always stay inside the set. Ciphers want such a set that is finite, because a computer has only so many bits. Can we choose any size? No. There is a field with 7 elements, and one with 8, but there is none with 6. The size of a finite field is always p^n, a power of a prime p, and we write the field as GF(p^n). GF stands for Galois field, after the mathematician who found them. Cryptography uses two cases, GF(p) and GF(2^n). GF(p) means n = 1, so the size is the prime itself, and GF(2^n) means p = 2, which fits bits. Here we look at the first case."
     },
     {
-      "title": "GF(p)",
-      "slides": ["Ch05-Finite Fields.pdf#9"],
+      "title": "GF(p): count modulo a prime",
+      "slides": [
+        "Ch05-Finite Fields.pdf#9"
+      ],
       "picture": "course_slide",
       "inputs": [],
       "calculator": "",
@@ -55,11 +62,11 @@
         }
       ],
       "bullets": [
-        "Z_p with arithmetic mod p",
-        "GF(2): addition is XOR",
-        "Z_8: not a field"
+        "Numbers 0 to p - 1, modulo p",
+        "p prime: everything but 0 has an inverse",
+        "Z_8 is not a field"
       ],
-      "narration": "For a prime p, GF(p) is the set Z_p of integers 0 to p minus 1, with addition and multiplication modulo p. It is a field because every nonzero w in Z_p is relatively prime to p, so it has a multiplicative inverse. The simplest is GF(2): addition is XOR, and multiplication is AND. By contrast, Z_8 is not a field: 2, 4 and 6 have no inverses mod 8."
+      "narration": "GF(p) is easy to build. Take the integers from 0 to p minus 1, a set called Z_p, and always calculate modulo p. In GF(5), for example, 3 + 4 is 7, and 7 modulo 5 is 2. So the result is always in the set again. The hard part is dividing, because for that every number except 0 needs an inverse, a partner that gives 1. In GF(5), the partner of 2 is 3, because 2 times 3 is 6, which is 1 modulo 5. Why must p be a prime? Look at Z_8. Multiply 2 by anything, and modulo 8 you get 0, 2, 4 or 6, never 1. The number 2 divides 8, and that is the reason. A prime has no such divisors, so nobody is left without an inverse. The smallest field is GF(2), with only 0 and 1: there, adding is XOR, and multiplying is AND."
     },
     {
       "title": "The inverse of {a} in GF({n})",
@@ -79,11 +86,11 @@
         }
       ],
       "bullets": [
-        "Extended Euclid",
-        "{a}^-1 = {inv}",
+        "{a} times what gives 1?",
+        "Inverse: {inv}",
         "{a} x {inv} = {prod} ≡ 1"
       ],
-      "narration": "In GF({n}), the inverse of {a} comes from the extended Euclidean algorithm, and the figure shows its table, with the columns q, r1, r2, r, t1, t2 and t. The table ends with gcd 1 and the inverse {inv}. Check: {a} times {inv} = {prod}, which is 1 mod {n}."
+      "narration": "How do we find the partner of a number? For a small field we could try them all, but real ciphers use primes with hundreds of digits. The extended Euclidean algorithm finds it quickly. Let's find the inverse of {a} in GF({n}). Each row divides r1 by r2, and writes down the quotient q and the remainder r. The columns t1, t2 and t remember how often {a} was used to build that remainder. When the remainder reaches 1, the t of that row is the answer. The table ends with the inverse {inv}. Check it: {a} times {inv} is {prod}, and that is {k} times {n}, plus 1."
     },
     {
       "title": "Summary: finite fields GF(p)",
@@ -92,8 +99,12 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "Every finite field has p^n elements. GF(p) is just arithmetic mod a prime p, where every nonzero element has an inverse found with the extended Euclidean algorithm. A composite modulus such as 8 does not give a field."
+      "bullets": [
+        "Size of a finite field: p^n",
+        "GF(p): calculate modulo a prime",
+        "Every number but 0 has an inverse"
+      ],
+      "narration": "A finite field lets us add, subtract, multiply and divide with a limited set of numbers. Its size is always a power of a prime. GF(p) is simply arithmetic modulo a prime p. Because p is prime, every number except 0 has an inverse, and the extended Euclidean algorithm finds it. Modulo 8 this fails, because 2, 4 and 6 have no inverse."
     }
   ],
   "never_say": [],
@@ -101,11 +112,11 @@
   "notes": "Textbook only: Stallings, Cryptography and Network Security, 7th ed., section 5.4 (pp. 150-155); no course slides.",
   "prediction": {
     "before_scene": 2,
-    "question": "Is Z_8, the integers mod 8, a finite field?",
-    "answer": "No: 2, 4 and 6 have no multiplicative inverse mod 8."
+    "question": "Can you find a number that gives 1 when you multiply it by 2, modulo 8?",
+    "answer": "No: the results are only 0, 2, 4 and 6. So the integers mod 8 are not a field."
   },
   "pause_question": {
-    "question": "Why does every nonzero element of GF(p) have an inverse?",
-    "answer": "Because p is prime, every nonzero element is relatively prime to p."
+    "question": "Why does every number except 0 have an inverse in GF(p)?",
+    "answer": "Because p is prime: no number from 1 to p - 1 shares a divisor with it."
   }
 }

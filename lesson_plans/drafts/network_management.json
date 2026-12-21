@@ -28,17 +28,21 @@
         }
       ],
       "bullets": [
-        "Thousands of components",
-        "Monitor, configure, control",
-        "Performance at reasonable cost"
+        "Thousands of parts can fail",
+        "Monitor: notice a problem early",
+        "Configure: change what is wrong"
       ],
-      "narration": "Autonomous systems have thousands of interacting hardware and software components. Network management includes the deployment, integration and coordination of the hardware, software and human elements to monitor, test, poll, configure, analyze, evaluate and control the network, so that it meets its real-time, operational performance and quality of service requirements at a reasonable cost."
+      "narration": "Imagine you are responsible for the network of a university. There are hundreds of switches, routers and links, and thousands of users. One evening a link gets slower and slower. Do you want to hear about it from angry users? No, you want to see it before they notice. That is network management: the tools and the people that monitor a network, configure it and control it. To monitor means to collect numbers, such as how busy each link is, or how many errors it has. To configure means to change settings, without walking to every device. The goal is a network that performs well, at a reasonable cost."
     },
     {
-      "title": "The management framework",
+      "title": "Who talks to whom",
       "slides": [],
-      "picture": "none",
-      "inputs": [],
+      "picture": "explainer:hierarchy",
+      "inputs": [
+        "Server: managing server",
+        "Device: router | switch | host",
+        "Inside: agent, managed objects < router | agent, managed objects < switch | agent, managed objects < host"
+      ],
       "calculator": "",
       "must_say": [
         {
@@ -51,17 +55,16 @@
         }
       ],
       "bullets": [
-        "Managing server",
-        "Managed devices: MIB objects",
-        "Agent",
-        "Management protocol"
+        "One managing server",
+        "Many managed devices",
+        "In each device: an agent and a MIB"
       ],
-      "narration": "The framework has a few parts. The managing server, with the network managers, is where the managing application runs. The managed devices, such as routers, switches and hosts, contain managed objects, whose data is collected in a Management Information Base, MIB. Each managed device runs a network management agent that talks to the managing server. And a network management protocol carries the queries and commands between them."
+      "narration": "How can one person look into hundreds of devices? One computer, the managing server, does the asking and shows the answers. Below it are the devices: every router, switch and host that we want to manage. Inside each device runs a small program, the agent, which answers for that device. The agent knows the managed objects, and each of them is one fact about the device. One object, for example, counts the packets that arrived with errors. All the objects of a device together are called its MIB, the Management Information Base. What is still missing is a common language between the server and the agents, a network management protocol."
     },
     {
-      "title": "SNMP",
+      "title": "SNMP: ask, or be told",
       "slides": [],
-      "picture": "none",
+      "picture": "anim_message_exchange:snmp",
       "inputs": [],
       "calculator": "",
       "must_say": [
@@ -80,11 +83,11 @@
         }
       ],
       "bullets": [
-        "Request-response: Get, Set",
-        "Trap: unsolicited event report",
+        "Request-response: the server asks",
+        "Trap: the agent reports by itself",
         "Usually over UDP"
       ],
-      "narration": "SNMP, the Simple Network Management Protocol, version 2, is the common management protocol. It works in two ways. In request-response mode, the managing server sends a request to an agent, and the agent replies, for example with GetRequest, GetNextRequest or SetRequest. In trap mode, the agent sends an unsolicited trap message to the server to report an exceptional event, such as a link going down. SNMP messages are usually carried over UDP."
+      "narration": "SNMP, the Simple Network Management Protocol, is that language. It works in two ways, and the first is request-response. The managing server sends a GetRequest: what is this value? The agent looks it up and sends a Response with the value. A similar message, SetRequest, changes a value, and so the server can configure a device. But the server cannot ask every device every second. So there is a second way, the trap: the agent speaks without being asked, for example because a link went down. SNMP usually runs over UDP, because its messages are small and a lost question can simply be asked again."
     },
     {
       "title": "Summary: network management",
@@ -93,8 +96,12 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "Network management monitors and controls a large network from a managing server. Agents on the managed devices keep their data in a MIB, and SNMP lets the server get and set that data, while the agents send traps for unexpected events."
+      "bullets": [
+        "A managing server watches many devices",
+        "An agent in each device, with a MIB",
+        "SNMP: ask and answer, or a trap"
+      ],
+      "narration": "Network management means watching and controlling a large network from one place. The managing server talks to an agent in every device, and the agent's facts are kept in its MIB. With SNMP the server asks and the agent answers. When something unexpected happens, the agent does not wait: it sends a trap."
     }
   ],
   "never_say": [],
@@ -102,11 +109,11 @@
   "notes": "Textbook section 5.7 (Kurose 7th ed. pp. 451-456); the slides skip it.",
   "prediction": {
     "before_scene": 3,
-    "question": "A link goes down. In network management with SNMP, how does the agent tell the managing server without being asked?",
-    "answer": "With a trap message."
+    "question": "A link goes down in a far building. In network management, must the managing server ask first, or can the agent do something?",
+    "answer": "The agent can report it at once, without being asked. SNMP calls this a trap."
   },
   "pause_question": {
     "question": "What is a MIB in network management?",
-    "answer": "The Management Information Base: the data of a device's managed objects."
+    "answer": "The Management Information Base: all the managed objects of a device, each one a fact about it."
   }
 }

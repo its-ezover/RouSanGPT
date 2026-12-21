@@ -32,7 +32,7 @@
         "r bits at a time",
         "Plaintext, key and ciphertext streams"
       ],
-      "narration": "In a modern stream cipher, encryption and decryption are done r bits at a time. We have a plaintext bit stream P, a ciphertext bit stream C, and a key bit stream K, in which p_i, c_i and k_i are r-bit words. Each r-bit word of the plaintext stream is enciphered using an r-bit word of the key stream, to create the corresponding r-bit word of the ciphertext stream."
+      "narration": "A block cipher waits for a full block. A stream cipher works on the data as it comes. In a modern stream cipher, encryption and decryption are done r bits at a time, for example one byte. So there are three streams of small pieces. The plaintext stream holds the pieces p_i, the key stream holds k_i, and the ciphertext stream holds c_i. Each piece of plaintext is combined with one piece of the key stream, and gives one piece of ciphertext. Then the next piece follows, with the next piece of key."
     },
     {
       "title": "The general idea, drawn",
@@ -52,12 +52,12 @@
       ],
       "bullets": [
         "p_i with k_i gives c_i",
-        "Same key stream decrypts"
+        "The same key stream decrypts"
       ],
-      "narration": "The figure draws it: the plaintext words p_1, p_2, up to p_n go into encryption with the key stream k_1 up to k_n, producing c_1 up to c_n; decryption, fed the same key stream, turns them back into p_1 up to p_n."
+      "narration": "Here is the idea as a picture. The plaintext pieces p_1, p_2, up to p_n go into the encryption, one by one. Each meets its piece of the key stream, k_1 up to k_n, and out come c_1 up to c_n. The receiver feeds the ciphertext into the decryption, with the same key stream. The XOR cancels, and the plaintext is back. So everything depends on one question: how do both sides get the same key stream?"
     },
     {
-      "title": "Why stream ciphers",
+      "title": "Why stream ciphers?",
       "slides": [
         "Ch08-Stream Ciphers and PRNGs.pdf#15"
       ],
@@ -73,15 +73,15 @@
         }
       ],
       "bullets": [
-        "Fast: simple XOR",
-        "AES narrowed the gap",
-        "Easy in hardware",
-        "Issue: making the key stream"
+        "Fast: only an XOR",
+        "AES has closed the gap",
+        "Simple in hardware",
+        "The hard part: the key stream"
       ],
-      "narration": "Stream ciphers are faster than block ciphers, using simple XOR encryption, although that advantage has diminished, because AES is quite efficient in software, and special hardware instructions and acceleration techniques have made AES faster still. The hardware implementation of a stream cipher is also easier, as with the LFSR, coming later, and stream ciphers are more immune to the corruption of bits during transmission. The main issue in modern stream ciphers is how to generate the key stream."
+      "narration": "Why use a stream cipher at all? Speed was the classic reason: encryption is a simple XOR. That advantage has become smaller, because AES is efficient in software, and many processors now have special instructions for it. A second reason is hardware. A stream cipher can be built from very few parts, as with the shift registers we will meet next. A third reason: a damaged bit in transmission damages only one bit of the plaintext. So the main issue in a modern stream cipher is not the XOR, but how to generate the key stream."
     },
     {
-      "title": "Generic structure",
+      "title": "The parts inside",
       "slides": [
         "Ch08-Stream Ciphers and PRNGs.pdf#13"
       ],
@@ -98,11 +98,11 @@
         }
       ],
       "bullets": [
-        "Secret state s",
-        "Transition function f",
-        "Output function g"
+        "A secret state s",
+        "f: moves the state on",
+        "g: makes the key stream"
       ],
-      "narration": "A typical stream cipher has three elements: a secret state s, its memory; a state transition function f; and an output function g, which produces the key stream. A secret key K is used to initialize the state, s_0, and may also serve as input to f. Some stream ciphers also include an initialization vector, IV. Encryption is through XOR."
+      "narration": "How is a key stream made? A typical stream cipher has three parts. The first is a secret state s, its memory. The second is a state transition function f, which turns the state into the next state. The third is an output function g, which reads the state and produces the next piece of key stream. The first state, s_0, comes from the secret key K, which f may also use. Some stream ciphers also use an initialization vector, IV, so that the same key can start differently each time. The key stream is then XORed with the data."
     },
     {
       "title": "Keystream XOR plaintext",
@@ -119,10 +119,10 @@
         }
       ],
       "bullets": [
-        "Key -> keystream generator",
+        "The key drives the generator",
         "Plaintext XOR keystream"
       ],
-      "narration": "The figure shows the general idea of a stream cipher: the key drives a keystream generator, and each plaintext bit is XORed with the matching keystream bit to give the ciphertext; XORing the ciphertext with the same keystream gives the plaintext back."
+      "narration": "Let's see the whole thing on eight bits. Here the keystream generator plays the role of the state and the functions f and g. Watch how each pair of bits is combined. The receiver needs nothing but the same key, because the same keystream undoes the XOR."
     },
     {
       "title": "Stream cipher versus one-time pad",
@@ -143,9 +143,9 @@
       "bullets": [
         "One-time pad: truly random",
         "Stream cipher: pseudorandom",
-        "Never reuse the key stream"
+        "Never use a key stream twice"
       ],
-      "narration": "The stream cipher is similar to the one-time pad, which uses a random key as long as the message, with a new key for each message. However, the one-time pad uses a genuine random number stream, whereas a stream cipher uses a pseudorandom number stream. And while a block cipher key can be reused, a stream cipher's key stream must never be reused."
+      "narration": "This should remind you of the one-time pad. The one-time pad uses a random key as long as the message, and a new key for each message. A stream cipher looks the same, with one difference. The one-time pad uses a genuine random stream, and a stream cipher uses a pseudorandom stream, made from a short key. And here is a rule that is easy to forget. A block cipher key can be used again and again. But a stream cipher's key stream must never be used twice. Suppose two messages are XORed with the same stream. XOR the two ciphertexts, and the stream cancels out. What is left is the XOR of the two plaintexts, and that is often easy to read."
     },
     {
       "title": "Design considerations",
@@ -164,11 +164,11 @@
         }
       ],
       "bullets": [
-        "Large period",
-        "Close to truly random",
-        "Equal 1s and 0s"
+        "A long period",
+        "As close to true randomness as possible",
+        "About as many 1s as 0s"
       ],
-      "narration": "The encryption sequence should have a large period: a pseudorandom generator eventually repeats, and the longer the period, the harder the cryptanalysis. The keystream should approximate the properties of a true random number stream as closely as possible, with an approximately equal number of 1s and 0s."
+      "narration": "What makes a good key stream? First, a large period. Every pseudorandom generator repeats in the end. A repeat means the same stream is used twice, and we saw why that is dangerous. So the longer the period, the harder the cryptanalysis. Second, the stream should come as close to a true random stream as possible. For example, it should have about as many 1s as 0s. If it had more 1s, an attacker would guess 1 for each key bit, and be right more often than not."
     },
     {
       "title": "Synchronous and nonsynchronous",
@@ -187,10 +187,10 @@
         }
       ],
       "bullets": [
-        "Synchronous: independent of the data",
-        "Nonsynchronous: depends on the data"
+        "Synchronous: the stream ignores the data",
+        "Nonsynchronous: the stream uses the data"
       ],
-      "narration": "Modern stream ciphers are divided into two broad categories. In a synchronous stream cipher, the key stream is independent of the plaintext and the ciphertext, as in the one-time pad. In a nonsynchronous stream cipher, each key in the key stream depends on the previous plaintext or ciphertext."
+      "narration": "Modern stream ciphers fall into two groups. In a synchronous stream cipher, the key stream is independent of the plaintext and the ciphertext. The one-time pad is one. The sender and the receiver must stay in step, which is where the name comes from. If a bit is lost, everything after it is decrypted with the wrong key. In a nonsynchronous stream cipher, each piece of key stream depends on the previous plaintext or ciphertext. Then the data itself helps the receiver get back in step."
     },
     {
       "title": "The one-time pad as a synchronous cipher",
@@ -209,11 +209,11 @@
         }
       ],
       "bullets": [
-        "Random bit generator",
-        "Key over a secure channel",
-        "1 bit at a time"
+        "A random bit generator",
+        "The key goes over a secure channel",
+        "One bit at a time"
       ],
-      "narration": "The one-time pad is the model synchronous stream cipher. A random sequence bit generator makes each key bit k_i, which reaches the receiver over a secure key-exchange channel. Each 1-bit p_i is XORed with k_i, the 1-bit c_i crosses the insecure channel, and the receiver XORs it with the same k_i to get p_i back."
+      "narration": "The one-time pad is the model of a synchronous stream cipher. A random bit generator makes each key bit k_i. The key bits reach the receiver over a secure key-exchange channel, for example by a courier, long before the message. Each plaintext bit p_i is XORed with k_i, and the ciphertext bit c_i crosses the insecure channel. The key stream never depends on the message, and that is what makes it synchronous."
     },
     {
       "title": "Nonsynchronous examples",
@@ -232,11 +232,11 @@
         }
       ],
       "bullets": [
-        "Key depends on the data",
+        "The key depends on the data",
         "CFB: nonsynchronous",
-        "OFB, CTR: synchronous"
+        "OFB and CTR: synchronous"
       ],
-      "narration": "In a nonsynchronous stream cipher, the key depends on either the plaintext or the ciphertext. Of the previous chapter's modes, CFB is one: its stream depends on the ciphertext. The slide recalls output feedback and counter mode here, but their key streams are independent of the plaintext and ciphertext, which makes them synchronous."
+      "narration": "In a nonsynchronous stream cipher, the key depends on either the plaintext or the ciphertext. We already know one from the modes of operation: CFB. Its register is filled with ciphertext, so its key stream depends on the ciphertext. OFB and CTR mode are often recalled here too. But be careful: their key streams are independent of the plaintext and the ciphertext. So they are synchronous stream ciphers, not nonsynchronous ones."
     },
     {
       "title": "Summary: stream ciphers",
@@ -245,8 +245,13 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "A stream cipher XORs data with a pseudorandom key stream made from a secret state. It approximates the one-time pad, so its key stream needs a large period, random-looking statistics, and must never be reused. Synchronous ciphers make the stream independently of the data; nonsynchronous ones feed the data back in."
+      "bullets": [
+        "XOR the data with a key stream",
+        "Like a one-time pad, but pseudorandom",
+        "Never reuse a key stream",
+        "Synchronous or nonsynchronous"
+      ],
+      "narration": "A stream cipher XORs the data with a pseudorandom key stream, made from a secret state. It imitates the one-time pad. So its key stream needs a long period and random-looking statistics, and it must never be used twice. A synchronous cipher makes the stream without the data, and a nonsynchronous one feeds the data back in."
     }
   ],
   "never_say": [],
@@ -254,11 +259,11 @@
   "notes": "Slide 29 says to recall OFB and CTR for nonsynchronous stream ciphers, but their key streams are independent of the data, so they are synchronous; CFB is the nonsynchronous mode. The plan says so.",
   "prediction": {
     "before_scene": 4,
-    "question": "Can a stream cipher reuse its key stream the way a block cipher reuses its key?",
-    "answer": "No: the key stream must never be reused."
+    "question": "A block cipher can use the same key many times. Can a stream cipher use the same key stream for two messages?",
+    "answer": "No: XORing the two ciphertexts cancels the stream, and leaves the XOR of the two plaintexts."
   },
   "pause_question": {
-    "question": "What distinguishes a synchronous stream cipher from a nonsynchronous one?",
-    "answer": "The synchronous key stream is independent of the plaintext and ciphertext."
+    "question": "What separates a synchronous stream cipher from a nonsynchronous one?",
+    "answer": "In a synchronous cipher, the key stream is independent of the plaintext and the ciphertext."
   }
 }

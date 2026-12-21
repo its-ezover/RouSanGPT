@@ -16,7 +16,9 @@
   "scenes": [
     {
       "title": "Three kinds of polynomial arithmetic",
-      "slides": ["Ch05-Finite Fields.pdf#11"],
+      "slides": [
+        "Ch05-Finite Fields.pdf#11"
+      ],
       "picture": "course_slide",
       "inputs": [],
       "calculator": "",
@@ -30,15 +32,17 @@
         }
       ],
       "bullets": [
-        "Ordinary",
-        "Coefficients mod p",
-        "Modulo a polynomial m(x)"
+        "Ordinary: as in school",
+        "Coefficients modulo p",
+        "Also modulo a polynomial m(x)"
       ],
-      "narration": "Polynomial arithmetic comes in three kinds: ordinary polynomial arithmetic; polynomial arithmetic with coefficients computed modulo p, that is, coefficients in GF(p); and modular polynomial arithmetic, where the coefficients are in GF(p) and the polynomials are reduced modulo a polynomial m(x) whose highest power is some n."
+      "narration": "A polynomial is a sum of powers of x, each with a number in front, its coefficient. For example, 3x^2 + 2x + 1 has the coefficients 3, 2 and 1. There are three kinds of arithmetic with polynomials. The first is ordinary polynomial arithmetic, as in school. In the second, the coefficients are calculated modulo a prime p. With p = 2, every coefficient is 0 or 1. In the third, we also divide each result by a fixed polynomial m(x), and keep only the remainder, just as mod n does with numbers. Then the results never grow larger than m(x). Why does cryptography care? Because a byte can be read as a polynomial with coefficients 0 and 1, and the third kind lets us calculate with bytes in a field."
     },
     {
       "title": "Coefficients in GF(2)",
-      "slides": ["Ch05-Finite Fields.pdf#17"],
+      "slides": [
+        "Ch05-Finite Fields.pdf#17"
+      ],
       "picture": "course_slide",
       "inputs": [],
       "calculator": "",
@@ -51,15 +55,17 @@
         }
       ],
       "bullets": [
-        "Add = XOR",
+        "Add: XOR the coefficients",
         "Subtract = add",
-        "One bit per power"
+        "One bit for each power of x"
       ],
-      "narration": "With coefficients in GF(2), adding is XOR on the coefficients, and subtraction is the same as addition. For example, (x^7 + x^5 + x^4 + x^3 + x + 1) plus (x^3 + x + 1) = x^7 + x^5 + x^4: the x^3, x and 1 terms cancel. A polynomial over GF(2) can be written as bits, one per power of x."
+      "narration": "With p = 2, every coefficient is 0 or 1, and 1 + 1 = 0, because 2 modulo 2 is 0. So when we add two polynomials, equal powers cancel each other. Take x^7 + x^5 + x^4 + x^3 + x + 1, and add x^3 + x + 1. The powers x^3, x and 1 appear in both, so they cancel, and only x^7 + x^5 + x^4 is left. Notice that this is exactly XOR on the coefficients. And subtraction is the same as addition, because minus 1 is the same as 1 modulo 2. Now write the coefficients as bits, one bit for each power of x. Then a polynomial is a row of bits, and adding is the XOR that computers do in one step."
     },
     {
-      "title": "Irreducible polynomials and gcd",
-      "slides": ["Ch05-Finite Fields.pdf#18"],
+      "title": "Irreducible polynomials",
+      "slides": [
+        "Ch05-Finite Fields.pdf#18"
+      ],
       "picture": "course_slide",
       "inputs": [],
       "calculator": "",
@@ -72,11 +78,11 @@
         }
       ],
       "bullets": [
-        "Irreducible: like a prime",
-        "x^3 + x + 1 irreducible",
-        "Polynomial gcd by Euclid"
+        "Irreducible: no smaller factors, like a prime",
+        "x^3 + x + 1: irreducible",
+        "x^4 + 1 = (x + 1)^4: not"
       ],
-      "narration": "A polynomial is irreducible if it cannot be written as a product of two polynomials of lower degree over the same field: it plays the role of a prime number. For example, x^3 + x + 1 is irreducible over GF(2), while x^4 + 1 = (x + 1)^4 is not. Division gives a quotient and a remainder, and the Euclidean algorithm finds the gcd of two polynomials."
+      "narration": "With numbers, dividing is safe only modulo a prime. Polynomials have their own primes. A polynomial is irreducible if it cannot be written as a product of two polynomials of lower degree. Take x^4 + 1 over GF(2). It looks simple, but it is (x + 1) multiplied by itself four times, so it is not irreducible. Now take x^3 + x + 1. A factor would have to include x or x + 1. Plug in x = 0: the result is 1, not 0, so x is no factor. Plug in x = 1: 1 + 1 + 1 is 1, so x + 1 is no factor either. So x^3 + x + 1 is irreducible. Arithmetic modulo an irreducible polynomial forms a field, just as arithmetic modulo a prime does. The Euclidean algorithm also works for polynomials, so we can find inverses."
     },
     {
       "title": "Multiplying ({a}) by ({b})",
@@ -96,10 +102,11 @@
         }
       ],
       "bullets": [
-        "Shift left, XOR the modulus",
+        "Times x: shift left",
+        "A 1 falls off: XOR with 00011011",
         "{a_hex} x {b_hex} = {result_hex}"
       ],
-      "narration": "The figure multiplies {a} by {b} modulo AES's irreducible polynomial x^8 + x^4 + x^3 + x + 1. It multiplies by x one step at a time, shifting left and XORing with the modulus when the degree reaches 8, and adds the terms the second polynomial selects. In hexadecimal, {a_hex} times {b_hex} = {result_hex}: the product is {result}."
+      "narration": "Now let's multiply two bytes, as AES does, modulo the irreducible polynomial x^8 + x^4 + x^3 + x + 1. The bytes are {a_hex} and {b_hex}, which are {a} and {b}. The table starts with {b_hex}, and each row multiplies the row before it by x. Multiplying by x shifts all bits one place to the left. If a 1 falls off the left end, we have an x^8, which does not fit. Then we XOR with 00011011, because x^8 equals x^4 + x^3 + x + 1 modulo the polynomial. In the end we XOR the rows whose power of x appears in {a_hex}. In hexadecimal, {a_hex} times {b_hex} is {result_hex}, the polynomial {result}."
     },
     {
       "title": "Summary: polynomial arithmetic",
@@ -108,8 +115,13 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "Polynomial arithmetic can work with coefficients mod p and with polynomials reduced modulo an irreducible m(x). Over GF(2), addition is XOR, and multiplication is shifting and XORing, which is how AES computes on bytes."
+      "bullets": [
+        "Over GF(2): coefficients 0 and 1",
+        "Add and subtract: XOR",
+        "Irreducible m(x): like a prime",
+        "Times x: shift, maybe XOR"
+      ],
+      "narration": "Polynomials can have coefficients modulo p, and can be reduced modulo a polynomial m(x). Over GF(2), adding and subtracting are XOR, and a polynomial is just a row of bits. Modulo an irreducible polynomial we get a field. There multiplying by x is a shift, plus an XOR when a 1 falls off, and that is how AES computes with bytes."
     }
   ],
   "never_say": [],
@@ -118,10 +130,10 @@
   "prediction": {
     "before_scene": 2,
     "question": "In polynomial arithmetic over GF(2), what is x^3 + x^3?",
-    "answer": "0: the coefficients add with XOR, so equal terms cancel."
+    "answer": "0: the coefficients add modulo 2, so equal terms cancel."
   },
   "pause_question": {
-    "question": "What plays the role of a prime number in polynomial arithmetic?",
-    "answer": "An irreducible polynomial."
+    "question": "What plays the role of a prime number in polynomial arithmetic, and why do we need one?",
+    "answer": "An irreducible polynomial. Arithmetic modulo it forms a field, so every polynomial except 0 has an inverse."
   }
 }

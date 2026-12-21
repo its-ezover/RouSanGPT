@@ -36,11 +36,11 @@
         }
       ],
       "bullets": [
-        "Congestion window cwnd",
-        "Rate ~ cwnd / RTT",
-        "Loss = congestion; ACKs = OK"
+        "Congestion window: cwnd",
+        "Rate: about cwnd / RTT",
+        "Loss: congestion. ACKs: all is well"
       ],
-      "narration": "TCP limits how fast each sender sends, based on the congestion it perceives. The sender keeps a congestion window, cwnd, and keeps its unacknowledged data at most the minimum of cwnd and rwnd. So the sending rate is roughly cwnd over RTT bytes per second. A loss event, a timeout or three duplicate ACKs, is taken as a sign of congestion; ACKs arriving are taken as a sign that all is well, and they clock the increase of cwnd."
+      "narration": "The routers in the middle of the network send no warning when they are full. So how can a TCP sender know that it should slow down? It watches what comes back. The sender keeps a congestion window, cwnd: the amount of data it allows itself to have in flight. Its unacknowledged data must stay below both cwnd and rwnd, the receiver's window. Roughly one window is sent per round trip, so the sending rate is about cwnd divided by RTT bytes per second. A loss event, which is a timeout or three duplicate ACKs, is taken as a sign of congestion. ACKs that arrive normally are a sign that all is well. They also act as a clock: each one lets cwnd grow a little."
     },
     {
       "title": "Slow start and congestion avoidance",
@@ -64,11 +64,11 @@
         }
       ],
       "bullets": [
-        "Slow start: cwnd doubles per RTT",
+        "Slow start: cwnd doubles each RTT",
         "At ssthresh: congestion avoidance",
-        "Then +1 MSS per RTT"
+        "Then +1 MSS each RTT"
       ],
-      "narration": "A connection starts in slow start, with cwnd = 1 MSS, and cwnd grows by 1 MSS for every ACK, so it doubles every RTT: an exponential start. When cwnd reaches the threshold ssthresh, TCP enters congestion avoidance, and cwnd grows by just 1 MSS per RTT. This is additive increase."
+      "narration": "How does a new connection find a good rate? It starts in slow start, with cwnd = 1 MSS, one maximum segment. Every ACK adds 1 MSS to cwnd. So one segment brings one ACK, and cwnd becomes 2. Those two bring two ACKs, and cwnd becomes 4, then 8. That means cwnd doubles every RTT. Despite the name, the growth is fast: exponential. When cwnd reaches a threshold, called ssthresh, TCP becomes careful. It enters congestion avoidance, where cwnd grows by just 1 MSS per RTT. This slow, steady growth is called additive increase."
     },
     {
       "title": "Reacting to loss: Tahoe and Reno",
@@ -94,11 +94,11 @@
       ],
       "bullets": [
         "Timeout: ssthresh = cwnd/2, cwnd = 1",
-        "3 dup ACKs, Tahoe: cwnd = 1",
+        "3 duplicate ACKs, Tahoe: cwnd = 1",
         "Reno: cwnd = ssthresh + 3",
-        "AIMD"
+        "AIMD: a saw tooth"
       ],
-      "narration": "On a timeout, TCP sets ssthresh to half of cwnd, sets cwnd to 1 MSS, and starts slow start again. On three duplicate ACKs, ssthresh also becomes half of cwnd. TCP Tahoe treats this like a timeout and drops cwnd to 1 MSS. TCP Reno uses fast recovery: cwnd becomes the new ssthresh plus 3 MSS, and it continues in congestion avoidance. Halving on loss is the multiplicative decrease, so TCP's behavior is called AIMD, additive increase, multiplicative decrease, which gives the saw tooth shape of cwnd."
+      "narration": "What happens when a loss is detected? On a timeout, TCP sets ssthresh to half of the current cwnd, sets cwnd to 1 MSS, and starts slow start again. A timeout is a strong sign: nothing came back for a long time. Three duplicate ACKs are a milder sign, because some segments still get through. Here ssthresh also becomes half of cwnd, but the two versions of TCP differ. TCP Tahoe treats it like a timeout, and drops cwnd to 1 MSS. TCP Reno uses fast recovery: cwnd becomes the new ssthresh plus 3 MSS, and it continues in congestion avoidance. Why plus 3? Each of the three duplicate ACKs means that one more segment has left the network. Halving on loss is a multiplicative decrease. So TCP's behaviour is called AIMD, additive increase, multiplicative decrease, and cwnd draws a saw tooth over time."
     },
     {
       "title": "A cwnd trace",
@@ -122,12 +122,12 @@
         }
       ],
       "bullets": [
-        "Slow start: {slow}",
+        "Slow start: {slow}, then {ssthresh}",
         "Loss at cwnd {loss_cwnd}",
         "ssthresh = {new_th}",
-        "Reno: {reno_next}; Tahoe: {tahoe_next}"
+        "Reno: {reno_next}. Tahoe: {tahoe_next}"
       ],
-      "narration": "The figure plots cwnd for each transmission round, with ssthresh = {ssthresh}. In slow start cwnd doubles: {slow}, until it reaches {ssthresh}; then it grows by one per round. At round {at}, with cwnd = {loss_cwnd}, the sender gets {event}. ssthresh becomes half of {loss_cwnd}, which is {new_th}. TCP Reno continues from {reno_next} and grows by one per round, while TCP Tahoe drops to {tahoe_next} and slow starts again."
+      "narration": "Let's draw cwnd, one transmission round after the other, with ssthresh = {ssthresh}. Each row is one round. In slow start, cwnd doubles each round until it reaches ssthresh, and after that it grows by one per round. Watch what happens at the loss. At round {at}, with cwnd = {loss_cwnd}, the sender gets {event}, so ssthresh becomes {new_th}, TCP Reno continues from {reno_next}, and TCP Tahoe drops to {tahoe_next}."
     },
     {
       "title": "Fairness",
@@ -145,10 +145,10 @@
       ],
       "bullets": [
         "K connections: R/K each",
-        "AIMD converges to fairness",
+        "AIMD moves toward equal shares",
         "UDP, parallel connections: unfair"
       ],
-      "narration": "TCP congestion control aims to be fair: if K TCP connections share a bottleneck link of rate R, each should get an average rate of R over K. AIMD converges to this: two connections that increase additively and halve on loss move toward an equal share. In practice, connections with a smaller RTT grab bandwidth faster, UDP apps ignore TCP's rules, and an app that opens several parallel TCP connections gets a larger share."
+      "narration": "Many TCP connections share the same links. Is the sharing fair? The goal is: if K TCP connections share a bottleneck link of rate R, each gets an average rate of R over K. For example, 4 connections on a 100 Mbps link should get 25 Mbps each. AIMD moves toward this. Imagine two connections, one fast and one slow. Both add the same amount each round. When there is a loss, both halve, and halving takes more away from the faster one. So round after round, they come closer to an equal share. In practice, fairness is not perfect. Connections with a smaller RTT grow faster, and UDP apps ignore TCP's rules completely. And an app that opens several parallel TCP connections gets several shares."
     },
     {
       "title": "Summary: TCP congestion control",
@@ -159,11 +159,11 @@
       "must_say": [],
       "bullets": [
         "Slow start: cwnd doubles each RTT",
-        "Then congestion avoidance: +1 MSS per RTT",
-        "Loss: Tahoe restarts at 1, Reno at ssthresh + 3",
-        "AIMD shares the link fairly"
+        "Congestion avoidance: +1 MSS per RTT",
+        "Loss: Tahoe to 1, Reno to ssthresh + 3",
+        "AIMD shares fairly"
       ],
-      "narration": "TCP limits its rate with the congestion window. Slow start doubles cwnd each RTT up to ssthresh, and congestion avoidance adds one MSS per RTT. A loss halves ssthresh; Tahoe restarts from 1 MSS, Reno continues from ssthresh plus 3. This AIMD saw tooth shares a bottleneck fairly among TCP connections."
+      "narration": "TCP limits its rate with the congestion window. Slow start doubles cwnd each RTT up to ssthresh, and congestion avoidance then adds one MSS per RTT. A loss halves ssthresh. Tahoe restarts from 1 MSS, and Reno continues from ssthresh plus 3. This AIMD saw tooth shares a bottleneck fairly among TCP connections."
     }
   ],
   "never_say": [],
@@ -171,11 +171,11 @@
   "notes": "Textbook section 3.7 (Kurose 7th ed. pp. 299-313); the slides skip it.",
   "prediction": {
     "before_scene": 4,
-    "question": "TCP Reno has cwnd = {loss_cwnd} when {event} arrive. What is the new ssthresh, and where does cwnd continue?",
-    "answer": "ssthresh = {new_th}; Reno continues from {reno_next}."
+    "question": "TCP Reno has cwnd = {loss_cwnd}, and the sender gets {event}. What is the new ssthresh, and where does cwnd continue?",
+    "answer": "ssthresh = {new_th}, and Reno continues from {reno_next}."
   },
   "pause_question": {
-    "question": "In TCP slow start, how does cwnd grow?",
-    "answer": "It doubles every RTT (1 MSS more per ACK) until it reaches ssthresh."
+    "question": "In TCP slow start, how does cwnd grow, and why is that called slow?",
+    "answer": "It doubles every RTT, one more MSS per ACK, until ssthresh. It is only slow at the start, because cwnd begins at 1 MSS."
   }
 }

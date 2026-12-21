@@ -21,10 +21,11 @@
       "calculator": "",
       "must_say": [],
       "bullets": [
-        "Access ISPs must be interconnected",
-        "Direct links between all would not scale"
+        "Every access ISP must reach every other",
+        "Direct links: far too many",
+        "So: a network of networks"
       ],
-      "narration": "End systems connect to the Internet through access ISPs. But the access ISPs must also be connected to each other, so that any two hosts can send packets to each other. Connecting each access ISP directly to every other one would not scale. So the Internet grew a structure, a network of networks, driven by economics and national policy."
+      "narration": "You are connected to your access ISP, and your friend to another one, maybe in another country. Somehow your packets must get from one ISP to the other. Could every access ISP have a direct link to every other? With 1000 ISPs, that would be 1000 times 999 divided by 2 links, about half a million. And every new ISP would need a link to all the others. That does not scale. So the Internet grew a different structure, a network of networks. Its shape was decided not by engineers alone, but by economics and national policy."
     },
     {
       "title": "Global ISPs, IXPs and regional networks",
@@ -49,11 +50,11 @@
         }
       ],
       "bullets": [
-        "Access nets connect to ISPs",
-        "ISPs meet at IXPs or peer",
+        "Access networks connect to global ISPs",
+        "ISPs meet at IXPs",
         "Regional networks in between"
       ],
-      "narration": "Instead, access networks connect to global ISPs, and several competing global ISPs exist. The ISPs must be connected to each other too. They meet at Internet exchange points, IXPs, or peer directly. Regional networks may arise to connect access networks to the ISPs."
+      "narration": "The first idea: connect every access network to a global ISP, which carries traffic around the world. Customers pay their provider for that. But one global ISP would be a monopoly, so there are several competing ones, here ISP A, ISP B and ISP C. Now these ISPs must be connected to each other too, or their customers could not reach each other. They meet at Internet exchange points, IXPs, buildings where many networks connect. Some also peer directly, which means they exchange traffic without paying each other. And regional networks may arise to connect access networks to the ISPs, for example one for a country."
     },
     {
       "title": "Content provider networks",
@@ -73,9 +74,9 @@
       ],
       "bullets": [
         "Google, Microsoft, Akamai",
-        "Content close to end users"
+        "Content close to the users"
       ],
-      "narration": "Content provider networks, such as those of Google, Microsoft and Akamai, may run their own network. They do this to bring their services and content close to the end users."
+      "narration": "One more kind of network appeared. Companies such as Google, Microsoft and Akamai send enormous amounts of data, videos and search results. Carrying all of that through other ISPs costs them a lot of money. So these content provider networks may run their own network. They do it to bring their services and content close to the end users. The closer the content, the faster it arrives, and the less they pay to others."
     },
     {
       "title": "Tier-1 ISPs at the center",
@@ -100,11 +101,11 @@
         }
       ],
       "bullets": [
-        "Tier-1: Level 3, Sprint, AT&T, NTT",
-        "Content provider: private network",
-        "Then regional and access ISPs"
+        "Tier-1 ISPs: Level 3, Sprint, AT&T, NTT",
+        "Content provider: its own private network",
+        "Below: regional and access ISPs"
       ],
-      "narration": "At the center is a small number of well-connected large networks. These are the tier-1 commercial ISPs, such as Level 3, Sprint, AT and T, and NTT, with national and international coverage. A content provider network, such as Google's, is a private network that connects its data centers to the Internet, often bypassing the tier-1 and regional ISPs. Below these sit the regional ISPs, and below them the access ISPs."
+      "narration": "Let's put it all together. At the center is a small number of well-connected large networks. They are the tier-1 commercial ISPs, such as Level 3, Sprint, AT and T, and NTT, with national and international coverage. They are connected to each other, so from any tier-1 ISP you can reach the whole Internet. Next to them, a content provider network, such as Google's, is a private network that connects its data centers to the Internet. It often bypasses the tier-1 and regional ISPs, and connects directly at the IXPs. Below the center sit the regional ISPs, and below them the access ISPs that you and I connect to."
     },
     {
       "title": "IXPs around the world",
@@ -123,11 +124,11 @@
         }
       ],
       "bullets": [
-        "TeleGeography World IX Map",
-        "IXPs of our region",
-        "ISPs meet to exchange traffic"
+        "TeleGeography's World IX Map",
+        "Exchange points of our region",
+        "Local traffic stays local"
       ],
-      "narration": "Where are the Internet exchange points? TeleGeography's World IX Map, at internetexchangemap.com, marks every IXP. The slide's map of our own region marks the exchange points of the neighbouring countries, where local and international ISPs meet to exchange traffic instead of carrying it far away."
+      "narration": "Where are these exchange points? TeleGeography's World IX Map, at internetexchangemap.com, marks every one of them. Look at our own region. Why does it matter whether a country has an IXP? Imagine two neighbours on different ISPs, in the same city. Without a local exchange point, their traffic might travel to another continent and back. With one, the ISPs exchange traffic in the same city, which is faster and cheaper."
     },
     {
       "title": "A tier-1 ISP up close",
@@ -147,9 +148,9 @@
       ],
       "bullets": [
         "POP: point of presence",
-        "Links to backbone, peers, customers"
+        "Links to the backbone, peers and customers"
       ],
-      "narration": "Inside a tier-1 ISP such as Sprint, routers are grouped in points of presence, POPs, where customer ISPs connect to the provider. From the POPs, links run to and from the backbone, to peering with other ISPs, and to and from customers."
+      "narration": "What does a tier-1 ISP such as Sprint look like inside? Its routers are grouped in points of presence, POPs. A POP is a place in a city where customer ISPs connect to the provider. From each POP, links go to and from the backbone, the fast long-distance links between the POPs. Other links go to peering points with other ISPs, and still others go to and from the customers. So a POP is like a train station: local lines arrive, and fast trains leave for other cities."
     },
     {
       "title": "Summary: Internet structure",
@@ -158,8 +159,13 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "The Internet is a network of networks. Access ISPs connect to regional ISPs, which connect to a few tier-1 ISPs at the center. ISPs meet at IXPs or peer directly, and content providers such as Google run private networks that bring content close to users."
+      "bullets": [
+        "A network of networks",
+        "Access, regional and tier-1 ISPs",
+        "ISPs meet at IXPs or peer",
+        "Content providers run their own"
+      ],
+      "narration": "The Internet is a network of networks. Access ISPs connect to regional ISPs, and those connect to a few tier-1 ISPs at the center. ISPs meet at IXPs or peer directly. Content providers such as Google run private networks, to bring their content close to the users."
     }
   ],
   "never_say": [],
@@ -168,10 +174,10 @@
   "prediction": {
     "before_scene": 2,
     "question": "If every access ISP had a direct link to every other access ISP, would that scale?",
-    "answer": "No: the number of links would grow with the square of the number of ISPs."
+    "answer": "No: with 1000 ISPs, that is about half a million links, and each new ISP needs a link to all others."
   },
   "pause_question": {
-    "question": "What is an IXP in the Internet structure?",
-    "answer": "An Internet exchange point: where ISPs connect to each other in the Internet structure."
+    "question": "What is an IXP, and why does a region benefit from having one?",
+    "answer": "An Internet exchange point, where ISPs connect to each other. Local traffic can then be exchanged locally, faster and cheaper."
   }
 }

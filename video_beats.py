@@ -2321,13 +2321,15 @@ def _best_with_address(scene, sentence):
 STARTS, STRAYS, SKIPS = 4, 0.3, 2       # steps_told's weights, chosen over every lesson plan's scenes
 
 
-def steps_told(sentences, steps, spread):
+def steps_told(sentences, steps, spread, intro=False):
     """The step each sentence is told on: the first step with the first sentence, and never back.
     Of all the ways to do that, the one whose sentences share the most words with what they show,
     above all the sentence a step STARTS with ("The root server answers with..." draws that arrow,
     not the sentence before it); a word that many steps or many sentences have says little. Where the words do not
     tell, near `spread`, the steps given out evenly. A step can be skipped (one sentence tells two
-    arrows, or there are fewer sentences than steps): it is shown with the one before it."""
+    arrows, or there are fewer sentences than steps): it is shown with the one before it. intro: the
+    first sentences may come before the first step (-1: "ICMP is used by hosts and routers..." before the
+    first arrow is drawn), when the words say so."""
     words, said = [_aim_words(s) for s in steps], [_aim_words(x) for x in sentences]
 
     def count(sets):
@@ -2337,16 +2339,22 @@ def steps_told(sentences, steps, spread):
         return out
     shown, spoken = count(words), count(said)
     fit = [[sum(1 / (shown[w] * spoken[w] ** 0.5) for w in x & step) for step in words] for x in said]
-    best = {0: (0.0, [0])}                          # step of the sentence -> (what it is worth so far, the steps)
+    best = {0: (fit[0][0], [0])}                    # step of the sentence -> (what it is worth so far, the steps)
+    if intro:
+        best[-1] = (0.0, [-1])
     for i in range(1, len(sentences)):
         now = {}
         for s, (value, path) in best.items():
             for to in range(s, len(steps)):
+                if to < 0:
+                    now[to] = (value - STRAYS * (1 + spread[i]), path + [to])      # still the introduction
+                    continue
                 worth = value + fit[i][to] * (STARTS if to > s else 1) - STRAYS * abs(to - spread[i]) - \
-                    SKIPS * max(0, to - s - 1)
+                    SKIPS * max(0, to - max(s, -1) - 1)
                 if to not in now or worth > now[to][0]:
                     now[to] = (worth, path + [to])
         best = now
+    best.pop(-1, None)                              # (the steps must start at last)
     return max(best.items(), key=lambda x: x[1][0] - SKIPS * (len(steps) - 1 - x[0]))[1][1]
 
 
@@ -2447,7 +2455,7 @@ def aim_beats(scene, beats, detail=None):
                 targets.append((name, name, None))
     sequence = kind in ("sequence", "anim_message_exchange")
     told = steps_told([b.sentence for b in beats], info["steps"],
-                      [min(max(b.step, 0), n_steps - 1) for b in beats]) if n_steps else []
+                      [min(max(b.step, 0), n_steps - 1) for b in beats], intro=sequence) if n_steps else []
     out, message = [], 0                           # (the next message told)
     for i, beat in enumerate(beats):
         said = _aim_words(beat.sentence)

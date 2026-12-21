@@ -17,7 +17,7 @@
   },
   "scenes": [
     {
-      "title": "Transposition",
+      "title": "Moving letters instead of replacing them",
       "slides": [],
       "picture": "none",
       "inputs": [],
@@ -31,10 +31,11 @@
         }
       ],
       "bullets": [
-        "Permute, do not substitute",
-        "Same letter frequencies"
+        "Keep the letters, change their order",
+        "The letter counts stay the same",
+        "That shows a transposition was used"
       ],
-      "narration": "A transposition cipher does not substitute letters: it permutes them, performing a permutation on the plaintext letters. The ciphertext has exactly the same letter frequencies as the plaintext, which tells a cryptanalyst that a transposition was used."
+      "narration": "All the ciphers so far replace letters by others. There is a second, completely different idea: keep the letters, but change their order. That is a transposition cipher, because it performs a permutation, which means a new order, on the plaintext letters. Think of a word puzzle where the letters are shuffled. Notice what this means for frequency analysis. The ciphertext has exactly the same letters as the plaintext, so the letter frequencies are those of English. In fact this tells the attacker at once that a transposition was used. A substitution would have changed the frequencies."
     },
     {
       "title": "Rail fence with {rails} rails",
@@ -54,15 +55,17 @@
         }
       ],
       "bullets": [
-        "Write in a zigzag",
+        "Write it in a zigzag",
         "Read rail by rail",
         "Ciphertext: {cipher}"
       ],
-      "narration": "The rail fence technique writes the plaintext down as a sequence of diagonals across {rails} rails, then reads it off rail by rail. The figure writes \"{text}\" in a zigzag. Reading the top rail gives {rail1}, and the full ciphertext is {cipher}."
+      "narration": "The simplest transposition is the rail fence. Write the plaintext in a zigzag, down and up, across {rails} rails, as if along a fence. Then read it off one rail after the other. Let's do it with \"{text}\". The letters go down and up through the rails. Reading the top rail gives {rail1}. Then the next rails follow, and the whole ciphertext is {cipher}. It looks scrambled, but there are very few ways to write a zigzag, so it is easy to break."
     },
     {
       "title": "Row transposition",
-      "slides": ["Ch03-Classical Cryptosystems.pptx#44"],
+      "slides": [
+        "Ch03-Classical Cryptosystems.pptx#44"
+      ],
       "picture": "course_slide",
       "inputs": [],
       "calculator": "",
@@ -81,11 +84,11 @@
         }
       ],
       "bullets": [
-        "Write in rows",
-        "Read columns in key order",
-        "Two rounds: much stronger"
+        "Write the message in rows",
+        "Read the columns in the key's order",
+        "Twice: much harder to break"
       ],
-      "narration": "A more complex scheme writes the message in a rectangle, row by row, and reads the message off column by column, with the order of the columns as the key. With key 4312567, attack postponed until two am is written in rows of 7 letters, padded with x y z; reading column 1 first, then 2 and so on, gives TTNAAPTMTSUOAODWCOIXKNLYPETZ. Applying the transposition a second time makes it much harder to break."
+      "narration": "A stronger scheme writes the message into a rectangle, row by row. Then it reads the message column by column, but in a mixed order of the columns. That order is the key. Take the key 4 3 1 2 5 6 7, and the message attack postponed until two am. Write it in rows of 7 letters, and fill the last row with x, y and z. Now read the column marked 1 first, from top to bottom: T T N A. Then the column marked 2, then 3, and so on. The ciphertext is TTNAAPTMTSUOAODWCOIXKNLYPETZ. An attacker can still try to rebuild the columns, by looking for letter pairs that fit. Applying the transposition a second time mixes the letters much more, and makes that far harder."
     },
     {
       "title": "Summary: transposition ciphers",
@@ -94,8 +97,13 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "Transposition ciphers rearrange the letters instead of replacing them: the rail fence writes a zigzag and reads rail by rail, and row transposition reads columns in the key's order. Letter frequencies survive, so modern ciphers combine transposition with substitution."
+      "bullets": [
+        "Rearrange, do not replace",
+        "Rail fence: zigzag, then rail by rail",
+        "Row transposition: columns in key order",
+        "Strong ciphers combine both ideas"
+      ],
+      "narration": "A transposition cipher keeps the letters but changes their order. The rail fence writes a zigzag and reads rail by rail. Row transposition reads the columns in the order of the key. The letter frequencies survive, so modern ciphers combine moving with replacing."
     }
   ],
   "never_say": [],
@@ -103,8 +111,8 @@
   "notes": "Textbook only: Stallings, Cryptography and Network Security, 7th ed., section 3.3 (pp. 114-116); no course slides.",
   "prediction": {
     "before_scene": 1,
-    "question": "Will a transposition cipher change the letter frequencies of the plaintext?",
-    "answer": "No: it only rearranges the letters."
+    "question": "A cipher only changes the order of the letters. Will the letter frequencies of the ciphertext look like English?",
+    "answer": "Yes: the letters are the same, only rearranged."
   },
   "pause_question": {
     "question": "In a row transposition cipher, what does the key decide?",

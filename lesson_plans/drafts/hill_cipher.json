@@ -12,8 +12,10 @@
   "inputs": {},
   "scenes": [
     {
-      "title": "The Hill cipher",
-      "slides": ["Ch03-Classical Cryptosystems.pptx#32"],
+      "title": "The Hill cipher: mix letters with a matrix",
+      "slides": [
+        "Ch03-Classical Cryptosystems.pptx#32"
+      ],
       "picture": "course_slide",
       "inputs": [],
       "calculator": "",
@@ -26,11 +28,11 @@
         }
       ],
       "bullets": [
-        "Encrypt m letters at once",
-        "C = P K mod 26",
-        "K: m x m key matrix"
+        "m letters in, m letters out",
+        "Every output letter depends on all inputs",
+        "C = P K mod 26"
       ],
-      "narration": "The Hill cipher, developed by the mathematician Lester Hill in 1929, encrypts m successive plaintext letters at once, replacing them with m ciphertext letters by a linear transformation. With the letters as numbers 0 to 25, C = P K mod 26, where P and C are row vectors of length m and K is an m by m key matrix."
+      "narration": "Playfair mixes two letters at a time. The Hill cipher, from the mathematician Lester Hill in 1929, mixes m letters at once, for example three. Each letter becomes a number from 0 to 25, so three letters form a row of three numbers, called P. The key K is a square of numbers, 3 by 3, called a matrix. The ciphertext is C = P K mod 26: we multiply the row by the matrix, and keep the remainders. What does that multiplication do? Each new number is a sum of all three old ones, each with its own weight from the key. So changing one plain letter changes all three cipher letters. That hides the frequencies of single letters, and with 3 by 3 even those of pairs."
     },
     {
       "title": "A worked block",
@@ -47,11 +49,11 @@
         }
       ],
       "bullets": [
-        "pay = 15 0 24",
-        "x K = 303 303 531",
-        "mod 26 = 17 17 11: RRL"
+        "pay = 15, 0, 24",
+        "Times K: 303, 303, 531",
+        "mod 26: 17, 17, 11 = R R L"
       ],
-      "narration": "The textbook's 3 by 3 key K is 17 17 5, 21 18 21, 2 2 19, taken in order across the matrix. The plaintext paymoremoney is split into pay, mor, emo and ney. The first block, pay, is 15 0 24. Multiplying by K gives 303, 303 and 531, and mod 26 these are 17, 17 and 11: R R L. The whole ciphertext is RRLMWBKASPDH."
+      "narration": "Let's do the textbook's example. The key's three rows are 17, 17, 5, then 21, 18, 21, then 2, 2, 19. The plaintext paymoremoney is split into blocks of three: pay, mor, emo and ney. The first block is pay, and its numbers are 15, 0 and 24. For the first cipher number, take the first column of the key: 15 times 17, plus 0 times 21, plus 24 times 2. That is 255 plus 48, which is 303. The other two columns give 303 again, and 531. Now reduce modulo 26: 303 is 17, and 531 is 11. The numbers 17, 17 and 11 are the letters R, R and L. The whole ciphertext is RRLMWBKASPDH."
     },
     {
       "title": "Decryption and strength",
@@ -75,10 +77,10 @@
       ],
       "bullets": [
         "P = C K^-1 mod 26",
-        "Hides letter frequencies",
-        "Falls to known plaintext"
+        "K must have an inverse",
+        "Known plaintext breaks it"
       ],
-      "narration": "Decryption needs the inverse matrix: P = C K^(minus 1) mod 26, so K must be invertible modulo 26. The Hill cipher completely hides single-letter frequencies, and a larger matrix hides more frequency information. But it is easily broken with a known plaintext attack: with m plaintext-ciphertext pairs of length m, the attacker can solve for K."
+      "narration": "To decrypt, Bob needs to undo the multiplication. He uses the inverse matrix, K to the minus 1, which is the matrix that undoes K: P = C K^(minus 1) mod 26. Such an inverse does not exist for every matrix. So the key must be chosen so that K is invertible modulo 26. How strong is the cipher? Against an attacker who has only ciphertext, it is strong. But the method is linear: it only multiplies and adds. Suppose the attacker knows a few plaintext blocks and their ciphertext. Each pair gives equations for the numbers in K. With m such blocks, the attacker can solve for K, just like a set of school equations. This is a known plaintext attack."
     },
     {
       "title": "Summary: the Hill cipher",
@@ -87,8 +89,13 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "The Hill cipher multiplies blocks of m letters by an invertible m by m key matrix mod 26, and decrypts with the inverse matrix. It hides letter frequencies well, but its linearity makes it easy to break with known plaintext."
+      "bullets": [
+        "Blocks of m letters times a key matrix",
+        "Every letter affects every other",
+        "Decrypt with the inverse matrix",
+        "Linear: known plaintext breaks it"
+      ],
+      "narration": "The Hill cipher multiplies blocks of m letters by an m by m key matrix, modulo 26. Each output letter depends on every input letter, so the letter frequencies disappear. Decryption uses the inverse matrix. But because it is only multiplying and adding, a few known plaintext blocks give the key away."
     }
   ],
   "never_say": [],
@@ -96,11 +103,11 @@
   "notes": "Textbook only: Stallings, Cryptography and Network Security, 7th ed., section 3.2 (pp. 103-107); no course slides.",
   "prediction": {
     "before_scene": 2,
-    "question": "In the Hill cipher, which operation turns the plaintext block pay into ciphertext?",
-    "answer": "Multiplying the plaintext vector by the key matrix K, mod 26."
+    "question": "In the Hill cipher, which operation turns the block pay into three cipher letters?",
+    "answer": "Multiplying the numbers 15, 0, 24 by the key matrix K, then taking each result mod 26."
   },
   "pause_question": {
-    "question": "Which attack breaks the Hill cipher easily?",
-    "answer": "A known plaintext attack on the Hill cipher: solve for the key matrix K."
+    "question": "Which attack breaks the Hill cipher easily, and why does it work?",
+    "answer": "A known plaintext attack. The cipher is linear, so a few plaintext and ciphertext blocks give equations that reveal K."
   }
 }

@@ -41,7 +41,7 @@
         "Active 10 percent of the time",
         "120 users: exactly n? 21 or more?"
       ],
-      "narration": "Problem P8 is a larger version. Users share a 3 Mbps link, and each user requires 150 kbps when transmitting, but transmits only 10 percent of the time. It asks how many users circuit switching supports, the probability that a given user is transmitting, then, with 120 users, the probability that exactly n users transmit at once, using the binomial distribution, and the probability that 21 or more users transmit at once."
+      "narration": "Here is a larger version of the same idea, problem P8. Users share a 3 Mbps link. Each user requires 150 kbps when transmitting, but transmits only 10 percent of the time. Part a: with circuit switching, how many users can be supported? Part b: with packet switching, what is the probability that a given user is transmitting? Part c: with 120 users, what is the probability that exactly n users transmit at once? The hint says: use the binomial distribution. Part d: what is the probability that 21 or more users transmit at once?"
     },
     {
       "title": "(a) and (b)",
@@ -69,7 +69,7 @@
         "(a) 3 Mbps / 150 kbps = 20 users",
         "(b) p = 0.1"
       ],
-      "narration": "For part a, circuit switching reserves 150 kbps per user, so the 3 Mbps link supports 3 Mbps over 150 kbps, which is 20 users. For part b, a user transmits 10 percent of the time, so the probability that a given user is transmitting is p equal to 0.1."
+      "narration": "Part a: circuit switching reserves 150 kbps for every user. So the 3 Mbps link supports 3 Mbps divided by 150 kbps. That is 3000 divided by 150, which is 20 users. Part b: the probability that a given user is transmitting is p = 0.1. Notice the question behind it. With packet switching, the link only gets into trouble when more than 20 users transmit at the same time. How likely is that, with 120 users?"
     },
     {
       "title": "(c) Exactly n of 120",
@@ -89,10 +89,11 @@
         }
       ],
       "bullets": [
+        "Each user: active with p = 0.1",
         "Binomial: n of 120",
-        "C(120, n) 0.1^n (1 - 0.1)^(120-n)"
+        "C(120, n) 0.1^n (1 - 0.1)^(120 - n)"
       ],
-      "narration": "For part c, each of the 120 users transmits independently with probability 0.1, so the number transmitting is binomial. The probability that exactly n of the 120 users transmit at the same time is C of 120 and n, times 0.1 to the n, times 1 minus 0.1 to the 120 minus n."
+      "narration": "For part c, think of each user as a coin that shows active with probability 0.1. The 120 users act independently. So the number of active users follows the binomial distribution. Take one particular group of n users. The chance that exactly they are active, and the others are not, is 0.1 to the n, times 1 minus 0.1 to the 120 minus n. And there are C of 120 and n ways to pick such a group. Multiply the two. The chance of exactly n active users is C of 120 and n, times 0.1 to the n, times 1 minus 0.1 to the 120 minus n."
     },
     {
       "title": "(d) 21 or more users",
@@ -111,7 +112,22 @@
           "said": [
             "\\b{over}\\b"
           ]
-        },
+        }
+      ],
+      "bullets": [
+        "Bars: k of {users} users active",
+        "Overload: more than {limit}",
+        "Exact: the red bars add to {over}"
+      ],
+      "narration": "Part d asks for {limit1} or more users, because only then is the link overloaded. The exact answer adds up many binomial terms, one for each possible number of users. Let's first see them all as bars, and find the dangerous ones. The exact sum of the red bars is {over}."
+    },
+    {
+      "title": "(d) A shortcut: the central limit theorem",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
         {
           "say": "CLT: z = {z}, about {clt}",
           "said": [
@@ -121,11 +137,11 @@
         }
       ],
       "bullets": [
-        "Exact: sum of the red bars = {over}",
-        "Mean {mean}, deviation {sd}",
-        "CLT: 1 - Phi({z}) = {clt}"
+        "Mean n p = {mean}",
+        "Deviation: {sd}",
+        "z = {z}, so P = 1 - {phi} = {clt}"
       ],
-      "narration": "Part d asks for {limit1} or more. With packet switching, the link is overloaded only when more than {limit} users transmit. The exact answer adds the binomial terms from {limit1} to {users}, the red bars of the figure: {over}. The slide's solution approximates the sum with the central limit theorem instead. The number of active users has a mean of n p, {mean}, and a standard deviation of the square root of n p times 1 minus p, {sd}. So {limit1} users lie {z} standard deviations above the mean, the normal table gives Phi of {z} as {phi}, and the probability is 1 minus {phi}, about {clt}. Both say that the link is overloaded less than one percent of the time."
+      "narration": "Adding a hundred terms by hand is a lot of work. So the solution uses a shortcut, the central limit theorem. It says that the number of active users behaves almost like a normal distribution, the bell curve. A bell curve is fixed by two numbers. The mean is n p, which is {mean} users. The standard deviation, the typical distance from the mean, is the square root of n p times 1 minus p, which is {sd}. So {limit1} users lie {z} standard deviations above the mean. The normal table gives Phi of {z} as {phi}, and the probability is 1 minus {phi}, about {clt}. The two answers differ, because a bell curve only approximates the bars, but both are small."
     },
     {
       "title": "Summary: P8",
@@ -134,8 +150,12 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "Circuit switching supports {limit} users of this link. With packet switching, {users} users share it, and more than {limit} are active at once with probability {over}, or about {clt} by the central limit theorem: almost never."
+      "bullets": [
+        "Circuit switching: {limit} users",
+        "Packet switching: {users} users share",
+        "Exact: {over}. CLT: about {clt}"
+      ],
+      "narration": "Circuit switching supports {limit} users on this link. With packet switching, {users} users share it. More than {limit} of them are active at once with probability {over}, or about {clt} with the central limit theorem."
     }
   ],
   "never_say": [],
@@ -154,11 +174,11 @@
   "notes": "Kurose problem P8 (slides 1-69 to 1-74; 70, 71 and 73 repeat the question one part at a time). The slide's central limit theorem answer (0.003) is an approximation; the exact binomial sum is 0.0079.",
   "prediction": {
     "before_scene": 4,
-    "question": "With 120 users active 10 percent of the time, about how many are active on average?",
+    "question": "120 users are each active 10 percent of the time. About how many are active at the same time, on average?",
     "answer": "n p = {mean} users, well below the {limit} the link can carry."
   },
   "pause_question": {
-    "question": "How many users does circuit switching support on the 3 Mbps link?",
-    "answer": "{limit} users: 3 Mbps / 150 kbps."
+    "question": "How many users does circuit switching support on the 3 Mbps link, and why?",
+    "answer": "{limit} users: each reserves 150 kbps, and 3 Mbps / 150 kbps = 20."
   }
 }

@@ -33,10 +33,10 @@
         }
       ],
       "bullets": [
-        "Sense idle: transmit",
-        "Sense busy: defer"
+        "Idle: send the frame",
+        "Busy: wait"
       ],
-      "narration": "CSMA, carrier sense multiple access, listens before transmitting. If the channel is sensed idle, the node transmits the entire frame. If the channel is sensed busy, it defers, which means it delays its transmission. The slide's human analogy: don't interrupt others!"
+      "narration": "ALOHA nodes send without listening. Isn't that rude? CSMA, carrier sense multiple access, fixes the most obvious problem: it listens before it transmits. If the channel is sensed idle, the node sends the entire frame. If the channel is sensed busy, it defers, which means it waits with its transmission. The human analogy is simple: don't interrupt others! So with CSMA, a node never starts talking into somebody else's frame, at least not knowingly."
     },
     {
       "title": "CSMA collisions",
@@ -56,9 +56,9 @@
       ],
       "bullets": [
         "Propagation delay: not heard yet",
-        "Whole frame time wasted"
+        "The whole frame time is wasted"
       ],
-      "narration": "Collisions can still occur. Because of the propagation delay, two nodes may not hear each other's transmission: each senses the channel idle and starts. When they collide, the entire packet transmission time is wasted. The distance and the propagation delay play a role in determining the collision probability."
+      "narration": "Can collisions still happen? Yes, because signals need time to travel. Node B starts sending. Its signal travels along the cable, but it has not reached node D yet. D listens, hears nothing, and starts sending too. A moment later, the two signals meet, and collide. So the propagation delay means that two nodes may not hear each other's transmission in time. And when they collide, plain CSMA keeps sending, so the entire frame transmission time is wasted. The longer the distance, and so the propagation delay, the more likely such collisions are."
     },
     {
       "title": "CSMA/CD: collision detection",
@@ -84,11 +84,11 @@
         }
       ],
       "bullets": [
-        "Detect collisions quickly",
-        "Abort: less waste",
-        "Easy wired, hard wireless"
+        "Notice a collision quickly",
+        "Stop at once: less waste",
+        "Easy on wires, hard in wireless"
       ],
-      "narration": "CSMA/CD adds collision detection: carrier sensing and deferral work as in CSMA, but collisions are detected within a short time, and the colliding transmissions are aborted, reducing channel wastage. Collision detection is easy in wired LANs: measure the signal strengths, and compare the transmitted and received signals. It is difficult in wireless LANs, because the received signal strength is overwhelmed by the local transmission strength."
+      "narration": "Why keep sending a frame that is already ruined? CSMA/CD adds collision detection. Carrier sensing and waiting work as in CSMA. But a node also listens while it sends. It detects a collision within a short time, and aborts its transmission at once. That reduces the wasted channel time. The human analogy is the polite conversationalist, who stops talking when someone else starts. Collision detection is easy on wired LANs. The node measures the signal on the wire, and compares what it sends with what it receives. It is difficult in wireless LANs, because a node's own strong signal drowns out the weak signals of others."
     },
     {
       "title": "A collision, detected",
@@ -108,11 +108,11 @@
         }
       ],
       "bullets": [
-        "Start at t0 and t1",
-        "Signals meet: collision",
+        "Starts at t0 and t1",
+        "The signals meet: collision",
         "Detect and abort: little waste"
       ],
-      "narration": "The space-time drawing shows it. One node starts at t0, and another, which has not heard it yet, starts at t1. Their signals spread along the cable and meet: a collision. With CSMA/CD, each node notices the collision as soon as the other signal reaches it and aborts, so only the short collision detect and abort time is wasted, not the whole frames."
+      "narration": "Let's follow it in space and time. One node starts at t0. Another node, which has not heard it yet, starts at t1. Their signals spread along the cable, and meet in the middle: a collision. With CSMA/CD, each node notices the collision as soon as the other's signal reaches it. Then it aborts. So only a short time for detecting the collision and aborting is wasted, not the time of two whole frames."
     },
     {
       "title": "The Ethernet CSMA/CD algorithm",
@@ -138,11 +138,11 @@
         }
       ],
       "bullets": [
-        "Sense, transmit",
-        "Collision: abort, jam",
-        "Binary exponential backoff: K x 512 bit times"
+        "Listen, then send",
+        "Collision: abort, send a jam signal",
+        "Back off: K x 512 bit times"
       ],
-      "narration": "Ethernet's algorithm has five steps. One: the NIC receives a datagram from the network layer and creates a frame. Two: if the NIC senses the channel idle, it starts the frame transmission; if busy, it waits until the channel is idle, then transmits. Three: if it transmits the entire frame without detecting another transmission, it is done with the frame. Four: if it detects another transmission while transmitting, it aborts and sends a jam signal. Five: after aborting, the NIC enters binary exponential backoff: after the m-th collision, it chooses K at random from 0 to 2 to the m minus 1, waits K times 512 bit times, and returns to step 2. More collisions mean a longer backoff interval."
+      "narration": "Ethernet uses CSMA/CD, in five steps. One: the network card gets a datagram from the network layer, and makes a frame. Two: if it senses the channel idle, it starts sending the frame. If the channel is busy, it waits until it is idle, then sends. Three: if it sends the entire frame without detecting another transmission, it is done with that frame. Four: if it detects another transmission while sending, it aborts, and sends a jam signal, so that every node notices the collision. Five: after aborting, it enters binary exponential backoff. After the m-th collision, it picks a number K at random, from 0 to 2 to the m minus 1. It waits K times 512 bit times, and returns to step 2. Why random, and why growing? So that the colliding nodes pick different waiting times. After each new collision, the range doubles, because a repeated collision suggests many nodes are trying."
     },
     {
       "title": "CSMA/CD efficiency",
@@ -167,11 +167,11 @@
         }
       ],
       "bullets": [
-        "1 / (1 + 5 tprop/ttrans)",
-        "To 1 as tprop -> 0",
+        "Efficiency = 1 / (1 + 5 tprop / ttrans)",
+        "Goes to 1 as tprop goes to 0",
         "Better than ALOHA"
       ],
-      "narration": "Let t prop be the maximum propagation delay between 2 nodes in the LAN, and t trans the time to transmit a maximum-size frame. The efficiency of CSMA/CD is 1 divided by 1 plus 5 times t prop over t trans. It goes to 1 as t prop goes to 0, and as t trans goes to infinity. So it performs better than ALOHA, and it is simple, cheap and decentralized!"
+      "narration": "How efficient is CSMA/CD? Let t prop be the largest propagation delay between two nodes in the LAN. Let t trans be the time to send a frame of the largest size. Then the efficiency is 1 divided by 1 plus 5 times t prop over t trans. What does that formula tell us? If t prop goes to 0, collisions are noticed at once, and the efficiency goes to 1. If t trans goes to infinity, frames are so long that the short collisions hardly matter, and again it goes to 1. So for short cables and long frames, CSMA/CD performs much better than ALOHA. And it is simple, cheap, and decentralized!"
     },
     {
       "title": "Summary: CSMA/CD",
@@ -180,8 +180,13 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "CSMA listens before it talks, but propagation delay still allows collisions. CSMA/CD detects them, aborts, sends a jam signal and backs off for a random number of 512 bit times, doubling the range after each collision. Its efficiency approaches 1 when the propagation delay is small."
+      "bullets": [
+        "Listen before sending",
+        "Collisions still happen: delay",
+        "Detect, abort, jam",
+        "Back off: random, doubling range"
+      ],
+      "narration": "CSMA listens before it talks, but the propagation delay still allows collisions. CSMA/CD detects them, aborts, and sends a jam signal. Then it backs off for a random number of 512 bit times, from a range that doubles after each collision. Its efficiency approaches 1 when the propagation delay is small."
     }
   ],
   "never_say": [],
@@ -189,11 +194,11 @@
   "notes": "",
   "prediction": {
     "before_scene": 5,
-    "question": "After the second collision, from which range does an Ethernet NIC using CSMA/CD choose K?",
-    "answer": "From 0 to 3: 0 to 2^2 - 1."
+    "question": "After the second collision, from which range does an Ethernet card using CSMA/CD choose K?",
+    "answer": "From 0 to 3, which is 0 to 2^2 - 1."
   },
   "pause_question": {
-    "question": "Why can CSMA nodes still collide even though they listen before transmitting?",
-    "answer": "Propagation delay: a node may not hear another's transmission yet."
+    "question": "Why can CSMA nodes still collide, even though they listen before sending?",
+    "answer": "Propagation delay: a node may not hear another node's transmission yet."
   }
 }

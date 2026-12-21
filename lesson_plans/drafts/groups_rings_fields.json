@@ -15,7 +15,9 @@
   "scenes": [
     {
       "title": "Groups",
-      "slides": ["Ch05-Finite Fields.pdf#3"],
+      "slides": [
+        "Ch05-Finite Fields.pdf#3"
+      ],
       "picture": "course_slide",
       "inputs": [],
       "calculator": "",
@@ -30,15 +32,18 @@
         }
       ],
       "bullets": [
-        "Closure, associativity",
-        "Identity, inverse",
-        "Abelian: commutative"
+        "One operation that stays in the set",
+        "An identity: changes nothing",
+        "An inverse: undoes it",
+        "Abelian: the order does not matter"
       ],
-      "narration": "A group is a set of elements with a binary operation, written as addition here, that obeys four axioms: closure, so a plus b is in the set; associativity; an identity element e, with a plus e = a; and an inverse a prime for every a, with a plus a prime = e. A group is abelian if the operation is also commutative. The integers under addition form an abelian group."
+      "narration": "AES calculates with bytes, and for that we need clear rules about what calculating means. Mathematicians describe such rules with three structures: groups, rings and fields. Start with the integers and addition. Adding two integers always gives an integer. That is closure: we never leave the set. The grouping does not matter, since (2 + 3) + 4 is 2 + (3 + 4), and this is called associativity. Adding 0 changes nothing, so 0 is the identity element. And every number has an inverse that brings it back to 0: for 5 it is minus 5. A set with one operation and these four rules is a group. If the order does not matter either, as 2 + 3 = 3 + 2, the group is called abelian. So the integers under addition form an abelian group."
     },
     {
       "title": "Rings",
-      "slides": ["Ch05-Finite Fields.pdf#4"],
+      "slides": [
+        "Ch05-Finite Fields.pdf#4"
+      ],
       "picture": "course_slide",
       "inputs": [],
       "calculator": "",
@@ -57,15 +62,18 @@
         }
       ],
       "bullets": [
-        "Abelian group under addition",
-        "Multiplication closed, associative, distributive",
-        "Integral domain: 1, no zero divisors"
+        "Addition: an abelian group",
+        "Multiplication: closed, associative",
+        "Multiplication distributes over addition",
+        "Integral domain: 1, and no zero divisors"
       ],
-      "narration": "A ring has two operations, addition and multiplication. It is an abelian group under addition; multiplication is closed and associative; and multiplication distributes over addition. A ring is commutative if multiplication commutes, and a commutative ring is an integral domain if it has a multiplicative identity 1 and no zero divisors: a b = 0 only when a or b is 0. The integers form an integral domain."
+      "narration": "Now add a second operation, multiplication. A ring is a set that is an abelian group under addition, and also has a multiplication. That multiplication must be closed and associative. And it must distribute over addition: a times (b + c) is a b + a c. If multiplication does not depend on the order, the ring is commutative. Then there is one more property that we take for granted. In the integers, if a times b is 0, then a or b must be 0. That is not true everywhere. Modulo 4, 2 times 2 is 4, which is 0, although neither factor is 0. Such factors are called zero divisors. A commutative ring with a 1 and no zero divisors is called an integral domain, and the integers are one."
     },
     {
       "title": "Fields",
-      "slides": ["Ch05-Finite Fields.pdf#5"],
+      "slides": [
+        "Ch05-Finite Fields.pdf#5"
+      ],
       "picture": "course_slide",
       "inputs": [],
       "calculator": "",
@@ -84,11 +92,11 @@
         }
       ],
       "bullets": [
-        "Every nonzero element has an inverse",
+        "Every number but 0 has an inverse",
         "Add, subtract, multiply, divide",
-        "Integers: not a field"
+        "The integers are not a field"
       ],
-      "narration": "A field is an integral domain in which every element except 0 has a multiplicative inverse. In a field we can add, subtract, multiply and divide without leaving the set, because a divided by b is a times the inverse of b. The rational, real and complex numbers are fields; the integers are not, because only 1 and minus 1 have integer inverses."
+      "narration": "Can we divide in the integers? 6 divided by 3 is fine, but 1 divided by 2 is not an integer. Dividing by b means multiplying by the inverse of b, the number that gives 1 when multiplied by b. In the integers, only 1 and minus 1 have such an inverse. A field is the structure where division always works: every element except 0 has a multiplicative inverse. Simply said, it is a set in which we can add, subtract, multiply and divide without leaving the set. The rational numbers, the real numbers and the complex numbers are fields. The integers are not a field, because most integers have no integer inverse. Ciphers need a field, because every step must be undone, and undoing a multiplication means dividing. They also need it finite, as computers have only so many bits."
     },
     {
       "title": "Summary: groups, rings and fields",
@@ -97,8 +105,13 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "A group has one operation with closure, associativity, an identity and inverses. A ring adds multiplication, and an integral domain has 1 and no zero divisors. A field also gives every nonzero element a multiplicative inverse, so division works: the structure ciphers like AES compute in."
+      "bullets": [
+        "Group: identity and inverses",
+        "Ring: adds multiplication",
+        "Field: division works too",
+        "Ciphers compute in finite fields"
+      ],
+      "narration": "A group has one operation that stays in the set, with an identity and inverses. A ring adds a multiplication that distributes over addition, and an integral domain has a 1 and no zero divisors. A field also gives every element except 0 an inverse, so division works. That is the structure ciphers such as AES compute in."
     }
   ],
   "never_say": [],
@@ -106,11 +119,11 @@
   "notes": "Textbook only: Stallings, Cryptography and Network Security, 7th ed., section 5.1-5.3 (pp. 145-150); no course slides.",
   "prediction": {
     "before_scene": 3,
-    "question": "Are the integers a field?",
-    "answer": "No: most integers, such as 2, have no integer multiplicative inverse."
+    "question": "Can we always divide in the integers, without leaving them? Are the integers a field?",
+    "answer": "No: 1 divided by 2 is not an integer. Most integers have no integer inverse, so they are not a field."
   },
   "pause_question": {
     "question": "What does a field add to an integral domain?",
-    "answer": "A multiplicative inverse for every nonzero element."
+    "answer": "A multiplicative inverse for every element except 0."
   }
 }

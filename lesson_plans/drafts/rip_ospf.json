@@ -29,10 +29,10 @@
         }
       ],
       "bullets": [
-        "Slides 38 to end: reading",
-        "Not in the final exam"
+        "Slides 38 to the end: reading",
+        "Not included in the final exam"
       ],
-      "narration": "Before RIP, OSPF and BGP, a note from the course: the slide says that slides 38 to the end are reading, not included in the final exam. They give a hands-on overview of routing in the Internet."
+      "narration": "A note first. The rest of this chapter, from slide 38 to the end, is reading. It is not included in the final exam. Why study it anyway? Because it shows how the algorithms you learned really run in the Internet. RIP uses distance vector, and OSPF uses link state with Dijkstra."
     },
     {
       "title": "RIP and OSPF in real networks",
@@ -54,10 +54,10 @@
       ],
       "bullets": [
         "OSPF area 0: the backbone",
-        "Areas 1 and 2, an NSSA",
+        "Areas 1 and 2, and an NSSA",
         "EIGRP and RIP domains"
       ],
-      "narration": "Real networks mix protocols. The slide's drawing has an OSPF backbone, area 0, with OSPF area 1 and area 2 attached through area border routers, an NSSA area with its own ABR and ASBR, and separate EIGRP and RIP domains joined at the edges."
+      "narration": "Real networks often mix protocols. In this drawing, an OSPF backbone, called area 0, sits in the middle. OSPF area 1 and area 2 are attached to it through area border routers. There is also a special area, an NSSA, with its own border routers. At the edges are separate domains that run EIGRP and RIP, connected to the OSPF part. So one organization can run several routing protocols at once, and translate between them at the borders."
     },
     {
       "title": "RIP",
@@ -83,11 +83,11 @@
         }
       ],
       "bullets": [
-        "Distance vector, hop count",
-        "Max 15 hops",
+        "Distance vector, counting hops",
+        "At most 15 hops",
         "Every 30 s, up to 25 subnets"
       ],
-      "narration": "RIP, the Routing Information Protocol, was included in the BSD-UNIX distribution in 1982. It uses a distance vector algorithm, with the number of hops as its distance metric: each link has cost 1, and the maximum is 15 hops. Distance vectors are exchanged with neighbors every 30 seconds in a response message, also called an advertisement. Each advertisement lists up to 25 destination subnets."
+      "narration": "RIP, the Routing Information Protocol, came with BSD-UNIX in 1982. It uses a distance vector algorithm. Its distance metric is the number of hops: each link has cost 1, so the best path is the one with the fewest routers. The maximum is 15 hops, which limits RIP to small networks. Distance vectors are exchanged with the neighbours every 30 seconds, in a response message, also called an advertisement. Each advertisement lists up to 25 destination subnets, with their hop counts."
     },
     {
       "title": "Configuring RIP",
@@ -113,11 +113,11 @@
         }
       ],
       "bullets": [
-        "router rip, then network ...",
-        "Update 30 sec, invalid 180 sec",
-        "Hold down 180 sec, flush 240 sec"
+        "router rip, then network commands",
+        "Update 30 s, invalid 180 s",
+        "Hold down 180 s, flush 240 s"
       ],
-      "narration": "The slide's lab has three 1841 routers joined by /30 serial links in 192.168.1.x, with 10.0.0.0/8 and 20.0.0.0/8 networks at the ends. On each router, router rip turns RIP on, and a network command lists each directly connected network: on Router0, network 10.0.0.0, 192.168.1.252 and 192.168.1.248. RIP has four timers: the update timer, 30 sec, between broadcasts; the invalid timer, 180 sec, after which a route is declared invalid; the hold down timer, 180 sec; and the flush timer, 240 sec, after which the route entry is deleted from the routing table."
+      "narration": "Here is a small lab: three routers joined by serial links, with the networks 10.0.0.0 and 20.0.0.0 at the ends. On each router, the command router rip turns RIP on. Then a network command names each directly connected network. On Router0 that is network 10.0.0.0, 192.168.1.252 and 192.168.1.248. RIP uses four timers. The update timer, 30 seconds, is the time between advertisements. The invalid timer, 180 seconds, is how long a route may stay unheard before it is declared invalid. Next is the hold down timer, 180 seconds as well. During it, the router ignores news about that route that is not clearly better, so a bad route cannot come back too soon. And the flush timer, 240 seconds, deletes the route from the table."
     },
     {
       "title": "RIP link failure and recovery",
@@ -142,10 +142,11 @@
         }
       ],
       "bullets": [
-        "180 s silence: link dead",
+        "180 s of silence: the link is dead",
+        "Routes through it: invalid",
         "Poisoned reverse: 16 = infinity"
       ],
-      "narration": "If no advertisement is heard from a neighbor after 180 seconds, the hold time, the neighbor or link is declared dead. Routes via that neighbor are invalidated, and new advertisements are sent to the neighbors, which in turn send out new advertisements if their tables changed. Poisoned reverse is used to prevent ping-pong loops, with an infinite distance of 16 hops."
+      "narration": "How does RIP notice that a link failed? If no advertisement is heard from a neighbour for 180 seconds, the hold time, the neighbour or link is declared dead. All routes through that neighbour are invalidated. The router sends new advertisements to its other neighbours. They in turn send out new advertisements, if their tables changed, and so the news spreads. To prevent ping-pong loops, RIP uses poisoned reverse. And what is infinity in RIP? Simply 16 hops, one more than the maximum, 15."
     },
     {
       "title": "RIP table processing",
@@ -165,11 +166,11 @@
         }
       ],
       "bullets": [
-        "route-d: an application process",
+        "route-d: a program, not part of IP",
         "Advertisements in UDP",
-        "Writes the forwarding table"
+        "It writes the forwarding table"
       ],
-      "narration": "RIP's routing tables are managed by an application-level process called route-d, the routing daemon. Its advertisements are sent in UDP packets, periodically repeated. So RIP sits above the transport layer: route-d talks to route-d on the next router over UDP, and writes the results into the forwarding table that IP uses."
+      "narration": "Where does RIP run inside the router? Its routing tables are managed by an application-level process called route-d, the routing daemon. A daemon is a program that runs in the background. The advertisements are sent in UDP packets, and repeated periodically. So RIP sits above the transport layer, like an app. The route-d on one router talks to the route-d on the next router over UDP. It then writes its results into the forwarding table, which IP uses to forward packets."
     },
     {
       "title": "Reading a routing table",
@@ -199,7 +200,7 @@
         "Three /30s directly connected",
         "[1/0]: static, distance 1"
       ],
-      "narration": "The command show ip route prints a router's table. The codes say where each route came from: C connected, L local, S static, R RIP, O OSPF, B BGP, D EIGRP. In R1's table, the networks 10.10.10.0/30, 10.10.20.0/30 and 192.168.10.0/30 are directly connected, on Serial1/0, Serial2/0 and Serial3/0. Two remote networks, 10.0.0.0/8 via 192.168.10.2 and 172.31.10.0 via 10.10.10.2, show [1/0]: administrative distance 1 and metric 0, the values of a static route. The gateway of last resort is not set."
+      "narration": "How can you see what a router has learned? The command show ip route prints its table. A code at the start of each route says where it came from. C means connected, L local, S static, R RIP, O OSPF, B BGP, and D EIGRP. In R1's table, the networks 10.10.10.0/30, 10.10.20.0/30 and 192.168.10.0/30 are directly connected, on Serial1/0, Serial2/0 and Serial3/0. Two remote networks show the values [1/0]: 10.0.0.0/8 via 192.168.10.2, and 172.31.10.0 via 10.10.10.2. The first number is the administrative distance, 1, and the second is the metric, 0. A static route, typed in by hand, has exactly these values. The gateway of last resort is not set, so packets to unknown networks are dropped."
     },
     {
       "title": "OSPF",
@@ -225,11 +226,11 @@
         }
       ],
       "bullets": [
-        "Open",
-        "Link state, Dijkstra",
+        "Open: publicly available",
+        "Link state, with Dijkstra",
         "Flooded to the whole AS, over IP"
       ],
-      "narration": "OSPF, Open Shortest Path First, is open: publicly available. It uses a link state algorithm: link state packets are disseminated, every node builds a topology map, and routes are computed with Dijkstra's algorithm. An OSPF advertisement carries one entry per neighbor, and advertisements are flooded to the entire AS, carried in OSPF messages directly over IP. The IS-IS routing protocol is nearly identical to OSPF."
+      "narration": "OSPF stands for Open Shortest Path First. Open means that it is publicly available. It uses a link state algorithm. Every router spreads link state packets, every node builds a map of the topology, and routes are computed with Dijkstra's algorithm. An OSPF advertisement carries one entry for each neighbour of the router. The advertisements are flooded to the entire AS, so every router hears every link. They are carried in OSPF messages directly over IP, not over UDP or TCP. A protocol called IS-IS is nearly identical to OSPF."
     },
     {
       "title": "OSPF inside a provider's VPN",
@@ -251,9 +252,9 @@
       "bullets": [
         "MPLS core: BGP AS 65000",
         "VRF A on each PE, OSPF process 2",
-        "rd 1:1, route-targets 65000:x"
+        "rd 1:1, route targets 65000:x"
       ],
-      "narration": "OSPF also runs inside service provider VPNs. In the slide's design, a provider's MPLS core, BGP AS 65000, links customer sites 1 and 2 through the provider edge routers PE1, PE2 and PE3. Every customer site interface belongs to VRF A, a separate routing table on each PE, and the customer's routes are carried in OSPF process 2. The sample configuration for PE1 gives VRF A route distinguisher 1:1, route-target both 65000:1, and imports 65000:2 and 65000:3, so PE1 learns the routes that PE2 and PE3 export. The site has 2 exit points to the same provider."
+      "narration": "OSPF also runs inside the private networks that providers sell to companies. In this design, a provider's MPLS core, BGP AS 65000, links two customer sites. It does so through the provider edge routers PE1, PE2 and PE3. On each PE, the customer's interfaces belong to VRF A, a separate routing table just for this customer. That way, two customers can even use the same addresses without mixing. The customer's routes are carried in OSPF process 2. The configuration of PE1 gives VRF A the route distinguisher 1:1, and the route target 65000:1 for both directions. It also imports 65000:2 and 65000:3, so PE1 learns the routes that PE2 and PE3 export. The site has 2 exit points to the same provider."
     },
     {
       "title": "OSPF's advanced features",
@@ -274,11 +275,11 @@
       ],
       "bullets": [
         "Authenticated messages",
-        "Several same-cost paths",
+        "Several equal-cost paths",
         "Costs per type of service",
         "Hierarchical"
       ],
-      "narration": "OSPF has advanced features that RIP lacks. Security: all OSPF messages are authenticated, to prevent malicious intrusion. Multiple same-cost paths are allowed, while RIP allows only one. For each link, there can be multiple cost metrics for different types of service. There is integrated unicast and multicast support. And there is hierarchical OSPF for large domains."
+      "narration": "OSPF has features that RIP lacks. Security: all OSPF messages are authenticated, so an intruder cannot inject false routes. Multiple paths with the same cost are allowed, so traffic can be spread over them. RIP allows only one. Each link can have several cost metrics, for different types of service. For example, a satellite link can be cheap for best effort traffic, but expensive for real time traffic, because of its long delay. OSPF also supports unicast and multicast together. And for large domains, there is hierarchical OSPF."
     },
     {
       "title": "Hierarchical OSPF",
@@ -301,9 +302,9 @@
       "bullets": [
         "Areas around a backbone",
         "Area border routers",
-        "Boundary router"
+        "A boundary router to other ASes"
       ],
-      "narration": "In hierarchical OSPF, the AS is split into areas, such as area 1, area 2 and area 3, around a backbone. Internal routers work inside one area. Area border routers connect an area to the backbone, backbone routers run OSPF within the backbone, and the boundary router connects the AS to other ASes."
+      "narration": "Flooding every link to every router works in a small AS. In a large one, it would be too much. So hierarchical OSPF splits the AS into areas, such as area 1, area 2 and area 3, around a backbone. Internal routers work inside one area, and flood link states only there. Area border routers connect an area to the backbone, and summarize their area for the others. Backbone routers run OSPF within the backbone. And the boundary router connects the whole AS to other ASes."
     },
     {
       "title": "Summary: RIP and OSPF",
@@ -312,8 +313,13 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "RIP is a distance vector protocol that counts hops, up to 15, and advertises every 30 seconds over UDP. OSPF is a link state protocol that floods advertisements over IP and runs Dijkstra, adding authentication, equal-cost paths and a hierarchy of areas."
+      "bullets": [
+        "RIP: distance vector, hops up to 15",
+        "RIP: every 30 s, over UDP",
+        "OSPF: link state, Dijkstra, over IP",
+        "OSPF: authentication, areas"
+      ],
+      "narration": "RIP is a distance vector protocol that counts hops, up to 15. It advertises every 30 seconds, over UDP. OSPF is a link state protocol that floods advertisements over IP, and runs Dijkstra. It adds authentication, equal-cost paths, and a hierarchy of areas."
     }
   ],
   "never_say": [],
@@ -321,11 +327,11 @@
   "notes": "The course marks slides 38 to the end of chapter 5 as reading, not included in the final exam.",
   "prediction": {
     "before_scene": 6,
-    "question": "RIP counts hops. Which hop count does RIP treat as infinity?",
+    "question": "RIP counts hops, up to 15. Which hop count do you think RIP treats as infinity?",
     "answer": "16 hops."
   },
   "pause_question": {
     "question": "Which algorithm does OSPF use to compute routes, and which does RIP use?",
-    "answer": "OSPF: link state with Dijkstra; RIP: distance vector."
+    "answer": "OSPF: link state, with Dijkstra. RIP: distance vector."
   }
 }

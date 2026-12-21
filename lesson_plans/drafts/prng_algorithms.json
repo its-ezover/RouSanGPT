@@ -21,7 +21,7 @@
   },
   "scenes": [
     {
-      "title": "PRNG requirements",
+      "title": "What a good PRNG must do",
       "slides": [
         "Ch08-Stream Ciphers and PRNGs.pdf#7"
       ],
@@ -38,11 +38,11 @@
         }
       ],
       "bullets": [
-        "Uniformity, scalability, consistency",
-        "Forward unpredictability",
-        "Backward unpredictability"
+        "Uniform: 0 and 1 equally likely",
+        "Forward: the next bit cannot be guessed",
+        "Backward: the seed cannot be found"
       ],
-      "narration": "A PRNG must appear random even though it is deterministic. No single test proves it, but the output should show uniformity, where a zero or one is equally likely; scalability, where any subsequence is also random; and consistency across seeds. It must also be unpredictable: forward, if the seed is unknown, the next output bit should be unpredictable, and backward, the seed should not be determinable from the outputs."
+      "narration": "A PRNG is a fixed algorithm, so how can its output count as random? It only has to look random to anyone who does not know the seed. No single test can prove that, but we can list what to check. Uniformity: a 0 and a 1 are equally likely. Scalability: any part of the stream is random too. Consistency: this holds for every seed, not only a lucky one. Then the most important property for cryptography, unpredictability, in two directions. Forward unpredictability: without the seed, nobody can guess the next bit, however many bits they have seen. Backward unpredictability: nobody can work back from the output to the seed. Otherwise one leaked key stream would reveal all the others."
     },
     {
       "title": "The linear congruential generator",
@@ -67,9 +67,30 @@
       "bullets": [
         "X(n+1) = (a X(n) + c) mod m",
         "Sequence: {seq}",
-        "Period: {distinct}"
+        "Only {distinct} different values"
       ],
-      "narration": "A classic PRNG from the textbook is the linear congruential generator: X_(n+1) = (a X_n + c) mod m. The figure computes it with a = {a}, c = {c}, m = {m} and the seed {seed}: X_1 = {x1}, X_2 = {x2}, and the sequence runs {seq}. Only {distinct} distinct values appear before it repeats, so a, c and m must be chosen carefully, and even then, an attacker who sees a few values can solve for the parameters."
+      "narration": "A classic and simple PRNG is the linear congruential generator. Each new number comes from the one before: X_(n+1) = (a X_n + c) mod m. Multiply by a, add c, and keep the remainder modulo m. Let's run it with a = {a}, c = {c}, m = {m} and the seed {seed}. Each row takes the last value, multiplies, adds, and reduces. With these numbers, the sequence is {seq}, and only {distinct} different values appear before it repeats."
+    },
+    {
+      "title": "Why the LCG is not enough",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "an attacker can solve for the parameters",
+          "said": [
+            "solve"
+          ]
+        }
+      ],
+      "bullets": [
+        "Choose a, c, m with care",
+        "Still: a few values reveal it all",
+        "Fine for simulations, not for keys"
+      ],
+      "narration": "The example shows the first danger. A badly chosen a, c and m give a short cycle. With a good choice, the cycle can reach almost m values. But even then, the LCG is not safe for cryptography. Why? Each value follows from the last one by a simple linear rule. An attacker who sees a few values in a row can write down equations, and solve for a, c and m. From then on, every future value is known. So the LCG is fine for games or simulations, but never for keys."
     },
     {
       "title": "Blum Blum Shub",
@@ -97,14 +118,14 @@
         }
       ],
       "bullets": [
-        "p, q ≡ 3 mod 4",
-        "X(i) = X(i-1)^2 mod n",
-        "Output: least significant bit"
+        "p and q: both 3 mod 4",
+        "Square, modulo n = p q",
+        "Output: the last bit only"
       ],
-      "narration": "Blum Blum Shub is a cryptographically secure PRNG. It chooses two large primes p and q, both congruent to 3 mod 4, and n = p times q. Starting from a seed relatively prime to n, it repeats X_i = X_(i minus 1)^2 mod n and outputs the least significant bit of each X_i. The figure runs it with p = 383, q = 503 and the seed 101355, and the bits are 1100111000. Its security rests on the difficulty of factoring n."
+      "narration": "What would a PRNG look like that we can trust? Blum Blum Shub is one. Choose two large primes, p and q, which both leave a remainder of 3 when divided by 4. Their product is n. Start from a seed that is relatively prime to n. At each step, square the last value modulo n, and output only its least significant bit, the last bit. Here p = 383, q = 503, and the seed is 101355. With so small numbers, it is only a demonstration. The ten output bits are 1100111000. Why is it secure? Predicting the next bit is proven to be as hard as factoring n. That is why it is called cryptographically secure."
     },
     {
-      "title": "PRNGs from a block cipher",
+      "title": "A PRNG from a block cipher in CTR mode",
       "slides": [
         "Ch08-Stream Ciphers and PRNGs.pdf#9"
       ],
@@ -120,14 +141,14 @@
         }
       ],
       "bullets": [
-        "CTR: key and counter are the seed",
-        "Output: the XOR pad",
-        "Secure if AES-CTR is"
+        "Seed: the key and the first counter",
+        "Output: the encrypted counters",
+        "Secure if AES-CTR is secure"
       ],
-      "narration": "A fast, widely used PRNG uses a block cipher in CTR mode: the key and the initial counter are the seed, and the output is the XOR pad from CTR mode, ignoring the plaintext. If AES-CTR mode is a secure encryption scheme, then this is a secure PRNG."
+      "narration": "Blum Blum Shub is secure but slow, because it squares huge numbers for every bit. A fast and widely used PRNG uses a block cipher we already trust. Take AES in CTR mode, but ignore the plaintext. The key and the first counter value are the seed. The output is simply the encrypted counters, the XOR pad that CTR mode would use. Why is this safe? If someone could predict that pad, they could also read AES-CTR messages. So if AES-CTR is a secure way to encrypt, this is a secure PRNG."
     },
     {
-      "title": "Or OFB",
+      "title": "Or in OFB mode",
       "slides": [
         "Ch08-Stream Ciphers and PRNGs.pdf#10"
       ],
@@ -143,11 +164,11 @@
         }
       ],
       "bullets": [
-        "V = the preceding PRNG block",
+        "V: the previous output block",
         "One block at a time",
-        "AES: 128 bits at a time"
+        "With AES: 128 bits each time"
       ],
-      "narration": "OFB mode can also be used, where the value of V is updated to equal the value of the preceding PRNG block. In both the CTR and OFB cases, pseudorandom bits are produced one block at a time: for AES, 128 bits at a time."
+      "narration": "OFB mode works as well. There, the value V that goes into the cipher is the previous output block, because OFB feeds its output back. Each new block of pseudorandom bits is the encryption of the block before it. In both cases, CTR and OFB, the bits come one block at a time. With AES, that is 128 bits at a time."
     },
     {
       "title": "PRNGs versus TRNGs",
@@ -168,11 +189,11 @@
         }
       ],
       "bullets": [
-        "Efficient",
-        "Deterministic: reproducible",
-        "Periodic: eventually repeats"
+        "Efficient: many numbers, fast",
+        "Deterministic: can be repeated",
+        "Periodic: repeats in the end"
       ],
-      "narration": "Compared with TRNGs, PRNGs have three characteristics. They are efficient, meaning they can produce many numbers in a short time. They are deterministic, meaning a given sequence of numbers can be reproduced at a later date if the starting point in the sequence is known. And they are periodic, which means the sequence will eventually repeat itself."
+      "narration": "Let's compare PRNGs with true random generators. PRNGs are efficient: they produce many numbers in a short time, while a TRNG must wait for physical events. PRNGs are deterministic: if you know the starting point, you can make the same sequence again later. For a stream cipher that is exactly what we need, because the receiver must make the same key stream. And PRNGs are periodic. A PRNG has only so many internal states, so in the end the sequence repeats itself. A good design makes that period so long that it never happens in practice."
     },
     {
       "title": "Summary: PRNG algorithms",
@@ -181,8 +202,13 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "A good PRNG looks uniform and is unpredictable in both directions. The linear congruential generator is simple but predictable; Blum Blum Shub squares mod n and is as hard to predict as factoring; and a block cipher in CTR or OFB mode gives fast, secure pseudorandom blocks."
+      "bullets": [
+        "Unpredictable forward and backward",
+        "LCG: simple, but predictable",
+        "Blum Blum Shub: as hard as factoring",
+        "AES in CTR or OFB: fast and secure"
+      ],
+      "narration": "A good PRNG looks uniform, and cannot be predicted forward or backward. The linear congruential generator is simple, but a few values reveal it. Blum Blum Shub squares modulo n, and predicting it is as hard as factoring. A block cipher in CTR or OFB mode gives fast and secure pseudorandom blocks."
     }
   ],
   "never_say": [],
@@ -196,11 +222,11 @@
   "notes": "The LCG and Blum Blum Shub are textbook section 8.2 (Stallings pp. 255-258); the slides list them in the course map but do not show them.",
   "prediction": {
     "before_scene": 2,
-    "question": "A linear congruential generator with m = {m}: can its period be longer than {m}?",
-    "answer": "No: a linear congruential generator mod {m} has at most {m} values; here only {distinct} distinct values appear."
+    "question": "A linear congruential generator works modulo {m}. Can its sequence ever have more than {m} different values?",
+    "answer": "No: there are only {m} possible remainders. Here only {distinct} appear."
   },
   "pause_question": {
     "question": "What is the seed of a PRNG built from AES in CTR mode?",
-    "answer": "The key and the initial counter."
+    "answer": "The key and the first counter value."
   }
 }

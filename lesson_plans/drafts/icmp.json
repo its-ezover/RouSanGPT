@@ -12,9 +12,9 @@
   "inputs": {},
   "scenes": [
     {
-      "title": "ICMP: the Internet Control Message Protocol",
+      "title": "When the network has something to say",
       "slides": [],
-      "picture": "none",
+      "picture": "anim_message_exchange:icmp",
       "inputs": [],
       "calculator": "",
       "must_say": [
@@ -27,11 +27,11 @@
         }
       ],
       "bullets": [
-        "Error reporting",
-        "Echo request and reply: ping",
-        "Carried inside IP"
+        "Errors: destination unreachable",
+        "Ping: echo request, echo reply",
+        "Carried inside IP datagrams"
       ],
-      "narration": "ICMP, the Internet Control Message Protocol, is used by hosts and routers to communicate network-layer information to each other, mostly error reporting, such as an unreachable host, network, port or protocol. It also carries echo request and reply, used by ping. ICMP sits just above IP: its messages are carried as IP payload."
+      "narration": "IP delivers datagrams, but it never tells the sender when something goes wrong. For that there is a helper, ICMP, the Internet Control Message Protocol. It lets hosts and routers send each other short reports, mostly about an error. Suppose host A sends a datagram that the router cannot deliver. The router answers with an ICMP message: destination unreachable. ICMP can also ask a question. When you type ping, host A sends host B an ICMP echo request. Host B sends back an ICMP echo reply, and now A knows that B is there. An ICMP message travels inside an IP datagram, just as a TCP segment does."
     },
     {
       "title": "ICMP message types",
@@ -50,17 +50,17 @@
         }
       ],
       "bullets": [
-        "Type and code",
-        "0/8: echo reply/request",
-        "3: unreachable",
+        "Type: what kind. Code: the detail",
+        "8 and 0: echo request and reply",
+        "3: destination unreachable",
         "11: TTL expired"
       ],
-      "narration": "An ICMP message has a type field and a code field, and it carries the header and the first 8 bytes of the IP datagram that caused it. Type 0, code 0 is an echo reply, and type 8, code 0 is an echo request. Type 3 is destination unreachable: code 0 network, 1 host, 2 protocol, 3 port. Type 11, code 0 is TTL expired, and type 4, code 0, source quench, is a congestion control message that is not used."
+      "narration": "How does the sender know what a report means? Every ICMP message starts with two numbers: a type and a code. The type says what kind of message it is, and the code gives the detail. Type 8 is the request that ping sends, and type 0 is the reply. Type 3 means that the destination is unreachable, and its code says what is missing. Code 0 means the network, code 1 the host, and code 3 the port. Type 11, code 0 means that the TTL expired. Every datagram carries a TTL, a number that each router lowers by one, and at 0 the datagram is thrown away. But which datagram does the report talk about? To show that, an error report carries a copy of the header and the first 8 bytes of the datagram that caused it."
     },
     {
       "title": "Traceroute and ICMP",
       "slides": [],
-      "picture": "none",
+      "picture": "anim_message_exchange:traceroute",
       "inputs": [],
       "calculator": "",
       "must_say": [
@@ -73,11 +73,11 @@
         }
       ],
       "bullets": [
-        "UDP with TTL 1, 2, 3...",
-        "Router: ICMP TTL expired",
-        "Destination: port unreachable"
+        "TTL = 1, 2, 3: one router further",
+        "Each router: ICMP TTL expired",
+        "The destination: ICMP port unreachable"
       ],
-      "narration": "Traceroute is built on ICMP. The source sends a series of UDP segments to the destination, the first with TTL 1, the second with TTL 2, and so on, to an unlikely port number. When the n-th datagram reaches the n-th router, its TTL expires, and the router discards it and sends the source an ICMP message, type 11 code 0, which includes the router's name and IP address. The source times the reply. When a segment finally reaches the destination, the destination returns an ICMP port unreachable message, type 3 code 3, and the source stops."
+      "narration": "Traceroute begins by sending a UDP segment with TTL = 1, which allows only one router. Router 1 lowers the TTL to 0, throws the segment away, and answers with ICMP TTL expired, type 11, code 0. From that answer, the source learns the address of router 1, and how long the answer took. Next the source sends a UDP segment with TTL = 2. It dies at router 2, which also answers with ICMP TTL expired, type 11, code 0. With TTL = 3, the UDP segment reaches the destination, at an unlikely port that no program uses. The destination answers with ICMP port unreachable, type 3, code 3. Only the end of the path can send that answer, so the source stops: it has now found every router on the way."
     },
     {
       "title": "Summary: ICMP",
@@ -86,8 +86,13 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "ICMP carries network-layer error and control messages inside IP datagrams, each identified by a type and a code. Ping uses its echo request and reply, and traceroute uses its TTL expired and port unreachable messages to discover every router on the path."
+      "bullets": [
+        "ICMP reports errors inside IP datagrams",
+        "Type and code say what happened",
+        "Ping: echo request and reply",
+        "Traceroute: TTL expired, port unreachable"
+      ],
+      "narration": "ICMP is how the network layer reports problems and answers questions. Each message has a type and a code, and travels inside an IP datagram. Ping sends an echo request and waits for the reply. Traceroute lets the TTL run out at each router in turn, and stops when it gets port unreachable."
     }
   ],
   "never_say": [],
@@ -95,11 +100,11 @@
   "notes": "Textbook section 5.6 (Kurose 7th ed. pp. 449-450); the slides skip it.",
   "prediction": {
     "before_scene": 3,
-    "question": "Traceroute sends a UDP segment with TTL 1. What does the first router send back?",
-    "answer": "An ICMP TTL expired message, type 11 code 0."
+    "question": "A segment is sent with TTL 1. What will the first router do, and which ICMP message will it send back?",
+    "answer": "It throws it away and sends an ICMP TTL expired message, type 11 code 0."
   },
   "pause_question": {
-    "question": "Which ICMP message tells the traceroute source that it has reached the destination?",
-    "answer": "Port unreachable, type 3 code 3."
+    "question": "How does traceroute know that it has reached the destination?",
+    "answer": "It gets a different ICMP message: port unreachable, type 3 code 3."
   }
 }

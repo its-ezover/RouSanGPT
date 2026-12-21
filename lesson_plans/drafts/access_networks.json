@@ -34,10 +34,10 @@
       ],
       "bullets": [
         "Edge: hosts, clients and servers",
-        "Access networks, physical media",
-        "Core: interconnected routers"
+        "Access networks: the links to the edge",
+        "Core: routers, a network of networks"
       ],
-      "narration": "The slide splits the network into three parts. The network edge holds the hosts, clients and servers, with servers often in data centers. The access networks and physical media are the wired and wireless communication links that connect the hosts. The network core is the interconnected routers: a network of networks. This video is about the middle part, the access networks."
+      "narration": "Let's look at how the Internet is built, from the outside in. The network has three parts. First, the network edge: the hosts, which are clients like your laptop and servers, often in data centers. Second, the access networks and physical media: the wired and wireless communication links that connect the hosts. Third, the network core: the interconnected routers, a network of networks. This video is about the middle part. How does your laptop get connected at all?"
     },
     {
       "title": "Access networks: reaching the edge router",
@@ -68,7 +68,7 @@
         "Residential, institutional, mobile",
         "Bandwidth? Shared or dedicated?"
       ],
-      "narration": "Access networks connect end systems to the edge router, the first router on the path to the rest of the Internet. There are residential access networks, institutional access networks of schools and companies, and mobile access networks. For each, keep two questions in mind: what is its bandwidth, in bits per second, and is it shared or dedicated?"
+      "narration": "The question is: how do we connect end systems to the edge router? The edge router is the first router on the path from your device to the rest of the Internet. There are three kinds of access networks. Residential access networks connect homes. Institutional access networks connect schools and companies. And mobile access networks connect phones on the move. For each one, ask two questions. First, what is the bandwidth, in bits per second? Second, is it shared or dedicated? A dedicated line is yours alone. A shared one is like a road that gets slow when all the neighbours drive at the same time."
     },
     {
       "title": "DSL: the telephone line",
@@ -94,11 +94,11 @@
         }
       ],
       "bullets": [
-        "Existing phone line, dedicated",
-        "DSLAM: data to Internet, voice to phone net",
-        "< 2.5 Mbps up, < 24 Mbps down"
+        "Uses the existing phone line, dedicated",
+        "DSLAM: data to Internet, voice to phone",
+        "Under 2.5 Mbps up, 24 Mbps down"
       ],
-      "narration": "Digital subscriber line, DSL, uses the existing telephone line, dedicated to one home, to the central office. Voice and data are transmitted at different frequencies over the same line. At the home, a splitter separates them, and a DSL modem handles the data. At the central office, the DSL access multiplexer, the DSLAM, sends the data to the Internet and the voice to the telephone network. The slide gives rates below 2.5 Mbps upstream and below 24 Mbps downstream."
+      "narration": "Almost every home already had a telephone line. Digital subscriber line, DSL, reuses it. It uses the existing telephone line to the central office, and the line is dedicated to one home. But how can voice and Internet share one wire? Voice and data are transmitted at different frequencies over the line, just as radio stations share the air. In the home, a splitter separates the two, and the DSL modem handles the data. At the central office, the DSL access multiplexer, the DSLAM, separates them again. Data goes to the Internet, and voice goes to the telephone network. The slide gives rates below 2.5 Mbps upstream and below 24 Mbps downstream. Downstream is faster, because most people download much more than they upload."
     },
     {
       "title": "Cable access",
@@ -116,11 +116,11 @@
         }
       ],
       "bullets": [
-        "Hybrid fiber coax (HFC)",
-        "Cable modem termination system",
-        "Shared among homes"
+        "Hybrid fiber coax, HFC",
+        "Termination system at the headend",
+        "Shared among many homes"
       ],
-      "narration": "Cable access uses the cable television company's network. Fiber and coaxial cable together form a hybrid fiber coax network, HFC, and the cable modem termination system at the cable headend connects the homes to the Internet. Unlike DSL, cable is a shared medium: many homes share the same cable to the headend, so the rate each home gets depends on how many are sending at the same time."
+      "narration": "Many homes also have a cable television connection, and that can carry Internet too. The cable company's network uses fiber for the long distances, and coaxial cable for the last part to the homes. Together that is called a hybrid fiber coax network, HFC. At the cable headend, a cable modem termination system connects the homes to the Internet. Here is the big difference from DSL. Cable is a shared medium: many homes share the same cable to the headend. So the rate you get depends on how many neighbours are sending at the same moment. In the evening, when everybody streams films, each home gets less."
     },
     {
       "title": "Fiber to the home: the splitter",
@@ -146,10 +146,10 @@
       ],
       "bullets": [
         "FTTH: fiber all the way",
-        "CO to splitter: the ODN",
+        "From the CO to a splitter: the ODN",
         "PLC chip: 1 fiber into 4"
       ],
-      "narration": "A third option, fiber to the home, FTTH, brings optical fiber all the way to the house. The slide shows how one fiber serves several homes: in the optical distribution network, the ODN, a fiber from the central office, the CO, reaches a splitter. Its planar lightwave circuit chip, the PLC, splits the light of the input fiber into 4 output fibers, each ending in an LC connector, which run on to multi-dwelling units and houses."
+      "narration": "The fastest option is fiber to the home, FTTH, where optical fiber goes all the way to the house. But laying a separate fiber from the central office to every house would be expensive. So one fiber serves several homes. In the optical distribution network, the ODN, a fiber from the central office, the CO, reaches a splitter. Inside it, a planar lightwave circuit chip, the PLC, splits the light of the input fiber into 4 output fibers. Each ends in an LC connector, and runs on to apartment buildings and houses. The splitter is passive: it needs no power, it simply divides the light."
     },
     {
       "title": "A splitter box for FTTH",
@@ -169,11 +169,11 @@
         }
       ],
       "bullets": [
-        "Wall or pole mounted box",
+        "A box on a wall or pole",
         "1 fiber into 8, 16, 32 or 64",
         "Homes share the fiber"
       ],
-      "narration": "In the street, the splitters sit in a distribution terminal box, such as the wall or pole mounted box on the slide. One incoming fiber is split into 8, 16, 32 or 64 fibers, one for each home, so many homes share the fiber back to the central office, as cable homes share their cable."
+      "narration": "Where are those splitters? In the street, inside a distribution terminal box, mounted on a wall or a pole. One incoming fiber is split into 8, 16, 32 or 64 fibers, one for each home. So many homes share the fiber back to the central office. In that sense FTTH is shared, as cable is, but a fiber carries so much that each home still gets a high rate."
     },
     {
       "title": "Access network: home network",
@@ -205,7 +205,7 @@
         "WiFi access point: 54 Mbps",
         "Wired Ethernet: 1 Gbps"
       ],
-      "narration": "Inside the home, the slide's devices are often combined in a single box. The cable or DSL modem is the home's link to the access ISP. A router with a firewall and NAT connects the home's devices. A wireless access point, here at 54 Mbps, serves laptops and phones, and wired Ethernet, at 1 Gbps, serves the desktop computers."
+      "narration": "What happens inside your home? Several devices are often combined in a single box. The cable or DSL modem is the link to and from the headend or central office. The router, with a firewall and NAT, connects all the devices in the home, and keeps unwanted traffic out. A wireless access point lets laptops and phones connect without a cable, here at 54 Mbps. And wired Ethernet, at 1 Gbps, connects desktop computers. Notice the speeds: the cable inside the home is much faster than WiFi. So for a big download, plugging in a cable helps."
     },
     {
       "title": "Enterprise access networks",
@@ -224,11 +224,11 @@
         }
       ],
       "bullets": [
-        "End systems into an Ethernet switch",
-        "Switch to the institutional router",
+        "End systems connect to an Ethernet switch",
+        "The switch connects to the institutional router",
         "10 Mbps to 10 Gbps"
       ],
-      "narration": "Companies and universities use enterprise access networks based on Ethernet. End systems connect into an Ethernet switch, the switch connects to the institutional router, and that router links to the ISP. Ethernet rates are 10 Mbps, 100 Mbps, 1 Gbps and 10 Gbps."
+      "narration": "Companies and universities have many more devices, so they use enterprise access networks, built with Ethernet. Today, end systems typically connect into an Ethernet switch. The switch connects to the institutional router, and that router has the institutional link to the ISP. Why a switch first? Because it connects hundreds of computers in one building, and passes their traffic on to the one router. Ethernet comes with transmission rates of 10 Mbps, 100 Mbps, 1 Gbps and 10 Gbps."
     },
     {
       "title": "Wireless access networks",
@@ -256,10 +256,10 @@
       ],
       "bullets": [
         "Base station = access point",
-        "WiFi: within a building",
-        "Cellular: 10s of km"
+        "WiFi: inside a building",
+        "Cellular: tens of kilometers"
       ],
-      "narration": "Wireless access networks are shared. They connect an end system to a router through a base station, also known as an access point. Wireless LANs cover a building, around 100 feet, with WiFi, 802.11b, g and n, at 11, 54 and 450 Mbps. Wide-area wireless access is provided by a cellular operator and reaches 10s of kilometers, with 3G, 4G LTE and 5G."
+      "narration": "Wireless access is always shared, because all devices use the same air. A wireless access network connects an end system to a router through a base station, also known as an access point. There are two kinds. Wireless LANs work within a building, about 100 feet, which is 30 meters. They use WiFi, 802.11b, g and n, at 11, 54 and 450 Mbps. Wide-area wireless access is provided by a telephone company, a cellular operator, and reaches tens of kilometers. It uses 3G, 4G LTE and 5G. So WiFi is fast but short, and cellular reaches far, wherever you go."
     },
     {
       "title": "A host sends packets",
@@ -278,11 +278,11 @@
         }
       ],
       "bullets": [
-        "Message into packets of L bits",
-        "Rate R = link capacity",
+        "Message cut into packets of L bits",
+        "Rate R: the link capacity",
         "Transmission delay = L/R"
       ],
-      "narration": "Whatever the access network, the host sends data the same way. It splits the application's message into chunks of L bits each. It transmits each packet into the access network at the transmission rate R, also called the link capacity or the link bandwidth. So the time needed to transmit one packet into the link is L divided by R, the packet transmission delay."
+      "narration": "Whatever the access network, a host sends data in the same way. It takes the application's message, and breaks it into packets of L bits each. Then it transmits each packet into the access network at the transmission rate R. R is also called the link capacity, or the link bandwidth. How long does it take to push one packet onto the link? L divided by R, the packet transmission delay. For example, a packet of 12,000 bits on a link of 1 Mbps takes 12,000 divided by 1,000,000, which is 12 milliseconds. Double the rate, and it takes half the time."
     },
     {
       "title": "Summary: access networks",
@@ -291,8 +291,13 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "Access networks connect end systems to the edge router. DSL uses a dedicated telephone line, cable is shared among homes, and fiber reaches the home directly. Enterprises use Ethernet switches, and wireless access goes through a base station. On every access link, a packet of L bits takes L over R seconds to transmit."
+      "bullets": [
+        "Access networks link hosts to the edge router",
+        "DSL: dedicated. Cable and FTTH: shared",
+        "Enterprise: Ethernet. Wireless: access points",
+        "One packet takes L/R to send"
+      ],
+      "narration": "Access networks connect end systems to the edge router. DSL uses a dedicated telephone line, while cable and fiber to the home are shared among homes. Enterprises use Ethernet switches, and wireless access goes through a base station. On every access link, a packet of L bits takes L divided by R seconds to transmit."
     }
   ],
   "never_say": [],
@@ -307,10 +312,10 @@
   "prediction": {
     "before_scene": 4,
     "question": "DSL gives each home its own line to the central office. Do you think cable access is shared or dedicated?",
-    "answer": "Shared: many homes share the cable to the headend."
+    "answer": "Shared: many homes share the same cable to the headend."
   },
   "pause_question": {
-    "question": "How long does it take a host to transmit a packet of L bits into a link of rate R?",
-    "answer": "L divided by R seconds."
+    "question": "How long does it take a host to send a packet of 8,000 bits into a link of 2 Mbps?",
+    "answer": "8,000 divided by 2,000,000 seconds, which is 4 milliseconds."
   }
 }

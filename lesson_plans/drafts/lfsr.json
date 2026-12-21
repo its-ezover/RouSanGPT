@@ -33,11 +33,11 @@
         }
       ],
       "bullets": [
-        "m one-bit cells",
-        "Shift right each clock",
-        "New bit from a feedback function"
+        "m cells of one bit",
+        "Each clock: shift right",
+        "New left bit from a feedback function"
       ],
-      "narration": "Most recently developed stream ciphers are based on feedback shift registers, FSRs, which give good performance with a compact hardware implementation. An FSR is a sequence of m one-bit memory cells and a feedback function. At each clock, the content shifts right; the rightmost bit is output, and the leftmost bit, b_m, is calculated as a function of the other bits."
+      "narration": "How can a tiny chip make a long key stream? Most recent stream ciphers use feedback shift registers, FSRs, because they are fast and need very little hardware. An FSR is a row of m memory cells, each holding one bit, plus a feedback function. At each tick of the clock, all bits move one cell to the right. The bit that falls out on the right is the output. The cell on the left is now empty. Its new bit, b_m, is calculated by the feedback function from the other bits. So the register keeps feeding itself, and keeps producing bits."
     },
     {
       "title": "Linear feedback",
@@ -57,10 +57,10 @@
       ],
       "bullets": [
         "Feedback: XOR of chosen bits",
-        "c_i is 0 or 1",
-        "c_0 = 1"
+        "Each c_i is 0 or 1",
+        "c_0 must be 1"
       ],
-      "narration": "An FSR is linear if the feedback function only involves modulo-2, exclusive-OR, addition of bits in the register: b_m = c_(m minus 1) b_(m minus 1) XOR and so on down to c_0 b_0, where each c_i is 1 or 0, and c_0 should be 1 to get feedback from the output."
+      "narration": "The simplest feedback function only XORs some of the bits. Then the register is called linear, an LFSR. Which bits take part? Each cell has a switch, c_i, which is 1 or 0. The new bit is b_m = c_(m minus 1) b_(m minus 1), XOR and so on, down to c_0 b_0. A switch of 1 means that bit is included, a 0 means it is left out. The switch c_0 should be 1. Otherwise the output bit b_0 would never take part, and that cell would be useless."
     },
     {
       "title": "A 5-cell design",
@@ -83,7 +83,7 @@
         "c_1 = c_3 = 0",
         "Three connections"
       ],
-      "narration": "Example: create a linear feedback shift register with 5 cells in which b_5 = b_4 XOR b_2 XOR b_0. Here c_1 and c_3 are 0, which means there are only three connections, from b_4, b_2 and b_0, into the feedback function, and the output k_i comes from b_0."
+      "narration": "Let's design one with 5 cells, where b_5 = b_4 XOR b_2 XOR b_0. Which switches are on? c_4, c_2 and c_0 are 1. The switches c_1 and c_3 are 0. So there are only three connections into the feedback function, from b_4, b_2 and b_0. The output bit k_i comes from b_0, at the right end."
     },
     {
       "title": "A 4-cell example",
@@ -104,9 +104,9 @@
       "bullets": [
         "b_4 = b_1 XOR b_0",
         "Seed 0001, 20 shifts",
-        "k_i XOR plaintext"
+        "k_i is XORed with the plaintext"
       ],
-      "narration": "The second example: a linear feedback shift register with 4 cells, in which b_4 = b_1 XOR b_0, shows the output for 20 transitions if the seed is 0001. The key stream generator feeds the XOR of b_1 and b_0 back into b_4 and outputs k_i from b_0, which is XORed with the plaintext to encrypt it."
+      "narration": "Now a smaller one, which we will run by hand, to see why the switches matter. It has 4 cells, and b_4 = b_1 XOR b_0. The starting content, the seed, is 0001. The key stream generator XORs b_1 and b_0, and feeds the result into b_4. At the same time, b_0 is output as the key bit k_i. Each key bit is XORed with one plaintext bit, to encrypt it. We will follow it for 20 shifts, because only then the pattern shows."
     },
     {
       "title": "The LFSR with taps {taps}",
@@ -131,7 +131,7 @@
         "Stream: {stream}",
         "Period: {period}"
       ],
-      "narration": "The figure runs a {cells}-cell LFSR whose new bit is the XOR of {taps}, from the seed {seed}, for {shifts} shifts. Each row shows the cells, the feedback bit and the output bit. The key stream begins {first8}, and in full it is {stream}. The sequence repeats every {period} bits."
+      "narration": "Here the LFSR has {cells} cells, and the new bit is the XOR of {taps}. It starts from the seed {seed}, and runs for {shifts} shifts. Each row shows the cells, the feedback bit that comes in on the left, and the output bit that leaves on the right. The key stream begins with {first8}. Look for the moment when the cells hold the seed again: from there, everything repeats. The full stream is {stream}, and it repeats every {period} bits."
     },
     {
       "title": "The table, first half",
@@ -150,11 +150,11 @@
         }
       ],
       "bullets": [
-        "Initial: b_4 = 1, then 0001",
+        "Start: 0001, so b_4 = 1",
         "First output: 1",
         "First ten: 1000100110"
       ],
-      "narration": "The table lists the cell values and the key sequence. The initial state has b_3 to b_0 = 0001, so b_4 = 1. The key bits for the first ten states are 1, 0, 0, 0, 1, 0, 0, 1, 1, 0."
+      "narration": "Let's read the table. In the first state, b_3 to b_0 are 0001. So b_1 is 0 and b_0 is 1, and the feedback b_4 is 0 XOR 1, which is 1. The output is b_0, which is 1. After the shift, the register is 1000. Going on like this, the key bits for the first ten states are 1, 0, 0, 0, 1, 0, 0, 1, 1, 0."
     },
     {
       "title": "The table, second half",
@@ -174,10 +174,10 @@
       ],
       "bullets": [
         "Next ten: 1011110001",
-        "Fifteenth state: back to the start",
+        "Fifteenth state: the start again",
         "Then it repeats"
       ],
-      "narration": "The next ten give 1, 0, 1, 1, 1, 1, 0, 0, 0, 1. The fifteenth state returns to the initial cells, so from then on the key bits repeat: the last five match the first five."
+      "narration": "The next ten key bits are 1, 0, 1, 1, 1, 1, 0, 0, 0, 1. Something important happens on the way. After the fifteenth state, the register holds 0001 again, the same as at the start. The feedback only depends on the cells, so from now on everything is the same as before. That is why the last five bits match the first five. The stream repeats every 15 bits."
     },
     {
       "title": "The maximum period",
@@ -196,10 +196,10 @@
         }
       ],
       "bullets": [
-        "Periodic key stream",
+        "The key stream is periodic",
         "Maximum period: 2^m - 1"
       ],
-      "narration": "The key stream looks random at first glance, but the sequence is periodic: the key stream of an LFSR is a pseudorandom sequence repeated after N bits. The maximum period of an LFSR is 2^m minus 1, and it is reached when the characteristic polynomial is primitive."
+      "narration": "At first glance, the key stream looks random. But the sequence is periodic: it is a pseudorandom pattern, repeated after N bits. Why must it repeat? A register of m bits has only 2^m possible contents. And the content 0000 is useless, because XOR of zeros gives only zeros forever. So at most 2^m minus 1 contents are left. The maximum period of an LFSR is 2^m minus 1. Our 4-cell register reached 15, which is 2^4 minus 1, the most possible."
     },
     {
       "title": "Getting the maximum period",
@@ -219,11 +219,11 @@
         }
       ],
       "bullets": [
-        "Characteristic polynomial, degree m",
+        "Characteristic polynomial of degree m",
         "Primitive: period 2^m - 1",
         "x^4 + x + 1: period 15"
       ],
-      "narration": "The characteristic polynomial of an LFSR is a polynomial of degree m representing it, with binary coefficients. From b_m = c_(m-1) b_(m-1) XOR down to c_0 b_0, write x^m = c_(m-1) x^(m-1) + up to c_0 x^0, and, because addition and subtraction are the same in this field, move all terms to one side. The example's polynomial, x^4 + x + 1, is primitive, so its period reaches the maximum, 2^4 minus 1 = 15."
+      "narration": "Not every choice of switches reaches the maximum. To find out, we write the LFSR as a polynomial with bits as coefficients, called its characteristic polynomial. From b_m = c_(m-1) b_(m-1) XOR and so on, we write x^m = c_(m-1) x^(m-1) + and so on, down to c_0. Here adding and subtracting are the same, both XOR, so we may move all terms to one side. For our register, b_4 = b_1 XOR b_0 becomes x^4 + x + 1. This polynomial is primitive, a special kind of irreducible polynomial. A primitive polynomial gives the maximum period, here 2^4 minus 1 = 15."
     },
     {
       "title": "Nonlinear feedback",
@@ -242,10 +242,10 @@
         }
       ],
       "bullets": [
-        "Nonlinear feedback",
-        "No theory for the maximum period"
+        "The feedback is not linear",
+        "No theory for the longest period"
       ],
-      "narration": "A nonlinear feedback shift register has the same structure as an LFSR, except that b_m is a nonlinear function of the other bits: its coefficients may be variables, as in B5 = B4 XOR B3 B2. NFSRs are not common, because there is no mathematical foundation for making an NFSR with the maximum period."
+      "narration": "An LFSR has a weakness: it is linear, so an attacker who sees some output can set up equations, and solve them. What if the feedback is not linear? A nonlinear feedback shift register, an NFSR, has the same structure. But b_m is a nonlinear function of the other bits, for example B5 = B4 XOR B3 B2, where B3 B2 means B3 AND B2. NFSRs are not common, for one reason. There is no mathematical theory that shows how to build an NFSR with the maximum period. With an LFSR, we know exactly how."
     },
     {
       "title": "Summary: linear feedback shift registers",
@@ -254,8 +254,13 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "An LFSR shifts its cells and feeds back the XOR of selected bits, producing a key stream cheaply in hardware. Its output is periodic, at most 2^m minus 1 bits long with a primitive characteristic polynomial, and nonlinear feedback has no such theory."
+      "bullets": [
+        "Shift, and feed back an XOR",
+        "Cheap key streams in hardware",
+        "Period at most 2^m - 1",
+        "Primitive polynomial: the maximum"
+      ],
+      "narration": "An LFSR shifts its cells and feeds back the XOR of chosen bits, which makes a key stream with very little hardware. Its output is periodic, at most 2^m minus 1 bits long. It reaches that maximum when its characteristic polynomial is primitive. Nonlinear feedback has no such theory."
     }
   ],
   "never_say": [],
@@ -263,11 +268,11 @@
   "notes": "Slide 27 also lists 'the LFSR has an even number of cells' as a condition for the maximum period; that is not a condition (a primitive characteristic polynomial suffices, for any number of cells), so the plan leaves it out.",
   "prediction": {
     "before_scene": 3,
-    "question": "A {cells}-cell LFSR can have at most how long a period before its key stream repeats?",
-    "answer": "2^{cells} - 1 = 15 bits."
+    "question": "An LFSR has {cells} cells. How many bits long can its key stream be, at most, before it repeats?",
+    "answer": "2^{cells} - 1 bits: an LFSR with all cells 0 never changes, so that content is never used."
   },
   "pause_question": {
-    "question": "What is the maximum period of an LFSR with m cells?",
-    "answer": "2^m - 1."
+    "question": "What is the maximum period of an LFSR with m cells, and why not 2^m?",
+    "answer": "2^m - 1. In an LFSR, the all-zero content stays zero forever, so it is not in the cycle."
   }
 }

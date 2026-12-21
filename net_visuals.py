@@ -1197,8 +1197,8 @@ def _aloha(inputs):
                      th, 26, th["accent"])
     return dict(title="ALOHA efficiency", steps=2, per_step=2.0, draw=draw,
                 step_texts=[
-                    f"slotted ALOHA with {n} nodes: efficiency N p (1 - p)^(N - 1); it is highest at p = 1/N, "
-                    f"{best_s:.3f}, and tends to 1/e = 0.37 as N grows",
+                    f"slotted ALOHA with {n} nodes: efficiency N p (1 - p)^(N - 1); it is highest when p = 1/N, "
+                    f"where it reaches {best_s:.3f}, and tends to 1/e = 0.37 as N grows",
                     f"pure ALOHA: N p (1 - p)^(2 (N - 1)), lower because a frame can collide with frames that "
                     f"start in a window twice as long; best {best_p:.3f}, tending to 1/(2e) = 0.18"],
                 result=f"N = {n}: max slotted efficiency {best_s:.3f}, max pure {best_p:.3f}; limits 1/e = 0.37 and 1/(2e) = 0.18")

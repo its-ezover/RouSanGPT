@@ -19,7 +19,9 @@
   "scenes": [
     {
       "title": "Fermat's theorem",
-      "slides": ["Ch02-Number Theory.pdf#32"],
+      "slides": [
+        "Ch02-Number Theory.pdf#32"
+      ],
       "picture": "course_slide",
       "inputs": [],
       "calculator": "",
@@ -32,10 +34,11 @@
         }
       ],
       "bullets": [
-        "Prime p does not divide the base",
+        "2^4 = 16 ≡ 1 (mod 5)",
+        "3^4 = 81 ≡ 1 (mod 5)",
         "a^(p - 1) ≡ 1 (mod p)"
       ],
-      "narration": "Fermat's theorem states: if p is prime and a is a positive integer not divisible by p, then a^(p minus 1) is congruent to 1 modulo p. An equivalent form, true for every a, is a^p ≡ a (mod p)."
+      "narration": "Let's play with powers modulo 5. Take 2 to the power 4: that is 16, and 16 modulo 5 is 1. Take 3 to the power 4: that is 81, and again the remainder is 1. The same happens for 4. That is no accident. Fermat's theorem says: if p is a prime, and p does not divide a, then a to the power p minus 1 is always 1 modulo p. Here p was 5, so the power was 4. Why should we be happy about a 1? Because it lets us throw away huge powers. For example, 2^400 modulo 5 is the 4th power taken a hundred times, and that is 1 as well."
     },
     {
       "title": "Checking {base}^{e} mod {n}",
@@ -57,14 +60,16 @@
       ],
       "bullets": [
         "{e} = {bits} in binary",
-        "Square, then multiply on 1 bits",
-        "Result: {result}"
+        "Square each time",
+        "Multiply when the bit is 1"
       ],
-      "narration": "Let us check Fermat's theorem with fast modular exponentiation for {base}^{e} mod {n}. The exponent {e} in binary is {bits}. The table squares once per bit and multiplies when the bit is 1, reducing mod {n} each time: {squares} squarings and {mults} multiplications. The result is {result}."
+      "narration": "Does this also work for {base}^{e} modulo {n}? We could multiply {base} by itself {e} times, but there is a faster way: squaring. If we square a power, its exponent doubles, so we reach large exponents in a few steps. Which steps do we need? The exponent {e} tells us, when we write it in binary: {bits}. For each bit we square, and if the bit is 1, we also multiply by {base}. After each step we keep only the remainder modulo {n}, so the numbers stay small. With only {squares} squarings and {mults} multiplications, the result is {result}."
     },
     {
       "title": "Euler's totient function",
-      "slides": ["Ch02-Number Theory.pdf#33"],
+      "slides": [
+        "Ch02-Number Theory.pdf#33"
+      ],
       "picture": "course_slide",
       "inputs": [],
       "calculator": "",
@@ -77,15 +82,17 @@
         }
       ],
       "bullets": [
-        "phi(n): count relatively prime",
-        "phi(p) = p - 1",
-        "phi(pq) = (p - 1)(q - 1)"
+        "phi(n): how many numbers share nothing with n",
+        "phi(p) = p - 1 for a prime",
+        "phi(21) = 2 x 6 = 12"
       ],
-      "narration": "Euler's totient function, phi(n), is the number of positive integers less than n and relatively prime to n. For a prime p, phi(p) = p minus 1. For two distinct primes p and q, phi(p q) = (p minus 1)(q minus 1): phi(21) = 2 times 6 = 12, and the 12 numbers are 1, 2, 4, 5, 8, 10, 11, 13, 16, 17, 19 and 20."
+      "narration": "RSA does not work modulo a prime, but modulo a product of two primes. So Fermat alone is not enough, and we need something more general. For that we count something. Euler's totient, phi(n), is the number of positive integers less than n that are relatively prime to n, which means they share no divisor with n except 1. For n = 10 they are 1, 3, 7 and 9, so phi(10) = 4. For a prime p, no smaller number shares a divisor with it, so phi(p) = p minus 1. For example, phi(37) = 36. And for a product of two different primes p and q, there is a short way: phi(n) = (p minus 1) times (q minus 1). So phi(21) = 2 times 6 = 12, because 21 is 3 times 7. But notice: to use this short way you must know the primes."
     },
     {
       "title": "Euler's theorem",
-      "slides": ["Ch02-Number Theory.pdf#35"],
+      "slides": [
+        "Ch02-Number Theory.pdf#35"
+      ],
       "picture": "course_slide",
       "inputs": [],
       "calculator": "",
@@ -106,9 +113,9 @@
       "bullets": [
         "a^phi(n) ≡ 1 (mod n)",
         "3^4 = 81 ≡ 1 (mod 10)",
-        "Why RSA works"
+        "One more power gives a back"
       ],
-      "narration": "Euler's theorem generalizes Fermat's: for every a and n that are relatively prime, a^phi(n) ≡ 1 (mod n). For example, a = 3 and n = 10: phi(10) = 4, and 3^4 = 81, which is 1 mod 10. A corollary for n = p q is a^(k phi(n) + 1) ≡ a (mod n), and that is exactly why RSA decryption recovers the message."
+      "narration": "Now we can say it for every modulus. The general rule is Euler's theorem: a^phi(n) ≡ 1 (mod n), as long as a and n are relatively prime. Let's test it with a = 3 and n = 10. We counted phi(10) = 4, and 3^4 is 81, which is 1 modulo 10. For a prime n this is just Fermat again. Now multiply once more by a: a^(phi(n) + 1) ≡ a (mod n). The number a has come back! RSA is built on exactly this equation. Encryption raises the message to one power, and decryption raises it to another. The two are chosen so that together they do exactly this, and the message appears again."
     },
     {
       "title": "Summary: Fermat's and Euler's theorems",
@@ -117,8 +124,13 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "Fermat's theorem says a^(p minus 1) is 1 mod a prime p. Euler's totient counts the numbers relatively prime to n, with phi(p q) = (p minus 1)(q minus 1), and Euler's theorem, a^phi(n) ≡ 1 mod n, is the reason RSA decryption works."
+      "bullets": [
+        "Prime p: a^(p - 1) ≡ 1 (mod p)",
+        "phi(n) counts what shares nothing with n",
+        "Any n: a^phi(n) ≡ 1 (mod n)",
+        "RSA gets its message back this way"
+      ],
+      "narration": "Modulo a prime p, every number that p does not divide gives 1 when it is raised to p minus 1. Euler extends that to any n, with phi(n) in place of p minus 1. For a product of two primes, phi is (p minus 1) times (q minus 1). RSA uses this to get its message back."
     }
   ],
   "never_say": [],
@@ -126,11 +138,11 @@
   "notes": "Textbook only: Stallings, Cryptography and Network Security, 7th ed., section 2.5 (pp. 65-69); no course slides.",
   "prediction": {
     "before_scene": 2,
-    "question": "By Fermat's theorem, what should {base}^{e} mod {n} be, without computing it?",
-    "answer": "1, since {n} is prime and does not divide {base}."
+    "question": "{n} is a prime number. Without calculating, what should {base}^{e} mod {n} be?",
+    "answer": "1, by Fermat's theorem, because the exponent {e} is {n} minus 1."
   },
   "pause_question": {
-    "question": "What is Euler's totient phi(21)?",
-    "answer": "12 = (3 - 1)(7 - 1)."
+    "question": "What is Euler's totient phi(21), and why must you know the primes to find it quickly?",
+    "answer": "12 = (3 - 1)(7 - 1). The short way uses the two prime factors."
   }
 }

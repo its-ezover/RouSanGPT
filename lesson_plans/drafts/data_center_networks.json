@@ -28,11 +28,11 @@
         }
       ],
       "bullets": [
-        "10s to 100s of thousands of hosts",
-        "e-business, content, search",
-        "Load and bottlenecks"
+        "Tens to hundreds of thousands of hosts",
+        "Shops, video, search",
+        "Spread the load, avoid bottlenecks"
       ],
-      "narration": "Data centers hold 10s to 100s of thousands of hosts, often closely coupled, in close proximity. They serve e-business, such as Amazon; content servers, such as YouTube, Akamai, Apple and Microsoft; and search engines and data mining, such as Google. The challenges: multiple applications, each serving massive numbers of clients, and managing and balancing load while avoiding processing, networking and data bottlenecks."
+      "narration": "When you search on Google or watch a video, your request lands in a data center. A data center holds tens to hundreds of thousands of hosts, closely coupled and close together. Some serve e-business, such as Amazon. Some are content servers, such as YouTube, Akamai, Apple and Microsoft. And some run search engines and data mining, such as Google. What makes them hard to build? Many applications run at once, and each serves massive numbers of clients. The load must be managed and balanced, so that no processor, network link or data store becomes a bottleneck."
     },
     {
       "title": "Load balancers and the switch hierarchy",
@@ -57,11 +57,11 @@
         }
       ],
       "bullets": [
-        "Load balancer: application-layer routing",
+        "Load balancer: routing by application",
         "Border and access routers",
-        "Tier-1, tier-2, TOR switches"
+        "Tier-1, tier-2 and TOR switches"
       ],
-      "narration": "A load balancer does application-layer routing: it receives external client requests, directs the workload within the data center, and returns results to the external client, hiding the data center's internals from the client. Inside, a border router and access routers connect to tier-1 switches, then tier-2 switches, then top of rack switches, TOR switches, above the server racks."
+      "narration": "How does a request find the right server among a hundred thousand? A load balancer does application-layer routing. It receives the external client's request, chooses a server inside the data center to do the work, and returns the result to the client. The client never sees the inside of the data center, only the load balancer, so servers can be added or replaced freely. Behind it, the network is a hierarchy. A border router connects to the Internet, and access routers connect to tier-1 switches. Below them are tier-2 switches, and at the bottom, top of rack switches, TOR switches. Each TOR switch sits above one rack of servers, and connects all of them."
     },
     {
       "title": "Rich interconnection",
@@ -82,10 +82,10 @@
       ],
       "bullets": [
         "Many paths between racks",
-        "Higher throughput",
-        "Redundancy"
+        "More throughput",
+        "Redundancy: more reliable"
       ],
-      "narration": "The switches and racks have a rich interconnection. This increases the throughput between racks, because multiple routing paths are possible, and it increases the reliability through redundancy."
+      "narration": "In a plain tree, each switch has only one way up. Then the link above it is a bottleneck, and if it fails, a whole part of the data center is cut off. So data centers connect their switches and racks richly: each switch is linked to several switches above it. That has two benefits. It increases the throughput between racks, because traffic can be spread over multiple routing paths. And it increases the reliability, through redundancy: if one link or switch fails, another path is still there."
     },
     {
       "title": "Summary: data center networks",
@@ -94,8 +94,13 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "A data center network connects tens of thousands of servers through top of rack, tier-2 and tier-1 switches, with load balancers spreading client requests. Rich interconnection gives many paths between racks, for throughput and reliability."
+      "bullets": [
+        "Huge numbers of servers",
+        "A load balancer at the front",
+        "TOR, tier-2, tier-1 switches",
+        "Many paths: speed and reliability"
+      ],
+      "narration": "A data center network connects tens of thousands of servers through top of rack, tier-2 and tier-1 switches. Load balancers spread the client requests over the servers, and hide the inside. Rich interconnection gives many paths between racks, for throughput and reliability."
     }
   ],
   "never_say": [],
@@ -103,11 +108,11 @@
   "notes": "Slide 103: sections 6.6 and 6.7 are reading, with no videos provided, and not included in the final exam.",
   "prediction": {
     "before_scene": 2,
-    "question": "In a data center network, what hides the data center's internals from the external clients?",
+    "question": "A client sends a request to a data center. What do you think hides the data center's inside from the client?",
     "answer": "The load balancer."
   },
   "pause_question": {
-    "question": "Why do data center networks interconnect switches and racks richly?",
-    "answer": "More throughput between racks (multiple paths) and reliability through redundancy."
+    "question": "Why do data center networks connect switches and racks so richly?",
+    "answer": "More throughput between racks, over multiple paths, and reliability through redundancy."
   }
 }

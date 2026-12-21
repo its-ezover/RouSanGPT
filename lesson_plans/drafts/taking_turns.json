@@ -33,11 +33,11 @@
         }
       ],
       "bullets": [
-        "Headend, fiber backbone, coax",
-        "Amplifiers to the customers",
-        "Shared upstream channel"
+        "Headend, fiber, then coax",
+        "Amplifiers out to the homes",
+        "One shared upstream channel"
       ],
-      "narration": "The cable network is a real shared channel. In hybrid fiber-coaxial, HFC, the headend sends TV and data down a fiber optic backbone to hubs, and from there over coaxial cable, through trunk, bridger and line extender amplifiers, to the customers. Upstream, many homes share the same coax back to the headend, so their transmissions must be coordinated, and the noise they all funnel upward adds up; the product on the slide blocks that ingress noise."
+      "narration": "Here is a real shared channel: a cable network, called hybrid fiber-coaxial, HFC. The headend sends TV and data down a fiber optic backbone to hubs. From there it goes over coaxial cable, through a chain of amplifiers, to the customers. Downstream, the headend is the only sender, so there is no problem. Upstream is different. Many homes share the same coax back to the headend. If two homes send at once, their signals collide. So their transmissions must be coordinated, by some multiple access protocol."
     },
     {
       "title": "Why taking turns",
@@ -59,9 +59,9 @@
       "bullets": [
         "Partitioning: bad at low load",
         "Random access: bad at high load",
-        "Taking turns: best of both"
+        "Taking turns: the best of both"
       ],
-      "narration": "Channel partitioning MAC protocols share the channel efficiently and fairly at high load, but they are inefficient at low load: there is delay in channel access, and 1 over N of the bandwidth is allocated even if only 1 node is active. Random access MAC protocols are efficient at low load, since a single node can fully use the channel, but at high load they suffer collision overhead. Taking turns protocols look for the best of both worlds."
+      "narration": "So far we have two families, and each fails in a different situation. Channel partitioning shares the channel efficiently and fairly at high load. But at low load it is inefficient. A node must wait for its slot, and gets only 1 over N of the bandwidth, even if it is the only active node. Random access is efficient at low load, because a single node can use the whole channel. But at high load, collisions eat up the capacity. Taking turns protocols look for the best of both worlds. Let's see two of them."
     },
     {
       "title": "Polling",
@@ -81,11 +81,11 @@
         }
       ],
       "bullets": [
-        "Master invites slaves",
-        "Overhead, latency",
-        "Master: single point of failure"
+        "The master invites each node",
+        "Costs: overhead, waiting",
+        "The master can fail"
       ],
-      "narration": "In polling, a master node invites the slave nodes to transmit in turn. It is typically used with dumb slave devices. Its concerns are the polling overhead, latency, and a single point of failure: the master."
+      "narration": "The first is polling. A master node invites the other nodes, called slaves, to transmit, one after the other. It asks: node 1, do you have data? Node 1 sends, then the master asks node 2, and so on. Nobody collides, and a node with a lot of data can send it all when its turn comes. Polling is typically used with simple, dumb slave devices. There are three concerns. The polling messages themselves cost time, which is overhead. A node must wait until it is asked, which is latency. And if the master fails, nobody can send: it is a single point of failure."
     },
     {
       "title": "Token passing",
@@ -104,11 +104,11 @@
         }
       ],
       "bullets": [
-        "Token passed in order",
-        "Holder sends",
-        "Token: single point of failure"
+        "A token goes around in order",
+        "Only the holder may send",
+        "A lost token stops everything"
       ],
-      "narration": "In token passing, a control token is passed from one node to the next, sequentially, and only the node holding the token may send data. Passing it around costs time even when nobody has data, and if the token is lost, no node can send."
+      "narration": "The second is token passing, which needs no master. A small control message, the token, is passed from one node to the next, in a fixed order. Only the node holding the token may send data. When it is done, or has nothing to send, it passes the token on. Passing the token around costs time, even when nobody has data. There is latency too, because you must wait for the token to reach you. And the token itself is a single point of failure: if it is lost, no node can send."
     },
     {
       "title": "The token ring frame",
@@ -132,7 +132,7 @@
         "Frame: FC, DA, SA, data, FCS, FS",
         "AC: priority, token, monitor, reservation bits"
       ],
-      "narration": "In token ring, the token itself is a tiny frame of three bytes: a starting delimiter, access control, and an ending delimiter, each 1 byte. A data frame adds frame control, the destination and source addresses, the data, a frame check sequence and a frame status. In the access control byte, three priority bits run from 000, lowest, to 111, highest; the token bit is 0 for a token frame and 1 for a nontoken frame; the monitor bit marks an orphaned frame; and three reservation bits reserve a token at a prescribed priority level. A node with nothing to send just passes the token on."
+      "narration": "What does a token look like, in the token ring network? The token is a tiny frame of just three bytes: a starting delimiter, an access control byte, and an ending delimiter. A data frame adds more fields: frame control, the destination and source addresses, the data, a frame check sequence, and a frame status. The access control byte packs four things. Three priority bits run from 000, the lowest, to 111, the highest. The token bit is 0 for a token, and 1 for a data frame. The monitor bit marks a frame that keeps circling with no owner. And three reservation bits let a node reserve the token at a certain priority."
     },
     {
       "title": "Summary of MAC protocols",
@@ -159,10 +159,10 @@
       ],
       "bullets": [
         "Partitioning: TDMA, FDMA",
-        "Random: ALOHA, CSMA/CD (Ethernet), CSMA/CA (WiFi)",
-        "Turns: polling, token passing"
+        "Random: ALOHA, CSMA/CD, CSMA/CA",
+        "Taking turns: polling, token passing"
       ],
-      "narration": "To sum up the MAC protocols: channel partitioning works by time, frequency or code, as in time division and frequency division. Random access is dynamic: ALOHA, S-ALOHA, CSMA and CSMA/CD. Carrier sensing is easy in some technologies, such as wires, and hard in others, such as wireless. CSMA/CD is used in Ethernet, and CSMA/CA in 802.11. Taking turns uses polling from a central site, or token passing, as in Bluetooth, FDDI and token ring."
+      "narration": "Let's sum up all the MAC protocols. Channel partitioning divides the channel by time, frequency or code, as in time division and frequency division. Random access is dynamic: ALOHA, slotted ALOHA, CSMA and CSMA/CD. Carrier sensing is easy on some media, such as wires, and hard on others, such as wireless. That is why CSMA/CD is used in Ethernet, and CSMA/CA, collision avoidance, in 802.11 WiFi. Taking turns uses polling from a central site, or token passing. Bluetooth, FDDI and token ring use taking turns."
     },
     {
       "title": "Summary: taking turns protocols",
@@ -171,8 +171,13 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "Taking turns protocols aim for efficiency at both low and high load. Polling has a master invite each node, and token passing hands a token around; both add overhead and latency, and both have a single point of failure."
+      "bullets": [
+        "Aim: good at low and at high load",
+        "Polling: a master asks each node",
+        "Token passing: a token goes around",
+        "Both: overhead and a single point of failure"
+      ],
+      "narration": "Taking turns protocols aim to be efficient at both low and high load. In polling, a master invites each node in turn. In token passing, a token goes around, and only its holder sends. Both add overhead and latency, and both have a single point of failure."
     }
   ],
   "never_say": [],
@@ -180,7 +185,7 @@
   "notes": "",
   "prediction": {
     "before_scene": 3,
-    "question": "With taking turns by polling, what happens if the master node fails?",
+    "question": "With polling, a master invites each node in turn. What happens if the master node fails?",
     "answer": "No one can transmit: the master is a single point of failure."
   },
   "pause_question": {

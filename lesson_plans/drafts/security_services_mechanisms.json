@@ -14,8 +14,10 @@
   "inputs": {},
   "scenes": [
     {
-      "title": "Security services",
-      "slides": ["Ch01-Introduction.pdf#13"],
+      "title": "Services say what, mechanisms say how",
+      "slides": [
+        "Ch01-Introduction.pdf#13"
+      ],
       "picture": "course_slide",
       "inputs": [],
       "calculator": "",
@@ -28,15 +30,17 @@
         }
       ],
       "bullets": [
-        "Provided by a protocol layer",
-        "Implements security policies",
-        "Built from mechanisms"
+        "Service: the protection you want",
+        "Mechanism: the tool that gives it",
+        "One service can use several tools"
       ],
-      "narration": "X.800 defines a security service as a service provided by a protocol layer of communicating open systems that ensures adequate security of the systems or of data transfers. RFC 4949 calls it a processing or communication service that a system provides to give a specific kind of protection to system resources. Security services implement security policies, and they are implemented by security mechanisms."
+      "narration": "You want to send a contract, and be sure that nobody changes it on the way. That wish is a security service: a kind of protection that a system gives to data or to its resources. A digital signature is one way to get it, and that is a security mechanism, a tool. So the service says what we want, and the mechanism says how we get it. In the words of the standard, services are implemented by security mechanisms. Why keep the two apart? Because one tool can serve several wishes, and one wish may need several tools. The names for both come from a standard called X.800. With them, a company can first write down what it needs, and only then choose the tools."
     },
     {
       "title": "Authentication and access control",
-      "slides": ["Ch01-Introduction.pdf#16"],
+      "slides": [
+        "Ch01-Introduction.pdf#16"
+      ],
       "picture": "course_slide",
       "inputs": [],
       "calculator": "",
@@ -50,15 +54,17 @@
         }
       ],
       "bullets": [
-        "Peer entity authentication",
-        "Data origin authentication",
-        "Access control"
+        "Peer entity: who is at the other end?",
+        "Data origin: where is this message from?",
+        "Access control: what may you do?"
       ],
-      "narration": "Authentication assures that a communicating entity is the one it claims to be. Peer entity authentication confirms the identity of a peer in a connection, and data origin authentication confirms the source of a data unit. Access control prevents the unauthorized use of a resource: who can have access, under what conditions, and what they may do."
+      "narration": "The first wish is to know who we are dealing with, and that is authentication. There are two situations. In the first, you are connected to your bank right now. Peer entity authentication assures you that the other end really is the bank, during the whole connection. In the second, there is no connection, only an email that arrived last night. Data origin authentication then confirms where the message came from. Once we know who somebody is, a new question comes up: what are they allowed to do? Access control answers it. It controls who can have access to a resource, under what conditions, and what they may do with it. The order matters: each one must first be identified, so that the access rights can fit the person."
     },
     {
       "title": "Confidentiality, integrity and nonrepudiation",
-      "slides": ["Ch01-Introduction.pdf#19"],
+      "slides": [
+        "Ch01-Introduction.pdf#19"
+      ],
       "picture": "course_slide",
       "inputs": [],
       "calculator": "",
@@ -71,18 +77,22 @@
         }
       ],
       "bullets": [
-        "Data confidentiality",
-        "Data integrity",
-        "Nonrepudiation",
-        "Availability service"
+        "Confidentiality: not read",
+        "Integrity: not changed",
+        "Nonrepudiation: cannot deny it",
+        "Availability: it works"
       ],
-      "narration": "Data confidentiality protects data from unauthorized disclosure, including traffic flow confidentiality. Data integrity assures that data received is exactly as sent by an authorized entity, with no modification, insertion, deletion or replay. Nonrepudiation protects against denial by one of the entities in a communication: the receiver can prove that the alleged sender sent the message, and the sender can prove that the alleged receiver received it. The availability service protects a system so that it stays available."
+      "narration": "The next services protect the data itself. Data confidentiality means that nobody else can read it. It can also hide the traffic: even who talks to whom, and how often, may be a secret. Data integrity means that what arrives is exactly what was sent. Nothing was modified, nothing was added or deleted, and no old message was played again. Now imagine that a customer orders a hundred shares, the price falls, and the customer says: I never sent that. Nonrepudiation prevents this. When a message is sent, the receiver can prove that the alleged sender in fact sent it. In the other direction, the sender can prove that the receiver got it. The last service is availability: the system stays usable, even under attack."
     },
     {
-      "title": "Security mechanisms",
+      "title": "The tools: security mechanisms",
       "slides": [],
-      "picture": "none",
-      "inputs": [],
+      "picture": "explainer:hierarchy",
+      "inputs": [
+        "X.800: security mechanisms",
+        "Group: specific | pervasive",
+        "Example: encipherment < specific | digital signature < specific | traffic padding < specific | event detection < pervasive | security audit trail < pervasive"
+      ],
       "calculator": "",
       "must_say": [
         {
@@ -101,10 +111,11 @@
         }
       ],
       "bullets": [
-        "Specific: encipherment, digital signature, traffic padding",
-        "Pervasive: audit trail, recovery"
+        "Specific: used in one protocol layer",
+        "Pervasive: not tied to a layer or service",
+        "Encipherment, signature, padding"
       ],
-      "narration": "X.800 lists the mechanisms that provide these services. Specific security mechanisms include encipherment, digital signature, access control, data integrity, authentication exchange, traffic padding, routing control and notarization. Pervasive security mechanisms are not specific to any protocol layer: trusted functionality, security labels, event detection, security audit trail and security recovery."
+      "narration": "Which tools give us these services? X.800 sorts the security mechanisms into two groups: specific and pervasive. Specific mechanisms are built into one protocol layer, such as encipherment, digital signature and traffic padding. Pervasive mechanisms are useful everywhere, such as event detection and a security audit trail. Encipherment is another word for encryption, and it gives confidentiality. A digital signature proves who made a message, and that it was not changed. Traffic padding sends extra meaningless bits, so that a listener cannot see when you are really talking. Pervasive mechanisms do not give one single service. An audit trail, for example, is a log: it does not stop an attack, but it lets us find out later what happened."
     },
     {
       "title": "Summary: security services and mechanisms",
@@ -113,8 +124,13 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "Security services say what protection is given: authentication, access control, data confidentiality, data integrity, nonrepudiation and availability. Security mechanisms say how: encipherment, digital signatures, traffic padding, notarization and more, plus pervasive mechanisms such as audit trails."
+      "bullets": [
+        "Service: what protection we want",
+        "Mechanism: how we get it",
+        "Encryption gives confidentiality",
+        "A signature gives nonrepudiation"
+      ],
+      "narration": "A security service is the protection we want, and a mechanism is the tool that provides it. The services are authentication and access control, confidentiality and integrity, nonrepudiation and availability. The tools are, for example, encipherment, digital signatures and traffic padding. Others, such as an audit trail, help everywhere."
     }
   ],
   "never_say": [],
@@ -122,11 +138,11 @@
   "notes": "Textbook only: Stallings, Cryptography and Network Security, 7th ed., section 1.4-1.5 (pp. 31-35); no course slides.",
   "prediction": {
     "before_scene": 3,
-    "question": "Which security service, among the X.800 security services, protects against a sender who denies sending a message?",
-    "answer": "Nonrepudiation, a security service."
+    "question": "A customer orders shares, loses money, and says: I never sent that order. What should a security service give the broker?",
+    "answer": "Proof that the customer sent it. This service is called nonrepudiation."
   },
   "pause_question": {
-    "question": "Which security service confirms the source of a data unit?",
-    "answer": "Data origin authentication."
+    "question": "You read an email from last night. Which kind of authentication tells you who sent it, and why not the other kind?",
+    "answer": "Data origin authentication. Peer entity authentication is for a connection that is open right now."
   }
 }

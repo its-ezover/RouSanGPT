@@ -27,10 +27,11 @@
         }
       ],
       "bullets": [
-        "One bit changed",
-        "Many ciphertext bits change"
+        "Change one bit of the input",
+        "Many output bits should change",
+        "Otherwise the attacker gets clues"
       ],
-      "narration": "A desirable property of any encryption algorithm is the avalanche effect: a small change in either the plaintext or the key should produce a significant change in the ciphertext. In particular, a change in one bit of the plaintext or one bit of the key should change many bits of the ciphertext. If the change were small, it would reduce the size of the plaintext or key space to be searched."
+      "narration": "Suppose you encrypt the word cat, and then the word bat. Should the two ciphertexts look similar? Certainly not. If they did, an attacker could learn which plaintexts are close to each other, and search step by step. A good cipher shows the avalanche effect: a small change in the input causes a large change in the output. In particular, changing one bit of the plaintext, or one bit of the key, should change many bits of the ciphertext. The name comes from snow: one small stone can start a slide that takes the whole mountainside with it. Without this effect, a key that is almost right would give a ciphertext that is almost right. Then the attacker could approach the key step by step, instead of trying them all."
     },
     {
       "title": "Avalanche in DES",
@@ -47,14 +48,14 @@
         }
       ],
       "bullets": [
-        "One plaintext bit changed",
-        "About half the bits differ",
-        "Same for one key bit"
+        "Two plaintexts, one bit apart",
+        "A few rounds later: half the bits differ",
+        "One key bit: the same"
       ],
-      "narration": "DES shows a strong avalanche effect. Encrypting two plaintexts that differ in one bit, the textbook traces the difference through the rounds: after just a few rounds, about half of the 64 bits differ, and the difference stays around half to the end. Changing one bit of the key has the same effect."
+      "narration": "Does DES have it? The textbook tries it. It encrypts two plaintexts that differ in only one bit, and counts how many bits differ after each round. At first the difference is tiny. But the round function spreads every difference into several S-boxes, and they spread it further. After just a few rounds, about half of the 64 bits differ, and it stays around half until the end. Why is half the best possible? If more than half changed, the attacker could flip the output and get closer to the original. Half means that the two ciphertexts look completely unrelated. Changing one bit of the key has the same effect."
     },
     {
-      "title": "The strength of DES",
+      "title": "The strength of DES: the key is too short",
       "slides": [],
       "picture": "none",
       "inputs": [],
@@ -74,11 +75,11 @@
         }
       ],
       "bullets": [
-        "2^56 ≈ 7.2 x 10^16 keys",
-        "EFF cracker, 1998: under 3 days",
-        "Use 3DES or AES"
+        "2^56: about 7.2 x 10^16 keys",
+        "1998: the EFF cracker, under 3 days",
+        "Today: triple DES or AES"
       ],
-      "narration": "DES's weak point is its key length. With a 56-bit key, there are 2^56 possible keys, about 7.2 times 10^16. In July 1998, the Electronic Frontier Foundation announced that it had broken a DES encryption using a special-purpose DES cracker machine built for less than 250 thousand dollars, in less than three days. Today's hardware is far faster, so DES is no longer secure, and longer keys, as in triple DES and AES, are used instead."
+      "narration": "So where is DES weak? Not in its design, but in its key length. A 56-bit key allows 2^56 keys, which is about 7.2 times 10^16. That sounded like plenty in 1977. But computers kept getting faster. In July 1998, the Electronic Frontier Foundation, EFF, broke a DES encryption in less than three days. It used a special machine, the DES cracker, which cost less than 250,000 dollars. What was a fortress in 1977 was a fence in 1998. Today's hardware is far faster still, so DES is no longer secure. We use longer keys instead, as in triple DES and AES."
     },
     {
       "title": "Other attacks",
@@ -95,10 +96,11 @@
         }
       ],
       "bullets": [
-        "S-boxes: no fatal weakness",
-        "Timing attacks: DES fairly resistant"
+        "S-boxes: no fatal weakness found",
+        "Timing attacks: watch how long it takes",
+        "DES resists them fairly well"
       ],
-      "narration": "Beyond brute force, cryptanalysis looks at the nature of the algorithm, especially the S-boxes; despite much study, no fatal weakness in them has been found. Timing attacks gain information about the key or the plaintext by observing how long an implementation takes to decrypt various ciphertexts; DES appears fairly resistant to a successful timing attack."
+      "narration": "Brute force is not the only way. Cryptanalysis looks at the algorithm itself, and in DES that means above all the S-boxes. People suspected for years that their tables hid a secret weakness. Despite decades of study, no fatal weakness in them has been found. A completely different idea is the timing attack. The attacker does not study the mathematics, but watches the machine. Some operations take a little longer for some key bits than for others. By measuring how long many decryptions take, the attacker learns something about the key or the plaintext. DES appears to be fairly resistant to a successful timing attack."
     },
     {
       "title": "Summary: avalanche and the strength of DES",
@@ -107,8 +109,13 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "DES has a strong avalanche effect: one changed bit flips about half the ciphertext bits. Its design has resisted cryptanalysis, but its 56-bit key fell to brute force in 1998, which is why triple DES and AES replaced it."
+      "bullets": [
+        "One bit in: about half the bits out change",
+        "The design resisted cryptanalysis",
+        "The 56-bit key did not",
+        "Replaced by triple DES and AES"
+      ],
+      "narration": "A good cipher shows the avalanche effect, and in DES one changed bit flips about half of the ciphertext bits. Its design has resisted cryptanalysis for decades. Its 56-bit key, however, fell to brute force in 1998. That is why triple DES and AES replaced it."
     }
   ],
   "never_say": [],
@@ -116,11 +123,11 @@
   "notes": "Textbook only: Stallings, Cryptography and Network Security, 7th ed., section 4.3-4.4 (pp. 137-141); no course slides.",
   "prediction": {
     "before_scene": 3,
-    "question": "Which part of DES has proved its weak point: the S-boxes or the key length?",
-    "answer": "The 56-bit key length."
+    "question": "DES has resisted decades of cryptanalysis. So which part of it finally made it insecure?",
+    "answer": "The 56-bit key: it is short enough to try every key."
   },
   "pause_question": {
-    "question": "What does the avalanche effect require of a cipher like DES?",
-    "answer": "One changed plaintext or key bit must change many ciphertext bits."
+    "question": "What does the avalanche effect require of a cipher like DES, and why?",
+    "answer": "One changed plaintext or key bit must change about half the ciphertext bits, so that similar inputs give unrelated outputs."
   }
 }

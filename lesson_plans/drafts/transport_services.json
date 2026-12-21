@@ -37,11 +37,11 @@
       ],
       "bullets": [
         "Logical communication between processes",
-        "Send: messages into segments",
-        "Receive: segments into messages",
-        "Internet: TCP and UDP"
+        "Sender: messages into segments",
+        "Receiver: segments back into messages",
+        "In the Internet: TCP and UDP"
       ],
-      "narration": "Transport protocols provide logical communication between app processes running on different hosts. Logical means that, from the app's point of view, the processes seem directly connected, although many routers and links lie between them. Transport protocols run in end systems. The sender's transport layer breaks app messages into segments for the network layer, and the receiver's puts the segments back together for the app. More than one transport protocol is available to apps: in the Internet, TCP and UDP."
+      "narration": "The network can carry a packet from one host to another. But on each host, many programs are running. Who makes sure the data reaches the right program? That is the transport layer. Transport protocols provide logical communication between app processes running on different hosts. Logical means that, for the two programs, it feels as if they were directly connected, although many routers and links lie between them. Transport protocols run in end systems, not in routers. On the send side, the transport layer breaks app messages into segments, and passes them to the network layer. On the receive side, it puts the segments back together into messages for the app. In the Internet, apps can choose between two transport protocols: TCP and UDP."
     },
     {
       "title": "Transport layer versus network layer",
@@ -70,9 +70,9 @@
       "bullets": [
         "Network layer: between hosts",
         "Transport layer: between processes",
-        "Houses, kids, letters"
+        "Houses, kids and letters"
       ],
-      "narration": "The network layer gives logical communication between hosts, and the transport layer gives logical communication between processes. The slide's household analogy makes this concrete. 12 kids in Ann's house send letters to 12 kids in Bill's house. The hosts are the houses, the processes are the kids, and the app messages are the letters in envelopes. Ann and Bill, who collect and hand out the letters to their in-house siblings, are the transport protocol. The postal service is the network-layer protocol. So the transport layer relies on, and enhances, the network layer's services."
+      "narration": "How is this different from the network layer? The network layer gives logical communication between hosts. The transport layer gives logical communication between processes. Here is a household analogy. 12 kids in Ann's house send letters to 12 kids in Bill's house. The hosts are the houses, the processes are the kids, and the app messages are the letters in envelopes. Ann and Bill collect the letters in their houses, and hand out the arriving ones to the right sibling. So Ann and Bill are the transport protocol. The postal service, which carries letters from house to house, is the network-layer protocol. Notice that Ann and Bill rely on the postal service, and add something to it, but they cannot make the post faster."
     },
     {
       "title": "TCP and UDP",
@@ -98,11 +98,11 @@
         }
       ],
       "bullets": [
-        "TCP: reliable, in order",
+        "TCP: reliable and in order",
         "UDP: unreliable, unordered",
         "Neither: delay or bandwidth guarantees"
       ],
-      "narration": "The Internet has two transport protocols. TCP gives reliable, in-order delivery, with congestion control, flow control and connection setup. UDP gives unreliable, unordered delivery: a no-frills extension of best-effort IP. Services not available from either are delay guarantees and bandwidth guarantees."
+      "narration": "What do the two Internet transport protocols offer? TCP gives reliable, in-order delivery: every byte arrives, and in the order it was sent. It also has congestion control, flow control and connection setup. UDP gives unreliable, unordered delivery. It is a no-frills extension of best-effort IP, and best effort means: IP tries, but promises nothing. Two services are not available from either one: delay guarantees and bandwidth guarantees. Why not? Because they would need the routers to reserve resources, and the transport layer only runs in the end systems."
     },
     {
       "title": "Summary: transport-layer services",
@@ -114,9 +114,10 @@
       "bullets": [
         "Logical connection between processes",
         "Messages into segments, and back",
-        "TCP: reliable, in order; UDP: almost plain IP"
+        "TCP: reliable, in order",
+        "UDP: almost plain IP"
       ],
-      "narration": "The transport layer gives processes on different hosts a logical connection, built on the network layer's host to host delivery. It turns messages into segments at the sender and back at the receiver. TCP adds reliability, order, flow and congestion control; UDP adds almost nothing to IP."
+      "narration": "The transport layer gives processes on different hosts a logical connection, built on the network layer's delivery between hosts. It turns messages into segments at the sender, and back at the receiver. TCP adds reliability, order, flow control and congestion control. UDP adds almost nothing to IP."
     }
   ],
   "never_say": [],
@@ -124,11 +125,11 @@
   "notes": "",
   "prediction": {
     "before_scene": 2,
-    "question": "The network layer brings a segment to the right computer, where a browser and an email app are both running. Which layer gets it to the right app?",
-    "answer": "The transport layer: the network layer connects hosts, the transport layer connects processes."
+    "question": "The network layer brings a segment to a host where a browser and an email app both run. Which transport-layer job gets it to the right app?",
+    "answer": "The transport layer: the network layer connects hosts, and the transport layer connects processes."
   },
   "pause_question": {
-    "question": "Does the transport layer give logical communication between hosts or between processes?",
+    "question": "Does the transport layer give logical communication between hosts, or between processes?",
     "answer": "Between processes."
   }
 }

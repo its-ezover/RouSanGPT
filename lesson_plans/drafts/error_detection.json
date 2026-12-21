@@ -18,10 +18,13 @@
   },
   "scenes": [
     {
-      "title": "Error detection",
+      "title": "How can a receiver notice an error?",
       "slides": [],
-      "picture": "none",
-      "inputs": [],
+      "picture": "explainer:hierarchy",
+      "inputs": [
+        "Sent: data D with its EDC bits",
+        "Technique: parity checks | checksums | cyclic redundancy checks"
+      ],
       "calculator": "",
       "must_say": [
         {
@@ -33,14 +36,14 @@
         }
       ],
       "bullets": [
-        "Data D plus EDC bits",
-        "Not 100% reliable",
-        "Parity, checksum, CRC"
+        "Send extra bits with the data",
+        "The receiver checks if they agree",
+        "Not 100 percent reliable"
       ],
-      "narration": "Error detection protects the data D with extra error detection and correction bits, EDC. The receiver gets D prime and EDC prime, which may differ from what was sent, and checks whether they still agree. Error detection is not 100 percent reliable: the protocol may miss some errors, but rarely, and larger EDC fields catch more of them. The textbook shows three techniques: parity checks, checksums and cyclic redundancy checks."
+      "narration": "A cable or a radio link can flip a bit: a 0 is sent, and a 1 arrives. The receiver sees only bits, so how could it notice? The trick is to send the data D together with extra bits that depend on it, the EDC bits. EDC stands for error detection and correction. The receiver calculates again: do the data and the extra bits still agree? If not, something was changed on the way. There are three techniques to make these extra bits: parity checks, checksums and cyclic redundancy checks. They are not 100 percent reliable, because sometimes errors change both parts so that they still agree. More EDC bits make that very rare."
     },
     {
-      "title": "Parity checks",
+      "title": "Parity: count the ones",
       "slides": [],
       "picture": "none",
       "inputs": [],
@@ -62,14 +65,14 @@
         }
       ],
       "bullets": [
-        "Single bit: odd count = error",
-        "Two errors missed",
-        "2D parity: find and correct one bit"
+        "Even parity: make the number of 1s even",
+        "Two flipped bits: not noticed",
+        "Two dimensions: find it and correct it"
       ],
-      "narration": "With a single parity bit, the sender adds one bit so that the total number of 1s is even, for even parity. The receiver counts the 1s: an odd number means an error. But two flipped bits go unnoticed. Two-dimensional parity arranges the bits in rows and columns, with a parity bit for every row and every column. A single flipped bit then shows up in one row and one column, so the receiver can find it and correct it. This is forward error correction."
+      "narration": "The simplest technique adds a single parity bit. For even parity, the sender chooses it so that the total number of 1s is even. Take the data 1011: it has three 1s, so the parity bit is 1, and the total is four. If one bit flips on the way, the receiver counts an odd number of 1s, and knows there is an error. But if two bits flip, the count is even again, and the error is missed. Also, the receiver never knows which bit is wrong. Two-dimensional parity solves that: write the bits in rows and columns, and give each row and each column a parity bit. One flipped bit makes one row and one column wrong. Where they cross is the bad bit, so the receiver can correct it without asking again."
     },
     {
-      "title": "CRC: cyclic redundancy check",
+      "title": "CRC: make it divisible",
       "slides": [],
       "picture": "none",
       "inputs": [],
@@ -90,11 +93,12 @@
         }
       ],
       "bullets": [
-        "Generator G: r + 1 bits",
-        "D followed by R divisible by G",
-        "Modulo 2: XOR, no carries"
+        "Both sides know the generator G",
+        "R makes D followed by R divisible by G",
+        "Remainder not 0: an error",
+        "Subtract with XOR: no borrows"
       ],
-      "narration": "CRCs are the most powerful of the three. The sender and receiver agree on a generator G of r plus 1 bits. The sender picks r CRC bits, R, so that the data D followed by R is exactly divisible by G, in modulo-2 arithmetic, where addition and subtraction are both XOR, with no carries. The receiver divides what it receives by G: a non-zero remainder means an error. To find R, the sender divides D followed by r zeros by G, and R is the remainder. CRCs detect all burst errors of fewer than r plus 1 bits."
+      "narration": "Links such as Ethernet use something stronger, the cyclic redundancy check, or CRC. The idea works with ordinary numbers too. Suppose we agree that everything we send must be divisible by 9. I want to send 52, so I add one digit and send 522, because 522 divided by 9 leaves no remainder. If you receive 532, the division leaves a remainder, so you know it is wrong. CRC does the same with bits. Both sides know a fixed pattern called the generator G, with r + 1 bits. The sender adds r bits, called R, so that the data followed by R is divisible by G. In this division we subtract with XOR: equal bits give 0, different bits give 1, and nothing is ever borrowed. How does the sender find R? That is a simple division, and we do one next."
     },
     {
       "title": "Worked example: D = {D}, G = {G}",
@@ -119,7 +123,30 @@
         "R = {R}",
         "Send {sent}"
       ],
-      "narration": "With D = {D} and G = {G}, r is {r}, so the sender appends {r} zeros: {padded}. Then it divides with XOR. Wherever the leftmost remaining bit is 1, it writes G under it and XORs, and it moves on. The remainder after the last step is R = {R}. The sender transmits D followed by R: {sent}. The receiver divides {sent} by {G} and gets a remainder of 0, so it finds no error."
+      "narration": "Let's do it with the data {D} and the generator {G}. The generator has one bit more than R, so R has {r} bits. We append {r} zeros to the data, which gives {padded}. Then we divide as in school, from left to right. When the leftmost bit is 1, write G under it and XOR, and that bit becomes 0. When it is 0, there is nothing to subtract, so we move on. What remains at the end is R = {R}. The sender puts it in place of the zeros and sends {sent}."
+    },
+    {
+      "title": "What the receiver does",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "the receiver divides, and a CRC catches bursts",
+          "said": [
+            "{sent}",
+            "burst"
+          ]
+        }
+      ],
+      "bullets": [
+        "Divide {sent} by {G}",
+        "Remainder 0: accept",
+        "Not 0: an error",
+        "Catches every burst of up to r bits"
+      ],
+      "narration": "Now the receiver gets {sent}, and it knows the same generator, {G}. It divides, with the same XOR steps. If every bit arrived correctly, the remainder is 0, because R was chosen for exactly that. If the remainder is not 0, some bits were changed, and the frame is thrown away. Why do networks prefer this to parity? Because real errors often come in a burst: one short disturbance damages several bits next to each other. A CRC with r bits detects every burst of r bits or fewer. With 32 bits, as in Ethernet, almost nothing gets through."
     },
     {
       "title": "Summary: error detection",
@@ -128,8 +155,13 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "Error detection adds redundant bits to each frame. A parity bit catches an odd number of flipped bits, two-dimensional parity also corrects a single one, and a CRC, the remainder of an XOR division by the generator, catches burst errors and is used in Ethernet and WiFi."
+      "bullets": [
+        "Extra bits that depend on the data",
+        "Parity: cheap, misses two errors",
+        "CRC: a division with remainder 0",
+        "Used in Ethernet and WiFi"
+      ],
+      "narration": "To notice errors, the sender adds bits that depend on the data, and the receiver checks them. A parity bit misses two flipped bits, and parity in two dimensions can even correct a single one. A CRC makes the frame divisible by a generator, so a remainder that is not 0 means an error. It catches bursts, and that is why Ethernet and WiFi use it."
     }
   ],
   "never_say": [],
@@ -137,11 +169,11 @@
   "notes": "Textbook section 6.2 (Kurose 7th ed. pp. 474-480); the slides skip it.",
   "prediction": {
     "before_scene": 4,
-    "question": "With CRC data D = {D} and generator G = {G}, how many zeros does the sender append before dividing?",
-    "answer": "{r}: one less than the length of G."
+    "question": "The data is {D} and the generator is {G}. For error detection with a CRC, how many zeros do we append first?",
+    "answer": "{r}: one less than the number of bits in G."
   },
   "pause_question": {
-    "question": "What does the CRC receiver do with the frame it receives?",
-    "answer": "It divides it by G; a non-zero remainder means an error."
+    "question": "What does a CRC receiver do with the bits it gets, and what does it look for?",
+    "answer": "It divides them by G. A remainder that is not 0 means an error."
   }
 }

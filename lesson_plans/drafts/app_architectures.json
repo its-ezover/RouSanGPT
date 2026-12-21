@@ -30,11 +30,11 @@
         }
       ],
       "bullets": [
-        "Programs on end systems",
+        "Programs that run on end systems",
         "No software for the network core",
-        "Rapid development"
+        "So new apps spread fast"
       ],
-      "narration": "Creating a network app means writing programs that run on different end systems and communicate over the network, such as web server software that communicates with browser software. There is no need to write software for the network-core devices: they do not run user applications. Keeping applications on the end systems allows for rapid app development and propagation."
+      "narration": "Suppose you want to build the next big network app. What do you actually write? You write programs that run on different end systems and communicate over the network. For example, web server software communicates with browser software. Do you also need to program the routers in between? No. Network-core devices do not run user applications, they only forward packets. That is a big advantage. Because the applications live on the end systems, anyone can write a new app and share it, without asking an ISP to change its routers. That allows for rapid app development and propagation."
     },
     {
       "title": "Two possible structures",
@@ -55,9 +55,9 @@
       ],
       "bullets": [
         "Client-server",
-        "Peer-to-peer (P2P)"
+        "Peer-to-peer, P2P"
       ],
-      "narration": "An application can have one of two possible structures, called application architectures: client-server, and peer-to-peer, P2P. The architecture decides which end systems run which part of the app, and who talks to whom."
+      "narration": "Who talks to whom in such an app? There are two possible structures, called application architectures. The first is client-server. The second is peer-to-peer, P2P. The choice decides which machines must always be on, and who carries the load when millions of users arrive."
     },
     {
       "title": "Client-server architecture",
@@ -84,10 +84,10 @@
       ],
       "bullets": [
         "Server: always on, permanent address",
-        "Clients: dynamic addresses",
-        "Clients never talk directly"
+        "Clients: on and off, changing addresses",
+        "Clients never talk to each other directly"
       ],
-      "narration": "In the client-server architecture, the server is an always-on host with a permanent IP address, often placed in data centers for scaling. Clients communicate with the server. They may be connected only occasionally and may have dynamic IP addresses, and they do not communicate directly with each other. The Web is an example: browsers talk only to web servers."
+      "narration": "In the client-server architecture, one side is special: the server. The server is an always-on host with a permanent IP address, so clients always know where to find it. For scaling, servers are often placed in data centers with many machines. Clients communicate with the server. They may be connected only occasionally, and may have dynamic IP addresses that change. And clients do not communicate directly with each other. The Web is an example. Two browsers never talk to each other, they each talk to the web server. What happens when a million clients arrive at once? The server side must grow, which costs money."
     },
     {
       "title": "P2P architecture",
@@ -118,7 +118,7 @@
         "Self scalability",
         "Complex management"
       ],
-      "narration": "In the P2P architecture there is no always-on server. Arbitrary end systems, the peers, communicate directly. Peers request service from other peers and provide service in return to other peers. This gives self scalability: new peers bring new service capacity, as well as new service demands. But peers are irregularly connected and change IP addresses, which makes management complex. Gnutella and Kazaa are examples."
+      "narration": "In the P2P architecture there is no always-on server. Arbitrary end systems, called peers, communicate directly. Each peer requests service from other peers, and provides service in return to other peers. This gives self scalability. New peers bring new service demands, but they also bring new service capacity, because each one also serves others. So there is no server that can be overloaded. The price is management. Peers are irregularly connected, and change IP addresses, so the network is never the same twice. That makes management complex. Examples are Gnutella, Gossip, Kazaa and Azureus."
     },
     {
       "title": "Gnutella: a P2P example",
@@ -152,11 +152,11 @@
       "bullets": [
         "Napster: one client, central servers",
         "Gnutella: many clients, no server",
-        "Ping / Pong: discover hosts",
-        "Query / Query Hit: search",
-        "Push / Get: file data"
+        "Ping, Pong: find hosts",
+        "Query, Query Hit: search",
+        "Push, Get: file data"
       ],
-      "narration": "Gnutella is a P2P example. The original Napster had one piece of client software, used to reach the Napster servers. Gnutella has no such server, and dozens of clients exist, such as BearShare, Gnucleus, LimeWire, Morpheus, WinMX and XoloX. Peers talk with five kinds of descriptors. Ping is used to actively discover hosts on the network, and Pong is the response to a Ping. Query is the primary mechanism for searching the distributed network, and Query Hit is the response to a Query. Push and Get let a servent, a peer that is both server and client, contribute or receive file data."
+      "narration": "Let's look at a real P2P system, Gnutella. The earlier Napster had a single client program, and that program used Napster's central servers. Gnutella has no central server, and dozens of client programs exist, such as BearShare, LimeWire and Morpheus. Without a server, how does a peer find others, and find a file? Peers send each other small messages, called descriptors. Ping is used to actively discover hosts on the network, and Pong is the answer to a Ping. Query is the main way to search the network, and Query Hit is the answer to a Query. Push and Get let a servent contribute or receive file data. A servent is a peer that is both a server and a client, which is where the name comes from."
     },
     {
       "title": "Summary: application architectures",
@@ -165,7 +165,12 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
+      "bullets": [
+        "Apps run on end systems only",
+        "Client-server: an always-on server",
+        "P2P: peers serve each other",
+        "P2P scales itself, but is hard to manage"
+      ],
       "narration": "Network apps run only on end systems. In the client-server architecture, clients talk to an always-on server with a permanent address. In the P2P architecture, peers serve each other directly, which scales by itself but is complex to manage. Gnutella peers find each other with Ping and Pong, and search with Query and Query Hit."
     }
   ],
@@ -174,8 +179,8 @@
   "notes": "",
   "prediction": {
     "before_scene": 4,
-    "question": "In a peer-to-peer app, what happens to the service capacity when new peers join?",
-    "answer": "It grows: new peers bring new service capacity, as well as new demands."
+    "question": "In a peer-to-peer app, a thousand new peers join. What happens to the service capacity?",
+    "answer": "It grows too: each new peer also serves others."
   },
   "pause_question": {
     "question": "In the client-server architecture, do clients communicate directly with each other?",

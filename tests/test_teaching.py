@@ -381,9 +381,12 @@ check("and the message needs no AI", agent.video_request("make a video explainni
       is not None)
 check("topics asked for together still come together",
       len(plan_router.route("DHCP and NAT", "make a video about DHCP and NAT")["series"].get("topics", [])) == 2)
-joined_plan = plan_router.route("DHCP and NAT", "make a video about DHCP and NAT")["plan"]
-check("their video starts by saying its parts", joined_plan.scenes[0].title == "What this video covers"
-      and joined_plan.scenes[0].narration.startswith("This video has 2 parts"))
+together = next(r for pair in ("UDP and DNS", "cookies and web caching", "Caesar cipher and Vigenere cipher",
+                               "DHCP and NAT") if not (r := plan_router.route(pair, "make a video about " + pair))
+                ["series"].get("parts"))
+check("a video of topics asked together starts by saying its parts",
+      together["plan"].scenes[0].title == "What this video covers"
+      and together["plan"].scenes[0].narration.startswith("This video has 2 parts"))
 check("the notebook writes no false line", not notebook.lines_of("So the inverse of 550 modulo 1759 is 355 mod 1759.")
       and notebook.is_true("550 × 355 = 195250") and not notebook.is_true("550 mod 1759 = 355"))
 check("the notebook writes no formula as a calculation", notebook.calculations([beat("x^4 + x^3 + x + 1 is 00011011.")]) == [])

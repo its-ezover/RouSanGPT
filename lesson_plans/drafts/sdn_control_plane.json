@@ -14,7 +14,7 @@
   "inputs": {},
   "scenes": [
     {
-      "title": "Why a logically centralized control plane",
+      "title": "Why take control out of the routers?",
       "slides": [],
       "picture": "none",
       "inputs": [],
@@ -28,14 +28,14 @@
         }
       ],
       "bullets": [
-        "Easier management",
-        "Programmable flow tables",
-        "Open: hardware, control, apps"
+        "Before: every router decides for itself",
+        "SDN: one controller decides for all",
+        "Easier to change and to manage"
       ],
-      "narration": "In software defined networking, SDN, the control plane is taken out of the routers. Why? It makes network management easier and avoids router misconfigurations. Table-based forwarding, as in OpenFlow, lets switches be programmed. A centralized implementation of the control plane software is easier to change. And it opens the market: the switch hardware, the control plane, and the applications can come from different vendors."
+      "narration": "A router does two jobs. The data plane moves each packet from an input to an output, using a table. The control plane works out what stands in that table. Traditionally every router runs its own control plane, and all of them must agree. Now suppose you want one kind of traffic to take another path. You would have to change the settings of many routers, and one mistake can break the network. Software defined networking, SDN, takes the control plane out of the routers. A controller, running on servers, sees the whole network and works out all the tables. The switches only follow them. So a new idea needs new software in one place, and not new routers."
     },
     {
-      "title": "The four SDN features",
+      "title": "The four ideas of SDN",
       "slides": [],
       "picture": "none",
       "inputs": [],
@@ -53,16 +53,20 @@
       "bullets": [
         "Flow-based forwarding",
         "Separate data and control planes",
-        "External control",
-        "Programmable"
+        "Control runs outside the switches",
+        "A programmable network"
       ],
-      "narration": "The textbook lists four key features of the SDN architecture. Flow-based forwarding: packets are forwarded by any header fields, through flow tables. Separation of the data plane and the control plane: the switches do the forwarding, and servers run the control. Network control functions external to the data plane switches: a controller and network control applications. And a programmable network: control applications use the controller's interface to program it."
+      "narration": "Four ideas together make up SDN. The first is flow-based forwarding: a switch may look at many header fields, not only at the destination address. So it can treat web traffic differently from video, even if both go to the same host. The second is the separation of the two planes: switches forward packets, and something else decides how. The third says where that something is: outside the switches, in a controller and its applications, on ordinary servers. The fourth follows from the others: the network is programmable. If you want load balancing, you write an application for it, just as you write an app for a phone. Compare that with a classic router, where the hardware, the operating system and the protocols all come from one company."
     },
     {
-      "title": "The SDN controller",
+      "title": "Inside the SDN controller",
       "slides": [],
-      "picture": "none",
-      "inputs": [],
+      "picture": "explainer:hierarchy",
+      "inputs": [
+        "Controller: SDN controller",
+        "Layer: communication | network-wide state | northbound API",
+        "For: the switches, by OpenFlow < communication | links, switches and hosts < network-wide | routing, load balancing < northbound"
+      ],
       "calculator": "",
       "must_say": [
         {
@@ -74,16 +78,16 @@
         }
       ],
       "bullets": [
-        "Southbound: OpenFlow to switches",
-        "Network-wide state",
-        "Northbound API to apps"
+        "Down: OpenFlow to the switches",
+        "Middle: what the network looks like now",
+        "Up: the northbound API for applications"
       ],
-      "narration": "The SDN controller has three layers. The communication layer talks with the controlled devices, using a protocol such as OpenFlow. The network-wide state management layer keeps the state of the network's links, switches and hosts. And the interface to the network control applications layer, its northbound API, lets applications such as routing, access control and load balancing read the state and program the flow tables. The controller is logically centralized but usually implemented on several servers, for scale and dependability."
+      "narration": "The SDN controller sits between the switches and the applications. Its work is divided into three layers: communication, network-wide state, and the northbound API. The communication layer talks with the switches by OpenFlow, the state layer remembers the links, switches and hosts, and the northbound API serves applications such as routing and load balancing. An API is an interface that a program can call. Why is the middle layer so important? Because a routing application needs a map of the whole network, and this layer keeps the map up to date. To the applications the controller looks like one machine. In reality it runs on several servers, because if a single one failed, the whole network would lose its brain."
     },
     {
       "title": "OpenFlow messages",
       "slides": [],
-      "picture": "none",
+      "picture": "anim_message_exchange:openflow",
       "inputs": [],
       "calculator": "",
       "must_say": [
@@ -97,10 +101,10 @@
       ],
       "bullets": [
         "Over TCP, port 6653",
-        "Controller: modify-state, read-state, send-packet",
-        "Switch: packet-in, flow-removed, port-status"
+        "Controller: change, read, send",
+        "Switch: packet-in, removed, port changed"
       ],
-      "narration": "OpenFlow runs over TCP, on port 6653. From the controller to a switch: configuration, modify-state, which adds, deletes or modifies flow table entries, read-state, and send-packet, which sends a packet out of a given port. From a switch to the controller: packet-in, which hands a packet to the controller, flow-removed, and port-status, which reports a change in a port."
+      "narration": "The controller and a switch talk in OpenFlow, over a TCP connection, on port 6653. The controller can send a configuration message, to read or set the switch's parameters. The most important one is modify-state, which adds, deletes or changes entries in the flow table. With read-state it collects numbers, such as how many packets an entry has matched. With send-packet, the switch must send a given packet out of a given port. The switch also speaks. It sends packet-in when a packet needs the controller, for example because no entry matches it. It sends flow-removed when an entry was deleted from its table. And it sends port-status when a port changed, for example because a cable was pulled out. So the controller always knows the network as it is now."
     },
     {
       "title": "Summary: the SDN control plane",
@@ -109,20 +113,24 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "SDN separates the control plane from the switches: a logically centralized controller keeps the network-wide state, talks to the switches with OpenFlow, and lets control applications program flow-based forwarding through its northbound interface."
+      "bullets": [
+        "Switches forward, a controller decides",
+        "The controller keeps a map of the network",
+        "OpenFlow down, northbound API up"
+      ],
+      "narration": "In SDN the switches only forward packets, and a controller outside them decides how. The controller keeps the state of the whole network, and speaks OpenFlow with the switches. Applications such as routing use its northbound API. So the behaviour of the network can be changed like any other software."
     }
   ],
   "never_say": [],
   "slide_typos": [],
   "notes": "Textbook section 5.5 (Kurose 7th ed. pp. 437-448); the slides skip it.",
   "prediction": {
-    "before_scene": 3,
-    "question": "In a software defined network, how does the SDN controller learn about a packet that a switch does not know how to handle?",
-    "answer": "The switch sends it to the controller in an OpenFlow packet-in message."
+    "before_scene": 4,
+    "question": "A packet arrives at an SDN switch, and no entry of its flow table matches it. What could the switch do?",
+    "answer": "Hand it to the controller, with an OpenFlow packet-in message, and let the controller decide."
   },
   "pause_question": {
-    "question": "Which four features define the SDN architecture?",
-    "answer": "Flow-based forwarding, separate data and control planes, control outside the switches, and a programmable network."
+    "question": "Where does the control plane run in SDN, and what stays in the switches?",
+    "answer": "It runs in a controller outside the switches. The switches keep the data plane: they forward packets by their flow tables."
   }
 }

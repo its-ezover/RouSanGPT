@@ -36,11 +36,11 @@
         }
       ],
       "bullets": [
-        "32-bit space running out",
-        "Faster processing, QoS",
+        "32-bit addresses running out",
+        "Faster processing, better QoS",
         "Fixed 40-byte header, no fragmentation"
       ],
-      "narration": "The initial motivation for IPv6 was that the 32-bit IPv4 address space would soon be completely allocated. There was additional motivation too: a header format that helps speed up processing and forwarding, and header changes that facilitate quality of service. The IPv6 datagram has a fixed-length 40-byte header, and no fragmentation is allowed in the network."
+      "narration": "An IPv4 address has 32 bits, which gives about 4 billion addresses. That sounds like a lot, until every phone, laptop and TV wants one. The first motivation for IPv6 was that the 32-bit address space would soon be completely allocated. There were more reasons. A new header format could make processing and forwarding faster. And header changes could make quality of service easier. So the IPv6 datagram has a fixed-length header of 40 bytes. Why fixed? A router always knows where the header ends, so it can process it faster. And no fragmentation is allowed inside the network. A datagram that is too big is simply dropped, and the sender is told."
     },
     {
       "title": "The IPv6 datagram format",
@@ -66,11 +66,11 @@
         }
       ],
       "bullets": [
-        "Priority, flow label",
+        "Priority and flow label",
         "Next header, hop limit",
         "128-bit addresses"
       ],
-      "narration": "The IPv6 header has the version, the priority, which identifies priority among datagrams in a flow, and the flow label, which identifies datagrams in the same flow; the concept of a flow is not well defined. Then the payload length, the next header, which identifies the upper layer protocol for the data, and the hop limit. The source and destination addresses are 128 bits each: 340 trillion trillion trillion unique IP addresses."
+      "narration": "Here is the IPv6 header. First comes the version, then the priority, which identifies the priority among datagrams in a flow. The flow label identifies datagrams that belong to the same flow, although the concept of a flow is not well defined. Then the payload length, and the next header, which says which upper layer protocol the data belongs to. It plays the role of IPv4's protocol field. The hop limit works like IPv4's time to live. Then come the source and destination addresses, 128 bits each. How many addresses is that? 2 to the 128 is about 3.4 times 10 to the 38: 340 trillion trillion trillion unique IP addresses. Nobody will run out of those."
     },
     {
       "title": "Other changes from IPv4",
@@ -100,7 +100,7 @@
         "Options outside the header",
         "ICMPv6: Packet Too Big"
       ],
-      "narration": "Other changes from IPv4: the checksum is removed entirely, to reduce the processing time at each hop. Options are allowed, but outside the header, indicated by the Next Header field. And ICMPv6 is a new version of ICMP, with additional message types, such as Packet Too Big, and multicast group management functions."
+      "narration": "What else changed compared with IPv4? The checksum is removed entirely. Every router changes the hop limit, so with a checksum it would have to recompute it at every hop. Without it, routers save time, and the layers above already check for errors. Options are still allowed, but outside the fixed header, pointed to by the Next Header field. And there is ICMPv6, a new version of ICMP. It has additional message types, such as Packet Too Big. That message replaces fragmentation: the router drops the datagram and tells the sender to send smaller ones. ICMPv6 also has functions for managing multicast groups."
     },
     {
       "title": "Tunneling",
@@ -121,9 +121,9 @@
       ],
       "bullets": [
         "No flag day",
-        "IPv6 inside IPv4"
+        "IPv6 carried inside IPv4"
       ],
-      "narration": "Not all routers can be upgraded at the same time: there are no flag days. So how will the network operate with mixed IPv4 and IPv6 routers? With tunneling: the IPv6 datagram is carried as the payload of an IPv4 datagram among the IPv4 routers."
+      "narration": "Here is the big practical problem. Not all routers can be upgraded at the same time. There will be no flag day, a single day on which the whole Internet switches. So for many years, IPv4 and IPv6 routers must work together. How can an IPv6 datagram cross a region of old IPv4 routers? With tunneling. The IPv6 datagram is carried as the payload of an IPv4 datagram, while it crosses the IPv4 routers. It is like putting a letter in an envelope that the local post office understands."
     },
     {
       "title": "Logical and physical view",
@@ -143,10 +143,10 @@
         }
       ],
       "bullets": [
-        "Logical: IPv6 routers, one tunnel",
+        "Logical: IPv6 routers, linked by a tunnel",
         "Physical: IPv4 routers in between"
       ],
-      "narration": "The slide draws a tunnel twice. In the logical view, four IPv6 routers seem to be linked directly, with an IPv4 tunnel between the middle two. In the physical view, that tunnel is really a path through IPv4 routers that know nothing about IPv6."
+      "narration": "Let's look at a tunnel in two ways. In the logical view, four IPv6 routers seem to be linked directly, one after the other. Between the middle two runs an IPv4 tunnel, which looks like a single link. In the physical view, that tunnel is really a path through IPv4 routers. Those routers know nothing about IPv6. They just forward ordinary IPv4 datagrams."
     },
     {
       "title": "The headers in the tunnel",
@@ -167,11 +167,11 @@
         }
       ],
       "bullets": [
-        "A to B: IPv6, A to F",
-        "B to E: IPv6 inside IPv4, B to E",
-        "E to F: IPv6 again"
+        "A to B: plain IPv6, from A to F",
+        "B to E: IPv6 inside IPv4, from B to E",
+        "E to F: plain IPv6 again"
       ],
-      "narration": "Now the headers. From A to B, and again from E to F, the datagram is plain IPv6: source A, destination F, flow X, and the data. From B to C, and on to E, it is IPv6 inside IPv4: an outer header with source B and destination E wraps the unchanged IPv6 datagram. The IPv6 source and destination, A and F, never change; only the outer IPv4 header is added and removed."
+      "narration": "Now let's look at the headers on the way from A to F. From A to B, the datagram is plain IPv6: source A, destination F, flow X, and the data. Router B is at the entrance of the tunnel. It puts the whole IPv6 datagram inside an IPv4 datagram, with an outer header from source B to destination E. Between B and E, the routers forward it as IPv4. At E, the end of the tunnel, the outer header is removed. From E to F, it is plain IPv6 again. Notice that the IPv6 source and destination, A and F, never change. Only the outer IPv4 header is added and removed."
     },
     {
       "title": "A tunnel, step by step",
@@ -189,10 +189,10 @@
         }
       ],
       "bullets": [
-        "C and D: plain IPv4",
-        "Never look inside"
+        "C and D: plain IPv4 routers",
+        "They never look inside"
       ],
-      "narration": "The animation sends one datagram through the tunnel, the IPv4 stretch between B and E. There it wears an extra IPv4 header, from B to E. Watch the routers C and D: they read only that IPv4 header and never look inside, so they need no IPv6 at all."
+      "narration": "Let's send one datagram through the tunnel, the IPv4 stretch between B and E. B wraps the datagram, and E unwraps it. Watch the routers C and D in the middle. C and D read only the outer IPv4 header and never look inside, so they need no IPv6 at all."
     },
     {
       "title": "IPv6 adoption",
@@ -211,10 +211,10 @@
         }
       ],
       "bullets": [
-        "Google: 39-43% (2023)",
+        "Google: 39 to 43 percent, 2023",
         "20 years and counting"
       ],
-      "narration": "Adoption has been slow. As of March 2023, Google's statistics show IPv6 availability for around 39 to 43 percent of its global users. In 2015, NIST counted one third of all US government domains as IPv6 capable. The deployment has taken a long time, 20 years and counting. Compare this with the application-level changes of the same 20 years: the WWW, Facebook, streaming media and Skype."
+      "narration": "So how far has IPv6 come? Slowly. As of March 2023, Google's statistics show IPv6 availability for around 39 to 43 percent of its users worldwide. In 2015, NIST counted one third of all US government domains as IPv6 capable. The deployment has taken a long, long time: 20 years and counting. Compare that with the application-level changes in the same 20 years: the World Wide Web, Facebook, streaming media and Skype. Why the difference? A new app only needs new software on end systems. A new network layer needs every router in the world to change."
     },
     {
       "title": "Summary: IPv6",
@@ -223,8 +223,13 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "IPv6 answers the shortage of 32-bit addresses with 128-bit ones, and simplifies the header to a fixed 40 bytes without a checksum or fragmentation. Because routers cannot all change at once, IPv6 datagrams cross IPv4 regions inside tunnels, and adoption is still growing."
+      "bullets": [
+        "128-bit addresses",
+        "Fixed 40-byte header",
+        "No checksum, no fragmentation",
+        "Tunnels across IPv4 regions"
+      ],
+      "narration": "IPv6 answers the shortage of 32-bit addresses with 128-bit ones. It simplifies the header to a fixed 40 bytes, without a checksum or fragmentation. Because routers cannot all change at once, IPv6 datagrams cross IPv4 regions inside tunnels, and adoption is still growing."
     }
   ],
   "never_say": [],
@@ -232,11 +237,11 @@
   "notes": "",
   "prediction": {
     "before_scene": 7,
-    "question": "In the IPv6 tunnel, do the IPv4 routers C and D look inside the IPv6 datagram?",
-    "answer": "No: they forward an ordinary IPv4 datagram."
+    "question": "In the IPv6 tunnel, do you think the IPv4 routers C and D look inside the IPv6 datagram?",
+    "answer": "No: they forward an ordinary IPv4 datagram, from B to E."
   },
   "pause_question": {
     "question": "How long is an IPv6 address, and how long is the IPv6 header?",
-    "answer": "128 bits; a fixed 40-byte header."
+    "answer": "128 bits, and a fixed 40-byte header."
   }
 }

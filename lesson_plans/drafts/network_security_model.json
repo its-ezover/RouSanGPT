@@ -11,9 +11,9 @@
   "inputs": {},
   "scenes": [
     {
-      "title": "The network security model",
+      "title": "Two friends and a stranger on the line",
       "slides": [],
-      "picture": "none",
+      "picture": "anim_message_exchange:security_model",
       "inputs": [],
       "calculator": "",
       "must_say": [
@@ -32,14 +32,14 @@
         }
       ],
       "bullets": [
-        "Security-related transformation",
-        "Shared secret information",
-        "Trusted third party"
+        "A transformation: such as encryption",
+        "Secret information: such as a key",
+        "A trusted third party can give out the key"
       ],
-      "narration": "In the model for network security, a message is transferred from one party to another across some sort of internet. The two principals cooperate by establishing a logical information channel. Security has two components: a security-related transformation of the message, such as encryption, which makes it unreadable by the opponent, and some secret information shared by the two principals and unknown to the opponent, such as an encryption key. A trusted third party may distribute the secret information, or arbitrate disputes."
+      "narration": "Alice wants to send Bob a message over the Internet, where an opponent can read every packet. First, a trusted third party gives Alice the secret key. It gives Bob the same secret key. Then Alice sends Bob the encrypted message, and the opponent sees only unreadable characters. So two things make this work. The first is a security-related transformation, which changes the message so that a stranger cannot read it. The second is secret information that only Alice and Bob share, the key. Why do we need the key? Because the method of encryption is usually public. Without a secret, the opponent could simply undo the transformation, just as Bob does."
     },
     {
-      "title": "Four basic tasks",
+      "title": "Four tasks for the designer",
       "slides": [],
       "picture": "none",
       "inputs": [],
@@ -60,10 +60,10 @@
         "3. Distribute the secret",
         "4. Specify a protocol"
       ],
-      "narration": "This model gives four basic tasks in designing a security service. First, design an algorithm for the security-related transformation, one that an opponent cannot defeat. Second, generate the secret information to be used with the algorithm. Third, develop methods for the distribution and sharing of the secret information. Fourth, specify a protocol for the two principals that uses the algorithm and the secret information to achieve a particular security service."
+      "narration": "What must we design to make such a system? There are four basic tasks. First, we need an algorithm for the transformation, and it must be so good that an opponent cannot defeat it. Second, we must generate the secret information, and it must be hard to guess: a birthday is a bad key. Third, we need a way for the distribution of the secret. That is a real puzzle, because we cannot just send the key over the line on which the opponent is listening. Fourth, we need a protocol for Alice and Bob: who sends what, and in which order. A strong algorithm is worth nothing if one of the other three is weak."
     },
     {
-      "title": "The network access security model",
+      "title": "A second model: keeping intruders out",
       "slides": [],
       "picture": "none",
       "inputs": [],
@@ -78,11 +78,11 @@
         }
       ],
       "bullets": [
-        "Opponents: hackers, viruses, worms",
-        "Gatekeeper function",
-        "Internal security controls"
+        "Opponents: hackers and malware",
+        "Gatekeeper: checks at the door",
+        "Internal controls: watch inside"
       ],
-      "narration": "A second model protects an information system from unwanted access, by hackers, or by software such as viruses and worms. Its opponents face two lines of defense. A gatekeeper function, such as password-based login procedures, screens out unauthorized users. Behind it, internal security controls monitor activity and analyze the stored information to detect unwanted intruders."
+      "narration": "So far the opponent was on the line. But what if they want to get into your computer itself? It can be a hacker, or a program such as a virus or a worm. For this we use another model, and it works like the security of a building. At the door stands a gatekeeper function, which lets only authorized users in. A login with a password is one example. But a gatekeeper can be fooled, for example by a stolen password. So there is a second line of defense, the internal security controls. They monitor what happens inside, and look for unusual activity. A user who suddenly copies thousands of files at night would be noticed there."
     },
     {
       "title": "Summary: network security models",
@@ -91,8 +91,13 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "To protect a message in transit, the principals combine a security-related transformation with shared secret information, possibly from a trusted third party, which leads to four design tasks. To protect a system from unwanted access, a gatekeeper screens users, and internal controls catch intruders."
+      "bullets": [
+        "On the line: transformation plus secret",
+        "Four tasks, from algorithm to protocol",
+        "At the door: a gatekeeper",
+        "Inside: internal controls"
+      ],
+      "narration": "A message on the line needs two things: a transformation, such as encryption, and a shared secret. To build that, we need an algorithm, a good secret, a way to share it and a protocol. A computer needs a gatekeeper at the door, and controls that watch the inside."
     }
   ],
   "never_say": [],
@@ -100,11 +105,11 @@
   "notes": "Textbook only: Stallings, Cryptography and Network Security, 7th ed., section 1.8 (pp. 40-42); no course slides.",
   "prediction": {
     "before_scene": 3,
-    "question": "In the network access security model, what screens out unauthorized users first?",
-    "answer": "A gatekeeper function, such as password-based login procedures."
+    "question": "In network access security, a thief logs in with a stolen password. The check at the door has failed. What could still stop them?",
+    "answer": "Internal security controls, which monitor the activity inside and notice unusual behaviour."
   },
   "pause_question": {
-    "question": "In the network security model, what are the four basic tasks in designing a security service?",
-    "answer": "Design the algorithm, generate the secret information, distribute it, and specify the protocol."
+    "question": "In the network security model, why is the encryption algorithm alone not enough?",
+    "answer": "The method is usually public. Only the shared secret, the key, stops an opponent from undoing it."
   }
 }

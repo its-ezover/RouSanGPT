@@ -16,8 +16,10 @@
   },
   "scenes": [
     {
-      "title": "Polyalphabetic ciphers",
-      "slides": ["Ch03-Classical Cryptosystems.pptx#33"],
+      "title": "Many alphabets instead of one",
+      "slides": [
+        "Ch03-Classical Cryptosystems.pptx#33"
+      ],
       "picture": "course_slide",
       "inputs": [],
       "calculator": "",
@@ -30,11 +32,11 @@
         }
       ],
       "bullets": [
-        "Many substitutions",
-        "Each key letter: a Caesar shift",
+        "Change the substitution at every letter",
+        "Each key letter is a Caesar shift",
         "C_i = (p_i + k_(i mod m)) mod 26"
       ],
-      "narration": "Polyalphabetic substitution ciphers use different monoalphabetic substitutions as they proceed through the plaintext, and a key decides which one is used for each letter. The best known is the Vigenere cipher: each key letter is a Caesar shift, so with the letters as 0 to 25, C_i = (p_i + k_(i mod m)) mod 26, where m is the keyword length."
+      "narration": "A monoalphabetic cipher fails because each letter always becomes the same letter. So let's change the substitution as we go. That is the idea of a polyalphabetic cipher: there are several substitution rules, and a key decides which one is used for each letter. The best known one is the Vigenere cipher. Its key is a word, for example deceptive. Each letter of the keyword is a Caesar shift: a means shift 0, b means shift 1, d means shift 3. The first plain letter is shifted by the first key letter, the second by the second, and so on. When the keyword ends, we start it again. In a formula: C_i = (p_i + k_(i mod m)) mod 26, where m is the length of the keyword."
     },
     {
       "title": "Encrypting with keyword {keyword}",
@@ -57,7 +59,7 @@
         "{p0} + {k0} = {c0}",
         "Ciphertext: {cipher}"
       ],
-      "narration": "The figure writes the plaintext, the keyword repeated beneath it, and the ciphertext, all with their numbers. The first plaintext letter, {p0} = {p0n}, is under the key letter {k0} = {k0n}, so it becomes {c0n}, which is {c0}. Repeating keyword {keyword} along the message gives the ciphertext {cipher}."
+      "narration": "Let's encrypt \"{text}\" with the keyword {keyword}. The keyword is written again and again under the plaintext, so each plain letter has its own key letter. To get a cipher letter, add the numbers of the two letters, and take the result modulo 26. The first plain letter is {p0}, which is {p0n}, and its key letter is {k0}, which is {k0n}. Together that makes {c0n}, the letter {c0}. Notice that the same plain letter can now become different cipher letters, depending on its key letter. The whole ciphertext is {cipher}."
     },
     {
       "title": "Weaknesses and the autokey",
@@ -80,11 +82,12 @@
         }
       ],
       "bullets": [
-        "Repeats reveal the keyword length",
-        "Then each position is Caesar",
-        "Autokey: plaintext extends the key"
+        "The key repeats",
+        "Repeats show the keyword length",
+        "Then each position is a Caesar cipher",
+        "Autokey: the plaintext continues the key"
       ],
-      "narration": "Each plaintext letter has several ciphertext letters, so letter frequencies are obscured. But the key repeats: if two identical plaintext sequences sit a multiple of the keyword length apart, they encrypt the same, and the distance between repeats reveals the keyword length. Then each position is just a Caesar cipher. The autokey system removes the repetition: the keyword is followed by the plaintext itself as the key, though frequencies of the plaintext and key still leak."
+      "narration": "Is this finally safe? The frequencies are flattened, because one plain letter becomes several cipher letters. But the keyword repeats, and that is its weakness. Suppose the word red appears twice in the plaintext, and the distance between the two is a multiple of the keyword length. Then both times it meets the same key letters, and gives the same cipher letters. An attacker who sees a repeated group in the ciphertext measures the distance, and guesses the keyword length from it. Say the length is 9. Then the letters at positions 1, 10, 19 and so on all used the same shift. Each such group is just a Caesar cipher, and frequency counting breaks it. The autokey system avoids the repetition. After the keyword, the plaintext itself is used as the key. But plaintext and key are then both English, so their frequencies can still be exploited."
     },
     {
       "title": "Summary: the Vigenere cipher",
@@ -93,8 +96,13 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "Vigenere shifts each letter by the matching letter of a repeating keyword. That flattens letter frequencies, but the periodic key lets a cryptanalyst find the keyword length and break each position as a Caesar cipher. The autokey and one-time pad push further."
+      "bullets": [
+        "Each key letter is a Caesar shift",
+        "One letter, many cipher letters",
+        "The repeating key gives it away",
+        "Autokey: no repeating key"
+      ],
+      "narration": "The Vigenere cipher shifts each letter by the matching letter of a repeating keyword. That flattens the letter frequencies. But repeated groups reveal the keyword length, and then each position is only a Caesar cipher. The autokey and, later, the one-time pad go further."
     }
   ],
   "never_say": [],
@@ -102,11 +110,11 @@
   "notes": "Textbook only: Stallings, Cryptography and Network Security, 7th ed., section 3.2 (pp. 107-111); no course slides.",
   "prediction": {
     "before_scene": 2,
-    "question": "Using the Vigenere keyword {keyword}, will the same plaintext letter always become the same ciphertext letter?",
-    "answer": "No: it depends on which key letter is above it."
+    "question": "With the keyword {keyword}, will the same plain letter always become the same cipher letter?",
+    "answer": "No: it depends on which key letter is under it."
   },
   "pause_question": {
-    "question": "How does a cryptanalyst find the Vigenere keyword length?",
-    "answer": "From the distance between repeated ciphertext sequences."
+    "question": "How can a cryptanalyst find the length of a Vigenere keyword?",
+    "answer": "From the distance between repeated groups of letters in the ciphertext."
   }
 }

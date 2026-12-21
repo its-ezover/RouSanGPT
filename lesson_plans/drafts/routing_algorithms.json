@@ -30,11 +30,11 @@
         }
       ],
       "bullets": [
-        "Good paths through routers",
-        "Path: sequence of routers",
-        "Least cost, fastest, least congested"
+        "Good paths through the routers",
+        "A path: a sequence of routers",
+        "Good: cheapest, fastest, least congested"
       ],
-      "narration": "The goal of a routing protocol is to determine good paths, or routes, from sending hosts to receiving hosts, through the network of routers. A path is the sequence of routers that packets traverse from the initial source host to the final destination host. Good means least cost, fastest, or least congested. Routing is a top-10 networking challenge."
+      "narration": "Your packet must cross dozens of routers to reach a server in another country. Each router has many neighbours, so there are countless possible paths. Who chooses one? A routing protocol. Its goal is to determine good paths, also called routes, from sending hosts to receiving hosts, through the network of routers. A path is the sequence of routers that packets traverse from the source host to the destination host. And good can mean several things: least cost, fastest, or least congested. Finding good routes in a huge, changing network is one of the top-10 challenges of networking."
     },
     {
       "title": "The graph abstraction",
@@ -55,10 +55,10 @@
       ],
       "bullets": [
         "G = (N, E)",
-        "N: routers u to z",
-        "E: links"
+        "N: the routers, u to z",
+        "E: the links"
       ],
-      "narration": "Routing algorithms see the network as a graph, G = N, E. N is the set of routers: u, v, w, x, y and z. E is the set of links between them: u-v, u-x, v-x, v-w, x-w, x-y, w-y, w-z and y-z. The same graph abstraction is useful in other network contexts too: in P2P, N is the set of peers and E is the set of TCP connections."
+      "narration": "To reason about routes, we draw the network as a graph. A graph G consists of N and E. N is the set of nodes: here, the set of routers u, v, w, x, y and z. E is the set of edges, here the links between them: u-v, u-x, v-x, v-w, x-w, x-y, w-y, w-z and y-z. Why a graph? Because it throws away everything that does not matter for routing, such as the cable type or the router brand. What is left is who is connected to whom. The same picture is useful elsewhere too. In a P2P network, N is the set of peers, and E is the set of TCP connections between them."
     },
     {
       "title": "Link and path costs",
@@ -84,10 +84,10 @@
       ],
       "bullets": [
         "c(w,z) = 5",
-        "Path cost = sum of link costs",
+        "Path cost = sum of its link costs",
         "Find the least-cost path"
       ],
-      "narration": "c of x, x prime is the cost of the link between x and x prime; for example, c of w, z is 5. The cost could always be 1, or inversely related to bandwidth, or inversely related to congestion. The cost of a path is the sum of the costs of its links. The key question is: what is the least-cost path between u and z? A routing algorithm is an algorithm that finds that least-cost path."
+      "narration": "Each link gets a number, its cost. c of x, x prime is the cost of the link between x and x prime. For example, c of w, z is 5. What does the cost mean? The network operator decides. It could always be 1, so the best path has the fewest hops. Or it could be inversely related to bandwidth, so fast links look cheap. A third choice follows congestion, so busy links look expensive. The cost of a path is the sum of the costs of its links. So the key question is: what is the least-cost path between u and z? A routing algorithm is an algorithm that finds that least-cost path."
     },
     {
       "title": "Classifying routing algorithms",
@@ -116,9 +116,9 @@
       "bullets": [
         "Global: link state",
         "Decentralized: distance vector",
-        "Static vs dynamic"
+        "Static or dynamic"
       ],
-      "narration": "Routing algorithms are classified two ways. Global or decentralized? With global information, all routers have the complete topology and link cost information: these are link state, LS, algorithms. With decentralized information, a router knows only its physically connected neighbors and the link costs to them, and computes iteratively, exchanging information with its neighbors: these are distance vector, DV, algorithms. Static or dynamic? Static routes change slowly over time. Dynamic routes change more quickly, with periodic updates or in response to link cost changes."
+      "narration": "There are two big questions for classifying routing algorithms. First: global or decentralized information? In a global algorithm, all routers have the complete topology, and every link cost. These are called link state algorithms, LS. In a decentralized algorithm, because nobody has the full map, a router knows only its physically connected neighbours, and the link costs to them. It computes step by step, exchanging information with its neighbours. These are called distance vector algorithms, DV. The second question: static or dynamic? Static routes change slowly over time, often by hand. Dynamic routes change more quickly, with periodic updates, or in response to link cost changes."
     },
     {
       "title": "Summary: routing algorithms",
@@ -127,8 +127,13 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "Routing finds least-cost paths in a graph of routers and links, where a path costs the sum of its links. Link state algorithms use global knowledge of the topology; distance vector algorithms work from neighbors only. Routes may be static or change dynamically."
+      "bullets": [
+        "Network as a graph: routers and links",
+        "Path cost: the sum of link costs",
+        "Link state: global knowledge",
+        "Distance vector: neighbours only"
+      ],
+      "narration": "Routing finds least-cost paths in a graph of routers and links, where a path costs the sum of its links. Link state algorithms use global knowledge of the whole topology. Distance vector algorithms work with information from their neighbours only. Routes may be static, or change dynamically."
     }
   ],
   "never_say": [],
@@ -136,8 +141,8 @@
   "notes": "",
   "prediction": {
     "before_scene": 4,
-    "question": "In a routing algorithm where each router knows only its neighbors and their link costs, is that link state or distance vector?",
-    "answer": "Distance vector: decentralized information."
+    "question": "In some routing algorithm, each router knows only its neighbours and the costs to them. Is that link state, or distance vector?",
+    "answer": "Distance vector: it uses decentralized information."
   },
   "pause_question": {
     "question": "How is the cost of a path computed in the routing graph?",

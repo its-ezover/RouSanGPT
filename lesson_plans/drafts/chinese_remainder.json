@@ -15,7 +15,7 @@
   },
   "scenes": [
     {
-      "title": "The Chinese remainder theorem",
+      "title": "A puzzle about counting soldiers",
       "slides": [],
       "picture": "none",
       "inputs": [],
@@ -29,13 +29,14 @@
         }
       ],
       "bullets": [
-        "Pairwise relatively prime moduli",
-        "One solution mod M = product"
+        "Know only the remainders",
+        "Can we find the number?",
+        "Yes, if the moduli share no divisor"
       ],
-      "narration": "The Chinese remainder theorem says that if the moduli m_1 to m_k are pairwise relatively prime, then the system x ≡ a_i (mod m_i) has exactly one solution modulo M, the product of all the moduli. It lets us work with large numbers through their small residues."
+      "narration": "Here is an old puzzle. A general lines up the soldiers in rows of 3, and 2 are left over. With rows of 5 it is 3, and with rows of 7 it is 2 again. How many soldiers are there? The three remainders look like very little information. But the Chinese remainder theorem says that they fix the answer. There is one condition: the row lengths, called the moduli, must be pairwise relatively prime. That means no two of them share a divisor except 1. Then there is exactly one solution between 0 and M minus 1, where M is the product of all the moduli. For 3, 5 and 7, M is 105."
     },
     {
-      "title": "The method",
+      "title": "The idea: build the number from parts",
       "slides": [],
       "picture": "none",
       "inputs": [],
@@ -50,14 +51,14 @@
         }
       ],
       "bullets": [
-        "M_i = M / m_i",
-        "Inverse of M_i mod m_i",
-        "x = sum a_i M_i inv mod M"
+        "One part for each modulus",
+        "M_i = M / m_i: 0 for all the others",
+        "Its inverse turns it into a 1"
       ],
-      "narration": "To find x, compute M, and for each modulus M_i = M divided by m_i. Then find the inverse of M_i modulo m_i. The solution is x = the sum of a_i times M_i times that inverse, all mod M."
+      "narration": "How do we find the number, without trying them all? We build it from parts, one for each modulus. Look at the row length 3. We want a part that does not disturb the other two, so it must be a multiple of 5 and of 7. Take M divided by 3, which is 35. We call this M_i, the product of all the other moduli. Modulo 5 and modulo 7, it leaves 0. Modulo 3, 35 leaves 2, but we would like to have 1. So we multiply by the inverse, the number that turns it into 1: 2 times 35 is 70, and 70 modulo 3 is 1. Now we multiply by the remainder that we want. We do the same for the other row lengths, and add everything up."
     },
     {
-      "title": "Remainders {rs} mod {ms}",
+      "title": "Remainders {rs}, moduli {ms}",
       "slides": [],
       "picture": "anim_explainer:chinese_remainder",
       "inputs": [
@@ -76,9 +77,32 @@
       "bullets": [
         "M = {M}",
         "M_i: {Ms}",
+        "Inverses: {invs}",
         "x = {x}"
       ],
-      "narration": "The table solves x with remainders {rs} for the moduli {ms}. M = {M}, the M_i are {Ms}, and their inverses are {invs}. Adding the products and reducing mod {M} gives x = {x}."
+      "narration": "Now we do it for all the moduli: {ms}, with the remainders {rs}. Their product M is {M}. Each row belongs to one modulus. It holds the remainder a_i, then M_i, then the inverse of M_i, and at the end the three multiplied together. That last number is right for its own modulus, and it is 0 for all the others. So when we add the last column, every modulus still sees the remainder it wants. We reduce the sum modulo {M}, and get x = {x}."
+    },
+    {
+      "title": "Is it right, and what is it good for?",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "check the answer; used to speed up RSA",
+          "said": [
+            "{x}",
+            "RSA"
+          ]
+        }
+      ],
+      "bullets": [
+        "Check: divide {x} by each modulus",
+        "Large numbers become several small ones",
+        "RSA decryption uses this"
+      ],
+      "narration": "Always check such an answer, because it is quick. Divide {x} by each of the moduli {ms}, and you should find the remainders {rs}. What is this good for, besides soldiers? It lets us replace one large number by several small ones. Suppose you must calculate modulo a very large M. You can calculate modulo each m_i instead, which is much faster, and put the results together only at the end. RSA decryption does this in practice. Its modulus is a product of two primes, so the work is done modulo each prime, with numbers half as long."
     },
     {
       "title": "Summary: the Chinese remainder theorem",
@@ -87,8 +111,13 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "With pairwise relatively prime moduli, a set of remainders fixes exactly one number modulo their product. We find it from each M_i, its inverse, and one sum mod M."
+      "bullets": [
+        "Moduli share no divisor",
+        "Remainders fix one number modulo M",
+        "Build it from one part per modulus",
+        "Large numbers from small ones"
+      ],
+      "narration": "If the moduli are pairwise relatively prime, the remainders fix exactly one number modulo their product. We build it from parts, and each part is right for one modulus and 0 for the others. This lets us work with small numbers instead of one large one, and RSA uses it to decrypt faster."
     }
   ],
   "never_say": [],
@@ -96,11 +125,11 @@
   "notes": "Textbook only: Stallings, Cryptography and Network Security, 7th ed., section 2.7 (pp. 74-76); no course slides.",
   "prediction": {
     "before_scene": 2,
-    "question": "By the Chinese remainder theorem, how many solutions does x have between 0 and {M}?",
-    "answer": "Exactly one."
+    "question": "How many numbers between 0 and {M} leave the remainders {rs}, when we divide by {ms}?",
+    "answer": "Exactly one, says the Chinese remainder theorem."
   },
   "pause_question": {
-    "question": "What must be true of the moduli for the Chinese remainder theorem?",
-    "answer": "They must be pairwise relatively prime."
+    "question": "The moduli 4 and 6 do not fit the Chinese remainder theorem. Why not?",
+    "answer": "They share the divisor 2, so they are not relatively prime."
   }
 }

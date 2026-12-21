@@ -42,7 +42,7 @@
         "Datagram = Hn + segment",
         "Frame = Hl + datagram"
       ],
-      "narration": "As data goes down the protocol stack, each layer adds its own header. The application layer hands a message to the transport layer. The transport layer adds its header, Ht, and the result is a segment. The network layer adds its header, Hn, and the result is a datagram. The link layer adds its header, Hl, and the result is a frame. The physical layer sends the frame's bits."
+      "narration": "How do the layers work together on one piece of data? Think of sending a letter inside an envelope, inside a parcel. Each layer adds its own header, a bit of information that its partner layer on the other side needs. The application layer hands a message to the transport layer. The transport layer adds its header, Ht, and the result is called a segment. The network layer adds its header, Hn, and the result is a datagram. The link layer adds its header, Hl, and the result is a frame. The physical layer then sends the bits of the frame. So the same data has a different name at each layer."
     },
     {
       "title": "The headers, step by step",
@@ -60,9 +60,9 @@
       ],
       "bullets": [
         "Down: add Ht, Hn, Hl",
-        "Up: each layer removes its header"
+        "Up: each layer removes its own header"
       ],
-      "narration": "The animation follows one message down the stack and back up. Going down, the message gets Ht, then Hn, then Hl, so the frame carries all three headers in front of the message. At the destination the frame goes up the stack, and each layer removes the header of its own layer and passes the rest up, until the application receives the original message."
+      "narration": "Let's follow one message all the way down the stack and back up again. On the way down, the data only grows, because nothing is removed. Watch which header is added at each layer, and which one is taken off at the other end. At the destination, each layer reads and removes only its own header, until the application receives exactly the message that was sent."
     },
     {
       "title": "Switches and routers on the path",
@@ -83,11 +83,11 @@
         }
       ],
       "bullets": [
-        "Switch: link + physical",
-        "Router: + network",
+        "Switch: link and physical layers",
+        "Router: also the network layer",
         "Transport, application: only in hosts"
       ],
-      "narration": "Between the source and the destination, the frame passes a link-layer switch and a router. A switch implements only the link and physical layers, so it looks at the frame's link header. A router also implements the network layer, so it looks at the datagram's network header to decide where to forward it. Neither of them looks inside the segment: the transport and application layers live only in the end systems."
+      "narration": "On the way, the frame passes a link-layer switch and a router. Do they open the whole parcel? No. A switch implements only the link and physical layers. So it reads the link header, and passes the frame on. A router also implements the network layer. It takes off the link header, reads the network header of the datagram, and decides where to forward it. Then it puts a new link header on, for the next link. Neither of them looks inside the segment. The transport and application layers live only in the end systems. That keeps the core simple, and lets new applications appear without changing a single router."
     },
     {
       "title": "Summary: encapsulation",
@@ -96,8 +96,13 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "Each layer wraps the data from the layer above with its own header: message, segment, datagram, frame. Routers and switches open only the layers they implement, and the receiving host unwraps the headers one by one on the way up."
+      "bullets": [
+        "Each layer adds a header",
+        "Message, segment, datagram, frame",
+        "Devices open only their own layers",
+        "The receiver unwraps from the bottom"
+      ],
+      "narration": "Each layer wraps the data from the layer above with its own header: message, segment, datagram, frame. Switches and routers open only the layers they implement. The receiving host unwraps the headers one by one, on the way up."
     }
   ],
   "never_say": [],
@@ -105,8 +110,8 @@
   "notes": "",
   "prediction": {
     "before_scene": 2,
-    "question": "When the frame arrives at the destination, which header do you think is removed first?",
-    "answer": "The link header, Hl."
+    "question": "With encapsulation, when the frame arrives at the destination, which header is removed first?",
+    "answer": "The link header, Hl, because the bottom layer gets the frame first."
   },
   "pause_question": {
     "question": "What is a transport-layer segment plus a network header called?",

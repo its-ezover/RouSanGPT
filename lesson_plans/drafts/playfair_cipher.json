@@ -12,7 +12,9 @@
   "scenes": [
     {
       "title": "The Playfair matrix",
-      "slides": ["Ch03-Classical Cryptosystems.pptx#28"],
+      "slides": [
+        "Ch03-Classical Cryptosystems.pptx#28"
+      ],
       "picture": "course_slide",
       "inputs": [],
       "calculator": "",
@@ -26,15 +28,17 @@
         }
       ],
       "bullets": [
-        "Encrypt pairs of letters",
-        "5 x 5 matrix from a keyword",
-        "I and J share a cell"
+        "Encrypt two letters at a time",
+        "5 x 5 square from a keyword",
+        "I and J share one cell"
       ],
-      "narration": "The Playfair cipher is the best-known multiple-letter cipher: it treats digrams, pairs of letters, as single units. It uses a 5 by 5 matrix built from a keyword, here monarchy: the keyword's letters first, without duplicates, then the rest of the alphabet in order, with I and J sharing one cell."
+      "narration": "Single letters give away their frequencies. So what if we encrypt two letters at a time? A pair of letters is called a digram, and the Playfair cipher treats each digram as one unit. Its key is a square of 5 by 5 letters, built from a keyword. Take the keyword monarchy. Write its letters into the square from left to right, row by row, and skip any letter that has appeared already. Then fill the rest of the square with the remaining letters, in alphabetical order. The alphabet has 26 letters, but the square has only 25 cells. So I and J share one cell."
     },
     {
       "title": "The rules",
-      "slides": ["Ch03-Classical Cryptosystems.pptx#29"],
+      "slides": [
+        "Ch03-Classical Cryptosystems.pptx#29"
+      ],
       "picture": "course_slide",
       "inputs": [],
       "calculator": "",
@@ -48,12 +52,12 @@
         }
       ],
       "bullets": [
-        "Repeated letter: filler x",
-        "Same row: letter to the right",
-        "Same column: letter below",
-        "Else: own row, other's column"
+        "Double letter in a pair: put an x between",
+        "Same row: the letter to the right",
+        "Same column: the letter below",
+        "Else: corners of the rectangle"
       ],
-      "narration": "The plaintext is split into pairs. A repeated letter in a pair is separated by a filler letter such as x, so balloon becomes ba lx lo on. Two letters in the same row are each replaced by the letter to their right, wrapping around. Two letters in the same column are each replaced by the letter below. Otherwise, each letter is replaced by the letter in its own row and the other letter's column."
+      "narration": "First, split the plaintext into pairs. A pair must never hold the same letter twice. So balloon becomes ba, lx, lo, on, with a filler x between the two l's. Then each pair follows one of three rules. If both letters are in the same row, take the letter to the right of each. At the end of the row, wrap around to the start. If both are in the same column, take the letter below each, and from the bottom wrap to the top. Otherwise, the two letters are corners of a rectangle. Each letter is replaced by the letter in its own row, but in the other letter's column."
     },
     {
       "title": "Playfair encryption with monarchy",
@@ -75,15 +79,17 @@
         }
       ],
       "bullets": [
-        "ar -> RM: same row",
-        "mu -> CM: same column",
-        "hs -> BP, ea -> IM"
+        "ar becomes RM: same row",
+        "mu becomes CM: same column",
+        "hs becomes BP, ea becomes IM"
       ],
-      "narration": "The figure draws the monarchy matrix, then each pair with its rule. ar is in one row, so it becomes RM. mu is in one column, so it becomes CM. hs forms a rectangle, so it becomes BP, and ea becomes IM."
+      "narration": "Let's encrypt four pairs with the monarchy square. For each pair, find both letters in the square. Then see which rule fits: same row, same column, or rectangle. The result is: ar becomes RM, mu becomes CM, hs becomes BP, and ea becomes IM."
     },
     {
-      "title": "Strength of Playfair",
-      "slides": ["Ch03-Classical Cryptosystems.pptx#31"],
+      "title": "How strong is Playfair?",
+      "slides": [
+        "Ch03-Classical Cryptosystems.pptx#31"
+      ],
       "picture": "course_slide",
       "inputs": [],
       "calculator": "",
@@ -96,11 +102,11 @@
         }
       ],
       "bullets": [
-        "676 digrams",
-        "British Army, World War I",
-        "Few hundred letters break it"
+        "676 possible pairs",
+        "Used by the British Army in World War I",
+        "A few hundred letters break it"
       ],
-      "narration": "With 26 times 26 = 676 digrams, identifying individual digrams is harder than letters, and frequency analysis needs much more ciphertext. Playfair was used as the standard field system by the British Army in World War I. Still, it leaves much of the structure of the plaintext intact, and a few hundred letters of ciphertext are generally enough to break it."
+      "narration": "Is Playfair much stronger? There are 26 times 26 = 676 possible pairs, instead of 26 letters. So an attacker needs a frequency table with 676 entries, and much more ciphertext to fill it. For a long time it was believed to be unbreakable. The British Army used it as its standard field cipher in World War I. But it still leaves much of the structure of the plaintext in the ciphertext. A pair always becomes the same pair, and common English pairs, such as th, are still common. So a few hundred letters of ciphertext are usually enough to break it."
     },
     {
       "title": "Summary: the Playfair cipher",
@@ -109,8 +115,13 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "Playfair encrypts letter pairs with a 5 by 5 keyword matrix, using the row, column and rectangle rules. Working on digrams hides single-letter frequencies, but enough ciphertext still reveals the plaintext's structure."
+      "bullets": [
+        "Two letters at a time",
+        "5 x 5 square from a keyword",
+        "Row, column and rectangle rules",
+        "Still broken with enough text"
+      ],
+      "narration": "Playfair encrypts pairs of letters with a 5 by 5 square built from a keyword. The pair's position decides the rule: same row, same column, or a rectangle. That hides single-letter frequencies, but pair frequencies survive, and a few hundred letters break it."
     }
   ],
   "never_say": [],
@@ -118,11 +129,11 @@
   "notes": "Textbook only: Stallings, Cryptography and Network Security, 7th ed., section 3.2 (pp. 101-103); no course slides.",
   "prediction": {
     "before_scene": 3,
-    "question": "In the Playfair monarchy matrix, a and r are in the same row. What does the pair ar become?",
+    "question": "In the monarchy square, a and r stand in the same row. What will the pair ar become?",
     "answer": "RM: each letter is replaced by the one to its right."
   },
   "pause_question": {
-    "question": "How does the Playfair cipher handle a pair with a repeated letter, as in balloon?",
-    "answer": "It inserts a filler letter such as x: ba lx lo on."
+    "question": "How does the Playfair cipher handle the word balloon, and why?",
+    "answer": "It splits it into ba lx lo on. A pair may never hold the same letter twice, so a filler x goes between the two l's."
   }
 }

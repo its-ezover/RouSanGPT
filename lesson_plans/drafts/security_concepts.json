@@ -12,8 +12,10 @@
   "inputs": {},
   "scenes": [
     {
-      "title": "Cybersecurity",
-      "slides": ["Ch01-Introduction.pdf#3"],
+      "title": "Cybersecurity: what are we protecting?",
+      "slides": [
+        "Ch01-Introduction.pdf#3"
+      ],
       "picture": "course_slide",
       "inputs": [],
       "calculator": "",
@@ -27,15 +29,17 @@
         }
       ],
       "bullets": [
-        "Tools, policies, safeguards, training",
-        "Protects the cyber environment",
-        "Assets: devices, people, data"
+        "The cyber environment: devices, networks, data",
+        "The assets: what would hurt to lose",
+        "Both rules and technology"
       ],
-      "narration": "Cybersecurity is the collection of tools, policies, security concepts, safeguards, guidelines, risk management approaches, actions, training, best practices, assurance and technologies that can be used to protect the cyber environment, and the assets of organizations and users. Those assets include connected computing devices, personnel, infrastructure, applications, services, telecommunications systems, and the information transmitted or stored in the cyber environment."
+      "narration": "A hospital keeps its patient records on computers. What could go wrong? Somebody could read them, change them, or lock them, so that the doctors cannot work. Cybersecurity is the protection against all of this. It protects the cyber environment, which means the computers, the network devices, the lines between them and the Internet. And it protects the assets, the things of value: here the records, the machines and the work of the hospital. How do we do it? Technical means, such as encryption, are only one half. The other half is people and rules: who gets a password, and what must staff do when something looks strange?"
     },
     {
-      "title": "Information and network security",
-      "slides": ["Ch01-Introduction.pdf#4"],
+      "title": "Information security and network security",
+      "slides": [
+        "Ch01-Introduction.pdf#4"
+      ],
       "picture": "course_slide",
       "inputs": [],
       "calculator": "",
@@ -49,14 +53,17 @@
         }
       ],
       "bullets": [
-        "Information security: confidentiality, integrity, availability",
-        "Network security: protect networks and services"
+        "Information security: any form of information",
+        "Network security: networks and their services",
+        "Both use the same basic goals"
       ],
-      "narration": "Cybersecurity has two subsets. Information security preserves the confidentiality, integrity and availability of information; it may also involve authenticity, accountability, non-repudiation and reliability. Network security protects networks and their services from unauthorized modification, destruction or disclosure, and makes sure the network performs its critical functions correctly, with no harmful side effects."
+      "narration": "You will hear two more terms, and they look at the same problem from two sides. Information security starts from the information. It preserves the confidentiality, integrity and availability of information, in any form, even on paper. That means: only the right people read it, nobody changes it secretly, and it is there when it is needed. Network security starts from the network. It protects networks and their services from unauthorized modification, destruction or disclosure. Think of the hospital again. The patient record itself is a matter of information security. The cable and the switches that carry it to the doctor are a matter of network security. In both cases we prevent attacks, detect them, and correct the damage."
     },
     {
       "title": "Why security is hard",
-      "slides": ["Ch01-Introduction.pdf#7"],
+      "slides": [
+        "Ch01-Introduction.pdf#7"
+      ],
       "picture": "course_slide",
       "inputs": [],
       "calculator": "",
@@ -69,12 +76,12 @@
         }
       ],
       "bullets": [
-        "Mechanisms are complex",
-        "Secret information must be distributed",
-        "Attacker needs one weakness",
-        "Often an afterthought"
+        "The attacker needs one weakness",
+        "The designer must close them all",
+        "Secrets must be made, shared and kept",
+        "Too often an afterthought"
       ],
-      "narration": "Security is not as simple as it first appears. The requirements sound straightforward, but the mechanisms that meet them are often complex, and designers must always consider potential attacks on those very mechanisms. The procedures are often counterintuitive. Mechanisms involve more than one algorithm or protocol, and they need secret information, such as keys, which raises the question of how it is created, distributed and protected. It is a battle of wits between an attacker, who needs to find one weakness, and a designer, who must close them all. And security is too often an afterthought, added after the design is complete."
+      "narration": "If the goals are so clear, why are systems still broken into every day? Compare it with a house. The owner must lock every door and every window, but the thief needs only one that is open. In the same way, an attacker needs one weakness, and the designer must close them all. The tools themselves are a second reason. Encryption needs a secret key, and now somebody must create that key, distribute it, and keep it secret. So one solution brings new problems. A third reason is human. As long as nothing happens, security looks like wasted money, and it makes the work slower. So it is too often an afterthought, added when the system is already finished, and then many weaknesses are built in."
     },
     {
       "title": "Summary: security concepts",
@@ -83,8 +90,13 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "Cybersecurity protects the assets of a cyber environment. Information security keeps information confidential, intact and available, and network security protects networks and their services. Security is hard because its mechanisms are complex, depend on secrets, and face an attacker who needs only one weakness."
+      "bullets": [
+        "Protect devices, networks and data",
+        "Information security: the information",
+        "Network security: the network",
+        "One weakness is enough for an attacker"
+      ],
+      "narration": "Cybersecurity protects the cyber environment and everything of value in it. Information security looks at the information itself, and network security looks at the network that carries it. It is hard because an attacker needs only one weakness, and because security is often added too late."
     }
   ],
   "never_say": [],
@@ -92,11 +104,11 @@
   "notes": "Textbook only: Stallings, Cryptography and Network Security, 7th ed., section 1.1 (pp. 21-24); no course slides.",
   "prediction": {
     "before_scene": 3,
-    "question": "In cybersecurity, who has the easier job: the attacker or the designer?",
+    "question": "In cybersecurity, who has the easier job, the attacker or the designer, and why?",
     "answer": "The attacker: one weakness is enough, while the designer must close them all."
   },
   "pause_question": {
-    "question": "What are the two subsets of cybersecurity?",
-    "answer": "Information security and network security."
+    "question": "A letter on paper is stolen from an office. Is that a matter of information security or of network security?",
+    "answer": "Information security, because it protects information in any form. No network was involved."
   }
 }

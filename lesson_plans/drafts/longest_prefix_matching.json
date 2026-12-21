@@ -30,10 +30,10 @@
         }
       ],
       "bullets": [
-        "Address ranges to links",
-        "Otherwise: link 3"
+        "Address ranges map to links",
+        "Everything else: link 3"
       ],
-      "narration": "With destination-based forwarding, the router's forwarding table maps ranges of destination addresses to link interfaces. On the slide, addresses 200.23.16.0 through 200.23.23.255 go to link 0, 200.23.24.0 through 200.23.24.255 go to link 1, 200.23.25.0 through 200.23.31.255 go to link 2, and otherwise to link 3. But what happens if the ranges don't divide up so nicely?"
+      "narration": "A router may see billions of different destination addresses. It cannot have one line for each in its table. So with destination-based forwarding, the table maps ranges of destination addresses to link interfaces. Here, addresses 200.23.16.0 through 200.23.23.255 go to link 0. Addresses 200.23.24.0 through 200.23.24.255 go to link 1. Addresses 200.23.25.0 through 200.23.31.255 go to link 2. Otherwise, the datagram goes to link 3. Look at the ranges in binary: each one is all addresses that start with the same bits. But what happens if the ranges don't divide up so nicely?"
     },
     {
       "title": "Longest prefix matching",
@@ -53,9 +53,9 @@
       ],
       "bullets": [
         "Use the longest matching prefix",
-        "Stars: bits that don't matter"
+        "Stars: bits that do not matter"
       ],
-      "narration": "The rule is longest prefix matching: when looking for the forwarding table entry for a given destination address, use the longest address prefix that matches the destination address. In the slide's table, the prefixes are written in binary, with stars for the bits that don't matter. Prefix 11001000 00010111 00010 goes to link 0, prefix 11001000 00010111 00011000 goes to link 1, and prefix 11001000 00010111 00011 goes to link 2."
+      "narration": "Instead of ranges, the table can list prefixes: the first bits that an address must have. The bits after the prefix are written as stars, because they do not matter. Prefix 11001000 00010111 00010 goes to link 0. Prefix 11001000 00010111 00011000 goes to link 1. And prefix 11001000 00010111 00011 goes to link 2. Notice that the second and third overlap: an address that starts with the second prefix also starts with the third. Which entry wins? The rule is longest prefix matching. For a given destination address, use the longest address prefix that matches it. A longer prefix describes a smaller, more exact group of addresses, so it is the better choice."
     },
     {
       "title": "Longest prefix match: two lookups",
@@ -74,10 +74,10 @@
       ],
       "bullets": [
         "200.23.24.170: /24 and /21 match",
-        "Longest: /24, link 1",
+        "The longest: /24, link 1",
         "200.23.22.161: link 0"
       ],
-      "narration": "Take the slide's second example, 200.23.24.170. Its first 21 bits are different from the entry for link 0, so that entry does not match. Its first 24 bits are the same as the entry 200.23.24.0/24 for link 1, so that matches. Its first 21 bits are also the same as the entry for link 2, which matches too, as does the default. Three entries match, and the longest is the /24, so the datagram goes to link 1. The first example, 200.23.22.161, matches only the entry for link 0, besides the default, so it goes to link 0."
+      "narration": "Take the destination 200.23.24.170: its first 21 bits differ from the entry for link 0, so that entry does not match. Its first 24 bits equal the entry 200.23.24.0/24 for link 1, so that one matches. Its first 21 bits also equal the entry for link 2, which matches too, and so does the default entry. Three entries match, and the longest is the /24. So the datagram goes to link 1. Now take 200.23.22.161. Besides the default, it matches only the entry for link 0, so it goes to link 0."
     },
     {
       "title": "TCAMs",
@@ -98,10 +98,10 @@
       ],
       "bullets": [
         "TCAM: one clock cycle",
-        "Any table size",
-        "~1M entries"
+        "Whatever the table size",
+        "About 1 million entries"
       ],
-      "narration": "Longest prefix matching is often performed using ternary content addressable memories, TCAMs. Content addressable means: present an address to the TCAM, and it retrieves the address in one clock cycle, regardless of the table size. A Cisco Catalyst can hold up to about 1 million routing table entries in TCAM."
+      "narration": "Comparing an address with thousands of prefixes takes time, and a router must do it at line speed. So longest prefix matching is often performed with special memory, called TCAMs: ternary content addressable memories. Ternary means each bit can be 0, 1, or don't care, just like the stars in our table. Content addressable means: you present an address to the TCAM, and it finds the matching entry in one clock cycle, regardless of the table size. All entries are compared at the same time. A Cisco Catalyst can hold about 1 million routing table entries in TCAM."
     },
     {
       "title": "Summary: longest prefix matching",
@@ -110,8 +110,12 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "A forwarding table lists prefixes, not single addresses. When several prefixes match a destination, the router uses the longest one, here the /24 for 200.23.24.170, and fast routers find it in one clock cycle with TCAMs."
+      "bullets": [
+        "The table lists prefixes",
+        "Several match: the longest wins",
+        "TCAMs: one clock cycle"
+      ],
+      "narration": "A forwarding table lists prefixes, not single addresses. When several prefixes match a destination, the router uses the longest one, like the /24 for 200.23.24.170. Fast routers find it in one clock cycle with TCAMs."
     }
   ],
   "never_say": [],
@@ -119,11 +123,11 @@
   "notes": "",
   "prediction": {
     "before_scene": 3,
-    "question": "200.23.24.170 matches both a /21 and a /24 entry of the forwarding table. Which link does longest prefix matching pick?",
-    "answer": "Link 1, the entry with the /24 prefix."
+    "question": "200.23.24.170 matches both a /21 and a /24 entry of the forwarding table. Which link do you think it is sent to?",
+    "answer": "Link 1, the entry with the longer /24 prefix."
   },
   "pause_question": {
-    "question": "In longest prefix matching, which entry wins when several prefixes match the destination?",
-    "answer": "The one with the longest prefix."
+    "question": "In longest prefix matching, which entry wins when several prefixes match the destination, and why?",
+    "answer": "The one with the longest prefix, because it describes the most exact group of addresses."
   }
 }

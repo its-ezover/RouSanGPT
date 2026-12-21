@@ -45,12 +45,12 @@
         }
       ],
       "bullets": [
-        "Best effort: loss, out of order",
+        "Best effort: lost, or out of order",
         "Connectionless: no handshaking",
-        "Uses: streaming, DNS, SNMP",
-        "Reliability: in the app"
+        "Used by streaming, DNS, SNMP",
+        "Reliability: the app's job"
       ],
-      "narration": "UDP, the User Datagram Protocol, defined in RFC 768, is the basic Internet transport protocol. It gives a best-effort service: UDP segments may be lost or delivered out of order to the app. It is connectionless: there is no handshaking between the UDP sender and receiver, and each UDP segment is handled independently of the others. UDP is used by streaming multimedia apps, which are loss tolerant and rate sensitive, by DNS and by SNMP. Reliable transfer over UDP must be added at the application layer, with application-specific error recovery."
+      "narration": "UDP, the User Datagram Protocol, is the basic Internet transport protocol, defined in RFC 768. What does it promise? Very little. It gives a best-effort service: UDP segments may be lost, or delivered out of order to the app. It is connectionless: there is no handshaking between the UDP sender and receiver. Each UDP segment is handled independently of the others. So who uses such a protocol? Streaming multimedia apps, because they are loss tolerant and rate sensitive. DNS uses it too, and so does SNMP, for network management. And if an app needs reliable transfer over UDP? Then the app must add it itself, with its own error recovery."
     },
     {
       "title": "The UDP segment header",
@@ -80,10 +80,10 @@
       ],
       "bullets": [
         "Source port, dest port, length, checksum",
-        "Length includes the header",
-        "No setup delay, no state, small header"
+        "Length counts the header too",
+        "No setup, no state, a small header"
       ],
-      "narration": "The UDP header has four fields: source port, destination port, length, and checksum. Each is 16 bits, so the slide draws them as two rows of 32 bits: 8 bytes in all. The length is the length of the UDP segment in bytes, including the header. After the header comes the application data, the payload. Why is there a UDP? There is no connection establishment, which can add delay. It is simple: no connection state at the sender or the receiver. The header is small. And there is no congestion control, so UDP can blast away as fast as desired."
+      "narration": "The UDP header is tiny. It has four fields: source port, destination port, length, and checksum. Each field has 16 bits, so the whole header is 8 bytes. The length is the length of the UDP segment in bytes, including the header. After the header comes the application data, the payload. Why is there a UDP at all, when TCP does so much more? There is no connection establishment, which would add delay. It is simple: no connection state at the sender or the receiver. The header is small. And there is no congestion control, so UDP can blast away as fast as desired."
     },
     {
       "title": "The UDP checksum",
@@ -110,11 +110,32 @@
         }
       ],
       "bullets": [
-        "16-bit words, one's complement sum",
-        "Carry wraps around",
-        "Checksum = flipped sum"
+        "Add 16-bit words, one's complement",
+        "A carry wraps around",
+        "Checksum: the sum with all bits flipped"
       ],
-      "narration": "The checksum detects errors, flipped bits, in the transmitted segment. The sender treats the segment as a sequence of 16-bit words and adds them with one's complement addition: a carry out of the top bit wraps around and is added back. Here the words are {w1} and {w2}, and their sum is {sum2}. The checksum is the sum with every bit flipped: {checksum}. The receiver adds all the words, including the checksum. If the result is all ones, no error was detected; if any bit is 0, an error is detected."
+      "narration": "The checksum lets the receiver detect errors, bits flipped on the way. The sender treats the segment as a sequence of 16-bit words, and adds them up. It uses one's complement addition: a carry out of the top bit wraps around, and is added back at the bottom. Then it flips every bit of the sum, and that is the checksum. Here the words are {w1} and {w2}, their sum is {sum2}, and the flipped sum, the checksum, is {checksum}."
+    },
+    {
+      "title": "Checking the checksum",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "the receiver gets all ones",
+          "said": [
+            "all ones"
+          ]
+        }
+      ],
+      "bullets": [
+        "Receiver adds all words and the checksum",
+        "All ones: no error found",
+        "A 0 anywhere: an error"
+      ],
+      "narration": "How does the receiver use it? It adds all the 16-bit words, including the checksum, in the same way. A number plus its flipped version gives all ones, 1111111111111111. So if nothing changed, the result is all ones, and no error is detected. If any bit of the result is 0, something was changed, and the receiver knows there is an error. Can an error slip through? Yes, if two errors cancel each other out in the sum. So the checksum is a quick test, not a perfect one."
     },
     {
       "title": "UDP inside IP",
@@ -133,10 +154,11 @@
         }
       ],
       "bullets": [
-        "UDP segment inside an IP datagram",
-        "IP: addresses; UDP: ports"
+        "The UDP segment rides in an IP datagram",
+        "IP header: addresses. Protocol 17 = UDP",
+        "UDP header: ports"
       ],
-      "narration": "A UDP segment travels inside an IP datagram. The IP header carries the source and destination IP addresses, and the UDP header inside it carries the port numbers. Together they get the data from one process to another."
+      "narration": "A UDP segment travels inside an IP datagram. The IP header carries the source and destination IP addresses, which get the datagram to the right host. It also has a protocol field, and the number 17 there means that the payload is UDP. The UDP header inside carries the port numbers, which get the data to the right process. So the two headers together take the data from one process to another."
     },
     {
       "title": "Why Zoom picks UDP",
@@ -161,7 +183,7 @@
         "Control: TCP 443, reliable",
         "SIP and H.323 for room systems"
       ],
-      "narration": "A student's slide explains why a live app chooses UDP. Zoom sends real-time audio and video over UDP, on port 8801, for speed: in a live call, a late packet is useless anyway. It relies on TCP, on port 443, for the data that must arrive intact: control and meeting setup. It also speaks SIP and H.323 to connect meeting rooms, and it encrypts everything for privacy."
+      "narration": "Why would a famous app choose such a simple protocol? A student's slide explains it with Zoom. Zoom sends real-time audio and video over UDP, on port 8801, for speed. In a live call, a packet that arrives late is useless anyway, so waiting for a lost one to be sent again would only make things worse. It relies on TCP, on port 443, for data that must arrive intact, such as control and meeting setup. It also speaks SIP and H.323 to connect meeting rooms, and encrypts everything for privacy."
     },
     {
       "title": "Summary: UDP",
@@ -173,18 +195,18 @@
       "bullets": [
         "Connectionless, best effort",
         "8-byte header: ports, length, checksum",
-        "Checksum: the flipped one's complement sum",
-        "Reliability is the app's job"
+        "Checksum: flipped one's complement sum",
+        "Reliability: up to the app"
       ],
-      "narration": "UDP is a connectionless, best-effort transport: no handshaking, no state, no congestion control, and a 4-field header of ports, length and checksum. Its checksum is the flipped one's complement sum of 16-bit words. Apps that need reliability on UDP must add it themselves."
+      "narration": "UDP is a connectionless, best-effort transport protocol. It has no handshaking, no state, no congestion control, and an 8-byte header of ports, length and checksum. Its checksum is the flipped one's complement sum of 16-bit words. Apps that need reliability on top of UDP must add it themselves."
     }
   ],
   "never_say": [],
   "slide_typos": [],
   "notes": "",
   "prediction": {
-    "before_scene": 3,
-    "question": "What do you think the UDP receiver gets when it adds all the 16-bit words, including the checksum, with no errors?",
+    "before_scene": 4,
+    "question": "The receiver adds all the 16-bit words of a UDP segment, including the checksum. What should it get if there is no error?",
     "answer": "All ones: 1111111111111111."
   },
   "pause_question": {

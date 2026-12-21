@@ -40,11 +40,11 @@
         }
       ],
       "bullets": [
-        "MTU: largest frame",
+        "MTU: the largest frame of a link",
         "One datagram: several fragments",
-        "Reassembled at the destination"
+        "Put back together at the destination"
       ],
-      "narration": "Network links have an MTU, a maximum transfer size: the largest possible link-level frame. Different link types have different MTUs. So a large IP datagram may be divided, or fragmented, within the network: one datagram becomes several datagrams. They are reassembled only at the final destination, and IP header bits are used to identify and order the related fragments."
+      "narration": "Each kind of link has a limit on how big a frame can be. That limit is the MTU, the maximum transfer size: the largest possible link-level frame. Different link types have different MTUs. So what happens when a large IP datagram meets a link with a smaller MTU? The datagram is divided, or fragmented, inside the network. One datagram becomes several smaller datagrams. They are put back together, reassembled, only at the final destination, not at the next router. Why only there? The fragments may take different paths, and a router should not have to wait for pieces. Some bits of the IP header tell the destination which fragments belong together, and in which order."
     },
     {
       "title": "MTUs of common links",
@@ -64,10 +64,10 @@
         }
       ],
       "bullets": [
-        "Ethernet: 1500 B",
-        "WiFi: 2312 B"
+        "Ethernet: 1500 bytes",
+        "WiFi: 2312 bytes"
       ],
-      "narration": "For example, the MTU of Ethernet is 1500 bytes, and the MTU of WiFi, 802.11, is 2312 bytes. A datagram that fits on a WiFi link may have to be fragmented on an Ethernet link."
+      "narration": "Here are two common values. The MTU of Ethernet is 1500 bytes. The MTU of WiFi, 802.11, is 2312 bytes. Now imagine a datagram of 2000 bytes, sent from a laptop on WiFi. It fits on the WiFi link. But if the next link is Ethernet, it does not fit any more, and it must be fragmented there."
     },
     {
       "title": "The slide's example",
@@ -94,10 +94,10 @@
       ],
       "bullets": [
         "4000 = 20 header + 3980 data",
-        "1480 data bytes each",
+        "1480 data bytes per fragment",
         "Offsets 0, 185, 370"
       ],
-      "narration": "The slide's example is a 4000-byte datagram: a 20-byte header plus 3980 bytes of data, on a link with an MTU of 1500 bytes. Each fragment can carry 1480 bytes in its data field. The first fragment has length 1500, offset 0, and the fragflag set. The second has length 1500 and offset 1480 divided by 8, which is 185. The third carries the remaining 3980 minus 2960, which is 1020 bytes, so its length is 1040, its offset is 2960 divided by 8, which is 370, and its fragflag is 0."
+      "narration": "Let's fragment a datagram of 4000 bytes: a 20-byte header plus 3980 bytes of data. The link has an MTU of 1500 bytes. Each fragment needs its own 20-byte header, so it can carry 1480 bytes of data. The first fragment has length 1500, offset 0, and the fragflag set to 1, which means more fragments follow. The second also has length 1500. Its data starts at byte 1480, and the offset is written in units of 8 bytes, so 1480 divided by 8 gives 185. The third carries what is left: 3980 minus 2960, which is 1020 bytes. So its length is 1040, its offset is 2960 divided by 8, which is 370, and its fragflag is 0, because it is the last."
     },
     {
       "title": "Worked example: {size} bytes over MTU {mtu}",
@@ -124,7 +124,7 @@
         "{count} fragments, ID {id}",
         "Last: offset {last_off}, flag 0"
       ],
-      "narration": "Now any datagram. A {size}-byte datagram has {data} data bytes after its {header}-byte header. With an MTU of {mtu}, a fragment can carry at most {mtu} minus {header} data bytes, rounded down to a multiple of 8: {per} bytes, because the offset counts in units of 8 bytes. So the datagram becomes {count} fragments, all with ID {id}. The offset of each fragment is its data byte position divided by 8: the second starts at offset {second_off}. The last one has length {last_len}, offset {last_off}, and fragflag 0, which marks it as the last."
+      "narration": "Now the same steps for any datagram, here one of {size} bytes on a link with an MTU of {mtu}. Each fragment carries the MTU minus its own header. That is rounded down to a multiple of 8, because the offset counts in units of 8 bytes. Every fragment keeps the ID of the original datagram, so the destination knows they belong together. Each row of the table is one fragment, with its length, its offset and its flag. The datagram becomes {count} fragments with the ID {id}, each with up to {per} bytes of data. The last one has length {last_len}, offset {last_off}, and fragflag 0."
     },
     {
       "title": "Summary: IP fragmentation",
@@ -133,8 +133,13 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "When a datagram is larger than a link's MTU, IP splits it into fragments with the same ID. Each carries a multiple of 8 data bytes, its offset in units of 8 bytes, and a flag that is 0 only on the last one. The destination reassembles them."
+      "bullets": [
+        "Datagram bigger than the MTU: fragments",
+        "Same ID for all fragments",
+        "Offset in units of 8 bytes",
+        "Flag 0 marks the last one"
+      ],
+      "narration": "When a datagram is larger than a link's MTU, IP splits it into fragments with the same ID. Each fragment carries a multiple of 8 data bytes, and its offset is counted in units of 8 bytes. A flag is 0 only on the last fragment. The destination puts them back together."
     }
   ],
   "never_say": [],
@@ -148,11 +153,11 @@
   "notes": "",
   "prediction": {
     "before_scene": 4,
-    "question": "A {size}-byte datagram crosses a link with an MTU of {mtu}. How many IP fragments do you expect?",
+    "question": "A datagram of {size} bytes crosses a link with an MTU of {mtu}. How many fragments do you expect?",
     "answer": "{count} fragments."
   },
   "pause_question": {
-    "question": "Why is the IP fragmentation offset written in units of 8 bytes?",
-    "answer": "The offset field counts 8-byte units, so every fragment's data is a multiple of 8 bytes."
+    "question": "Why is the IP fragment offset written in units of 8 bytes?",
+    "answer": "The offset field counts 8-byte units, so every fragment except the last must carry a multiple of 8 data bytes."
   }
 }

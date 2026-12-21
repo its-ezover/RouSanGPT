@@ -12,8 +12,10 @@
   "inputs": {},
   "scenes": [
     {
-      "title": "The Vernam cipher",
-      "slides": ["Ch03-Classical Cryptosystems.pptx#37"],
+      "title": "The Vernam cipher: XOR with a key",
+      "slides": [
+        "Ch03-Classical Cryptosystems.pptx#37"
+      ],
       "picture": "course_slide",
       "inputs": [],
       "calculator": "",
@@ -27,14 +29,16 @@
       ],
       "bullets": [
         "c_i = p_i XOR k_i",
-        "Decrypt: XOR again",
-        "Repeating key: breakable"
+        "Decrypt: XOR with the same key",
+        "Vernam's key repeated: breakable"
       ],
-      "narration": "In 1918, Gilbert Vernam designed a cipher that works on binary data: c_i = p_i XOR k_i, the i-th ciphertext bit is the i-th plaintext bit XOR the i-th key bit. Decryption is the same operation, p_i = c_i XOR k_i, because XOR with the same bit twice gives back the original. Vernam's key was a long but repeating tape, so it could still be broken with enough ciphertext."
+      "narration": "Computers work with bits, not letters. In 1918, Gilbert Vernam built a cipher for bits, and it uses one operation: XOR. XOR compares two bits: equal bits give 0, and different bits give 1. Vernam's rule is c_i = p_i XOR k_i: each ciphertext bit is the plaintext bit XOR the key bit. Take the plaintext bit 1 and the key bit 1: the ciphertext bit is 0. Why is XOR so handy? Because XOR with the same bit twice gives back what you started with. So decryption is the same operation: p_i = c_i XOR k_i. Vernam's key was a long tape, but it repeated after a while. With enough ciphertext, that repetition could be found and used, just as with Vigenere."
     },
     {
       "title": "The one-time pad",
-      "slides": ["Ch03-Classical Cryptosystems.pptx#38"],
+      "slides": [
+        "Ch03-Classical Cryptosystems.pptx#38"
+      ],
       "picture": "course_slide",
       "inputs": [],
       "calculator": "",
@@ -54,15 +58,17 @@
         }
       ],
       "bullets": [
-        "Random key as long as the message",
-        "Used once, then discarded",
+        "A random key, as long as the message",
+        "Used once, then destroyed",
         "Unconditionally secure"
       ],
-      "narration": "Joseph Mauborgne improved it into the one-time pad: a random key as long as the message, used to encrypt and decrypt a single message and then discarded. Each new message needs a new key of the same length. The result is unbreakable: the ciphertext has no statistical relationship to the plaintext, and for any ciphertext, every plaintext of that length is equally possible under some key. It is unconditionally secure."
+      "narration": "Joseph Mauborgne found the fix: never let the key repeat at all. The one-time pad uses a random key that is as long as the message. It encrypts a single message, and then it is thrown away. Each new message needs a new key of the same length. Why is this unbreakable? Take a ciphertext of five letters. For every five-letter word, there is some key that turns the ciphertext into exactly that word. Maybe it says hello, maybe it says stop, and every guess is equally possible. The ciphertext has no statistical relationship with the plaintext. It contains no information at all about it, so even endless computing power is useless. The one-time pad is unconditionally secure, and it is the only cipher that is."
     },
     {
       "title": "Practical difficulties",
-      "slides": ["Ch03-Classical Cryptosystems.pptx#40"],
+      "slides": [
+        "Ch03-Classical Cryptosystems.pptx#40"
+      ],
       "picture": "course_slide",
       "inputs": [],
       "calculator": "",
@@ -75,11 +81,11 @@
         }
       ],
       "bullets": [
-        "Making random keys",
-        "Distributing equal-length keys",
-        "Only for low-bandwidth, high-security links"
+        "Truly random keys, in huge amounts",
+        "Both sides need every key",
+        "Only for rare, very secret messages"
       ],
-      "narration": "The one-time pad has two fundamental difficulties. Making large quantities of truly random keys is a practical problem: a heavily used system may need millions of random characters. And key distribution and protection is mammoth: for every message, the sender and receiver need a key of equal length. So the one-time pad is useful only for low-bandwidth channels that need very high security."
+      "narration": "If it is perfect, why does not everyone use it? There are two fundamental difficulties. First, the key must be truly random, and a busy system might need millions of random characters every day. Making that much true randomness is hard. Second, the key distribution: for every message, both the sender and the receiver need a key of the same length. Think about it: if you have a safe way to send the key, why not send the message that way? So the one-time pad is useful only for low-bandwidth channels that need very high security. One example is a hotline between two governments."
     },
     {
       "title": "Summary: the one-time pad",
@@ -88,8 +94,13 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "Vernam's cipher XORs the data with a key, and the one-time pad makes that key truly random, as long as the message, and never reused. That gives perfect, unconditional security, at the price of generating and distributing enormous amounts of key."
+      "bullets": [
+        "Vernam: XOR the bits with a key",
+        "Random key, as long as the message, once",
+        "Perfect security",
+        "Making and sharing keys is the problem"
+      ],
+      "narration": "Vernam's cipher XORs the bits with a key, and XOR again decrypts. The one-time pad makes that key truly random, as long as the message, and never used again. Then the ciphertext tells nothing about the plaintext, which is perfect security. The price is making and sharing huge amounts of key."
     }
   ],
   "never_say": [],
@@ -97,11 +108,11 @@
   "notes": "Textbook only: Stallings, Cryptography and Network Security, 7th ed., section 3.2 (pp. 111-113); no course slides.",
   "prediction": {
     "before_scene": 2,
-    "question": "If a one-time pad key is reused for a second message, is the system still unconditionally secure?",
-    "answer": "No: the one-time pad key must never be reused."
+    "question": "Vernam's key repeated after a while, and it could be broken. What would you change about the key to make it unbreakable?",
+    "answer": "Make it truly random, as long as the message, and never use it again. That is the one-time pad."
   },
   "pause_question": {
     "question": "What are the two practical difficulties of the one-time pad?",
-    "answer": "Making large quantities of random keys, and distributing and protecting them."
+    "answer": "Making huge amounts of truly random key, and getting a copy of each key safely to both sides."
   }
 }

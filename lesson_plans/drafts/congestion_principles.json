@@ -31,36 +31,61 @@
         "Not flow control",
         "Long delays, lost packets"
       ],
-      "narration": "Informally, congestion means too many sources sending too much data too fast for the network to handle. It is different from flow control, which protects one receiver. Congestion shows up as long delays, from queueing in router buffers, and as lost packets, from buffer overflow at the routers."
+      "narration": "Think of a road at rush hour: every driver behaves well, but there are too many cars. A network has the same problem. Congestion means that too many senders send too much data too fast for the network to handle. Do not confuse it with flow control. Flow control protects one receiver from one fast sender, but congestion control protects the network in between. How do we notice congestion? Packets wait in line in the routers' buffers, so we see long delays. When a buffer is full, new packets have no place, so we see lost packets."
     },
     {
-      "title": "The costs of congestion",
+      "title": "The first cost: waiting",
       "slides": [],
       "picture": "none",
       "inputs": [],
       "calculator": "",
       "must_say": [
         {
-          "say": "costs: large delays, unneeded retransmissions, wasted upstream capacity",
+          "say": "with two senders, at most R over 2 each",
           "said": [
-            "R over 2",
+            "R over 2"
+          ]
+        }
+      ],
+      "bullets": [
+        "Two senders share a link of rate R",
+        "Each gets at most R/2",
+        "Close to R/2, the delay explodes"
+      ],
+      "narration": "Is a busy link not a good thing? Let's look at the smallest case. Two senders share one link of rate R, and the router has a buffer that never fills up. The link carries R in total, so each connection gets at most R over 2. For example, on a link of 10 Mbps, each gets at most 5 Mbps. It seems best to send at exactly that rate. But data arrives in bursts, and a link that is almost always busy has no time to empty the queue. So as each sender gets close to R over 2, the queue and the delay grow without limit. This is the first cost of congestion: we pay for full use of the link with very long waits."
+    },
+    {
+      "title": "The other costs: wasted work",
+      "slides": [],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [
+        {
+          "say": "costs: unneeded retransmissions, wasted upstream capacity",
+          "said": [
             "retransmi",
             "wastes?"
           ]
         }
       ],
       "bullets": [
-        "Delay grows near capacity",
-        "Retransmissions waste capacity",
-        "Dropped late: upstream work wasted"
+        "Lost packets are sent again",
+        "Late packets are sent twice for nothing",
+        "Dropped late: the earlier work is wasted"
       ],
-      "narration": "The textbook builds three scenarios. With two senders and an infinite buffer, the throughput per connection can never exceed R over 2, and as the sending rate approaches R over 2, the queueing delay grows without bound. With finite buffers, the sender must retransmit lost packets, and some retransmissions are of packets that were only delayed, so the link carries useless copies. With many hops, a packet dropped at a later router wastes the capacity every earlier router spent on it."
+      "narration": "Real buffers are not endless, so a full router drops packets. The sender must then send them again, which is called a retransmission. Those copies use the link too, and leave less room for new data. It gets worse. Sometimes a packet is not lost, it only waits in a long queue. The sender runs out of patience and sends it again, so the link carries the same packet twice, for nothing. Now imagine a path with several routers. A packet crosses the first link, then the second router drops it. All the work of the first link was wasted, because the packet never arrives. So congestion makes the network busy with useless work, exactly when it has no capacity to spare."
     },
     {
-      "title": "Approaches to congestion control",
+      "title": "Two ways to control congestion",
       "slides": [],
-      "picture": "none",
-      "inputs": [],
+      "picture": "explainer:hierarchy",
+      "inputs": [
+        "Goal: congestion control",
+        "Approach: end-to-end | network-assisted",
+        "Signal: loss and delay, seen by the hosts < end | a bit or a rate, sent by routers < network",
+        "Example: TCP < loss | ATM and ECN < a bit"
+      ],
       "calculator": "",
       "must_say": [
         {
@@ -72,10 +97,10 @@
         }
       ],
       "bullets": [
-        "End-to-end: infer from loss and delay",
-        "Network-assisted: routers give feedback"
+        "End-to-end: guess from loss and delay",
+        "Network-assisted: the routers tell"
       ],
-      "narration": "There are two broad approaches. In end-to-end congestion control, the network gives no explicit feedback; the end systems infer congestion from observed loss and delay. TCP takes this approach. In network-assisted congestion control, routers give direct feedback to the senders, for example a bit that marks congestion, or an explicit sending rate; ATM and the newer explicit congestion notification, ECN, in TCP/IP are examples."
+      "narration": "The goal of congestion control is that senders slow down in time. But how does a sender know that the network is full? There are two approaches: end-to-end and network-assisted. In the end-to-end approach, the routers say nothing, so the hosts guess from the signals they see: loss and delay. In the network-assisted approach, the routers tell the senders, with one bit or with an exact rate. TCP is the example of the first approach. ATM networks and the newer ECN, explicit congestion notification, are examples of the second. Why does TCP guess? Because IP was built to be simple, and its routers normally send no such signal."
     },
     {
       "title": "Summary: congestion principles",
@@ -86,10 +111,11 @@
       "must_say": [],
       "bullets": [
         "Too much traffic for the network",
-        "Long delays, useless copies, wasted capacity",
-        "End-to-end or network-assisted control"
+        "Costs: waiting, useless copies, wasted work",
+        "End-to-end: guess from loss and delay",
+        "Network-assisted: routers tell"
       ],
-      "narration": "Congestion is too much traffic for the network: it brings long queueing delays, retransmissions of delayed packets, and wasted upstream capacity when packets are dropped late. Senders can infer it end to end, as TCP does, or routers can signal it."
+      "narration": "Congestion means more traffic than the network can carry. It costs us long waits in queues, copies that nobody needed, and work wasted on packets that are dropped later. Senders can guess it from loss and delay, as TCP does. Or the routers can tell them, as with ECN."
     }
   ],
   "never_say": [],
@@ -97,11 +123,11 @@
   "notes": "Textbook section 3.6 (Kurose 7th ed. pp. 291-298); the slides skip it.",
   "prediction": {
     "before_scene": 2,
-    "question": "With congestion on a link of rate R shared by two senders, at what throughput per connection does the delay explode?",
-    "answer": "R/2 per connection."
+    "question": "Two senders share one link of rate R. At what rate per sender does the delay start to explode?",
+    "answer": "Close to R/2 each: together they then need the whole link."
   },
   "pause_question": {
-    "question": "Which congestion control approach does TCP use: end-to-end or network-assisted?",
-    "answer": "End-to-end: it infers congestion from loss and delay."
+    "question": "Does TCP learn about congestion from the routers, or does it work it out by itself?",
+    "answer": "By itself: it sees loss and delay. That is end-to-end congestion control."
   }
 }

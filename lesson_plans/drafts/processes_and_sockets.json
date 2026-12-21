@@ -31,11 +31,11 @@
         }
       ],
       "bullets": [
-        "Process: program running in a host",
-        "Different hosts: exchange messages",
-        "Client initiates, server waits"
+        "Process: a program running in a host",
+        "Hosts exchange messages",
+        "Client starts, server waits"
       ],
-      "narration": "What actually communicates is not a host but a process: a program running within a host. Within the same host, two processes communicate using inter-process communication, defined by the operating system. Processes in different hosts communicate by exchanging messages. The client process is the process that initiates communication, and the server process is the process that waits to be contacted. Applications with a P2P architecture have both client processes and server processes."
+      "narration": "When we say two computers communicate, what is really talking? Not the computers, but programs running on them. A program running within a host is called a process. Two processes on the same host talk through inter-process communication, which the operating system defines. Processes on different hosts communicate by exchanging messages over the network. One of them must start. The client process is the process that initiates communication. The server process is the process that waits to be contacted. In a P2P app, each peer has both: it is a client when it asks, and a server when it answers."
     },
     {
       "title": "Sockets",
@@ -60,11 +60,11 @@
         }
       ],
       "bullets": [
-        "Socket = door",
-        "Shove the message out the door",
-        "Above: app developer; below: OS"
+        "Socket = a door",
+        "Push the message out the door",
+        "Above: the app. Below: the operating system"
       ],
-      "narration": "A process sends messages into, and receives messages from, its socket. The slide compares a socket to a door. The sending process shoves the message out the door, and relies on the transport infrastructure on the other side of the door to deliver the message to the socket at the receiving process. The app developer controls everything above the socket, and the operating system controls the transport layer below it."
+      "narration": "How does a process put a message onto the network? It sends messages into, and receives messages from, its socket. A socket is like a door. The sending process shoves the message out the door. It relies on the transport infrastructure on the other side of the door to deliver the message to the socket of the receiving process. The process does not need to know how the delivery works. Above the socket, everything is controlled by the app developer. Below it, the transport layer and everything under it is controlled by the operating system. So the socket is exactly the line between your program and the network."
     },
     {
       "title": "Addressing processes",
@@ -90,11 +90,11 @@
         }
       ],
       "bullets": [
-        "Identifier = IP address + port",
-        "HTTP server: 80, mail server: 25",
+        "Identifier: IP address + port number",
+        "HTTP server: 80. Mail server: 25",
         "128.119.245.12, port 80"
       ],
-      "narration": "To receive messages, a process must have an identifier. Is the IP address of the host enough? No: many processes can be running on the same host. So the identifier includes both the host's IP address and a port number associated with the process. Examples are port 80 for an HTTP server and port 25 for a mail server. To send an HTTP message to the web server gaia.cs.umass.edu, the identifier is IP address 128.119.245.12 with port number 80."
+      "narration": "A message must reach the right process. So to receive messages, a process must have an identifier. Is the IP address of the host enough? No, because many processes can be running on the same host. Your laptop may run a browser, an email program and a music app at once. So the identifier includes both the host's IP address and a port number associated with the process. Think of a building address plus an apartment number. Examples of port numbers are 80 for an HTTP server and 25 for a mail server. To send an HTTP message to the web server gaia.cs.umass.edu, we need IP address 128.119.245.12 and port number 80."
     },
     {
       "title": "What an application-layer protocol defines",
@@ -125,9 +125,9 @@
         "Syntax",
         "Semantics",
         "Rules",
-        "Open (RFC) vs proprietary"
+        "Open (RFC) or proprietary"
       ],
-      "narration": "An application-layer protocol defines four things. First, the types of messages exchanged, such as request and response. Second, the message syntax: what fields are in the messages, and how the fields are delineated. Third, the message semantics: the meaning of the information in the fields. Fourth, the rules for when and how processes send and respond to messages. Open protocols, such as HTTP and SMTP, are defined in RFCs and allow interoperability. Proprietary protocols, such as Skype's, are not."
+      "narration": "Once two processes can reach each other, they must speak the same language. An application-layer protocol defines four things. First, the types of messages exchanged, such as request and response. Second, the message syntax: which fields are in a message, and how the fields are separated. Third, the message semantics: the meaning of the information in the fields. Fourth, the rules for when and how processes send and respond to messages. Some protocols are open, which means they are defined in RFCs, so anyone can build a program that talks with others. HTTP and SMTP are open, and that allows interoperability. Others are proprietary, such as Skype's, so only its owner's programs speak it."
     },
     {
       "title": "Well-known port numbers",
@@ -161,12 +161,12 @@
         }
       ],
       "bullets": [
-        "FTP 20, 21 · SSH 22 · SMTP 25",
-        "DNS 53 (UDP) · HTTP 80 · HTTPS 443",
-        "Header: source and destination ports",
+        "FTP 20, 21. SSH 22. SMTP 25",
+        "DNS 53. HTTP 80. HTTPS 443",
+        "Headers carry both ports",
         "netstat: ports in use"
       ],
-      "narration": "Servers of common protocols wait on well-known port numbers. In the slide's table, FTP uses ports 20 and 21, SSH 22, Telnet 23 and SMTP 25, all over TCP. DNS uses port 53 and TFTP port 69, over UDP. HTTP uses 80, POP3 110, IMAP4 143 and HTTPS 443, over TCP. The port numbers travel in every segment: the TCP header and the UDP header both start with a 16-bit source port and a 16-bit destination port. The command netstat lists the ports in use on a computer, with each connection's local and foreign address and its state, such as LISTENING or ESTABLISHED."
+      "narration": "How does a client know which port to knock on? It would be hopeless to try them all, so servers use well-known numbers. Servers of common protocols wait on well-known port numbers, the same everywhere. Over TCP, FTP uses ports 20 and 21, SSH 22, Telnet 23 and SMTP 25. Over UDP, DNS uses port 53, and TFTP port 69. Back to TCP: HTTP uses 80, POP3 110, IMAP4 143, and HTTPS 443. Every segment carries the ports. The TCP header and the UDP header both start with a 16-bit source port and a 16-bit destination port. The source port tells the server where to send its answer. On your own computer, the command netstat lists the ports in use. For each connection it shows the local and foreign address, and a state, such as LISTENING or ESTABLISHED."
     },
     {
       "title": "Summary: processes and sockets",
@@ -175,8 +175,13 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "Processes on different hosts communicate through sockets, the doors between the application and the transport layer. A process is identified by its host's IP address plus a port number, and common servers wait on well-known ports, such as 80 for HTTP. The application-layer protocol fixes the message types, their syntax and meaning, and the rules for sending them."
+      "bullets": [
+        "Processes talk through sockets",
+        "Address: IP address + port",
+        "Common servers: well-known ports",
+        "Protocol: types, syntax, meaning, rules"
+      ],
+      "narration": "Processes on different hosts communicate through sockets, the doors between an application and the transport layer. A process is identified by its host's IP address plus a port number. Common servers wait on well-known ports, such as 80 for HTTP. The application-layer protocol fixes the message types, their syntax and meaning, and the rules for sending them."
     }
   ],
   "never_say": [],
@@ -190,8 +195,8 @@
   "notes": "",
   "prediction": {
     "before_scene": 3,
-    "question": "Is a host's IP address enough to identify the process that should receive a message?",
-    "answer": "No: many processes run on the same host, so a port number is needed too."
+    "question": "Your laptop runs a browser and an email program at the same time. Is the laptop's IP address enough to deliver a message to the right one?",
+    "answer": "No: many processes run on one host, so a port number is needed too."
   },
   "pause_question": {
     "question": "Which port number does an HTTP server process usually use?",

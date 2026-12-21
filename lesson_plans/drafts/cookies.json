@@ -12,20 +12,27 @@
   "inputs": {},
   "scenes": [
     {
-      "title": "Keeping state with cookies",
+      "title": "HTTP forgets everything",
       "slides": [],
-      "picture": "none",
+      "picture": "anim_message_exchange:stateless",
       "inputs": [],
       "calculator": "",
-      "must_say": [],
+      "must_say": [
+        {
+          "say": "HTTP is stateless",
+          "said": [
+            "stateless"
+          ]
+        }
+      ],
       "bullets": [
         "HTTP is stateless",
-        "Sites still want to remember users"
+        "The server forgets each request"
       ],
-      "narration": "HTTP is stateless: the server keeps no information about past requests. Yet many web sites want to remember their users, for example to keep a shopping cart. They do it with cookies."
+      "narration": "Imagine a shop assistant who forgets you each time you turn around. A web server that speaks plain HTTP is like that. In request 1, the browser asks to add something to your cart. In response 1 the server says yes, and then it forgets the request. In request 2, the browser says: show my cart. In response 2, the server can only ask: whose cart? We call HTTP stateless, which means that the server keeps no information about past requests. That keeps servers simple and fast. But shops need a memory, and cookies are how they get one."
     },
     {
-      "title": "The four components",
+      "title": "The four parts of the solution",
       "slides": [
         "Chapter_2_V7.01-DrRousan-July2023.pptx#45"
       ],
@@ -45,10 +52,10 @@
       "bullets": [
         "1. set-cookie in the response",
         "2. cookie in the next request",
-        "3. Cookie file in the browser",
-        "4. Back-end database"
+        "3. A cookie file in the browser",
+        "4. A back-end database"
       ],
-      "narration": "Cookies have four components: a set-cookie header line in the HTTP response, a cookie header line in the later HTTP requests, a cookie file kept on the user's host and managed by the user's browser, and a back-end database at the web site."
+      "narration": "The idea is the ticket you get in a cloakroom. The server gives you a number, and you show it each time you come back. That needs four components. First, the server puts your number in a set-cookie header line of its HTTP response message. Second, the browser puts the same number in a cookie header line of its next HTTP request message. Third, the browser must not lose it, so it keeps a cookie file on the user's host. Fourth, a number alone says nothing, so the web site has a back-end database. There it writes down what belongs to each number, such as your cart."
     },
     {
       "title": "A cookie in action",
@@ -74,12 +81,12 @@
         }
       ],
       "bullets": [
-        "Server creates ID 1678",
+        "The server creates ID 1678",
         "Response: set-cookie: 1678",
-        "Requests: cookie: 1678",
-        "Still known a week later"
+        "Next requests: cookie: 1678",
+        "Still known one week later"
       ],
-      "narration": "On the slide, the user's cookie file already holds ebay 8734. The user's browser sends a usual HTTP request to the Amazon server. The server creates the ID 1678 for the user, creates an entry for it in its back-end database, and answers with set-cookie: 1678. The browser adds amazon 1678 to the cookie file. From then on, each request the browser sends to Amazon carries 1678 too, and the server takes a cookie-specific action, using the database entry. One week later, the browser still sends cookie: 1678, and the server recognizes the user again."
+      "narration": "Let's follow one user. Their cookie file already holds a number from ebay, 8734, but nothing from Amazon. So the browser sends a usual HTTP request, without a cookie. The Amazon server has never seen this user, so it creates the ID 1678, and an entry for it in the back-end database. So it answers: set-cookie: 1678. The browser writes amazon 1678 in its cookie file. From now on, each time it asks Amazon for something, it adds cookie: 1678. The server looks that number up and takes a cookie-specific action, for example it shows the right cart. One week later, the browser still sends 1678, and the server still knows the user."
     },
     {
       "title": "What cookies are used for",
@@ -105,11 +112,11 @@
         }
       ],
       "bullets": [
-        "Authorization, shopping carts, recommendations",
-        "HTTP messages carry state",
-        "Privacy: sites learn about you"
+        "Log in, shopping carts, recommendations",
+        "The HTTP messages carry the state",
+        "Privacy: sites learn a lot about you"
       ],
-      "narration": "Cookies can be used for authorization, shopping carts, recommendations, and user session state, as in web email. How is state kept? The protocol endpoints keep state at the sender and receiver over multiple transactions, and the HTTP messages carry the state in cookies. There is a privacy side too: cookies permit sites to learn a lot about you, and you may supply your name and email to the sites."
+      "narration": "What can a site do once it recognizes you? It can remember that you logged in, which is called authorization. It can keep shopping carts, and make recommendations from what you looked at before. Web email uses cookies for the user session state, so you do not log in again for every message. Notice where the memory is. HTTP itself is still stateless, but its messages now carry a number that leads to the state. There is a price: privacy. Everything you do under one number can be put together, so cookies permit sites to learn a lot about you. And if you supply your name and e-mail, the number is not anonymous any more."
     },
     {
       "title": "A simple cookie example",
@@ -135,12 +142,12 @@
         }
       ],
       "bullets": [
-        "Form: uname and pass fields",
+        "The form: uname and pass",
         "POST to CookieController",
         "Answer: set-cookie",
         "Later requests: cookie"
       ],
-      "narration": "The slide's simple cookie example starts from a login page. Its HTML form has a text field named uname for the username and a password field named pass, and its action sends them to CookieController with the POST method. In the browser, at localhost:8080/servlet-cookie, the user types the username candid and a password, then clicks Login. The controller on the server checks them and answers with a set-cookie header line, so every later request from this browser carries the cookie, and the site remembers that the user has logged in."
+      "narration": "Here is the same idea in a small program: a login page. Its form has two fields, uname for the username and pass for the password. When the user clicks Login, the browser sends both to a program on the server called CookieController. It uses the POST method, so the password travels in the body of the request, not in the address. Here the user types the username candid. The program checks the login, and answers with a set-cookie line. Why? Because otherwise the user would have to type the password again on every page. Now each later request carries the cookie, and the site knows that this user has logged in."
     },
     {
       "title": "Summary: cookies",
@@ -149,8 +156,13 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "Cookies give stateless HTTP a memory. The server sets an ID with set-cookie, the browser stores it and sends it back in every later request, and the server looks it up in its back-end database. That enables carts and logins, and also lets sites learn about you."
+      "bullets": [
+        "HTTP itself is stateless",
+        "set-cookie gives you a number",
+        "cookie shows the number again",
+        "The database knows what it means"
+      ],
+      "narration": "HTTP forgets every request, and cookies give it a memory. The server hands out a number with set-cookie, and the browser sends it back in every later request. The server's database says what belongs to that number, such as a login or a cart. The price is that sites can learn a lot about you."
     }
   ],
   "never_say": [],
@@ -158,11 +170,11 @@
   "notes": "",
   "prediction": {
     "before_scene": 3,
-    "question": "After the server answers with set-cookie: 1678, what do you think the browser sends in its next request to the same site?",
+    "question": "The server answered with set-cookie: 1678. What will the browser add to its next request to the same site?",
     "answer": "The header line cookie: 1678."
   },
   "pause_question": {
     "question": "What are the four components of cookies?",
-    "answer": "A set-cookie header in the response, a cookie header in later requests, a cookie file in the browser, and a back-end database."
+    "answer": "A set-cookie line in the response, a cookie line in later requests, a cookie file in the browser, and a back-end database at the site."
   }
 }

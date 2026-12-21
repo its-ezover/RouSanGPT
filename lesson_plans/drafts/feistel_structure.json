@@ -13,7 +13,9 @@
   "scenes": [
     {
       "title": "Confusion and diffusion",
-      "slides": ["Ch04-Block Cipher Concepts.pdf#7"],
+      "slides": [
+        "Ch04-Block Cipher Concepts.pdf#7"
+      ],
       "picture": "course_slide",
       "inputs": [],
       "calculator": "",
@@ -27,10 +29,11 @@
         }
       ],
       "bullets": [
-        "Diffusion: spread the plaintext's structure",
-        "Confusion: hide the key's relationship"
+        "Diffusion: one plain bit affects many cipher bits",
+        "Confusion: the key's role is hidden",
+        "Feistel: substitute and permute, many times"
       ],
-      "narration": "Claude Shannon introduced two techniques for thwarting statistical cryptanalysis. Diffusion dissipates the statistical structure of the plaintext into long-range statistics of the ciphertext: each plaintext bit affects many ciphertext bits. Confusion makes the relationship between the statistics of the ciphertext and the value of the key as complex as possible. Feistel's structure alternates substitutions and permutations to provide both."
+      "narration": "Why did the old ciphers fall to frequency analysis? Because the ciphertext still showed the statistics of the language. Claude Shannon named two remedies. Diffusion spreads the plaintext statistics across the ciphertext. Each plaintext bit affects many ciphertext bits, so no letter shows up as one fixed cipher letter. Confusion makes the link between the ciphertext and the key as complex as possible. Then the ciphertext must not reveal any information about the key, even if the attacker sees many ciphertexts. Substitution, which replaces values, gives confusion. Permutation, which moves bits around, gives diffusion. Feistel's structure uses both, again and again."
     },
     {
       "title": "A Feistel round",
@@ -54,15 +57,17 @@
         }
       ],
       "bullets": [
-        "Halves L and R",
+        "Two halves: L and R",
         "L XOR F(R, K)",
-        "Then swap"
+        "Then swap the halves"
       ],
-      "narration": "The figure draws one Feistel round. The block is split into two halves, the left half L and the right half R. The round function F is applied to the right half with the round's subkey K, and the output is XORed with the left half. Then the halves swap: L_i = R_(i minus 1), and R_i = L_(i minus 1) XOR F(R_(i minus 1), K_i)."
+      "narration": "Feistel's idea is to repeat one simple round many times. Each round works on the two halves of the block, the left half L and the right half R. It uses a round function F, which can be any mixing of bits, and a subkey K. A subkey is a key made from the main key, a different one for each round. The XOR in the round is what will make decryption easy later. Here is what one round does. Notice that the right half passes through unchanged. That looks weak, but it changes in the next round, and a cipher has many rounds."
     },
     {
       "title": "Design parameters",
-      "slides": ["Ch04-Block Cipher Concepts.pdf#13"],
+      "slides": [
+        "Ch04-Block Cipher Concepts.pdf#13"
+      ],
       "picture": "course_slide",
       "inputs": [],
       "calculator": "",
@@ -76,13 +81,13 @@
       ],
       "bullets": [
         "Block size, key size, rounds",
-        "Subkey generation, round function",
-        "Speed, ease of analysis"
+        "Subkey generation and F",
+        "More security, less speed"
       ],
-      "narration": "A Feistel cipher's design choices are the block size, the key size and the number of rounds, where larger values mean more security but slower operation; a typical size is 16 rounds. Then the subkey generation algorithm and the round function F, where more complexity means more resistance to cryptanalysis. Fast software encryption and ease of analysis matter too."
+      "narration": "How do we design a real Feistel cipher? We choose a few parameters. A larger block size and a larger key size give more security, but they make encryption slower. The number of rounds matters most: a single round offers little security, but many rounds add up, and 16 rounds is typical. Then we design the subkey generation algorithm, which makes a subkey for each round, and the round function F. The more complex they are, the harder it is to break the cipher. And two practical wishes: the cipher should run fast in software, and it should be easy to analyse. A cipher that nobody can understand also cannot be shown to be secure."
     },
     {
-      "title": "Decryption",
+      "title": "Decryption: the same steps, backwards",
       "slides": [],
       "picture": "none",
       "inputs": [],
@@ -96,11 +101,11 @@
         }
       ],
       "bullets": [
-        "Same algorithm",
+        "The same algorithm",
         "Subkeys in reverse order",
-        "F need not be invertible"
+        "F never has to be undone"
       ],
-      "narration": "Feistel decryption is essentially the same process as encryption: the ciphertext is the input, and the subkeys are used in reverse order, K_n first and K_1 last. The round function F never needs to be inverted, because each round only XORs F's output into one half, and XORing it again undoes it."
+      "narration": "How do we decrypt? The surprise is that we use the very same algorithm. We put the ciphertext in, and use the subkeys in reverse order, K_n first and K_1 last. Why does that work? Look at one round. The left half was XORed with F of the right half, and the right half was kept. So in reverse, we still know that right half. We compute the same F of it with the same subkey, and XOR it again. And XOR with the same value twice gives back what we had. So F itself never has to be inverted. It may be as complicated as we like, which gives the designer a lot of freedom."
     },
     {
       "title": "Summary: the Feistel structure",
@@ -109,8 +114,13 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "A Feistel cipher splits each block into halves and, round after round, XORs F of the right half into the left half and swaps them. This provides confusion and diffusion, and the same algorithm decrypts with the subkeys reversed, even when F cannot be inverted."
+      "bullets": [
+        "Split the block into halves",
+        "Left XOR F(right), then swap",
+        "Many rounds: confusion and diffusion",
+        "Decrypt: subkeys in reverse order"
+      ],
+      "narration": "A Feistel cipher splits each block into two halves. In each round it XORs F of the right half into the left half, and swaps them. Many rounds give confusion and diffusion. Decryption runs the same steps with the subkeys in reverse, so F never has to be inverted."
     }
   ],
   "never_say": [],
@@ -118,11 +128,11 @@
   "notes": "Textbook only: Stallings, Cryptography and Network Security, 7th ed., section 4.1 (pp. 125-133); no course slides.",
   "prediction": {
     "before_scene": 4,
-    "question": "Must the Feistel round function F be invertible for decryption to work?",
-    "answer": "No: decryption XORs the same F output again, with the subkeys in reverse order."
+    "question": "The round function F of a Feistel cipher is very complicated, and cannot be undone. Can we still decrypt?",
+    "answer": "Yes: decryption only computes F again and XORs it, with the subkeys in reverse order."
   },
   "pause_question": {
-    "question": "In a Feistel round, which half goes through the round function F?",
-    "answer": "The right half, R; its output is XORed into the left half."
+    "question": "In a Feistel round, which half goes through the round function F, and what happens to its output?",
+    "answer": "The right half. The output is XORed into the left half, and then the halves swap."
   }
 }

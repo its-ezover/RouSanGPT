@@ -28,10 +28,10 @@
         }
       ],
       "bullets": [
-        "Hard-coded by the admin",
-        "DHCP: dynamic, plug-and-play"
+        "Typed in by the admin",
+        "Or DHCP: automatic, plug-and-play"
       ],
-      "narration": "How does a host get an IP address? There are two ways. It can be hard-coded by the system admin in a file; on Windows through the control panel, and on UNIX in /etc/rc.config. Or it can use DHCP, the Dynamic Host Configuration Protocol, to dynamically get an address from a server: plug-and-play."
+      "narration": "You open your laptop in a café, and within seconds you are online. But your laptop needs an IP address from this network. Where does it come from? There are two ways. The system admin can hard-code it in a file, for example in the Windows control panel, or in /etc/rc.config on UNIX. That works for a server that never moves. Or the host can use DHCP, the Dynamic Host Configuration Protocol. It gets an address from a server automatically, which is called plug-and-play."
     },
     {
       "title": "DHCP's goal",
@@ -51,10 +51,11 @@
         }
       ],
       "bullets": [
-        "Lease, renew, reuse",
-        "Mobile users"
+        "Lease an address",
+        "Renew it, or give it back",
+        "Good for mobile users"
       ],
-      "narration": "The goal of DHCP is to allow a host to dynamically obtain its IP address from a network server when it joins the network. The host can renew its lease on an address in use. Addresses are reused, because a host only holds an address while it is connected. DHCP also supports mobile users who want to join a network."
+      "narration": "The goal of DHCP is to let a host get its IP address from a network server, at the moment it joins the network. The address is not given forever, but lent, as a lease. A host can renew its lease on an address it is using. When it leaves, the address can be reused, because a host only holds an address while it is connected. That is important, because a network may have more devices than addresses, as long as they are not all on at once. And DHCP supports mobile users, who join a new network wherever they go."
     },
     {
       "title": "The client-server scenario",
@@ -77,10 +78,10 @@
       ],
       "bullets": [
         "Three /24 subnets",
-        "Arriving client needs an address",
-        "Discovery, offer, request, acknowledge"
+        "A client arrives, with no address",
+        "Discover, offer, request, ACK"
       ],
-      "narration": "In the slide's scenario, a router joins three subnets, 223.1.1.0/24, 223.1.2.0/24 and 223.1.3.0/24, and a DHCP server sits on one of them. An arriving DHCP client needs an address in this network. Over time it exchanges four messages with the server: discovery, offer, request and acknowledge."
+      "narration": "Here is the situation. A router joins three subnets, 223.1.1.0/24, 223.1.2.0/24 and 223.1.3.0/24, and a DHCP server sits on one of them. A new client arrives, and needs an address in this network. But it has a problem: it has no address yet, and it does not even know where the server is. So how can it ask? It exchanges four messages with the server: discovery, offer, request, and acknowledge."
     },
     {
       "title": "The four messages",
@@ -99,9 +100,9 @@
       "bullets": [
         "Discover, offer",
         "Request, ACK",
-        "All broadcast"
+        "Broadcast: the client has no address yet"
       ],
-      "narration": "The animation plays the exchange. The client broadcasts a discover: is there a DHCP server out there? The server offers an address it can use. The client broadcasts a request for that address, and the server confirms it with an ACK. Every message is a broadcast, because the client has no address of its own yet."
+      "narration": "First the client broadcasts a DHCP discover: is there a DHCP server out there? The server answers with a DHCP offer: you can use the IP address 223.1.2.4. The client broadcasts a DHCP request: I take the IP address 223.1.2.4. The server confirms it with a DHCP ACK: 223.1.2.4 is yours, for a lease time. Why are the messages broadcast? Because the client has no address of its own yet, and does not know the server's address. Why four messages and not two? There may be several DHCP servers. The request tells all of them which offer the client took."
     },
     {
       "title": "The messages in detail",
@@ -134,11 +135,11 @@
         }
       ],
       "bullets": [
-        "Discover: 0.0.0.0:68 to 255.255.255.255:67",
-        "Offer: yiaddr 223.1.2.4, 3600 secs",
+        "Discover: from 0.0.0.0:68 to 255.255.255.255:67",
+        "Offer: yiaddr 223.1.2.4, 3600 s",
         "Request and ACK: ID 655"
       ],
-      "narration": "The slide fills in the fields. The discover goes from source 0.0.0.0, port 68, to the broadcast address 255.255.255.255, port 67, with yiaddr 0.0.0.0 and transaction ID 654. The server, 223.1.2.5, answers from port 67 with an offer: yiaddr 223.1.2.4, an address you can use, for a lifetime of 3600 seconds, with the same transaction ID. The request, with transaction ID 655, says OK, I'll take that IP address, and the ACK confirms yiaddr 223.1.2.4 for 3600 seconds. The transaction ID ties each reply to its question."
+      "narration": "Let's look inside the messages. The discover goes from source 0.0.0.0, port 68, to the broadcast address 255.255.255.255, port 67. Its yiaddr, the field for your address, is 0.0.0.0, and its transaction ID is 654. The server, 223.1.2.5, answers from port 67 with an offer. It has yiaddr 223.1.2.4, an address the client can use, a lifetime of 3600 seconds, and the same transaction ID, 654. The request, with transaction ID 655, says: OK, I'll take that IP address. The ACK confirms yiaddr 223.1.2.4 for 3600 seconds. The transaction ID ties each reply to its question, since everyone on the network hears the broadcasts."
     },
     {
       "title": "The DHCP message format",
@@ -165,7 +166,7 @@
         "ciaddr, yiaddr, siaddr, giaddr",
         "chaddr, names, options"
       ],
-      "narration": "Every DHCP message has the same format. It starts with the operation code, the hardware type, the hardware address length and the hops. Then come the transaction identifier, the seconds and the flags. Four address fields follow: the client IP address, ciaddr, the your IP address, yiaddr, which carries the offered address, the server IP address, siaddr, and the gateway IP address, giaddr. Then the client hardware address, chaddr, the server name, the boot file name, and the options. The hardware type works as in ARP: Ethernet, IEEE 802 networks, Frame Relay, ATM and others."
+      "narration": "Every DHCP message has the same format. It starts with an operation code, the hardware type, the hardware address length, and the hops. Next are the transaction ID, the seconds and the flags. Four address fields follow. ciaddr is the client IP address. yiaddr, your IP address, carries the offered address. siaddr is the server IP address, and giaddr the gateway IP address. Then the client hardware address, chaddr, the server name, the boot file name, and the options. Why the hardware address? Because the client has no IP address yet, its MAC address is the only way to say who it is."
     },
     {
       "title": "More than an IP address",
@@ -186,11 +187,11 @@
         }
       ],
       "bullets": [
-        "First-hop router",
-        "DNS server",
-        "Network mask"
+        "The first-hop router",
+        "The DNS server",
+        "The network mask"
       ],
-      "narration": "DHCP can return more than just the allocated IP address on the subnet. It also returns the address of the first-hop router for the client, the name and IP address of the DNS server, and the network mask, which shows the network versus the host portion of the address."
+      "narration": "An IP address alone is not enough to use the network. DHCP can return more than just the address. First, the address of the first-hop router, so the client knows where to send packets for other networks. Second, the name and IP address of the DNS server, so the client can look up names. Third, the network mask, which shows which part of the address is the network, and which part is the host. On Windows, the command ipconfig /all shows all of these, together with the lease times."
     },
     {
       "title": "DHCP down and up the stack",
@@ -217,10 +218,10 @@
       ],
       "bullets": [
         "DHCP in UDP in IP in Ethernet",
-        "Broadcast FFFFFFFFFFFF",
+        "Broadcast: FFFFFFFFFFFF",
         "The server unwraps it layer by layer"
       ],
-      "narration": "A connecting laptop needs its IP address, the address of its first-hop router, and the address of a DNS server. Its DHCP request is encapsulated in UDP, encapsulated in IP, encapsulated in an Ethernet frame. The frame is broadcast on the LAN, with destination FFFFFFFFFFFF, and received at the router running the DHCP server. There, Ethernet is demultiplexed to IP, IP to UDP, and UDP to DHCP."
+      "narration": "A laptop connects, and needs three things: its IP address, the address of its first-hop router, and the address of a DNS server. So it sends a DHCP request. That request is encapsulated in UDP, then in IP, then in an Ethernet frame. The frame is broadcast on the LAN, with the destination FFFFFFFFFFFF, all ones. It is received at the router, which here runs the DHCP server. There, Ethernet is demultiplexed to IP, IP to UDP, and UDP to DHCP."
     },
     {
       "title": "The ACK comes back",
@@ -241,10 +242,10 @@
       ],
       "bullets": [
         "ACK: address, router, DNS",
-        "Encapsulated and forwarded",
-        "Demuxed up at the client"
+        "Wrapped and forwarded",
+        "Unwrapped at the client"
       ],
-      "narration": "The answer retraces the path. The ACK carries everything the laptop asked for; at the router it is wrapped in UDP, IP and Ethernet, sent across the LAN, and unwrapped layer by layer at the client, up to DHCP. From then on the client can use its address, its router and its DNS server."
+      "narration": "The server forms a DHCP ACK, with the client's IP address, the address of its first-hop router, and the name and address of the DNS server. The ACK is wrapped in UDP, IP and Ethernet, and the frame is forwarded across the LAN to the client. At the client, it is unwrapped layer by layer, up to DHCP. Why go through all the layers? Because the client could not receive the answer any other way, and now it is ready to use the network."
     },
     {
       "title": "The offer, field by field",
@@ -272,10 +273,10 @@
       "bullets": [
         "Ethernet: broadcast, from m2",
         "IP: 1.1.1.254 to 255.255.255.255",
-        "UDP 67 to 68",
+        "UDP: 67 to 68",
         "yiaddr 1.1.1.10, router 1.1.1.1, 1 hour"
       ],
-      "narration": "This slide opens up a DHCP offer. The Ethernet header goes to the broadcast MAC address FF:FF:FF:FF:FF:FF from the server's MAC address, m2. The IP header goes from the server, 1.1.1.254, to 255.255.255.255, and the protocol is 17, UDP. The UDP ports are 67, bootps, and 68, bootpc. Inside, your IP address is 1.1.1.10, the subnet mask 255.255.255.0, the router 1.1.1.1, the DNS servers 10.1.1.1 and 10.1.1.2, and the lease time 3,600 seconds, 1 hour."
+      "narration": "Let's open up a DHCP offer, layer by layer. The Ethernet header goes to the broadcast MAC address, all F's, from the server's MAC address, m2. The IP header goes from the server, 1.1.1.254, to 255.255.255.255, and its protocol is 17, which means UDP. The UDP ports are 67, called bootps, and 68, called bootpc. Inside, your IP address is 1.1.1.10, with the subnet mask 255.255.255.0. The router is 1.1.1.1, the DNS servers are 10.1.1.1 and 10.1.1.2, and the lease time is 3,600 seconds, which is 1 hour."
     },
     {
       "title": "A real capture: request and ACK",
@@ -304,7 +305,7 @@
         "Same transaction ID",
         "ACK: mask, router 192.168.1.1, DNS"
       ],
-      "narration": "The Wireshark capture from a home LAN shows the same fields in real traffic. The request, a Boot Request, comes from a laptop named nomad, with client MAC address 00:16:d3:23:68:8a; it asks for its old address, 192.168.1.101, and lists the parameters it wants: subnet mask, router, domain name and domain name server. The ACK, a Boot Reply with the same transaction ID, 0x6b3a11b7, gives subnet mask 255.255.255.0, router 192.168.1.1, and the two DNS servers 68.87.71.226 and 68.87.73.242."
+      "narration": "Here is real traffic, captured with Wireshark on a home LAN. The request, a Boot Request, comes from a laptop named nomad, with the MAC address 00:16:d3:23:68:8a. It asks for its old address, 192.168.1.101. It also lists the parameters it wants: subnet mask, router, domain name, and domain name server. The ACK, a Boot Reply, has the same transaction ID, 0x6b3a11b7. It answers every parameter that was asked for, because the client needs all of them: subnet mask 255.255.255.0, router 192.168.1.1, and two DNS servers, 68.87.71.226 and 68.87.73.242."
     },
     {
       "title": "All four in a capture",
@@ -329,11 +330,11 @@
         }
       ],
       "bullets": [
-        "Discover, Offer, Request, ACK",
-        "Server 192.168.1.200",
-        "Your IP 192.168.1.158, 6 hours"
+        "Discover, offer, request, ACK",
+        "Server: 192.168.1.200",
+        "Your IP: 192.168.1.158, 6 hours"
       ],
-      "narration": "Filtered with bootp, this capture shows all four messages. The discover and the request come from 0.0.0.0; the offer and the ACK come from the server, 192.168.1.200; all four go to 255.255.255.255. The ACK gives the client 192.168.1.158 for a lease time of 6 hours, with subnet mask 255.255.255.0, the domain name classdemo.local, and 192.168.1.1 as both router and DNS server."
+      "narration": "This capture is filtered to show only DHCP, and we see all four messages. The discover and the request come from 0.0.0.0, because the client has no address yet. The offer and the ACK come from the server, 192.168.1.200. All four go to 255.255.255.255. The ACK gives the client 192.168.1.158, for a lease time of 6 hours. It also gives the subnet mask 255.255.255.0, the domain name classdemo.local, and 192.168.1.1 as both router and DNS server."
     },
     {
       "title": "When the server says NAK",
@@ -355,9 +356,9 @@
       "bullets": [
         "Request for the old address: NAK",
         "Start over: discover, offer, request, ACK",
-        "Lease 1 day"
+        "Lease: 1 day"
       ],
-      "narration": "This wireless capture starts differently. The laptop first sends a request for its old address, and the server, 192.168.2.1, answers with a DHCP NAK: that address is not valid on this network. So the client starts over with a new transaction: discover, offer, request and ACK. The ACK gives a lease time of 1 day, the domain mshome.net, and 192.168.2.1 as router and DNS server."
+      "narration": "This wireless capture starts differently. The laptop remembers an address from another network, and first sends a request for that old address. The server, 192.168.2.1, answers with a DHCP NAK: that address is not valid on this network. So the client starts over with a new transaction: discover, offer, request and ACK. The ACK gives a lease time of 1 day, the domain mshome.net, and 192.168.2.1 as router and DNS server."
     },
     {
       "title": "Summary: DHCP",
@@ -366,8 +367,13 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "DHCP gives a joining host its IP address with a lease, in four messages: discover, offer, request and ack, sent by broadcast because the client has no address yet. It also hands out the first-hop router, the DNS server and the network mask."
+      "bullets": [
+        "Four messages: discover, offer, request, ACK",
+        "Broadcast: no address yet",
+        "A lease, renewed or returned",
+        "Also: router, DNS server, mask"
+      ],
+      "narration": "DHCP gives a joining host its IP address with a lease, in four messages: discover, offer, request and ACK. They are broadcast, because the client has no address yet. DHCP also hands out the first-hop router, the DNS server and the network mask."
     }
   ],
   "never_say": [],

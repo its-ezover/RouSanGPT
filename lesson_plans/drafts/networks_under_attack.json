@@ -15,24 +15,28 @@
   "inputs": {},
   "scenes": [
     {
-      "title": "Network security",
+      "title": "Why the Internet can be attacked",
       "slides": [],
       "picture": "none",
       "inputs": [],
       "calculator": "",
       "must_say": [],
       "bullets": [
-        "Designed for mutually trusting users",
-        "How bad guys attack",
-        "How to defend"
+        "Built for users who trusted each other",
+        "Now: billions of strangers",
+        "Learn the attacks to stop them"
       ],
-      "narration": "The Internet was not first designed with security in mind: its original picture was a group of users who trusted each other, attached to a transparent network. Today, bad guys attack it. Network security studies how they attack computer networks, how to defend networks against attacks, and how to design architectures that are immune to them."
+      "narration": "Why does the Internet need so much protection? Because it was not built for strangers. Its first users were a small group of people who knew and trusted each other. So the early protocols believe what they are told: a packet says where it comes from, and nobody checks it. Today billions of devices are connected, and some of the people behind them are criminals. Network security asks three things. How can a network be attacked, how do we defend it, and how do we build networks that cannot be attacked in this way at all? We start with the attacks, because you can only stop what you understand."
     },
     {
-      "title": "Malware",
+      "title": "Malware: programs that harm you",
       "slides": [],
-      "picture": "none",
-      "inputs": [],
+      "picture": "explainer:hierarchy",
+      "inputs": [
+        "Malware: malware",
+        "Kind: virus | worm",
+        "How it gets in: a user opens it, such as an email attachment < virus | with no user interaction < worm"
+      ],
       "calculator": "",
       "must_say": [
         {
@@ -50,17 +54,21 @@
         }
       ],
       "bullets": [
-        "Spyware, botnets",
-        "Virus: needs user interaction",
-        "Worm: no user interaction"
+        "Virus: you open it",
+        "Worm: it comes in by itself",
+        "Botnet: many infected machines, one boss"
       ],
-      "narration": "Bad guys can put malware into your host through the Internet. Malware can delete files, install spyware that collects private information, and turn your host into part of a botnet, a network of compromised devices that the attacker controls. Much malware is self-replicating. A virus needs some user interaction to infect a device, such as opening an email attachment. A worm enters a device with no explicit user interaction."
+      "narration": "Malware is software made to harm you, for example to delete files or to spy on your passwords. Most malware copies itself from one computer to the next, and it does so in two ways: as a virus or as a worm. A virus gets in when a user opens it, such as an email attachment that looks harmless. A worm gets in with no user interaction: it finds a weak program that listens to the network, and enters through it. Which one spreads faster? The worm, because it does not wait for anybody to click. The attacker often keeps control of the infected machines. Together they form a botnet, a hidden army that sends spam or attacks others on command."
     },
     {
       "title": "Denial of service",
       "slides": [],
-      "picture": "none",
-      "inputs": [],
+      "picture": "explainer:hierarchy",
+      "inputs": [
+        "Attack: denial of service",
+        "Kind: vulnerability attack | bandwidth flooding | connection flooding",
+        "How: a few crafted messages stop or crash it < vulnerability | the access link is clogged < bandwidth | many open TCP connections < connection"
+      ],
       "calculator": "",
       "must_say": [
         {
@@ -79,17 +87,17 @@
         }
       ],
       "bullets": [
-        "Vulnerability attack",
-        "Bandwidth flooding",
-        "Connection flooding",
-        "DDoS: many sources"
+        "Vulnerability attack: a few bad messages",
+        "Bandwidth flooding: fill the link",
+        "Connection flooding: use up connections",
+        "DDoS: from many machines at once"
       ],
-      "narration": "A denial of service attack, DoS, makes a network, host or other infrastructure unusable by legitimate users. There are three kinds. A vulnerability attack sends a few well-crafted messages to a vulnerable application or operating system, which can stop or crash it. A bandwidth flooding attack sends a deluge of packets, so the target's access link becomes clogged. A connection flooding attack opens a large number of half-open or fully open TCP connections. In a distributed DoS, DDoS, the attacker controls many sources that all blast traffic at the target."
+      "narration": "Some attackers do not want to steal anything. They want a service to stop, and that is called denial of service, or DoS. There are three kinds: a vulnerability attack, bandwidth flooding and connection flooding. In a vulnerability attack, a few crafted messages hit a mistake in a program and stop or crash it. In bandwidth flooding, so many packets arrive that the access link is clogged, and real users cannot get through. In connection flooding, the attacker opens many TCP connections, until the server has no room for real ones. One machine is often too weak to fill a fast link. So attackers use a whole botnet at once, and this is a distributed attack, a DDoS. It is hard to block, because the traffic comes from thousands of addresses."
     },
     {
       "title": "Sniffing and spoofing",
       "slides": [],
-      "picture": "none",
+      "picture": "anim_message_exchange:sniff_spoof",
       "inputs": [],
       "calculator": "",
       "must_say": [
@@ -109,11 +117,11 @@
         }
       ],
       "bullets": [
-        "Sniffing: passive, copies packets",
-        "Spoofing: false source address",
-        "Defenses: cryptography, authentication"
+        "Sniffing is passive: it only listens",
+        "Spoofing: a false source address",
+        "Encrypt, and check who is speaking"
       ],
-      "narration": "A packet sniffer is a passive receiver that records a copy of every packet that passes by, for example on a shared wireless or Ethernet medium. Because it is passive, it is hard to detect; the best defense is cryptography. IP spoofing injects packets with a false source address, so the receiver believes they come from someone else. End-point authentication, a way to be sure where a message really comes from, is the answer to spoofing."
+      "narration": "Two more attacks need nothing but access to the packets. In packet sniffing, host A sends a packet to host B, and attacker C, on the same wireless network, records a copy. Then attacker C sends B a packet with a false source address, the address of A. This is IP spoofing, and B believes that A is speaking. Sniffing is passive: C only listens and changes nothing, so it is very hard to notice. That is why we do not try to find the sniffer, but encrypt the data, so the copy is useless. Against spoofing, encryption is not the whole answer. B also needs end-point authentication, a way to check who really sent a message."
     },
     {
       "title": "Summary: networks under attack",
@@ -122,8 +130,13 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "Attackers spread malware through viruses and worms and build botnets. They deny service with vulnerability attacks and flooding, often distributed. They sniff packets passively and spoof source addresses. Cryptography and authentication are the main defenses."
+      "bullets": [
+        "Virus: you open it. Worm: by itself",
+        "DoS: crash it, or flood it",
+        "Sniffing: encrypt",
+        "Spoofing: authenticate"
+      ],
+      "narration": "The Internet was built on trust, and attackers use that. Malware spreads as a virus, which somebody must open, or as a worm, which needs nobody. Denial of service stops a service with a few bad messages or with a flood. Against sniffing we encrypt, and against spoofing we check who the sender is."
     }
   ],
   "never_say": [],
@@ -131,11 +144,11 @@
   "notes": "Textbook section 1.6 (Kurose 7th ed. pp. 85-88); the slides skip it.",
   "prediction": {
     "before_scene": 3,
-    "question": "An attacker sends a deluge of packets to a server's access link. Which kind of denial of service attack is that?",
-    "answer": "Bandwidth flooding."
+    "question": "An attacker sends a server far more packets than its link can carry. The server itself does not crash. Why do its users still suffer?",
+    "answer": "Their packets cannot get through the full link. This is bandwidth flooding, a denial of service attack."
   },
   "pause_question": {
     "question": "What is the difference between a virus and a worm?",
-    "answer": "A virus needs user interaction to infect a device; a worm does not."
+    "answer": "A virus needs a user to open it. A worm spreads with no user interaction."
   }
 }

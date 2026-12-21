@@ -12,7 +12,7 @@
   "inputs": {},
   "scenes": [
     {
-      "title": "Powers modulo n",
+      "title": "Powers that go round in circles",
       "slides": [],
       "picture": "none",
       "inputs": [],
@@ -26,13 +26,14 @@
         }
       ],
       "bullets": [
-        "Powers of a repeat",
-        "Order: least m with a^m ≡ 1"
+        "2, 4, 1, 2, 4, 1: powers of 2 mod 7",
+        "Order: when does the first 1 come?",
+        "The order divides phi(n)"
       ],
-      "narration": "Consider the powers of an integer a modulo n, where a and n are relatively prime. By Euler's theorem, a^phi(n) ≡ 1 (mod n), so the powers repeat. The order of a is the least positive m with a^m ≡ 1 (mod n), and it always divides phi(n)."
+      "narration": "Take the powers of 2, but keep only the remainder modulo 7. You get 2, then 4, then 8, which is 1. The next one is 2 again, then 4, then 1. The powers go round in a circle. The length of the circle is called the order: the smallest exponent that gives 1. So the order of 2 modulo 7 is 3. Now take 3 instead: 3, 2, 6, 4, 5, 1. This circle has length 6, and it visits every number from 1 to 6. How long can a circle be? By Euler's theorem, a^phi(n) is 1, and so the order always divides phi(n). Here phi(7) is 6, and both 3 and 6 divide it."
     },
     {
-      "title": "Primitive roots",
+      "title": "Primitive roots: the longest circle",
       "slides": [],
       "picture": "none",
       "inputs": [],
@@ -52,14 +53,14 @@
         }
       ],
       "bullets": [
-        "Order = phi(n): primitive root",
-        "Powers give every residue",
+        "Primitive root: visits every number",
+        "3 is a primitive root of 7",
         "2 is a primitive root of 19"
       ],
-      "narration": "If the order of a is phi(n), then a is a primitive root of n. For a prime p, the powers of a primitive root, a, a^2, up to a^(p minus 1), are distinct and give every residue from 1 to p minus 1. For example, 2 is a primitive root of 19: its powers mod 19 are 2, 4, 8, 16, 13, 7, 14, 9, 18, 17, 15, 11, 3, 6, 12, 5, 10 and 1."
+      "narration": "A number whose powers visit everything has a name: a primitive root. Its order is phi(n), the largest one possible. So 3 is a primitive root of 7, but 2 is not. For a larger example take 19, where 2 is a primitive root. Its powers modulo 19 begin with 2, 4, 8, 16, and the next one is 32, which is 13. After that come 7, 14, 9 and 18. Look at how wildly they jump. If you go on, you meet every number from 1 to 18 exactly once, and the 18th power is 1. Why do we want this? If the circle is short, an attacker can simply try all the powers. With a primitive root of a large prime, there are far too many."
     },
     {
-      "title": "Discrete logarithms",
+      "title": "Going back: the discrete logarithm",
       "slides": [],
       "picture": "none",
       "inputs": [],
@@ -79,14 +80,15 @@
         }
       ],
       "bullets": [
-        "b ≡ a^i (mod p)",
-        "i = dlog_a,p(b)",
-        "dlog of 3, base 2, mod 19 = 13"
+        "b ≡ a^i (mod p): find i",
+        "2 to which power is 3, mod 19?",
+        "2^13 = 8192 ≡ 3",
+        "So dlog of 3 is 13"
       ],
-      "narration": "Because the powers of a primitive root a reach every residue, for any b there is a unique exponent i with b ≡ a^i (mod p), between 0 and p minus 1. This exponent is the discrete logarithm, dlog_a,p(b). For example, dlog of 3 to base 2 modulo 19 is 13, because 2^13 = 8192, which is 3 mod 19."
+      "narration": "Now we ask the question the other way round. Modulo 19, 2 to which power gives 3? The exponent we look for is called the discrete logarithm. An ordinary logarithm asks the same question, but there the powers grow steadily, so you can come closer and closer. Here they jump, and being near tells you nothing. So we go through the list, power by power. The 13th one fits: 2^13 is 8192, and when we divide by 19, 3 is left over. So the discrete logarithm of 3, for the base 2 modulo 19, is 13. Because 2 is a primitive root, every number from 1 to 18 has exactly one such exponent from 1 to 18."
     },
     {
-      "title": "A one-way function",
+      "title": "Easy in one direction, hard in the other",
       "slides": [],
       "picture": "none",
       "inputs": [],
@@ -100,11 +102,11 @@
         }
       ],
       "bullets": [
-        "Exponentiation: easy",
-        "Discrete logarithm: infeasible",
-        "Basis of Diffie-Hellman"
+        "a^i mod p: fast, by squaring",
+        "From the result back to i: infeasible",
+        "Diffie-Hellman is built on this"
       ],
-      "narration": "Computing a^i mod p is easy with fast exponentiation. But for a large prime p, finding i from a^i mod p, the discrete logarithm, is considered infeasible: no efficient algorithm is known. This one-way property is the basis of Diffie-Hellman key exchange and of the ElGamal and DSA schemes."
+      "narration": "With 19, we found the exponent in 13 steps. Real cryptography uses a prime p with hundreds of digits. Going forward is still easy. To calculate a^i modulo p, we square again and again, and a few thousand steps are enough. Going back is another story. Nobody knows an efficient way to find i, even if a, p and the result are public. We say it is infeasible, which means that it would take far too long in practice. Something that is easy to do and hard to undo is called a one-way function, and cryptography loves it. In the Diffie-Hellman key exchange, two people each keep an exponent secret, and send only the power. An eavesdropper sees the powers, but cannot get the exponents back."
     },
     {
       "title": "Summary: primitive roots and discrete logarithms",
@@ -113,8 +115,13 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "A primitive root's powers run through every residue modulo a prime, so every residue has a discrete logarithm. Raising to a power is easy, but taking a discrete logarithm is hard, and public-key schemes such as Diffie-Hellman build on that gap."
+      "bullets": [
+        "Powers modulo p go round in a circle",
+        "Primitive root: the circle visits all",
+        "Discrete logarithm: find the exponent",
+        "Forward easy, back infeasible"
+      ],
+      "narration": "Modulo a prime, the powers of a number go round in a circle. For a primitive root, that circle visits every number except 0. Finding the exponent again is the discrete logarithm. Forward is fast, but going back is infeasible for a large prime, and Diffie-Hellman is built on this."
     }
   ],
   "never_say": [],
@@ -122,11 +129,11 @@
   "notes": "Textbook only: Stallings, Cryptography and Network Security, 7th ed., section 2.8 (pp. 77-84); no course slides.",
   "prediction": {
     "before_scene": 3,
-    "question": "Given the primitive root 2 modulo 19, which power of 2 gives 3? Try a guess before the discrete logarithm scene.",
-    "answer": "13: 2^13 = 8192 ≡ 3 (mod 19)."
+    "question": "Modulo 19, which power of 2 gives 3? You may try a few, before we look at the discrete logarithm.",
+    "answer": "The 13th: 2^13 = 8192, which is 3 modulo 19."
   },
   "pause_question": {
-    "question": "Why are discrete logarithms useful in cryptography?",
-    "answer": "Exponentiation mod p is easy, but the discrete logarithm is infeasible for large p."
+    "question": "Why does cryptography like the discrete logarithm so much?",
+    "answer": "Calculating a^i mod p is fast, but finding i from the result is infeasible for a large prime p."
   }
 }

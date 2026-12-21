@@ -41,11 +41,11 @@
         }
       ],
       "bullets": [
-        "Many in-flight packets",
-        "More sequence numbers, buffering",
-        "Go-Back-N, selective repeat"
+        "Many packets in flight",
+        "More sequence numbers, buffers",
+        "Go-Back-N and selective repeat"
       ],
-      "narration": "Pipelining lets the sender have multiple in-flight, yet-to-be-acknowledged packets. So the range of sequence numbers must be increased, and the sender, the receiver, or both, need buffering. There are two generic forms of pipelined protocols: Go-Back-N and selective repeat."
+      "narration": "Stop and wait left the link idle almost all the time. The cure is pipelining: the sender allows multiple in-flight packets, sent but not yet acknowledged. Think of a waiter who takes orders from several tables before going to the kitchen. But this has two consequences. Sequence numbers 0 and 1 are no longer enough, because several packets are on the way at once, so the range must be increased. And the sender, the receiver, or both, need buffers for packets that wait. There are two generic forms of pipelined protocols: Go-Back-N and selective repeat. They differ in what happens when a packet gets lost."
     },
     {
       "title": "Pipelining increases utilization",
@@ -66,15 +66,10 @@
       ],
       "bullets": [
         "3 packets: busy for 3L/R",
-        "U = 3L/R / (RTT + L/R) = 0.00081",
+        "U = 0.024 / 30.008 = 0.00081",
         "3 times higher"
       ],
-      "narration": "With 3-packet pipelining, the sender transmits three packets back to back, and it has sent the last bit of the third one after 3L over R. The first ACK still comes back at t = RTT plus L over R. So the sender is busy for 3L over R out of each RTT plus L over R: utilization increases by a factor of 3, to 0.00081.",
-      "points": [
-        "last bit transmitted",
-        "ACK arrives",
-        "0.00081"
-      ]
+      "narration": "How much does pipelining help? Take the stop and wait example again, but now the sender sends three packets back to back. The last bit of the third packet leaves at t = 3L over R. The first ACK still comes back at t = RTT plus L over R. So in each cycle, the sender is busy for 3L over R, instead of L over R. The utilization is 3L over R divided by RTT plus L over R: 0.024 divided by 30.008, which is 0.00081. 3-packet pipelining increases the utilization by a factor of 3. With more packets in flight, it would grow further."
     },
     {
       "title": "Go-Back-N compared with selective repeat",
@@ -97,9 +92,9 @@
       "bullets": [
         "GBN: cumulative ACKs",
         "GBN: one timer, resend all",
-        "SR: individual ACKs, resend one"
+        "SR: own ACK, own timer, resend one"
       ],
-      "narration": "In Go-Back-N, the sender can have up to N unacked packets in the pipeline. The receiver only sends cumulative ACKs: it doesn't ACK a packet if there is a gap before it. The sender has a timer for the oldest unacked packet, and when the timer expires, it retransmits all unacked packets. In selective repeat, the receiver sends an individual ACK for each packet, the sender keeps a timer for each unacked packet, and when one expires it retransmits only that packet."
+      "narration": "Here are the two forms side by side. In Go-Back-N, the sender can have up to N unacked packets in the pipeline. The receiver only sends cumulative ACKs. A cumulative ACK says: I have everything up to here. So the receiver does not ACK a packet if there is a gap before it. The sender has one timer, for the oldest unacked packet. When the timer expires, it retransmits all unacked packets. In selective repeat, the sender can also have up to N unacked packets. But the receiver sends an individual ACK for each packet. The sender keeps a timer for each unacked packet, and when one expires, it retransmits only that packet."
     },
     {
       "title": "The Go-Back-N sender",
@@ -125,14 +120,14 @@
       ],
       "bullets": [
         "k-bit sequence number",
-        "Window of N",
-        "ACK(n) is a cumulative ACK",
-        "timeout(n): resend n and higher"
+        "A window of up to N",
+        "ACK(n): everything up to n",
+        "timeout(n): send n and all higher"
       ],
-      "narration": "The Go-Back-N sender puts a k-bit sequence number in the packet header. It allows a window of up to N consecutive unacked packets. ACK n acknowledges all packets up to and including sequence number n: a cumulative ACK. The sender may receive duplicate ACKs. It keeps a timer for the oldest in-flight packet, and on timeout n it retransmits packet n and all higher sequence number packets in the window."
+      "narration": "Let's look closer at the Go-Back-N sender. It puts a k-bit sequence number in each packet header. It allows a window of up to N consecutive unacked packets. Picture the sequence numbers in a row. On the left are packets already ACKed, then the window: packets sent but not yet ACKed, and numbers that may still be used. To the right of the window, numbers are not usable yet. An ACK n acknowledges all packets up to and including sequence number n: a cumulative ACK. Each ACK slides the window to the right. The sender may receive duplicate ACKs. It keeps a timer for the oldest in-flight packet. On timeout n, it retransmits packet n and all higher sequence number packets in the window."
     },
     {
-      "title": "GBN in action on the slide",
+      "title": "GBN in action",
       "slides": [
         "Chapter_3_V7.01-DRRousan-July2023.pptx#51"
       ],
@@ -150,10 +145,10 @@
       ],
       "bullets": [
         "N = 4, pkt2 lost",
-        "pkt3, 4, 5 discarded: ack1 again",
+        "pkt3, 4, 5 dropped: ack1 again",
         "pkt2 timeout: send 2, 3, 4, 5"
       ],
-      "narration": "On the slide, the sender window is N = 4. Packets 0 to 3 go out, and packet 2 is lost. The receiver delivers packets 0 and 1 and sends ack0 and ack1. When packet 3 arrives, it discards it and resends ack1. Each ACK slides the sender's window, so packets 4 and 5 go out, and the receiver discards them too, resending ack1 each time; the sender ignores the duplicate ACKs. Then packet 2's timer runs out, and the sender sends packets 2, 3, 4 and 5 again, which are now delivered in order."
+      "narration": "Let's follow an example with a window of N = 4. The sender sends packets 0, 1, 2 and 3, and packet 2 is lost. The receiver delivers packets 0 and 1, and sends ack0 and ack1. Then packet 3 arrives. The receiver expected packet 2, so it discards packet 3, and sends ack1 again. Meanwhile ack0 and ack1 slide the sender's window, so packets 4 and 5 go out. The receiver discards them too, and resends ack1 each time. The sender ignores these duplicate ACKs. Then packet 2's timer runs out. The sender goes back, and sends packets 2, 3, 4 and 5 again. This time they are delivered in order. Notice the waste: packets 3, 4 and 5 had arrived fine the first time."
     },
     {
       "title": "Go-Back-N in action",
@@ -175,10 +170,10 @@
       ],
       "bullets": [
         "Packet {lost} lost",
-        "Receiver discards, re-ACKs {before}",
+        "Receiver drops the rest, re-ACKs {before}",
         "Timeout: resend {gbn_resend}"
       ],
-      "narration": "The animation plays the same case with {packets} packets, so you can watch the window move. Every packet after the lost one is thrown away at the receiver, and only ACK {before} keeps coming back. When the timer expires, the sender goes back to packet {lost}: {gbn_count} packets, {gbn_resend}, cross the link a second time."
+      "narration": "Now the same idea with {packets} packets and a window of {window}, so you can watch the window move. Watch the receiver after packet {lost} is lost. Every packet after the lost one is thrown away at the receiver, and only ACK {before} keeps coming back. When the timer expires, the sender goes back to packet {lost}, and {gbn_count} packets, {gbn_resend}, cross the link a second time."
     },
     {
       "title": "The maximum window size",
@@ -206,7 +201,7 @@
         "GBN: 2^m - 1 = 255",
         "SR: 2^m / 2 = 128"
       ],
-      "narration": "How big can the Go-Back-N window be? With m-bit sequence numbers, the window can be up to 2 to the m minus 1. The slide's example uses 8 bits, so the window can be 255. Selective repeat is limited to half the sequence numbers, 2 to the m divided by 2, which is 128, because its receiver cannot otherwise tell a retransmitted packet from a new one with the same number."
+      "narration": "How big may the window be? It depends on how many sequence numbers there are. With m-bit sequence numbers, there are 2 to the m of them. For Go-Back-N, the window can be up to 2 to the m minus 1. With 8 bits, that is 256 minus 1, which is 255. Why not all 256? If all ACKs of a full window were lost, the sender would resend packets whose numbers the receiver now expects for new data. It would accept the old packets as new ones. Selective repeat is limited even more, to half the sequence numbers: 2 to the m divided by 2, which is 128. We will see why in the next topic."
     },
     {
       "title": "Summary: Go-Back-N",
@@ -218,9 +213,10 @@
       "bullets": [
         "Up to N packets in flight",
         "Cumulative ACKs, in-order packets only",
-        "Timeout: resend every unacked packet"
+        "Timeout: resend all unacked",
+        "Window at most 2^m - 1"
       ],
-      "narration": "Go-Back-N keeps up to N packets in flight. The receiver accepts only in-order packets and sends cumulative ACKs. On a timeout the sender goes back and resends every unacked packet in the window, which is simple but can resend many packets that arrived fine."
+      "narration": "Go-Back-N keeps up to N packets in flight. The receiver accepts only in-order packets, and sends cumulative ACKs. On a timeout, the sender goes back and resends every unacked packet in the window. That is simple, but it can resend many packets that had arrived fine."
     }
   ],
   "never_say": [],
@@ -235,10 +231,10 @@
   "prediction": {
     "before_scene": 5,
     "question": "Go-Back-N with a window of {window}: packet {lost} is lost. Which packets do you think the sender resends after the timeout?",
-    "answer": "Packets {gbn_resend}: the whole window."
+    "answer": "Packets {gbn_resend}: everything from the lost packet on."
   },
   "pause_question": {
     "question": "What does a cumulative ACK n mean in Go-Back-N?",
-    "answer": "All packets up to and including sequence number n arrived."
+    "answer": "All packets up to and including sequence number n have arrived."
   }
 }

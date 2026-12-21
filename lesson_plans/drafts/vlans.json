@@ -31,11 +31,11 @@
         }
       ],
       "bullets": [
-        "A user moves between departments",
+        "A user moves to another department",
         "One broadcast domain: ARP, DHCP everywhere",
         "Security, privacy, efficiency"
       ],
-      "narration": "Consider a CS user who moves office to EE, but wants to stay connected to the CS switch. And consider a single broadcast domain: all layer-2 broadcast traffic, such as ARP and DHCP, must cross the entire LAN, which raises security, privacy and efficiency issues. Virtual LANs answer both problems."
+      "narration": "Here are two problems with one big switched LAN. First, a computer science user moves into an office in the electrical engineering building, but still wants to be on the CS network. Second, the whole LAN is a single broadcast domain. All layer-2 broadcast traffic, such as ARP and DHCP, must cross the entire LAN. That wastes capacity. And it raises security and privacy issues, because every department sees the others' broadcasts. Rewiring the building would fix it, but that is expensive. Virtual LANs solve both problems in software."
     },
     {
       "title": "Port-based VLANs",
@@ -54,11 +54,11 @@
         }
       ],
       "bullets": [
-        "Many virtual LANs, one physical LAN",
-        "Ports grouped by software",
-        "EE: 1-8, CS: 9-15"
+        "Many virtual LANs on one physical LAN",
+        "Ports grouped in software",
+        "EE: ports 1 to 8. CS: ports 9 to 15"
       ],
-      "narration": "Switches supporting VLAN capabilities can be configured to define multiple virtual LANs over a single physical LAN infrastructure. In a port-based VLAN, switch ports are grouped, by switch management software, so that a single physical switch operates as multiple virtual switches. On the slide, Electrical Engineering uses VLAN ports 1 to 8, and Computer Science uses VLAN ports 9 to 15."
+      "narration": "Switches that support VLANs can be configured to create several virtual LANs on top of one physical LAN. In a port-based VLAN, the switch management software groups the switch ports. Then a single physical switch acts as several virtual switches. In this example, Electrical Engineering uses the VLAN with ports 1 to 8. Computer Science uses the VLAN with ports 9 to 15. To move the CS user's office, the admin simply puts the new office's port into the CS VLAN."
     },
     {
       "title": "Isolation and forwarding between VLANs",
@@ -84,10 +84,10 @@
       ],
       "bullets": [
         "Ports 1-8 reach only 1-8",
-        "Dynamic membership",
+        "Membership can change",
         "Between VLANs: a router"
       ],
-      "narration": "Traffic isolation: frames to and from ports 1 to 8 can only reach ports 1 to 8. A VLAN can also be defined by the MAC addresses of the endpoints, rather than by switch port. Membership is dynamic: ports can be dynamically assigned among VLANs. Forwarding between VLANs is done by routing, just as with separate switches."
+      "narration": "What does that grouping give us? Traffic isolation: frames to and from ports 1 to 8 can only reach ports 1 to 8. So a broadcast in EE never reaches CS. A VLAN can also be defined by the MAC addresses of the hosts, instead of by switch port. Membership is dynamic: ports can be moved between VLANs at any time. But what if EE wants to send data to CS? Forwarding between VLANs is done by routing, just as if they were separate switches. In practice, vendors sell combined switches and routers."
     },
     {
       "title": "VLANs spanning multiple switches",
@@ -112,11 +112,11 @@
         }
       ],
       "bullets": [
-        "Trunk port between switches",
-        "EE: 2, 3, 5; CS: 4, 6, 7, 8",
+        "A trunk port links the switches",
+        "EE: ports 2, 3, 5. CS: ports 4, 6, 7, 8",
         "802.1q adds the VLAN ID"
       ],
-      "narration": "When VLANs span multiple switches, a trunk port carries frames between VLANs defined over multiple physical switches. On the slide, ports 2, 3 and 5 belong to the EE VLAN, and ports 4, 6, 7 and 8 to the CS VLAN. Frames forwarded within a VLAN between switches can't be vanilla 802.1 frames: they must carry VLAN ID information. The 802.1q protocol adds and removes the additional header fields for frames forwarded between trunk ports."
+      "narration": "What if a VLAN spans two switches? Between them runs a trunk port, which carries frames of all the VLANs from one switch to the other. In this example, ports 2, 3 and 5 belong to the EE VLAN, and ports 4, 6, 7 and 8 to the CS VLAN. But here is a problem. When a frame arrives over the trunk, how does the other switch know which VLAN it belongs to? A normal 802.1 frame has no field for that. So frames sent between trunk ports must carry a VLAN ID. The 802.1q protocol adds those extra header fields when a frame enters the trunk, and removes them when it leaves."
     },
     {
       "title": "The 802.1Q frame",
@@ -136,11 +136,11 @@
         }
       ],
       "bullets": [
-        "Tag Protocol Identifier: 0x8100",
+        "Tag protocol identifier: 0x8100",
         "12-bit VLAN ID, 3-bit priority",
-        "CRC recomputed"
+        "The CRC is recomputed"
       ],
-      "narration": "The 802.1Q VLAN frame is an Ethernet frame with a tag added after the source address: a 2-byte Tag Protocol Identifier, with the value 81-00, and Tag Control Information, which holds a 12-bit VLAN ID field and a 3-bit priority field, like the IP type of service. The value 0x8100 indicates an IEEE 802.1Q frame. Because the frame changed, the CRC is recomputed."
+      "narration": "What does such a tagged frame look like? The 802.1Q frame is an ordinary Ethernet frame, with a tag added after the source address. The tag starts with a 2-byte Tag Protocol Identifier, with the value 81-00. The value 0x8100 tells the receiver that this is an IEEE 802.1Q frame. Then comes the Tag Control Information. It holds a 12-bit VLAN ID field, and a 3-bit priority field, similar to the type of service in IP. 12 bits allow 4096 VLAN IDs. Because the frame has changed, its CRC must be computed again."
     },
     {
       "title": "A VLAN configuration example",
@@ -164,7 +164,7 @@
         "Trunk port: allowed vlan 2-4",
         "Save: copy running-config"
       ],
-      "narration": "A Cisco Packet Tracer example builds two VLANs on two switches. PC 1 and PC 2, 192.168.1.2 and 192.168.1.3, and PC 6 are in VLAN 2; PC 3, PC 4 and PC 5 are in VLAN 3. On Switch 1, interface fastEthernet 0/2 gets switchport mode access and switchport access vlan 2, and 0/4 gets vlan 3. Interface fastEthernet 0/1, the link to Switch 2, gets switchport mode trunk, with trunk allowed vlan 2-4, so tagged frames of both VLANs cross it. Finally, copy running-config startup-config saves the configuration."
+      "narration": "Here is a Cisco Packet Tracer example, with two VLANs on two switches. PC 1, PC 2 and PC 6 are in VLAN 2, and PC 3, PC 4 and PC 5 are in VLAN 3. On Switch 1, interface fastEthernet 0/2 gets switchport mode access, and switchport access vlan 2. An access port belongs to exactly one VLAN, and its host never sees a tag. Interface 0/4 gets vlan 3 in the same way. Interface fastEthernet 0/1, the link to Switch 2, gets switchport mode trunk, with allowed vlan 2-4. So tagged frames of both VLANs can cross it. Finally, copy running-config startup-config saves the configuration, so it survives a restart."
     },
     {
       "title": "Summary: VLANs",
@@ -173,8 +173,13 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "VLANs split one physical LAN into several virtual ones, by port or by MAC address, isolating their broadcast traffic. Forwarding between VLANs takes a router, and VLANs that span switches use trunk ports with 802.1Q tags carrying a 12-bit VLAN ID."
+      "bullets": [
+        "Several virtual LANs on one switch",
+        "Broadcasts stay inside a VLAN",
+        "Between VLANs: a router",
+        "Trunks: 802.1Q tags with a VLAN ID"
+      ],
+      "narration": "VLANs split one physical LAN into several virtual ones, by port or by MAC address, and keep their broadcast traffic apart. Forwarding between VLANs needs a router. VLANs that span switches use trunk ports, with 802.1Q tags that carry a 12-bit VLAN ID."
     }
   ],
   "never_say": [],
@@ -183,10 +188,10 @@
   "prediction": {
     "before_scene": 3,
     "question": "In a port-based VLAN, can a frame from port 2, in the EE VLAN, reach port 10, in the CS VLAN, directly?",
-    "answer": "No: traffic is isolated; it must go through a router."
+    "answer": "No: the traffic is isolated, so it must go through a router."
   },
   "pause_question": {
-    "question": "Which field does 802.1Q add to frames sent over a VLAN trunk port?",
-    "answer": "A tag with a 12-bit VLAN ID (and 0x8100 as its identifier)."
+    "question": "Which field does 802.1Q add to frames sent over a VLAN trunk?",
+    "answer": "A tag with a 12-bit VLAN ID, introduced by the value 0x8100."
   }
 }

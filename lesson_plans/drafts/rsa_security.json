@@ -14,7 +14,7 @@
   "inputs": {},
   "scenes": [
     {
-      "title": "Five attacks on RSA",
+      "title": "Five ways to attack RSA",
       "slides": [
         "Ch09-Public-Key Cryptography and RSA.pdf#30"
       ],
@@ -33,12 +33,12 @@
       ],
       "bullets": [
         "Brute force",
-        "Mathematical",
+        "Mathematical: factoring",
         "Timing",
-        "Hardware fault",
+        "Hardware faults",
         "Chosen ciphertext"
       ],
-      "narration": "There are five possible approaches to attacking RSA. Brute force tries all possible private keys. Mathematical attacks are several approaches, all equivalent in effort to factoring the product of two primes. Timing attacks depend on the running time of the decryption algorithm. Hardware fault-based attacks induce hardware faults in the processor that is generating digital signatures. And chosen ciphertext attacks exploit properties of the RSA algorithm."
+      "narration": "How could someone break RSA? There are five approaches. Brute force tries all possible private keys, which is hopeless with keys of thousands of bits. Mathematical attacks come in several forms, but all of them are as hard as factoring the product of the two primes. Timing attacks watch how long the decryption takes. Hardware fault attacks disturb the processor while it makes a signature, and learn from its mistakes. Chosen ciphertext attacks use properties of the RSA algorithm itself. Notice that only the first two attack the mathematics. The others attack the way RSA is used or built."
     },
     {
       "title": "The factoring problem",
@@ -64,10 +64,10 @@
       ],
       "bullets": [
         "Factor n, then phi(n), then d",
-        "Find phi(n): same as factoring",
-        "Find d: as hard as factoring"
+        "Finding phi(n) directly: just as hard",
+        "Finding d directly: no easier"
       ],
-      "narration": "There are three approaches to attacking RSA mathematically. Factor n into its two prime factors, which enables calculating phi(n) = (p minus 1) times (q minus 1), and then d, the inverse of e mod phi(n). Determine phi(n) directly without first determining p and q, which is equivalent to factoring n. Finding d directly is no easier. So RSA's security rests on factoring being hard."
+      "narration": "Let's look at the mathematical attacks. The first is to factor n into its two primes, p and q. Then the attacker computes phi(n) = (p minus 1) times (q minus 1). And then d, which is the inverse of e mod phi(n), with the extended Euclidean algorithm. Everything after the factoring is easy. Could the attacker skip the factoring, and find phi(n) directly? That turns out to be equivalent to factoring n. And finding d directly is no easier either. So the security of RSA rests on one thing: factoring a large n is hard."
     },
     {
       "title": "Progress in factoring",
@@ -91,7 +91,7 @@
         "663 bits: 2005",
         "768 bits: 2009"
       ],
-      "narration": "Table 9.5 tracks progress in RSA factorization. A 100-digit number, 332 bits, was factored in April 1991; 129 digits, 428 bits, in April 1994; 155 digits, 512 bits, in August 1999; 200 digits, 663 bits, in May 2005; and 232 digits, 768 bits, in December 2009. So RSA keys must stay well ahead of these sizes."
+      "narration": "How hard is factoring in practice? Let's look at the records. A number of 100 digits, which is 332 bits, was factored in April 1991. 129 digits, 428 bits, fell in April 1994. 155 digits, 512 bits, fell in August 1999. 200 digits, 663 bits, fell in May 2005. And 232 digits, 768 bits, fell in December 2009. So every few years, the record grows. RSA keys must stay well ahead of these sizes, which is why 1024 bits is the least, and 2048 bits is common today."
     },
     {
       "title": "Timing attacks",
@@ -116,11 +116,11 @@
         }
       ],
       "bullets": [
-        "Kocher: measure decryption time",
-        "Ciphertext-only",
-        "Time reveals the key's bits"
+        "Kocher: measure the decryption time",
+        "Needs only ciphertext",
+        "The time gives away the key bits"
       ],
-      "narration": "Paul Kocher demonstrated that a snooper can determine a private key by keeping track of how long a computer takes to decipher messages. Timing attacks apply not just to RSA, but to other public-key systems too, and they are alarming for two reasons: they come from a completely unexpected direction, and they are ciphertext-only attacks. Modular exponentiation is done bit by bit, with an extra modular multiplication only on the 1 bits, so the running time reveals the bits."
+      "narration": "In the 1990s, Paul Kocher showed something alarming. A snooper can find a private key just by measuring how long a computer takes to decrypt messages. Remember square and multiply. Every bit of the exponent costs a squaring, but only the 1 bits cost an extra multiplication. So decryption with many 1 bits takes a little longer. By timing many decryptions, the attacker learns the key bit by bit. Timing attacks are alarming for two reasons. They come from a completely unexpected direction, not the mathematics. And they need only the ciphertext. They work against other public-key systems too."
     },
     {
       "title": "Countermeasures",
@@ -141,11 +141,11 @@
         }
       ],
       "bullets": [
-        "Constant exponentiation time",
+        "Constant time",
         "Random delay",
         "Blinding"
       ],
-      "narration": "There are three countermeasures. Constant exponentiation time: ensure all exponentiations take the same time before returning a result, a simple fix that degrades performance. Random delay: add a random delay to confuse the timing attack. Blinding: multiply the ciphertext by a random number before performing exponentiation, which prevents the attacker from knowing which ciphertext bits are being processed."
+      "narration": "How do we stop a timing attack? There are three countermeasures. The first is constant exponentiation time: every exponentiation takes the same time before it returns. That is simple, but it makes every decryption as slow as the slowest one. The second is a random delay, which adds noise so that the times are confusing. The third is blinding. The ciphertext is multiplied by a random number before the exponentiation. So the attacker no longer knows which number is really being processed, and the measured times tell nothing about the bits."
     },
     {
       "title": "Chosen ciphertext attacks",
@@ -164,11 +164,11 @@
         }
       ],
       "bullets": [
-        "Adversary picks ciphertexts",
-        "Gets the plaintexts",
-        "Counter: padding such as OAEP"
+        "The attacker picks ciphertexts",
+        "And gets the plaintexts",
+        "Defense: padding such as OAEP"
       ],
-      "narration": "In a chosen ciphertext attack, the adversary chooses a number of ciphertexts and is given the corresponding plaintexts, decrypted with the target's private key. The adversary exploits properties of RSA, selecting blocks of data that, once processed with the private key, yield the information needed for cryptanalysis. To counter it, practical RSA pads the plaintext with a random, structured encoding before encryption, such as OAEP."
+      "narration": "In a chosen ciphertext attack, the attacker picks some ciphertexts, and gets the target to decrypt them with the private key. That sounds strange, but systems that decrypt automatically can be tricked into it. The attacker chooses blocks so that, after the private key works on them, they reveal what is needed. This uses the mathematical structure of RSA: plain RSA treats numbers in a very regular way. To defend, practical RSA never encrypts the bare message. It first pads it with a random, structured encoding, such as OAEP. Then a chosen ciphertext no longer leads to a useful plaintext."
     },
     {
       "title": "The chapter's map",
@@ -189,9 +189,9 @@
       ],
       "bullets": [
         "Public-key principles and requirements",
-        "RSA: algorithm, computation, security"
+        "RSA: the algorithm, computing, security"
       ],
-      "narration": "The chapter's summary lists its two halves. Public-key cryptosystems: their principles, their applications, the requirements for public-key cryptography, and public-key cryptanalysis. And the RSA algorithm: the description of the algorithm, its computational aspects, and the security of RSA."
+      "narration": "Let's look back at the chapter. Its first half was public-key cryptosystems in general. We saw their principles, their applications, the requirements, and public-key cryptanalysis. Its second half was the RSA algorithm: how it works, how its numbers are computed, and the security of RSA. With that, you can follow every step from the idea of two keys to a working, safe system."
     },
     {
       "title": "Summary: the security of RSA",
@@ -200,8 +200,12 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "RSA can be attacked by brute force, by factoring n, by timing the decryption, by inducing hardware faults, or with chosen ciphertexts. Large keys defeat brute force and factoring, constant time, random delays and blinding defeat timing attacks, and padding defeats chosen ciphertext attacks."
+      "bullets": [
+        "Large keys: against factoring",
+        "Timing: constant time, delay, blinding",
+        "Padding: against chosen ciphertexts"
+      ],
+      "narration": "RSA can be attacked by brute force, by factoring n, by timing the decryption, with hardware faults, or with chosen ciphertexts. Large keys defeat brute force and factoring. Constant time, random delays and blinding defeat timing attacks. And padding such as OAEP defeats chosen ciphertext attacks."
     }
   ],
   "never_say": [],
@@ -209,11 +213,11 @@
   "notes": "OAEP (scene 5) is from the textbook, section 9.2 (Stallings p. 304), not the slides.",
   "prediction": {
     "before_scene": 3,
-    "question": "Can an attacker who measures only how long RSA decryption takes learn the private key?",
-    "answer": "Yes: that is a timing attack, as Kocher showed."
+    "question": "Could an attacker learn an RSA private key only by measuring how long each decryption takes?",
+    "answer": "Yes: that is a timing attack, as Kocher showed. The 1 bits of the key cost extra time."
   },
   "pause_question": {
     "question": "What does blinding do against RSA timing attacks?",
-    "answer": "It multiplies the ciphertext by a random number before exponentiation, hiding which bits are processed."
+    "answer": "It multiplies the ciphertext by a random number before the exponentiation, so the times reveal nothing about the key bits."
   }
 }

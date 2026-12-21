@@ -15,8 +15,10 @@
   },
   "scenes": [
     {
-      "title": "Testing primality",
-      "slides": ["Ch02-Number Theory.pdf#37"],
+      "title": "Is this large number prime?",
+      "slides": [
+        "Ch02-Number Theory.pdf#37"
+      ],
       "picture": "course_slide",
       "inputs": [],
       "calculator": "",
@@ -29,15 +31,17 @@
         }
       ],
       "bullets": [
-        "n - 1 = 2^k q, q odd",
-        "Pick a random base",
-        "Square roots of 1: only 1 and n - 1"
+        "Dividing by everything: far too slow",
+        "Fermat: for a prime, a^(n - 1) ≡ 1",
+        "n - 1 = 2^k q, with q odd"
       ],
-      "narration": "Cryptography needs large primes, and checking them by trial division is far too slow. The Miller-Rabin test is a fast probabilistic test. It writes n minus 1 = 2^k times q, with q odd, picks a random a with 1 less than a, and a less than n minus 1, and uses two properties of a prime n: a^(n minus 1) is 1 mod n, and the only square roots of 1 mod n are 1 and n minus 1."
+      "narration": "RSA needs prime numbers with hundreds of digits. How can we test one? Dividing by all smaller numbers would take longer than the universe is old. But there is a trick: a prime number behaves in a special way, and we can check that behaviour. By Fermat's theorem, if n is prime, then a^(n minus 1) is 1 modulo n. Primes have a second property. If a square is 1 modulo a prime n, the number we squared was 1 or n minus 1, and nothing else. The Miller-Rabin test checks both at once. To see squares, it takes all the twos out of n minus 1, and writes it as 2^k times q, where q is odd. For n = 13, that is 12 = 2^2 times 3."
     },
     {
       "title": "The test",
-      "slides": ["Ch02-Number Theory.pdf#40"],
+      "slides": [
+        "Ch02-Number Theory.pdf#40"
+      ],
       "picture": "course_slide",
       "inputs": [],
       "calculator": "",
@@ -51,11 +55,11 @@
         }
       ],
       "bullets": [
-        "a^q mod n = 1: inconclusive",
-        "Some value = n - 1: inconclusive",
-        "Otherwise: composite"
+        "Start: a^q mod n. Then keep squaring",
+        "1 at the start, or n - 1: inconclusive",
+        "Neither: composite, for sure"
       ],
-      "narration": "So the test computes a^q mod n. If it is 1, the answer is inconclusive: n may be prime. Otherwise it squares repeatedly, j = 0 to k minus 1, and if any a^(2^j q) mod n equals n minus 1, the answer is again inconclusive. If none does, n is certainly composite."
+      "narration": "Now the test itself. Pick a random number a, and calculate a^q modulo n. Then square it again and again, until you reach a^(n minus 1). For a prime, the end must be 1. And the step before the first 1 can only be n minus 1. So there are two good signs: the list starts with 1, or n minus 1 appears in it. In both cases the answer is inconclusive, which means that n may be prime, but we have no proof. If neither sign appears, n does not behave like a prime. Then n is certainly composite, which means it is a product of smaller numbers. Notice something surprising: we then know that n has factors, but we have no idea what they are."
     },
     {
       "title": "Miller-Rabin for n = {n}, a = {a}",
@@ -76,14 +80,16 @@
       ],
       "bullets": [
         "{n1} = 2^{k} x {q}",
-        "Sequence: {seq}",
-        "Verdict: {verdict}"
+        "Look for {n1}, or a 1 at the start",
+        "{verdict}"
       ],
-      "narration": "For n = {n}: n minus 1 = {n1} = 2^{k} times {q}. With a = {a}, a^q mod n = {first}, and squaring gives the sequence {seq}. The verdict is: {verdict}."
+      "narration": "Let's test n = {n} with the random number a = {a}. First we take out the twos: n minus 1 is {n1}, and that is 2^{k} times {q}. So the list starts with {a}^{q} modulo {n}, and each new row is the square of the row before. What do we look for? A 1 at the very start, or the number {n1} anywhere. The list is {seq}. With these numbers, the verdict is: {verdict}."
     },
     {
       "title": "Repeating the test",
-      "slides": ["Ch02-Number Theory.pdf#42"],
+      "slides": [
+        "Ch02-Number Theory.pdf#42"
+      ],
       "picture": "course_slide",
       "inputs": [],
       "calculator": "",
@@ -96,10 +102,11 @@
         }
       ],
       "bullets": [
-        "Composite passes: < 1/4",
-        "t tests: < 4^(-t)"
+        "A composite passes: less than 1/4",
+        "Ten tests: less than 1 in a million",
+        "Then we accept n as prime"
       ],
-      "narration": "A composite n passes the test for a random a with probability less than 1 over 4. So repeating it t times with different random values of a, a composite passes all t tests with probability less than 4^(minus t): with t = 10, less than 10^(minus 6). A number that passes many tests is accepted as prime."
+      "narration": "What is an inconclusive answer worth? A composite number can be lucky with one value of a. But mathematicians proved that this happens with probability less than 1 over 4. So we repeat the test with a new random a. To pass twice, the number must be lucky twice, so the probability is less than 1 over 16. After t tests it is less than 4^(minus t). For t = 10 that is less than one in a million. After enough tests we accept n as prime. It is not a proof, but the chance of a mistake becomes smaller than the chance that the computer itself makes an error."
     },
     {
       "title": "Summary: Miller-Rabin",
@@ -108,8 +115,13 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "Miller-Rabin writes n minus 1 as 2^k q and follows a^q, squaring k times. If the sequence never starts at 1 and never reaches n minus 1, n is composite; otherwise n is probably prime, and repeated tests with new values of a make a mistake vanishingly unlikely."
+      "bullets": [
+        "n - 1 = 2^k q",
+        "Start with a^q, then square",
+        "Composite: certain. Prime: very likely",
+        "Repeat with new values of a"
+      ],
+      "narration": "Miller-Rabin tests a number by its behaviour, without looking for factors. It starts with a^q modulo n and keeps squaring. If the list neither starts with 1 nor contains n minus 1, n is composite for sure. Otherwise n may be prime, and each repeated test makes a mistake at least four times less likely."
     }
   ],
   "never_say": [],
@@ -117,11 +129,11 @@
   "notes": "Textbook only: Stallings, Cryptography and Network Security, 7th ed., section 2.6 (pp. 69-73); no course slides.",
   "prediction": {
     "before_scene": 3,
-    "question": "Miller-Rabin says 'inconclusive'. Does that prove n is prime?",
-    "answer": "No: n is only probably prime; a composite passes one test with probability below 1/4."
+    "question": "One Miller-Rabin test says inconclusive. Does that prove that n is prime?",
+    "answer": "No. A composite number can be lucky, so we repeat the test with other values of a."
   },
   "pause_question": {
-    "question": "For Miller-Rabin, how is n - 1 written?",
-    "answer": "As 2^k times q, with q odd."
+    "question": "Miller-Rabin says that a number is composite. Do we now know its factors?",
+    "answer": "No. The test only shows that the number is not prime. It never finds a factor."
   }
 }

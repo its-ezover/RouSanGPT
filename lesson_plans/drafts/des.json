@@ -27,14 +27,14 @@
         }
       ],
       "bullets": [
-        "1977, FIPS PUB 46",
-        "64-bit blocks",
-        "56-bit key"
+        "A standard since 1977",
+        "Blocks of 64 bits",
+        "A key of 56 bits"
       ],
-      "narration": "The Data Encryption Standard, DES, was adopted in 1977 by the National Bureau of Standards, now NIST, as FIPS PUB 46. Data are encrypted in 64-bit blocks using a 56-bit key, and the algorithm transforms 64-bit input in a series of steps into a 64-bit output. The same steps, with the same key, reverse the encryption."
+      "narration": "In the 1970s, banks and governments needed one cipher that everyone could trust and use. So in 1977 the National Bureau of Standards, today called NIST, adopted the Data Encryption Standard, DES. For decades it was the most widely used cipher in the world. DES is a block cipher. It encrypts data in blocks of 64 bits, which is 8 characters of text. Its key has 56 bits. Each 64-bit plaintext block goes through a series of steps, and comes out as a 64-bit ciphertext block. The same steps, with the same key, undo the encryption. Why is that? DES is built as a Feistel cipher, and for those, decryption is the same machine run with the subkeys reversed."
     },
     {
-      "title": "DES encryption",
+      "title": "DES encryption: three phases",
       "slides": [],
       "picture": "none",
       "inputs": [],
@@ -54,11 +54,12 @@
         }
       ],
       "bullets": [
-        "Initial permutation IP",
-        "16 Feistel rounds, 48-bit subkeys",
-        "Swap, then IP^-1"
+        "First: a permutation, IP",
+        "Then 16 Feistel rounds",
+        "Each round: its own 48-bit subkey",
+        "Swap the halves, then IP^-1"
       ],
-      "narration": "DES encryption has three phases. First, the 64-bit plaintext passes through an initial permutation, IP. Then come 16 rounds of the same Feistel function, each with its own 48-bit subkey produced from the key by a combination of a left circular shift and a permutation. The output of the last round has its halves swapped, and the inverse initial permutation, IP^(minus 1), produces the 64-bit ciphertext."
+      "narration": "How does one block travel through DES? There are three phases. First, the 64 bits are put in a new order by the initial permutation, IP. A permutation only moves bits, it changes none of them. Then comes the main part: 16 rounds of the same Feistel function. Each round splits the block into two halves of 32 bits, and mixes one half into the other. Each round also needs its own key, so DES makes 16 subkeys of 48 bits from the 56-bit key. It does this by rotating the key bits a little before each round, and then picking 48 of them with a permutation. That way every round sees a different selection of key bits. At the end, the two halves are swapped once more, and the inverse permutation, IP to the minus 1, gives the ciphertext."
     },
     {
       "title": "The round function",
@@ -76,12 +77,12 @@
         }
       ],
       "bullets": [
-        "Expand 32 to 48 bits",
-        "XOR the subkey",
-        "Eight S-boxes: 6 bits to 4",
-        "Permutation P"
+        "Expand 32 bits to 48",
+        "XOR with the subkey",
+        "Eight S-boxes: 6 bits in, 4 out",
+        "Mix the 32 bits with P"
       ],
-      "narration": "Inside each round, the function F takes the 32-bit right half. An expansion permutation E expands it to 48 bits, which are XORed with the 48-bit subkey. The result passes through eight S-boxes, each mapping 6 input bits to 4 output bits, giving 32 bits, which are then permuted by the permutation P. The S-boxes are the nonlinear heart of DES."
+      "narration": "What happens inside the round function F? It takes the right half, which has 32 bits. But the subkey has 48 bits, so first an expansion step E stretches the 32 bits to 48, by using some bits twice. Now the two can be XORed. Next come the S-boxes, and they are the heart of DES. There are eight S-boxes, and each takes 6 input bits and gives 4 output bits, from a fixed table. Eight times 4 makes 32 bits again. Why are the S-boxes so important? Every other step only moves bits or XORs them, which is linear and easy to solve with equations. The S-boxes are the only part that is not linear. Last, the permutation P moves the 32 bits around, so that each S-box affects several S-boxes in the next round."
     },
     {
       "title": "DES decryption",
@@ -98,10 +99,11 @@
         }
       ],
       "bullets": [
-        "Same algorithm",
-        "Subkeys K_16 to K_1"
+        "The same algorithm",
+        "Subkeys from K_16 down to K_1",
+        "F is never undone"
       ],
-      "narration": "As with any Feistel cipher, DES decryption uses the same algorithm as encryption, except that the subkeys are applied in reverse order: K_16 in the first round, and K_1 in the last."
+      "narration": "And how do we decrypt? Because DES is a Feistel cipher, we need no new algorithm. Decryption uses the same steps as encryption, but the subkeys are applied in reverse order. K_16 is used in the first round, and K_1 in the last. Think of it like a film run backwards: the last change made is the first one to be undone. The S-boxes never have to be run backwards. Each round only XORed their output into one half, and XORing the same output again removes it. So one chip can encrypt and decrypt, which made DES cheap to build into hardware."
     },
     {
       "title": "Summary: DES",
@@ -110,8 +112,13 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "DES encrypts 64-bit blocks with a 56-bit key: an initial permutation, 16 Feistel rounds with 48-bit subkeys and eight S-boxes, a swap, and the inverse permutation. Decryption runs the same steps with the subkeys reversed."
+      "bullets": [
+        "64-bit blocks, 56-bit key",
+        "IP, 16 rounds, swap, IP^-1",
+        "S-boxes: the non-linear part",
+        "Decrypt: subkeys reversed"
+      ],
+      "narration": "DES encrypts 64-bit blocks with a 56-bit key. A permutation comes first, then 16 Feistel rounds, each with a 48-bit subkey, then a swap and the inverse permutation. The eight S-boxes are its non-linear heart. Decryption runs the same steps with the subkeys in reverse order."
     }
   ],
   "never_say": [],
@@ -119,11 +126,11 @@
   "notes": "Textbook only: Stallings, Cryptography and Network Security, 7th ed., section 4.2 (pp. 133-137); no course slides.",
   "prediction": {
     "before_scene": 2,
-    "question": "DES works on 64-bit blocks. How long do you think its effective key is?",
+    "question": "DES works on blocks of 64 bits. How many bits do you think the DES key has?",
     "answer": "56 bits."
   },
   "pause_question": {
-    "question": "How many rounds does DES have, and how big is each round's subkey?",
+    "question": "How many rounds does DES have, and how many bits does each round's subkey have?",
     "answer": "16 rounds, each with a 48-bit subkey."
   }
 }

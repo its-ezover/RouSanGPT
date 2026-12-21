@@ -469,6 +469,8 @@ def _internet_checksum(visual):
     for k, (word, add, total, note) in enumerate(rows):
         if k == 0:
             steps.append(f"the first 16-bit word, {add}, is where the sum starts")
+        elif not word:
+            steps.append(f"last, flip every bit of the sum: 0 becomes 1 and 1 becomes 0, which gives the checksum, {total}")
         else:
             steps.append(f"add word {word}, {add}, in binary: the sum becomes {total}"
                          + (", and the carry that came out of the top bit was added back at the bottom"

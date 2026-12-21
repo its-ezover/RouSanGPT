@@ -13,8 +13,10 @@
   "inputs": {},
   "scenes": [
     {
-      "title": "The modulus",
-      "slides": ["Ch02-Number Theory.pdf#14"],
+      "title": "Counting on a clock",
+      "slides": [
+        "Ch02-Number Theory.pdf#14"
+      ],
       "picture": "course_slide",
       "inputs": [],
       "calculator": "",
@@ -29,13 +31,15 @@
       "bullets": [
         "a mod n: the remainder",
         "-11 mod 7 = 3",
-        "73 ≡ 4 (mod 23)"
+        "Same remainder: congruent"
       ],
-      "narration": "For a positive integer n, a mod n is the remainder when a is divided by n. So 11 mod 7 = 4, and for a negative number the remainder is still between 0 and n minus 1: minus 11 mod 7 = 3, because minus 11 = minus 2 times 7 plus 3. Two integers are congruent modulo n if they have the same remainder: 73 is congruent to 4 modulo 23, written 73 ≡ 4 (mod 23)."
+      "narration": "What time is it 5 hours after 10 o'clock? You say 3, not 15, because a clock starts again after 12. Modular arithmetic counts in just this way, and the 12 is called the modulus. For any positive integer n, a mod n means the remainder when a is divided by n. So 11 mod 7 = 4, because 7 fits once, and 4 is left. What about minus 11 mod 7? The remainder must not be negative, so we go down to minus 14 and then up by 3. The answer is 3. Two numbers with the same remainder are called congruent: 73 and 4 both leave 4 when divided by 23, so 73 ≡ 4 (mod 23)."
     },
     {
-      "title": "Properties of modular arithmetic",
-      "slides": ["Ch02-Number Theory.pdf#16"],
+      "title": "Reduce whenever you like",
+      "slides": [
+        "Ch02-Number Theory.pdf#16"
+      ],
       "picture": "course_slide",
       "inputs": [],
       "calculator": "",
@@ -48,15 +52,17 @@
         }
       ],
       "bullets": [
-        "Reduce at any step",
+        "Reduce first, or at the end: same result",
         "(11 + 15) mod 8 = 2",
-        "Same for multiplication"
+        "(11 x 15) mod 8 = 5"
       ],
-      "narration": "Modular arithmetic lets us reduce at any step. (a + b) mod n = [(a mod n) + (b mod n)] mod n, and the same holds for subtraction and multiplication. For example, with n = 8: (11 + 15) mod 8 = 26 mod 8 = 2, and [(11 mod 8) + (15 mod 8)] mod 8 = (3 + 7) mod 8 = 2 as well. RSA uses this property to keep its numbers small."
+      "narration": "Here is the property that makes this so useful. You may take the remainder at the end, or at any step before, and the result is the same. Let's test it with 11 and 15, modulo 8. First add, then reduce: 26 mod 8 = 2. Now reduce first: 11 becomes 3 and 15 becomes 7, and 3 plus 7 is 10, which is 2 again. Multiplication works too: 11 times 15 is 165, and that is 5 modulo 8. With the small numbers, 3 times 7 is 21, and that is also 5. In symbols, we may write a mod n in place of a. Why does it matter? RSA multiplies huge numbers again and again. Because it reduces after each step, the numbers never grow longer than the modulus."
     },
     {
-      "title": "Z_n and inverses",
-      "slides": ["Ch02-Number Theory.pdf#23"],
+      "title": "Can we also divide?",
+      "slides": [
+        "Ch02-Number Theory.pdf#23"
+      ],
       "picture": "course_slide",
       "inputs": [],
       "calculator": "",
@@ -71,10 +77,10 @@
       ],
       "bullets": [
         "Z_n = {0, ..., n - 1}",
-        "Inverse exists iff gcd(a, n) = 1",
-        "Z_8: 2 has no inverse"
+        "Inverse of a: multiply to get 1",
+        "Needs gcd(a, n) = 1"
       ],
-      "narration": "Z_n is the set of residues, 0 to n minus 1. In Z_n, every number has an additive inverse: the number that adds to 0 mod n. But a multiplicative inverse, the number that multiplies to 1 mod n, exists only when the number is relatively prime to n. In Z_8, 3 times 3 = 9, which is 1 mod 8, so 3 is its own inverse; but 2 has no inverse, because gcd(2, 8) = 2. In Z_p, for a prime p, every nonzero number has an inverse."
+      "narration": "Adding and multiplying always work. Dividing is harder. The remainders 0 to n minus 1 form a set called Z_n. In ordinary numbers, dividing by 3 is the same as multiplying by one third, because 3 times one third is 1. In Z_n there are no fractions, so we look for a whole number that does the job. It is called the multiplicative inverse. In Z_8, take 3: 3 times 3 is 9, which is 1 modulo 8. So 3 is its own inverse. Now take 2. Its multiples are 0, 2, 4 and 6, and never 1, so 2 has no inverse. The rule is: a number has a multiplicative inverse only if it is relatively prime to n, which means that they share no divisor except 1. If n is a prime, every number except 0 has one."
     },
     {
       "title": "Summary: modular arithmetic",
@@ -83,20 +89,24 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "a mod n is the remainder after division by n, and numbers with the same remainder are congruent. We can reduce mod n before or after adding, subtracting or multiplying. In Z_n, a number has a multiplicative inverse only if it is relatively prime to n."
+      "bullets": [
+        "a mod n: the remainder, 0 to n - 1",
+        "Reduce at any step",
+        "Inverse only if gcd(a, n) = 1"
+      ],
+      "narration": "Modular arithmetic works with remainders, like the hours on a clock. We can reduce at any step, and so numbers stay small. We can divide by a number only if it has an inverse, and it has one only if it is relatively prime to the modulus."
     }
   ],
   "never_say": [],
   "slide_typos": [],
   "notes": "Textbook only: Stallings, Cryptography and Network Security, 7th ed., section 2.2 (pp. 53-60); no course slides.",
   "prediction": {
-    "before_scene": 1,
-    "question": "What is -11 mod 7 in modular arithmetic: -4 or 3?",
-    "answer": "3: the remainder is always between 0 and n - 1."
+    "before_scene": 2,
+    "question": "In modular arithmetic, what is 11 times 15, modulo 8? Is there a way to find it without calculating 165?",
+    "answer": "5. Reduce first: 3 times 7 is 21, and 21 mod 8 is 5."
   },
   "pause_question": {
-    "question": "In modular arithmetic, why does 2 have no multiplicative inverse mod 8?",
-    "answer": "Because gcd(2, 8) = 2, not 1."
+    "question": "In modular arithmetic, why does 2 have no multiplicative inverse modulo 8, while 3 has one?",
+    "answer": "2 and 8 share the divisor 2, so the products are always even. 3 and 8 are relatively prime, and 3 times 3 is 1 modulo 8."
   }
 }

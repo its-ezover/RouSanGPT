@@ -31,11 +31,11 @@
         }
       ],
       "bullets": [
-        "IP: addressing, datagram format",
+        "IP: addresses, datagram format",
         "Routing: RIP, OSPF, BGP",
-        "ICMP: errors, signaling"
+        "ICMP: errors and signaling"
       ],
-      "narration": "The Internet network layer, in hosts and routers, has three parts. The IP protocol gives the addressing conventions, the datagram format, and the packet handling conventions. Routing protocols, RIP, OSPF and BGP, do path selection and fill the forwarding table. And the ICMP protocol does error reporting and router signaling."
+      "narration": "What does the network layer of the Internet consist of? Three parts, which run in every host and router. The first is the IP protocol. It fixes the addressing conventions, the format of a datagram, and how packets are handled. The second is the routing protocols, such as RIP, OSPF and BGP. They select paths, and fill the forwarding table that IP uses. The third is the ICMP protocol. It reports errors, for example an unreachable host, and lets routers send signals. In this topic we look at the heart of it: the format of an IP datagram."
     },
     {
       "title": "The IP datagram format",
@@ -62,12 +62,12 @@
         }
       ],
       "bullets": [
-        "Version, header length, type, length",
+        "Version, header length, type, total length",
         "Identifier, flags, offset",
         "TTL, protocol, checksum",
         "32-bit source and destination"
       ],
-      "narration": "The IP datagram header is 32 bits wide. The first row has the IP protocol version number, the header length, counted in 32-bit words, the type of service, and the total datagram length in bytes. The next row is for fragmentation and reassembly: a 16-bit identifier, flags, and the fragment offset. Then come the time to live, which is the maximum number of remaining hops, decremented at each router; the upper layer protocol, such as TCP, 6, or UDP, 17; and the header checksum. Then the 32-bit source IP address, the 32-bit destination IP address, options, such as a timestamp or record route, and the data."
+      "narration": "Picture the IP header in rows of 32 bits. The first row has the version number, here 4, the header length, the type of service, and the total datagram length in bytes. The header length counts 32-bit words, so the usual value 5 means 20 bytes. The second row is for fragmentation and reassembly: a 16-bit identifier, flags, and the fragment offset. The third row starts with the time to live, the TTL. It is the maximum number of remaining hops, and it is decremented at each router. When it reaches 0, the datagram is thrown away, so a packet caught in a loop cannot circle forever. Next is the upper layer protocol: 6 means TCP, and 17 means UDP. Then the header checksum. After that come the 32-bit source IP address, the 32-bit destination IP address, any options, such as a timestamp, and finally the data."
     },
     {
       "title": "How much overhead?",
@@ -89,9 +89,9 @@
       "bullets": [
         "20 bytes of TCP header",
         "20 bytes of IP header",
-        "40 bytes + app overhead"
+        "40 bytes, plus the app's own"
       ],
-      "narration": "How much overhead does a datagram carry? A TCP segment has a 20-byte header, and the IP datagram adds 20 more bytes of header, so 40 bytes of headers come before the application data, plus whatever the application layer adds."
+      "narration": "How many extra bytes does every datagram carry? Let's add them up. A TCP segment has a header of 20 bytes, without options. The IP datagram around it adds another 20 bytes of header. So 40 bytes of headers come before the application data. And the application layer may add its own headers on top. For a large file, 40 bytes per packet is little. But a voice call sends many tiny packets, and there the headers can be bigger than the voice itself."
     },
     {
       "title": "Summary: the IPv4 datagram",
@@ -100,8 +100,13 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "The IPv4 header carries the version, lengths, fragmentation fields, a time to live that each router decrements, the upper layer protocol number, a checksum, and the 32-bit source and destination addresses. With TCP, 40 bytes of headers ride on every datagram."
+      "bullets": [
+        "Version, lengths, fragmentation fields",
+        "TTL: one less at each router",
+        "Protocol: 6 TCP, 17 UDP",
+        "32-bit source and destination"
+      ],
+      "narration": "The IPv4 header carries the version, the lengths, the fragmentation fields, and a time to live that each router decrements. It also carries the upper layer protocol number, a checksum, and the 32-bit source and destination addresses. With TCP, 40 bytes of headers ride on every datagram."
     }
   ],
   "never_say": [],
@@ -115,11 +120,11 @@
   "notes": "",
   "prediction": {
     "before_scene": 2,
-    "question": "What happens to the IPv4 time to live field at each router?",
-    "answer": "The time to live is decremented by one."
+    "question": "A datagram is caught in a routing loop. What stops it from circling forever?",
+    "answer": "The time to live: each router decrements it, and at 0 the datagram is dropped."
   },
   "pause_question": {
-    "question": "Which number does the IP datagram's upper layer protocol field hold for TCP, and for UDP?",
+    "question": "Which number does the upper layer protocol field hold for TCP, and for UDP?",
     "answer": "6 for TCP, 17 for UDP."
   }
 }

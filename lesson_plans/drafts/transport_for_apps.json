@@ -45,7 +45,7 @@
         "Throughput",
         "Security"
       ],
-      "narration": "What transport service does an app need? There are four kinds of needs. Data integrity: some apps, such as file transfer and web transactions, require 100 percent reliable data transfer, while others, such as audio, can tolerate some loss. Timing: some apps, such as Internet telephony and interactive games, require low delay to be effective. Throughput: some apps, such as multimedia, require a minimum amount of throughput, while elastic apps make use of whatever throughput they get. Security: for example encryption and data integrity."
+      "narration": "A file download and a video call both use the network, but they want very different things. What can an app need from the transport layer? There are four kinds of needs. The first is data integrity. A file transfer or a bank transaction requires 100 percent reliable data transfer, since one wrong bit ruins it. But audio can tolerate some loss, because a tiny gap is hardly heard. The second is timing. Internet telephony and interactive games require low delay, or a conversation becomes impossible. The third is throughput. Multimedia needs a minimum amount of throughput, while elastic apps, such as email, make use of whatever throughput they get. The fourth is security, such as encryption and data integrity."
     },
     {
       "title": "Requirements of common apps",
@@ -72,10 +72,10 @@
       ],
       "bullets": [
         "File, email, Web: no loss, elastic",
-        "Real-time A/V: loss-tolerant, 100s ms",
-        "Stored A/V: few secs"
+        "Real-time audio, video: loss-tolerant, 100s of ms",
+        "Stored audio, video: a few seconds"
       ],
-      "narration": "The table lists common apps. File transfer, email, web documents and text messaging allow no loss, are elastic, and are not time sensitive. Real-time audio and video are loss-tolerant, need a throughput of 5 kbps to 1 Mbps for audio and 10 kbps to 5 Mbps for video, and are time sensitive, within 100s of milliseconds. Stored audio and video tolerate a delay of a few seconds. Interactive games are loss-tolerant, need a few kbps or more, and need 100s of milliseconds."
+      "narration": "Let's look at real apps. File transfer, email, web documents and text messaging allow no loss, and they are elastic. Only text messaging cares about time at all. Real-time audio and video are loss-tolerant. Audio needs 5 kbps to 1 Mbps and video 10 kbps to 5 Mbps, and they are time sensitive, within hundreds of milliseconds. Stored audio and video, such as a film you stream, have the same needs, but they can wait a few seconds, because the player fills a buffer first. Interactive games are loss-tolerant, need a few kbps or more, and must react within hundreds of milliseconds."
     },
     {
       "title": "TCP and UDP services",
@@ -103,11 +103,11 @@
         }
       ],
       "bullets": [
-        "TCP: reliable, flow + congestion control, connections",
+        "TCP: reliable, flow and congestion control, connections",
         "UDP: unreliable, no setup",
         "Neither: timing, throughput, security"
       ],
-      "narration": "The Internet offers two transport protocols. TCP gives reliable transport between the sending and receiving process, flow control so the sender won't overwhelm the receiver, congestion control to throttle the sender when the network is overloaded, and it is connection-oriented: setup is required between the client and server processes. TCP does not provide timing, a minimum throughput guarantee, or security. UDP gives only unreliable data transfer: no reliability, flow control, congestion control, timing, throughput guarantee, security or connection setup. Why bother with UDP? Because it adds no setup delay and no throttling, which suits apps that tolerate loss."
+      "narration": "The Internet offers apps two transport protocols. TCP gives reliable transport between the sending and receiving process. It has flow control, so the sender won't overwhelm the receiver, and congestion control, which throttles the sender when the network is overloaded. And it is connection-oriented: setup is required between the client and server processes. TCP does not provide timing, a minimum throughput guarantee, or security. UDP gives only unreliable data transfer. No reliability, no flow control, no congestion control, and no connection setup. Why is there a UDP at all? Because it never waits for a setup, and never slows the sender down. An app that tolerates loss but hates delay may prefer exactly that."
     },
     {
       "title": "Apps and their protocols",
@@ -128,10 +128,11 @@
         }
       ],
       "bullets": [
-        "Email, Web, file transfer: over TCP",
-        "Streaming, telephony: TCP or UDP"
+        "Email, Web, file transfer: TCP",
+        "Streaming: TCP or UDP",
+        "Telephony: often UDP"
       ],
-      "narration": "The slide matches apps to their protocols. Email uses SMTP, remote terminal access uses Telnet, the Web uses HTTP, and file transfer uses FTP; all of them run over TCP. Streaming multimedia uses HTTP, as YouTube does, or RTP, over TCP or UDP. Internet telephony uses SIP, RTP or a proprietary protocol, as Skype does, usually over UDP."
+      "narration": "So which apps choose which? Email uses SMTP, remote terminal access uses Telnet, the Web uses HTTP, and file transfer uses FTP. All of them run over TCP, because every byte must arrive correctly. Streaming multimedia uses HTTP, as YouTube does, or RTP, over TCP or UDP. Internet telephony uses SIP, RTP or a proprietary protocol, as Skype does, over TCP or UDP. For telephony, UDP is common, because a late voice packet is as useless as a lost one."
     },
     {
       "title": "Securing TCP with TLS",
@@ -151,11 +152,11 @@
         }
       ],
       "bullets": [
-        "TCP, UDP: no encryption",
-        "TLS: encrypted TCP connection",
-        "Implemented in the app layer"
+        "TCP and UDP: no encryption",
+        "TLS: an encrypted TCP connection",
+        "Runs at the application layer"
       ],
-      "narration": "Plain TCP and UDP have no encryption: cleartext passwords sent into a socket traverse the Internet in cleartext. Transport Layer Security, TLS, also known as Secure Sockets Layer, SSL, fixes this. It provides an encrypted TCP connection, data integrity, and end-point authentication. TLS is at the application layer: apps use TLS libraries that talk to TCP."
+      "narration": "There is one need that neither TCP nor UDP covers: security. Plain TCP and UDP have no encryption. A password sent into a socket crosses the Internet in cleartext, readable by anyone on the way. Transport Layer Security, TLS, also known as Secure Sockets Layer, SSL, fixes this. It provides an encrypted TCP connection, data integrity, and end-point authentication, which means you know who is at the other end. Where does TLS sit? At the application layer. Apps use TLS libraries, and those libraries talk to TCP. So the network itself does not change at all."
     },
     {
       "title": "The TLS handshake",
@@ -185,12 +186,12 @@
         }
       ],
       "bullets": [
-        "TCP: SYN, SYN ACK, ACK",
+        "TCP first: SYN, SYN ACK, ACK",
         "Client Hello",
         "Server Hello, Certificate",
         "Key exchange, then Finished"
       ],
-      "narration": "The slide's timeline shows TLS starting only after TCP. The client sends SYN. The server answers with SYN ACK. The client's ACK opens the TCP connection. Then the TLS handshake begins: the client sends Client Hello. The server answers with Server Hello, its Certificate, and Server Hello Done. The client sends Client Key Exchange, and both sides generate the keys. Next come the client's Cipher Exchange and Finished messages. Last, the server's own Finished message confirms the keys, and from then on the data travels encrypted."
+      "narration": "TLS starts only after TCP. The client sends SYN. The server answers with SYN ACK. The client sends ACK, and the TCP connection is open. Now the TLS handshake begins, and the client sends Client Hello. The server answers with Server Hello, its Certificate, and Server Hello Done. The certificate proves who the server is. Then the client sends Client Key Exchange, and from it both sides generate the same keys. The client switches to the new keys with Cipher Exchange, and says Finished. The server replies in kind: Cipher Exchange, Finished. From then on, all data travels encrypted."
     },
     {
       "title": "Zoom's transport choices",
@@ -213,9 +214,9 @@
       "bullets": [
         "Audio and video: UDP, port 8801",
         "Data and control: TCP, port 443",
-        "SIP and H.323 for rooms"
+        "Rooms: SIP and H.323"
       ],
-      "narration": "The slide gives a real app's choices, from a student's note. Zoom mainly uses UDP to carry real-time audio and video, on port 8801, for speed. It relies on TCP, on port 443, for reliable data and for control. It also supports SIP and H.323 to connect meeting rooms, and it encrypts everything to keep meetings private."
+      "narration": "Real apps often use both protocols at once. Here is a student's note about Zoom. Zoom mainly uses UDP, on port 8801, to carry real-time audio and video, because speed matters more than a lost packet. It relies on TCP, on port 443, for reliable data and for control, such as joining a meeting, where nothing may be lost. It also supports SIP and H.323, to connect meeting rooms. And it encrypts everything to keep meetings private."
     },
     {
       "title": "Summary: transport for apps",
@@ -224,8 +225,13 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "Apps differ in what they need: data integrity, timing, throughput and security. TCP gives reliability, flow and congestion control over a connection; UDP gives a bare, unreliable service. Neither guarantees timing or throughput, and TLS adds encryption on top of TCP, after its own handshake. Zoom shows both at work: UDP for its media, TCP for its control."
+      "bullets": [
+        "Integrity, timing, throughput, security",
+        "TCP: reliable, controlled, connections",
+        "UDP: bare and fast",
+        "TLS: encryption on top of TCP"
+      ],
+      "narration": "Apps differ in what they need: data integrity, timing, throughput and security. TCP gives reliability, flow control and congestion control over a connection. UDP gives a bare, unreliable service. Neither guarantees timing or throughput, and TLS adds encryption on top of TCP, after its own handshake."
     }
   ],
   "never_say": [],
@@ -233,8 +239,8 @@
   "notes": "Slide 17 is a student's note about Zoom (English and Arabic) that the instructor put in the deck; its English text is used. Slide 21's TLS timeline is drawn as the TLS message exchange.",
   "prediction": {
     "before_scene": 3,
-    "question": "An Internet telephony app tolerates some loss but needs low delay. Which transport protocol do you think it prefers?",
-    "answer": "UDP: it adds no connection setup and never throttles the sender."
+    "question": "An Internet telephony app tolerates some loss, but needs low delay. Which transport protocol do you think it prefers?",
+    "answer": "UDP: as a transport protocol, it adds no setup delay and never slows the sender down."
   },
   "pause_question": {
     "question": "Which services does TCP provide that UDP does not?",

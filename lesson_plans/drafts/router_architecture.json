@@ -31,10 +31,10 @@
       ],
       "bullets": [
         "CPU, RAM, boot ROM",
-        "Flash: the OS; NVRAM: the configuration",
+        "Flash: the OS. NVRAM: the settings",
         "LAN, WAN, console, aux ports"
       ],
-      "narration": "Open up a real router, such as the Cisco 2503 on the slide, and you find an ordinary computer board. It has a CPU, RAM, a boot ROM, flash memory that holds the operating system, and NVRAM that keeps the configuration. Around them are the ports: Ethernet LAN ports, serial WAN ports, a BRI port for ISDN, and the console and auxiliary ports used to configure it."
+      "narration": "What is inside a router? Let's take the top cover off a real one, a Cisco 2503. Surprise: it is a small computer. There is a CPU, RAM memory, and a boot ROM that starts the machine. Flash memory holds the operating system, and NVRAM keeps the configuration when the power is off. Around these parts are the ports. Ethernet LAN ports connect the local network, and serial WAN ports connect to far-away networks. A BRI port is for ISDN, an old digital telephone line. The console and auxiliary ports let an administrator configure the router."
     },
     {
       "title": "A router is a computer",
@@ -53,11 +53,11 @@
         }
       ],
       "bullets": [
-        "Interfaces: physical connectors",
+        "Interface: a physical connector",
         "One network per interface",
         "Ethernet, serial, DSL, fiber"
       ],
-      "narration": "The slide looks at the router's hardware from outside. A router interface is a physical connector that enables a router to send or receive packets. Each interface connects to a separate network, and consists of a socket or jack found on the outside of the router. Types of router interfaces include Ethernet, FastEthernet, serial, DSL, ISDN and fiber."
+      "narration": "Now from the outside. A router interface is a physical connector that lets a router send or receive packets. It is a socket or jack on the outside of the router. The important rule: each interface connects to a separate network. That is why each interface has its own IP address and mask, from that network. A router with three interfaces sits in three networks at once, and passes packets between them. Types of router interfaces include Ethernet, FastEthernet, serial, DSL, ISDN and fiber."
     },
     {
       "title": "Configuring a router",
@@ -82,12 +82,12 @@
         }
       ],
       "bullets": [
-        "en, config t",
-        "Bad mask /30 for 192.168.4.2",
+        "en, then config t",
+        "Serial 0: 192.168.4.5/30",
         "Loopback 0: 3.3.3.3",
         "router rip, version 2"
       ],
-      "narration": "Configuration happens at a command line. In the slide's PuTTY session, the user enters privileged mode with en, then configuration mode with config t. On interface serial 0, the router answers the first address with Bad mask /30, the message it gives when an address is not a usable host for its mask, and then accepts 192.168.4.5 with mask 255.255.255.252, a host of the subnet 192.168.4.4/30. A loopback 0 interface gets 3.3.3.3 with mask 255.255.255.255. Finally router rip, version 2, and the network commands for 192.168.4.0 and 3.3.3.3 start the RIP routing protocol on those networks."
+      "narration": "How do you tell a router what to do? With commands, typed into a command line. In this session, the user first enters privileged mode with en, and then configuration mode with config t. Next, interface serial 0 gets an address. The router refuses the first try with the message Bad mask /30. Then it accepts 192.168.4.5 with mask 255.255.255.252, a host in the subnet 192.168.4.4/30. A loopback 0 interface gets 3.3.3.3, with mask 255.255.255.255. A loopback is a virtual interface that is always up, which is handy as a fixed name for the router. Finally, router rip and version 2 start the routing protocol RIP, and the network commands say which networks it should announce: 192.168.4.0 and 3.3.3.3."
     },
     {
       "title": "Router architecture overview",
@@ -118,7 +118,7 @@
         "Data plane: hardware, nanoseconds",
         "Routing processor: software, milliseconds"
       ],
-      "narration": "A generic router has input ports and output ports, both interfaces, joined by a high-speed switching fabric: this is the forwarding data plane, in hardware, operating in a nanosecond time frame. Above them, the routing processor runs routing and management: the control plane, in software, operating in a millisecond time frame, for example with RIP."
+      "narration": "Let's draw a generic router. On the left are the input ports, and on the right the output ports, which are both interfaces. Between them is a high-speed switching fabric, which moves packets from an input to an output. These parts are the forwarding data plane. It is built in hardware, and works in a time frame of nanoseconds. Why so fast? A 10 Gbps link can bring millions of packets each second. Above them sits the routing processor. It runs routing and management, for example RIP: that is the control plane. It is software, and works in a time frame of milliseconds, because routes change much less often than packets arrive."
     },
     {
       "title": "One datagram through the router",
@@ -144,7 +144,7 @@
         "Fabric: input 1 to output 3",
         "Output queue, then the link"
       ],
-      "narration": "The animation follows one datagram. The routing processor computes the forwarding table. A datagram arrives at input port 1, which looks up its destination in the forwarding table and finds output port 3. The switching fabric moves the datagram from input port 1 to output port 3. There it waits in the output queue, where a full queue drops packets, until it is sent onto the next link."
+      "narration": "Let's follow one datagram through these parts. The control plane prepares the table long before the datagram comes. Watch where the lookup happens, and where the datagram may have to wait. In short, the input port looks up the output, the switching fabric moves the datagram there, and the output port queues it and sends it."
     },
     {
       "title": "Input port functions",
@@ -170,11 +170,11 @@
       ],
       "bullets": [
         "Line termination: bits",
-        "Link layer: frame",
+        "Link layer: the frame",
         "Lookup: match plus action",
         "At line speed"
       ],
-      "narration": "An input port does three jobs. Line termination is the physical layer: bit-level reception. The link layer protocol, such as Ethernet, receives the frame. Then comes decentralized switching: using header field values, the port looks up the output port in the forwarding table kept in input port memory, which is match plus action. The goal is to complete input port processing at line speed. Queuing may occur if datagrams arrive faster than the forwarding rate into the switch fabric."
+      "narration": "An input port does three jobs, from the bottom up. Line termination is the physical layer: bit-level reception. Then the link layer protocol, for example Ethernet, receives the frame. Then comes decentralized switching. Using values in the header, the port looks up the output port in a forwarding table, kept in the input port's own memory. This is called match plus action: find the matching entry, then do what it says. Why does each port have its own copy of the table? So that it does not have to ask the routing processor for every packet. The goal is to finish input port processing at line speed, as fast as packets arrive. If datagrams arrive faster than they can enter the switch fabric, they queue."
     },
     {
       "title": "Two ways to forward",
@@ -194,10 +194,10 @@
         }
       ],
       "bullets": [
-        "Destination-based: only the destination IP",
+        "Destination-based: the destination IP only",
         "Generalized: any header fields"
       ],
-      "narration": "Switching can be done in two ways. Destination-based forwarding, the traditional way, forwards based only on the destination IP address. Generalized forwarding forwards based on any set of header field values."
+      "narration": "On what does the lookup depend? There are two ways. Destination-based forwarding is the traditional way. It forwards based only on the destination IP address, like a post office that looks only at the address on the envelope. Generalized forwarding forwards based on any set of header field values. For example, it could also look at the source address, or the port number, and treat web traffic differently from video. We will meet it again with SDN."
     },
     {
       "title": "Summary: router architecture",
@@ -206,8 +206,13 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "A router has input ports, a switching fabric and output ports in its hardware data plane, and a routing processor in its software control plane. Each input port terminates the line, runs the link layer, and looks up the output port at line speed, by destination or by any header fields."
+      "bullets": [
+        "Data plane: ports and fabric, hardware",
+        "Control plane: routing processor, software",
+        "Input port: lookup at line speed",
+        "By destination, or by any fields"
+      ],
+      "narration": "A router has input ports, a switching fabric and output ports in its hardware data plane. A routing processor runs the software control plane. Each input port receives the bits and the frame, and looks up the output port at line speed. The lookup uses the destination address, or any header fields."
     }
   ],
   "never_say": [],
@@ -221,8 +226,8 @@
   "notes": "Slide 16's screenshot shows 'Bad mask /30 for address 192.168.4.2' after '255.255.255.252', but 192.168.4.2 is a usable host of 192.168.4.0/30, so the command actually typed must have differed; the narration does not explain the refusal by that address. Slide 12 is blank.",
   "prediction": {
     "before_scene": 5,
-    "question": "Inside the router, where is the datagram's output port looked up: at the input port or at the output port?",
-    "answer": "At the input port, in its copy of the forwarding table."
+    "question": "Inside a router, where do you think the output port is looked up: at the input port, or at the output port?",
+    "answer": "At the input port, in its own copy of the forwarding table."
   },
   "pause_question": {
     "question": "Which part of the router architecture runs in software, in milliseconds?",

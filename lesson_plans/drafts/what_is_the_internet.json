@@ -12,17 +12,17 @@
   "inputs": {},
   "scenes": [
     {
-      "title": "Two views of the Internet",
+      "title": "Two ways to look at the Internet",
       "slides": [],
       "picture": "none",
       "inputs": [],
       "calculator": "",
       "must_say": [],
       "bullets": [
-        "Nuts and bolts: its parts",
-        "Service view: what it gives apps"
+        "Nuts and bolts: what it is made of",
+        "Service view: what it does for apps"
       ],
-      "narration": "What is the Internet? The course answers this question in two ways. The first view looks at its parts, the nuts and bolts that make the Internet. The second view looks at what the Internet does for us: the services it gives to applications. Both views describe the same network."
+      "narration": "You use the Internet every day, but what is it, really? There are two good answers, and they look from two sides. The first answer looks at the parts. Like a mechanic who opens a car, it asks: which nuts and bolts is it built from? The second answer looks at the services. Like a driver, it asks: what does it do for me? Both answers describe the same network. We need both, because the parts only make sense once we know what they are for."
     },
     {
       "title": "The nuts and bolts view",
@@ -55,11 +55,11 @@
         }
       ],
       "bullets": [
-        "End systems run network apps",
+        "Hosts = end systems, running apps",
         "Links: fiber, copper, radio, satellite",
-        "Routers and switches forward packets"
+        "Packet switches: routers and switches"
       ],
-      "narration": "In the nuts and bolts view, the Internet is billions of connected computing devices: laptops, smartphones, servers and PCs. The course calls these devices hosts, or end systems, and they run the network apps. The end systems are joined by communication links made of fiber, copper, radio or satellite. A link sends bits at a transmission rate, also called its bandwidth. Between the links, routers and switches forward packets, the chunks of data, toward their destination."
+      "narration": "In the nuts and bolts view, there are first billions of connected computing devices: laptops, smartphones, servers and PCs. We call them hosts, or end systems, because they sit at the end of the network. They run the network apps, such as your browser. Next, the hosts are joined by communication links, made of fiber, copper, radio or satellite. Each link sends bits at a certain speed, its transmission rate, also called its bandwidth. But a link joins only two points. To get from your phone to a server far away, data must cross many links. So between them sit packet switches, the routers and switches. They forward packets, which are chunks of data, one step closer to their destination."
     },
     {
       "title": "A network of networks",
@@ -88,9 +88,9 @@
       "bullets": [
         "Interconnected ISPs",
         "Protocols: TCP, IP, HTTP, 802.11",
-        "Standards: RFC, IETF"
+        "Standards: RFCs by the IETF"
       ],
-      "narration": "Seen from further away, the Internet is a network of networks: interconnected ISPs, the Internet Service Providers, from a home network up to regional and global ISPs. Protocols control how messages are sent and received; TCP, IP, HTTP, Skype and 802.11, the WiFi protocol, are examples. For all these parts to work together, they follow Internet standards: RFCs, Requests for Comments, written by the IETF, the Internet Engineering Task Force."
+      "narration": "Who owns all these links and routers? No single company. Your home network connects to an ISP, an Internet Service Provider. That ISP connects to a regional ISP, and the regional ones connect to global ISPs. So the Internet is a network of networks: interconnected ISPs. But how can devices from thousands of companies understand each other? They follow protocols, which control how messages are sent and received. Examples are TCP, IP, HTTP, Skype, and 802.11, the WiFi protocol. Everyone must use the same versions of these rules. So they are written down as Internet standards, called RFCs, Requests for Comments. They are developed by the IETF, the Internet Engineering Task Force."
     },
     {
       "title": "The service view",
@@ -116,10 +116,10 @@
         }
       ],
       "bullets": [
-        "Infrastructure that serves apps",
-        "A programming interface for apps"
+        "Infrastructure that provides services to apps",
+        "A programming interface with hooks"
       ],
-      "narration": "In the service view, the Internet is an infrastructure that provides services to applications: the Web, voice over IP, email, games, e-commerce and social networks. The Internet also gives these apps a programming interface. The interface provides hooks that let a sending app program connect to the Internet and hand over its data, and that let the receiving app program get it. It also offers service options, as the next chapters show."
+      "narration": "Now the driver's view. Here the Internet is an infrastructure that provides services to applications. The Web, voice calls over the Internet, email, games, online shops and social networks all run on it. Notice that the apps run only on the end systems, not in the routers, because routers only pass data on. How does an app use the network? The Internet provides a programming interface to apps. It offers hooks that let a sending program connect to the Internet and hand over its data, and let the receiving program pick it up. It also offers service options. Think of the postal service: you can send a cheap letter, or pay for a tracked parcel. Later chapters show which options the Internet offers."
     },
     {
       "title": "Summary: what the Internet is",
@@ -128,8 +128,13 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "So the Internet has two faces. In the nuts and bolts view it is end systems, links and packet switches, organized as a network of networks of ISPs, held together by protocols and standards. In the service view it is an infrastructure that serves applications through a programming interface."
+      "bullets": [
+        "Parts: hosts, links, packet switches",
+        "A network of networks: ISPs",
+        "Held together by protocols and standards",
+        "Services for apps, through an interface"
+      ],
+      "narration": "The Internet can be seen from two sides. As nuts and bolts, it is end systems, links and packet switches, organised as a network of ISPs, and held together by protocols and standards. As a service, it is an infrastructure that applications use through a programming interface."
     }
   ],
   "never_say": [],
@@ -137,11 +142,11 @@
   "notes": "",
   "prediction": {
     "before_scene": 2,
-    "question": "What do you think the Internet is made of?",
-    "answer": "End systems, communication links and packet switches."
+    "question": "What do you think the Internet is made of, in the nuts and bolts view?",
+    "answer": "End systems such as phones and servers, communication links, and packet switches such as routers."
   },
   "pause_question": {
     "question": "In the service view, what does the Internet give to applications?",
-    "answer": "Services, such as the Web and email, and a programming interface to send and receive data."
+    "answer": "In the service view, the Internet gives apps services, such as carrying Web pages and email, and a programming interface to send and receive data."
   }
 }

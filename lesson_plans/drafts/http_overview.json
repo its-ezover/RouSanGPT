@@ -37,11 +37,11 @@
         }
       ],
       "bullets": [
-        "A page = base HTML + objects",
-        "Each object has a URL",
+        "A page = a base HTML file + objects",
+        "Each object has its own URL",
         "URL = host name + path name"
       ],
-      "narration": "First, a review. A web page consists of objects. An object can be an HTML file, a JPEG image, a Java applet or an audio file. A web page consists of a base HTML file which includes several referenced objects. Each object is addressable by a URL. In www.someschool.edu/someDept/pic.gif, the host name is www.someschool.edu, and the path name is /someDept/pic.gif."
+      "narration": "When you open a web page, what does your browser actually fetch? Not one thing, but many. A web page consists of objects. An object can be an HTML file, a JPEG image, a Java applet or an audio file. The page starts with a base HTML file, which includes several referenced objects. A news page, for example, may have one HTML file and twenty pictures. Each object is addressable by its own URL. Take www.someschool.edu/someDept/pic.gif. The first part, www.someschool.edu, is the host name: which server to ask. The rest, /someDept/pic.gif, is the path name: which object on that server."
     },
     {
       "title": "HTTP: the Web's protocol",
@@ -62,10 +62,10 @@
       ],
       "bullets": [
         "Hypertext transfer protocol",
-        "Client: browser",
-        "Server: web server"
+        "Client: the browser",
+        "Server: the web server"
       ],
-      "narration": "HTTP, the hypertext transfer protocol, is the Web's application layer protocol. It follows the client server model. The client is a browser that requests, receives, and displays web objects, such as Firefox on a PC or Safari on an iPhone. The server is a web server, such as Apache, that sends objects in response to requests. Both use the HTTP protocol."
+      "narration": "Who fetches all those objects, and how? HTTP, the hypertext transfer protocol, is the Web's application layer protocol. It follows the client-server model. The client is a browser that requests, receives, and displays web objects, such as Firefox on a PC, or Safari on an iPhone. The server is a web server, such as Apache, that sends objects in response to requests. Because both follow the same protocol, any browser works with any web server. The browser sends an HTTP request, and the server answers with an HTTP response."
     },
     {
       "title": "HTTP uses TCP, and is stateless",
@@ -90,12 +90,12 @@
         }
       ],
       "bullets": [
-        "TCP connection to port 80",
-        "Exchange HTTP messages",
-        "Close",
-        "Stateless"
+        "1. TCP connection to port 80",
+        "2. Server accepts",
+        "3. HTTP messages",
+        "4. Connection closed"
       ],
-      "narration": "HTTP uses TCP. First, the client initiates a TCP connection, creating a socket, to the server on port 80. Second, the server accepts the TCP connection from the client. Third, HTTP messages are exchanged between the browser and the web server. Fourth, the TCP connection is closed. HTTP is stateless: the server maintains no information about past client requests."
+      "narration": "A web page must arrive complete, without missing bytes. So HTTP uses TCP, which delivers reliably. It works in four steps. First, the client initiates a TCP connection, by creating a socket, to the server on port 80. Second, the server accepts the TCP connection from the client. Third, HTTP messages are exchanged between the browser, the HTTP client, and the web server, the HTTP server. Fourth, the TCP connection is closed. One more property matters a lot: HTTP is stateless. The server maintains no information about past client requests. Each request is handled as if it were the first. That keeps servers simple: if a client disappears, there is nothing to clean up."
     },
     {
       "title": "Summary: HTTP overview",
@@ -104,8 +104,13 @@
       "inputs": [],
       "calculator": "",
       "must_say": [],
-      "bullets": [],
-      "narration": "A web page is a base HTML file plus referenced objects, each with its own URL. HTTP carries them between browsers and web servers over TCP, on port 80, and the server keeps no memory of past requests: HTTP is stateless."
+      "bullets": [
+        "Page: base HTML file + objects",
+        "Each object: its own URL",
+        "HTTP over TCP, port 80",
+        "Stateless: no memory of past requests"
+      ],
+      "narration": "A web page is a base HTML file plus referenced objects, each with its own URL. HTTP carries them between browsers and web servers, over TCP, on port 80. The server keeps no memory of past requests: HTTP is stateless."
     }
   ],
   "never_say": [],
@@ -113,11 +118,11 @@
   "notes": "",
   "prediction": {
     "before_scene": 3,
-    "question": "Does a web server remember what a client asked for in its previous HTTP request?",
+    "question": "You ask a web server for a page with HTTP, and then for a second one. Does it remember the first request?",
     "answer": "No: HTTP is stateless."
   },
   "pause_question": {
-    "question": "Which transport protocol and port does HTTP use?",
-    "answer": "TCP, port 80."
+    "question": "Which transport protocol and port does HTTP use, and why that protocol?",
+    "answer": "TCP, port 80: a page must arrive complete, and TCP is reliable."
   }
 }
