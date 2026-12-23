@@ -1,0 +1,64 @@
+# Records the voices of the lessons on twenty computers at the same time. It only runs when something is pushed to
+# the branch "voices". The file studio/WHO says whose voice is recorded: teacher (only what is missing) or packo.
+# The finished recordings are added to the same branch.
+name: Voices
+
+on:
+  push:
+    branches: [voices]
+
+permissions:
+  contents: write
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install the packages
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q ffmpeg
+          python -m pip install -q -r requirements.txt scipy supertonic
+      - name: Record
+        run: python studio/record.py "$(cat studio/WHO)" --part ${{ matrix.part }} --of 20 --out new
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: voices-${{ matrix.part }}
+          path: new
+          if-no-files-found: ignore
+          retention-days: 7
+
+  collect:
+    needs: record
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: voices-*
+          merge-multiple: true
+          path: new
+      - name: Add the recordings to this branch
+        run: |
+          cp new/* lesson_plans/live/voice/
+          cd lesson_plans/live/voice                    # the list of the lessons that still play with captions only
+          touch to_record.txt
+          while read -r name; do [ -f "../../../new/$name.ogg" ] || echo "$name"; done < to_record.txt > left.txt
+          mv left.txt to_record.txt
+          cd -
+          git config user.name "RouSanGPT voices"
+          git config user.email "noreply@github.com"
+          git add lesson_plans/live/voice
+          git commit -m "Voices: $(ls new/*.ogg | wc -l) lessons, recorded by $(cat studio/WHO)"
+          git push

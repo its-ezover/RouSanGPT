@@ -1,0 +1,138 @@
+{
+ "topic": "The DNS attack: a lie in the cache",
+ "video_title": "The DNS attack: a lie in the cache",
+ "aliases": [
+  "dns attack",
+  "remote dns attack",
+  "dns cache poisoning attack",
+  "kaminsky",
+  "kaminsky attack",
+  "dns cache poisoning",
+  "transaction id guessing",
+  "source port randomization",
+  "poisoned cache",
+  "dns lab"
+ ],
+ "chapter": 2,
+ "course": "Network Security Lab",
+ "map_id": "dns_attack",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "The target is not you",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "One DNS server asks for everybody",
+    "What it learns, it keeps for hours"
+   ],
+   "narration": "You know already how somebody in the same network can give your computer a wrong address. Now it gets bigger. A university has its own DNS server. It asks for all students, and keeps every answer in its cache, for as long as the answer says. If it believes one lie, it tells this lie to everybody, for hours or days. And the attacker can sit anywhere in the world."
+  },
+  {
+   "title": "What he has to guess",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The number of the question: 65,536 possibilities",
+    "The port, and he must be faster than the real server"
+   ],
+   "narration": "From far away, he can't see the question of the server. So he has to guess what an answer must look like. In every question stands a number with 16 bits, the Transaction ID. That makes 65,536 possibilities. In the past, that was everything, because the server always asked from the same port. Today, it takes a new port for every question. So he has to guess both at the same time, and that's more than 4 billion possibilities. And all that before the real answer arrives, after a few milliseconds."
+  },
+  {
+   "title": "The trick from 2008",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Ask for names that don't exist",
+    "Every new name is a new chance"
+   ],
+   "narration": "Normally, a wrong guess costs a lot of time. The real answer comes, it goes into the cache, and there is no second question for hours. In 2008, Dan Kaminsky found a way around that. He asked the server for names that don't exist: one, two, three, all under the same domain. None of them is in the cache, so the server must ask every time. Every name is a new race, without waiting. And in the false answer stands more than one address. It says: the name server for this whole domain is here. If one single guess is right, he gets the whole domain."
+  },
+  {
+   "title": "How you notice it",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Compare with another DNS server",
+    "Many answers with a wrong number"
+   ],
+   "narration": "Ask your server, and then ask a different one outside. If the two addresses belong to different companies, look more closely. Big websites have many addresses, so a difference alone proves nothing. In Wireshark, an attack looks strange: a flood of DNS answers, almost all of them with a wrong Transaction ID. And on the DNS server itself, you can look into the cache.",
+   "code": [
+    "$ dig +short shop.example @10.9.0.53",
+    "| 203.0.113.66",
+    "$ dig +short shop.example @9.9.9.9",
+    "| 198.51.100.7",
+    "$ sudo rndc dumpdb -cache"
+   ]
+  },
+  {
+   "title": "What stops it",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "A random port for every question",
+    "DNSSEC: an answer with a signature",
+    "HTTPS: the last wall"
+   ],
+   "narration": "After 2008, all makers of DNS servers repaired their programs together: since then, the port is random. That makes guessing very hard, but it isn't a proof. The proof is DNSSEC, and it's the subject of the next topic. A DNS server should also answer only its own users, so that nobody from outside can start the questions. And at the end stands HTTPS. A false server has no certificate for your bank."
+  },
+  {
+   "title": "In the lab, step by step",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Look into the memory of the server"
+   ],
+   "narration": "What you should see: the false entry stays in the cache until its TTL is over, and every user of this server gets the wrong address. That's why this attack is worse than a lie for one single computer. With random ports, the attacker has to guess the port, too, and he doesn't get there in time.",
+   "steps": [
+    "Ask the DNS server for a name, and look at the answer and at its TTL.",
+    "Write its cache into a file, and find the name in it.",
+    "Look at one question in Wireshark. Write down the transaction ID and the source port.",
+    "Do the exercise of the lab sheet, only in the lab network. Then look into the cache again.",
+    "Ask the server from the user's machine, and compare it with the true address.",
+    "Empty the cache. Turn on DNSSEC and the random ports again, and repeat it."
+   ],
+   "code": [
+    "$ sudo rndc flush"
+   ]
+  },
+  {
+   "title": "Summary: the DNS attack",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "One lie in the cache reaches everybody, for hours.",
+    "A false answer must have the right number and the right port, and be faster.",
+    "Kaminsky: with names that don't exist, there is a new chance every time.",
+    "Random ports make it hard. With DNSSEC, a lie has no signature."
+   ],
+   "narration": "One question to a server, and thousands of people get a wrong answer. That's why this small protocol needs so much protection."
+  }
+ ],
+ "pause_question": {
+  "question": "Why did Kaminsky ask for names that don't exist?",
+  "answer": "They are never in the cache, so the server has to ask again for each of them. So every name is a new chance to guess, without waiting for hours."
+ }
+}

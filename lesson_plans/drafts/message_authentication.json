@@ -1,0 +1,116 @@
+{
+ "topic": "Message authentication",
+ "video_title": "Message authentication",
+ "aliases": [
+  "authentication requirements",
+  "authenticator",
+  "masquerade",
+  "content modification",
+  "message authentication functions"
+ ],
+ "chapter": 12,
+ "course": "Cryptography",
+ "map_id": "message_authentication",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "Two questions about every message",
+   "slides": [
+    "Ch12-Message Authentication Codes.pdf#2"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Who sent it?",
+    "Is it still the same?"
+   ],
+   "narration": "Your bank gets a message: \"Pay Omar 100 dinars. Sara.\" Before it does anything, it has two questions. Does this really come from Sara? And is it still exactly what she wrote? A message that passes both tests is authentic. Making sure of that is called message authentication. It is a different goal from secrecy. A message can be secret and still be a fake."
+  },
+  {
+   "title": "What can happen to a message",
+   "slides": [
+    "Ch12-Message Authentication Codes.pdf#3"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Reading along: encryption helps",
+    "Faking and changing: authentication helps",
+    "Denying it: signatures help"
+   ],
+   "narration": "The book lists eight attacks. Two of them only listen: disclosure means that somebody reads the message, and traffic analysis means that somebody watches who talks to whom, and how much. Encryption helps against these. The next four change something: masquerade (a message from a false sender), content modification, sequence modification (messages are left out, repeated or sorted in another order) and timing modification (messages are delayed or played again). Message authentication helps against these four. The last two are about lying: the sender says \"I never sent that\", or the receiver says \"I never got it\". That is called repudiation, and it needs a digital signature."
+  },
+  {
+   "title": "Encryption alone is not enough",
+   "slides": [
+    "Ch12-Message Authentication Codes.pdf#5"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "A flipped bit in the ciphertext",
+    "flips the same bit in the text"
+   ],
+   "narration": "Many students think: if a message is encrypted, nobody can change it. That is wrong. In a stream cipher or in counter mode, the text is XORed with a key stream. If an attacker flips one bit of the ciphertext, exactly the same bit of the plaintext flips. Take the amount 100. The digit 1 is 0011 0001 as a byte, and the digit 9 is 0011 1001. Only one bit is different. So Trudy flips this one bit, and the bank reads 900. She has never seen the message, and she does not know the key. She only had to know where the amount stands."
+  },
+  {
+   "title": "Three ways to make an authenticator",
+   "slides": [
+    "Ch12-Message Authentication Codes.pdf#4"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Encrypt the whole message",
+    "A hash function",
+    "A message authentication code"
+   ],
+   "narration": "So we need something that the receiver can test. It is called an authenticator, and there are three ways to make one. First, message encryption: the ciphertext of the whole message is the proof, because only somebody with the key can make one that decrypts to a sensible text. That is weak when any text would look sensible, for example a picture or numbers. Second, a hash function: it makes a short value of fixed length from a message of any length. Third, a message authentication code, in short MAC: a function of the message and a secret key makes the short value. The rest of this chapter is about the third way, and about how to build it from the second one."
+  },
+  {
+   "title": "Which key proves something?",
+   "slides": [
+    "Ch12-Message Authentication Codes.pdf#5",
+    "Ch12-Message Authentication Codes.pdf#6"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The shared key: only two people have it",
+    "The public key of the bank: proves nothing",
+    "Sara's private key: proves that it was Sara"
+   ],
+   "narration": "When does encryption prove who sent a message? Look at the key. With a symmetric key, only Sara and the bank have it. So a message that decrypts to a sensible text must come from her. With public keys, you have to be careful. If Sara encrypts with the public key of the bank, the message is secret, but it proves nothing. Everybody has this key. If she encrypts with her own private key, only she could do it. But everybody can read it, because everybody has her public key. If she wants both, she does both: first her private key, and then the public key of the bank, E(PUb, E(PRa, M)). That works, but it costs a lot of time, because public-key calculations are slow. And one thing is always needed: the text must have some structure or a checksum, so that the receiver notices nonsense."
+  },
+  {
+   "title": "Summary: message authentication",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Two questions: who sent it, and is it unchanged?",
+    "Encryption hides a message, but it does not protect it from changes.",
+    "Three authenticators: encryption, a hash, and a MAC.",
+    "Against \"I never sent that\", only a digital signature helps."
+   ],
+   "narration": "Message authentication answers two questions: who sent this, and is it unchanged? Encryption alone does not answer them."
+  }
+ ],
+ "pause_question": {
+  "question": "A message is encrypted with AES in counter mode. Can an attacker change it without the key?",
+  "answer": "Yes. When he flips a bit of the ciphertext, the same bit of the text flips. He can't read the message, but he can change it, and only a MAC would show that."
+ }
+}

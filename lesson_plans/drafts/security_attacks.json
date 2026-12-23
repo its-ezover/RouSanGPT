@@ -16,7 +16,10 @@
   "scenes": [
     {
       "title": "Passive and active attacks",
-      "slides": [],
+      "slides": [
+        "Ch01-Introduction.pdf#9",
+        "Ch01-Introduction.pdf#10"
+      ],
       "picture": "explainer:security_attacks",
       "inputs": [],
       "calculator": "",
@@ -33,7 +36,7 @@
         "Passive: Eve only reads",
         "Active: Eve changes something"
       ],
-      "narration": "Alice sends Bob a message, and Eve sits somewhere on the line between them. What can Eve do? There are two kinds of security attacks: passive and active. The difference is whether Eve changes anything. Let's watch one message, first with a passive attacker, then with an active one. The two kinds need different defenses, because a silent listener leaves no trace, and somebody who interferes does."
+      "narration": "Alice sends Bob a message, and Eve sits somewhere on the line between them. What can Eve do? There are two kinds of security attacks: passive and active. The difference is whether Eve changes anything. Let's watch one message, first with a passive attacker, then with an active one. The two kinds need different defenses, because a silent listener leaves no trace, and somebody who interferes does. Don't mix up two words. A threat is only a possible danger, for example an open window. An attack is somebody who really climbs in, on purpose."
     },
     {
       "title": "Passive attacks: listening",

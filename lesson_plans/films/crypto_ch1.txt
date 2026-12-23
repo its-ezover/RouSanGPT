@@ -1,0 +1,408 @@
+# security_concepts/1 board | The record and the cable
+box r .2 .16 460 130 | the patient record | the information {"kind":"accent"}
+box c .8 .16 460 130 | cable, switch, Wi-Fi | the network {"kind":"warn"}
+box a .08 .56 236 96 | only the right people read it {"hidden":true}
+box b .23 .56 236 96 | nobody changes it {"hidden":true}
+box d .38 .56 236 96 | it's there {"hidden":true}
+box e .67 .56 236 96 | no change {"hidden":true}
+box f .82 .56 236 96 | no damage {"hidden":true}
+box g .965 .56 220 96 | no leak {"hidden":true}
+> Two words sound the same, but they look at different things. Think of a hospital.
+light r c @different
+> Information security starts from the information: the patient's record. It doesn't matter if it's a file or a piece of paper.
+light r @information
+note r "a file" "good" @file
+note r "a file, or paper" "good" @paper
+> Only the right people read it, nobody changes it secretly, and it's there when the doctor needs it.
+show a @people
+show b @changes
+show d @there
+light a b d @doctor
+> Network security starts from the network. It protects the cables, the switches and their services.
+light c @network
+show e f g @protects
+light c e f g @services
+> And both do the same three things: prevent attacks, find them, and repair the damage.
+light r c @both
+note c "prevent, detect, correct" "good" @prevent
+
+# security_concepts/3 timeline | Before, during and after
+host person | thief
+host server | your house
+> You can protect yourself at three moments. Before it happens, you prevent it: you lock the door.
+note 1 "a lock" "good" @lock
+send "the door?" {"kind":"warn"} @door
+> While it happens, you detect it: the alarm rings, and a camera shows who it was.
+gap 40 @alarm
+send "breaks the window" {"kind":"bad"} @happens
+note 1 "alarm, camera" "warn" @camera
+> Afterwards, you react: you call the police, and you change the lock.
+gap 50 @police
+note 1 "a new lock" "good" @change
+> With your credit card, it's the same. Encryption prevents that somebody reads the number.
+gap 60 @credit
+send "the number, encrypted" {"kind":"ack"} @Encryption
+> The list of payments shows you if somebody used it. And then you ask for a new card.
+gap 40 @list
+note 1 "the list of payments" "warn" @shows
+gap 60 @ask
+note 1 "a new card" "good" @new
+
+# cia_triad/1 board | Every goal has two sides
+box c .25 .06 560 100 | confidentiality {"kind":"accent"}
+box i .75 .06 560 100 | integrity {"kind":"warn"}
+box c1 .12 .4 340 120 | the data | nobody else reads it {"hidden":true}
+box c2 .37 .4 340 120 | privacy | you decide {"hidden":true}
+box i1 .63 .4 340 120 | the data | only allowed changes {"hidden":true}
+box i2 .88 .4 340 120 | the system | does its job {"hidden":true}
+> Confidentiality has two sides. The first one is the data itself: strangers can't read it.
+show c1 @data
+light c c1 @strangers
+arrow c c1 "" @strangers
+> The second one is privacy. A shop knows everything that you bought.
+show c2 @privacy
+arrow c c2 "" @privacy
+light c c2 @shop
+> Privacy means that you decide what it may collect, and whom it may tell.
+note c2 "what may you keep? whom do you tell?" "good" @decide
+> Integrity has two sides, too. The data may only be changed by people who are allowed to.
+show i1 @data
+arrow i i1 "" @data
+light i i1 @changed
+> And the system must do its real job, without any manipulation.
+show i2 @system
+arrow i i2 "" @system
+light i i2 @manipulation
+> Why both? A virus can leave all your files alone, and still make the computer do something else.
+light i1 i2 @both
+note c2 "" @files
+note i1 "files: fine" "good" @files
+note i2 "works for a stranger" "bad" @still
+
+# cia_triad/3 table | How bad would it be?
+columns what | confidentiality | integrity | availability
+cells your grades | high | moderate | moderate
+cells the public web site | not needed | moderate | moderate
+cells the exam of tomorrow | high | high | low
+> You can't protect everything perfectly, that would cost too much. So first, you ask: how bad would a loss be?
+light 1 @loss
+> An American standard, FIPS 199, knows three levels. Low: it hurts only a little.
+calc "low: a little damage" "good" @Low
+> Moderate means serious damage, and high means a catastrophe.
+calc "low, moderate, high: a catastrophe" "bad" @catastrophe
+> And every goal gets its own level. Your grades must stay secret, because the law protects them.
+calc "" @goal
+cell 1 1 @grades
+cell 1 2 @secret
+cell 1 3 @law
+cell 1 4 @law+0.3
+mark 1 2 bad @law
+> The public web site is different. Everybody may read it, but nobody may change it.
+cell 2 1 @web
+cell 2 2 @read
+cell 2 3 @change
+cell 2 4 @change+0.3
+> And the exam of tomorrow? It must be secret, and nobody may change it. But you can print it again.
+cell 3 1 @exam
+cell 3 2 @secret
+cell 3 3 @change
+cell 3 4 @print
+
+# security_attacks/1 network | Eve only listens
+node a laptop .08 .3 | Alice
+node b laptop .92 .3 | Bob
+node e person .5 .78 | Eve
+link a b
+link e a
+> In a passive attack, Eve only listens. First, there is the simple one: she reads your message.
+light e @listens
+send a b "see you at 8" @reads
+note e "at 8, aha" bad @message
+> So you encrypt everything. Now she can't read a single word.
+send a b "x7 9f 2c" @encrypt
+note e "???" good @word
+> But she still sees who talks to whom, how often, and how long the messages are.
+send a b "x7 9f 2c" @who
+send b a "k3 11" @often
+note e "a lot of mail today…" warn @long
+> Two companies suddenly write hundreds of messages a day. So she guesses that they have a plan. This is traffic analysis.
+send a b "x7 9f 2c" @hundreds
+send b a "k3 11" @messages
+send a b "x7 9f 2c" @guesses
+note e "they have a plan!" bad @plan
+> You will never notice her, because nothing changes, and nothing is missing. So we don't wait for her. We prevent it, with encryption.
+light a b @notice
+send a b "x7 9f 2c" @prevent
+note e "useless" good @encryption
+
+# security_attacks/2 board | Four ways to interfere
+box m .2 .14 560 110 | masquerade | Eve says: I'm Alice {"hidden":true,"kind":"bad"}
+box r .8 .14 560 110 | replay | the same message again {"hidden":true,"kind":"bad"}
+box c .2 .5 560 110 | modification | change, delay, reorder {"hidden":true,"kind":"bad"}
+box d .8 .5 560 110 | denial of service | a flood, nothing works {"hidden":true,"kind":"bad"}
+> An active attacker does something. There are four ways, and you should know all of them.
+show m r c d @four
+light m r c d @know
+> Masquerade: Eve plays somebody else. For example, she logs in with Alice's stolen password.
+light m @Masquerade
+note m "Alice's password" "warn" @password
+> Replay: she records a message, and sends it again later. Alice wrote: pay Eve 100 dollars.
+light r @Replay
+note r "pay Eve 100 dollars" "warn" @pay
+> Eve can't change it. But she sends it ten times, and perhaps she gets the money ten times.
+note r "10 × 100 dollars" "bad" @ten
+> Modification: a part of a real message is changed. Or the message comes later, or in another order.
+light c @Modification
+note c "100 becomes 1000" "warn" @changed
+note c "later, or in another order" "warn" @later
+> Denial of service: she sends so much that nobody else can use the system.
+light d @Denial
+note d "too much!" "warn" @much
+> You can't close every door against this. So here, the plan is: find it quickly, and repair it.
+light m r c d @door
+note c "" @plan
+note m "" @plan
+note r "find it quickly" "good" @quickly
+note d "repair it" "good" @repair
+
+# security_services_mechanisms/1 network | Who is it, and what may he do?
+node y laptop .07 .3 | you
+node b server .5 .3 | your bank
+node m laptop .93 .3 | an old e-mail
+node f database .28 .8 | the accounts
+link y b
+link b m
+link b f
+> The first wish: we want to know who is on the other side. This is authentication, and there are two kinds.
+light y b @who
+> You are connected to your bank, right now. Peer entity authentication says: yes, it's really the bank, the whole time.
+send b y "it's really me" @really
+note b "peer entity" good @bank#2
+> But an e-mail from last night has no connection. Data origin authentication says where it came from.
+light m @night
+send m b "written by Omar" @origin
+note m "data origin" good @came
+> Now we know who you are. The next question is: what may you do? That's access control.
+light y b f @know
+send y f "show me account 7" @do
+note f "who, what, when?" warn @access
+> It decides who may use a thing, when, and what he may do with it.
+send f y "read: yes" ack @decides
+note f "read: yes, change: no" warn @may#2
+> The order is important. First your name, and then your rights.
+light y b @name
+light f @rights
+
+# security_services_mechanisms/2 board | Four more promises
+box a .2 .12 580 110 | confidentiality | nobody else reads it {"hidden":true,"kind":"accent"}
+box b .8 .12 580 110 | integrity | exactly what was sent {"hidden":true,"kind":"accent"}
+box c .2 .5 580 110 | nonrepudiation | nobody can say: not me {"hidden":true,"kind":"accent"}
+box d .8 .5 580 110 | availability | it works, also under attack {"hidden":true,"kind":"accent"}
+> The next promises are about the data. Confidentiality: nobody else can read it. It can also hide who talks to whom.
+show a @Confidentiality
+light a @read
+note a "and also who talks to whom" "good" @hide
+> Integrity: what arrives is exactly what was sent. Nothing changed, nothing added, and nothing played again.
+show b @Integrity
+light b @exactly
+note b "not changed, not added, not replayed" "good" @changed
+> Now somebody buys a hundred shares, and the price falls. He says: I never sent that!
+light a b @buys
+show c @never
+light c @never
+note c "I never sent that!" "bad" @never
+> Nonrepudiation stops this. The receiver can prove who sent it. And the sender can prove that it has arrived.
+note c "a proof for both sides" "good" @prove
+> And the last one is availability. The system still works, even when somebody attacks it.
+show d @availability
+light d @works
+note d "still here" "good" @attacks
+> You can protect a whole connection, or only one message, or even just one field inside a message.
+light a b @connection
+note a "the whole connection" "good" @connection
+note a "one message" "warn" @message
+note b "one field" "warn" @field
+
+# security_services_mechanisms/3 board | The tools, in two boxes
+box s .25 .04 600 86 | specific: in one layer {"kind":"accent"}
+box p .75 .04 600 86 | pervasive: everywhere {"kind":"warn"}
+box s1 .14 .28 340 84 | encipherment {"hidden":true}
+box s2 .37 .28 340 84 | digital signature {"hidden":true}
+box s3 .14 .56 340 84 | traffic padding {"hidden":true}
+box s4 .37 .56 340 84 | authentication exchange {"hidden":true}
+box p1 .64 .28 340 84 | event detection {"hidden":true}
+box p2 .87 .28 340 84 | audit trail = a log {"hidden":true}
+> The standard X.800 sorts the tools into two groups. Specific ones live in one layer.
+light s @Specific
+> Encipherment is just another word for encryption. A digital signature proves who wrote something, and that nobody changed it.
+show s1 @Encipherment
+light s s1 @Encipherment
+show s2 @signature
+light s s2 @proves
+> Traffic padding sends meaningless bits, so a listener can't see when you're really talking.
+show s3 @padding
+light s s3 @meaningless
+> And in an authentication exchange, both sides prove who they are.
+show s4 @exchange
+light s s4 @prove
+> The other group is useful everywhere. An alarm finds strange events, and an audit trail is a log.
+light p @everywhere
+show p1 @alarm
+show p2 @audit
+light p p1 p2 @log
+> A log doesn't stop anybody. But later, it shows you what happened.
+note p2 "what happened?" "good" @later
+
+## board | Can you go back?
+box r .25 .1 620 110 | reversible | with the key, you get it back {"kind":"good"}
+box i .75 .1 620 110 | irreversible | nobody gets it back {"kind":"bad"}
+box r1 .25 .42 420 90 | encryption {"hidden":true}
+box i1 .75 .42 420 90 | a hash, a digest {"hidden":true}
+box n .25 .76 560 100 | notarization | a third person confirms it {"hidden":true}
+box t .75 .76 560 100 | timestamping | the right date and time {"hidden":true}
+> There's another way to sort them. Encryption is reversible: with the key, you get the text back.
+show r1 @Encryption
+light r r1 @reversible
+arrow r r1 "" @reversible
+> A message digest isn't. Nobody can calculate the text from it, not even you.
+show i1 @digest
+light i i1 @Nobody
+arrow i i1 "" @Nobody
+> And two more tools are on the list. In a notarization, a third person whom both trust confirms something.
+show n @notarization
+light n @trust
+> And with a timestamp, everybody can see when it was written.
+show t @timestamp
+light t @written
+
+# network_security_model/1 board | Four jobs before you can start
+box a .2 .12 580 120 | 1. an algorithm | so good that nobody breaks it {"hidden":true}
+box s .8 .12 580 120 | 2. a secret | hard to guess {"hidden":true}
+box d .2 .52 580 120 | 3. a way to share it | not over the open line {"hidden":true}
+box p .8 .52 580 120 | 4. a protocol | who sends what, and when {"hidden":true}
+> What do you need for a safe line? There are four jobs. First, an algorithm that no attacker can break.
+show a @algorithm
+light a @break
+> Second, a secret that is hard to guess. Your birthday is a bad key.
+show s @secret
+light s @guess
+note s "not your birthday!" "bad" @birthday
+> Third, both sides need this secret. But you can't just send it over the line, because the attacker is listening there.
+show d @need
+light d @line
+note d "he's listening!" "bad" @listening
+> And fourth, a protocol: who sends what, and in which order.
+show p @protocol
+light p @order
+> One weak part is enough. The best algorithm is worth nothing if everybody knows the secret.
+note d "" @weak
+note s "" @weak
+light a d p s @weak
+note s "everybody knows it" "bad" @knows
+
+# network_security_model/2 network | A guard at the door, and eyes inside
+node h person .06 .35 | a stranger
+node g firewall .36 .35 | the gatekeeper
+node s server .66 .35 | your computer
+node c database .92 .72 | controls
+link h g
+link g s
+link s c
+> Until now, the attacker sat on the line. But what if he wants to get into your computer? It can be a person, a virus or a worm.
+light h @attacker
+send h g "let me in" @into
+note h "a hacker, a virus, a worm" bad @virus
+> At the door, there is a gatekeeper. He lets only the right people in, for example with a password.
+light g @gatekeeper
+note g "the password?" warn @password
+drop g "no" @password+0.8
+> But a gatekeeper can be fooled. Somebody has stolen your password, and he comes in.
+send h g "your password" @stolen
+send g s "welcome" @comes
+> So there is a second line of defense. Inside, controls watch what everybody does.
+light c s @second
+note c "watching" good @watch
+> And when a user suddenly copies thousands of files at night, the alarm rings.
+send s c "5000 files, 3 a.m." @thousands
+note c "alarm!" bad @alarm
+
+# cryptography_basics/0 board | Hide it, and break it
+box w .2 .1 480 110 | ATTACK | what Caesar wrote
+box x .8 .1 480 110 | DWWDFN | what the enemy saw {"hidden":true,"kind":"warn"}
+box g .2 .5 520 120 | cryptography | make it unreadable {"hidden":true,"kind":"accent"}
+box a .8 .5 520 120 | cryptanalysis | read it without the key {"hidden":true,"kind":"bad"}
+box l .5 .84 760 90 | cryptology = both together {"hidden":true,"kind":"good"}
+> Julius Caesar wrote letters to his generals. He moved every letter three places forward in the alphabet.
+light w @letters
+arrow w x "+3" @three
+show x @forward
+> Whoever caught the messenger saw only nonsense.
+light x @nonsense
+note x "???" "bad" @nonsense
+> That's cryptography: it makes a message unreadable for strangers.
+note x "" @cryptography
+show g @cryptography
+light g @unreadable
+> On the other side, people try to read it without the secret. That's cryptanalysis.
+show a @other
+light a @cryptanalysis
+> And both together are called cryptology. They need each other.
+show l @cryptology
+light g a l @need
+> We only trust a cipher when many experts have tried to break it, and none of them could.
+light a @experts
+note a "many experts tried" "warn" @tried
+light g @none
+note g "still safe" "good" @could
+
+# cryptography_basics/2 board | How many keys?
+box k0 .16 .14 440 120 | no key {"kind":"warn"}
+box k1 .5 .14 440 120 | one key {"kind":"accent"}
+box k2 .84 .14 440 120 | two keys {"kind":"good"}
+box a0 .16 .56 440 120 | a hash | also random numbers {"hidden":true}
+box a1 .5 .56 440 120 | AES, DES | both sides have it {"hidden":true}
+box a2 .84 .56 440 120 | RSA | one is public, one is secret {"hidden":true}
+> There are hundreds of algorithms, but only three families. Just ask: how many keys does it need?
+light k0 k1 k2 @three
+light k0 @ask
+light k1 @many
+light k2 @keys
+> Some need no key at all, for example a hash function.
+light k0 @no
+show a0 @hash
+arrow k0 a0 "" @hash
+> Some need one secret key, and both sides have it. AES is one of them.
+light k1 @one
+show a1 @AES
+arrow k1 a1 "" @AES
+> And some use two different keys that belong together, like RSA.
+light k2 @two
+show a2 @RSA
+arrow k2 a2 "" @RSA
+> Every algorithm in this course has its place here. So it's always the first question.
+light k0 k1 k2 a0 a1 a2 @place
+
+# cryptography_basics/4 table | Who writes the rules?
+columns who | what is it? | what do they write?
+cells NIST | an office of the USA | FIPS, for example AES
+cells IETF | a group of the Internet Society | the RFCs
+cells ITU | a part of the United Nations | Recommendations, like X.800
+cells ISO | not a government | International Standards
+> Every computer has to do exactly the same thing, so somebody must write it down. Four names are important.
+cell 1 1 @Four
+cell 2 1 @Four+0.2
+cell 3 1 @Four+0.4
+cell 4 1 @Four+0.6
+> NIST is an office of the USA, but the whole world uses its rules. They are called FIPS, and AES is one of them.
+cell 1 2 @office
+cell 1 3 @FIPS
+mark 1 3 good @AES
+> The Internet Society takes care of the Internet. Its group, the IETF, writes the RFCs.
+cell 2 2 @Society
+cell 2 3 @RFCs
+> The ITU belongs to the United Nations. Its rules are called Recommendations, like X.800.
+cell 3 2 @belongs
+cell 3 3 @Recommendations
+> And ISO writes standards for almost everything, and it isn't a government.
+cell 4 3 @standards
+cell 4 2 @government

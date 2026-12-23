@@ -38,13 +38,12 @@ def read_slide(name, number):
     """(figures, table) of a slide. figures: [(node names, Counter of costs)];
     table: the entries of Dijkstra's table in reading order, [(7, 'u'), ...]."""
     path = slide_images.MATERIALS / Path(name).name
-    if path.suffix.lower() != ".pptx" or not path.is_file():
+    if path.suffix.lower() not in (".pptx", ".ppt") or not path.is_file():
         return [], []
     info = path.stat()
     key = (path.name, info.st_mtime_ns, info.st_size, number)
     if key not in _cache:
-        from pptx import Presentation
-        slides = Presentation(path).slides
+        slides = slide_images._open(path).slides
         figures, table = [], []
         if 1 <= number <= len(slides):
             slide = slides[number - 1]
@@ -67,7 +66,7 @@ def read_links(name, number):
     """The exact links of a slide's only graph, read from its shapes, or None when that
     is not clear, or does not fit the slide's own table."""
     path = slide_images.MATERIALS / Path(name).name
-    if path.suffix.lower() != ".pptx" or not path.is_file():
+    if path.suffix.lower() not in (".pptx", ".ppt") or not path.is_file():
         return None
     info = path.stat()
     key = (path.name, info.st_mtime_ns, info.st_size, number)
@@ -75,8 +74,7 @@ def read_links(name, number):
         _links[key] = None
         figures, table = read_slide(name, number)
         if len(figures) == 1:
-            from pptx import Presentation
-            slide = Presentation(path).slides[number - 1]
+            slide = slide_images._open(path).slides[number - 1]
             found = [slide_graph.read_group(g)[0] for g in slide.shapes if hasattr(g, "shapes")]
             found = [links for links in found if links]
             if len(found) == 1 and problem(found[0], table[0][1] if table else "",

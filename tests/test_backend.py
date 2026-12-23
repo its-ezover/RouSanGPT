@@ -811,7 +811,7 @@ check("topology: a link's cost label stays on the link (nodes keep their names u
 check("topology: a flowchart keeps its boxes",
       "IMG" not in diagram_tools._with_icons('digraph { node [shape=box]; A [label="Encrypt message"]; A -> B; }'))
 check("read-aloud skips emojis but keeps Arabic",
-      server.clean_for_speech("💡 Tip ✅ شو ⚠️") == "Tip شو")
+      server.spoken.plain("💡 Tip ✅ شو ⚠️") == "Tip  شو.")
 
 # ---- Settings > Look: Classic (flat) or Frutiger Aero ----
 import animation_tools  # noqa: E402
@@ -928,7 +928,7 @@ check("pictures: file names, *italics* and the *** of an address range stay as t
       and rich_text.parts("00010*** ****") == [("00010*** ****", 0)]
       and rich_text.parts("use *this* now") == [("use *this* now", 0)])
 check("titles: 2^k * q becomes 2ᵏ · q", rich_text.unicode("n - 1 = 2^k * q") == "n - 1 = 2ᵏ · q")
-check("read-aloud says the math", server.clean_for_speech("2^k * q") == "2 to the power k times q")
+check("read-aloud says the math", server.spoken.speech("2^k * q") == "two to the power of k times q")
 
 # ---- titles show math as math; redrawing in another look ----
 import json  # noqa: E402

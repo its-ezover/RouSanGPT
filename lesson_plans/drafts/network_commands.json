@@ -1,0 +1,150 @@
+{
+ "topic": "The command line: ipconfig, ping, tracert, nslookup",
+ "video_title": "The command line: ipconfig, ping, tracert, nslookup",
+ "aliases": [
+  "ipconfig",
+  "ip addr",
+  "ping command",
+  "tracert",
+  "traceroute",
+  "nslookup",
+  "dig",
+  "netstat",
+  "arp -a",
+  "route print"
+ ],
+ "chapter": 5,
+ "course": "Computer Networks Lab",
+ "map_id": "network_commands",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "Who am I? ipconfig",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Windows: ipconfig. Linux: ip addr",
+    "Address, mask, gateway"
+   ],
+   "narration": "The first question is always: which address do I have? On Windows, write ipconfig, and with /all you see more: the MAC address, the DNS server, and who gave you the address. On Linux, use ip addr for the address, and ip route for the gateway. If your address starts with 169.254, no DHCP server has answered, and your computer chose one by itself.",
+   "code": [
+    "$ ipconfig /all",
+    "$ ip addr",
+    "$ ip route"
+   ]
+  },
+  {
+   "title": "Is anybody there? ping",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "First the router, then the Internet",
+    "The time is the round trip"
+   ],
+   "narration": "ping sends a small question, and measures how long the answer takes. Ping your router first. If that works, the cable or the Wi-Fi is fine. Then ping an address on the Internet, for example 8.8.8.8. If one works and the other doesn't, you already know where the problem is. But be careful: some servers never answer a ping, and still work.",
+   "code": [
+    "$ ping 192.168.1.1",
+    "$ ping 8.8.8.8",
+    "| Reply from 8.8.8.8: bytes=32 time=48ms TTL=116"
+   ]
+  },
+  {
+   "title": "Which way? tracert",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "One line for each router",
+    "Three stars: no answer from this one"
+   ],
+   "narration": "tracert shows every router between you and the target, with three times for each. It uses a trick with the TTL. The first packet may pass only one router, and the second one two routers. Each time, the last router complains, and so it tells you its address. On Linux, the command is called traceroute. Three stars only mean that this router doesn't answer. If more lines follow, everything is fine.",
+   "code": [
+    "$ tracert 8.8.8.8",
+    "$ traceroute 8.8.8.8"
+   ]
+  },
+  {
+   "title": "Which address has this name? nslookup",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "From a name to an address",
+    "dig shows more on Linux"
+   ],
+   "narration": "nslookup asks the DNS server. The first two lines show which server you asked. Below that is the answer. If you want to ask another server, write its address at the end. That is a good test: if 8.8.8.8 knows the name and your own server doesn't, your own server is the problem. On Linux, dig shows the whole answer with the time to live.",
+   "code": [
+    "$ nslookup example.com",
+    "$ nslookup example.com 8.8.8.8",
+    "$ dig example.com"
+   ]
+  },
+  {
+   "title": "What is open? netstat and arp",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "netstat: connections and ports",
+    "arp -a: who is next to me?"
+   ],
+   "narration": "netstat -ano shows all connections of your computer, with addresses and ports. LISTENING means that a program is waiting there, like a server. ESTABLISHED means that a connection is open. On Linux, use ss -tun, and with -l you see who is listening. And arp -a shows the MAC addresses that your computer knows. Normally, there is your router, and a few devices at home.",
+   "code": [
+    "$ netstat -ano",
+    "$ ss -tuln",
+    "$ arp -a"
+   ]
+  },
+  {
+   "title": "In the lab, step by step",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Learn your own network"
+   ],
+   "narration": "What you should see: in step 3, some lines have only stars. This router doesn't answer, but it passes the packets on. In step 4, the two answers may be different, because large companies send you to a server near you. For the report, draw the way from your computer to the server, with all addresses.",
+   "steps": [
+    "Find your address, your mask, your gateway and your DNS server.",
+    "Ping the gateway, then an address on the Internet, then a name.",
+    "Follow the way to a server far away, and count the routers.",
+    "Ask for the address of a name, once with your own DNS server, and once with 8.8.8.8.",
+    "Look which connections are open at the moment."
+   ]
+  },
+  {
+   "title": "Summary: five commands",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "ipconfig: my address, my mask, my gateway.",
+    "ping: is it there, and how long does it take?",
+    "tracert: which way do my packets take?",
+    "nslookup: which address belongs to this name?"
+   ],
+   "narration": "With these few commands, you can find most problems in a network, on every computer in the world."
+  }
+ ],
+ "pause_question": {
+  "question": "ping 8.8.8.8 works, but ping example.com says that the host could not be found. What is broken?",
+  "answer": "DNS. The way to the Internet is fine. Your computer only can't find the address for the name. Check it with nslookup."
+ }
+}

@@ -1,0 +1,154 @@
+{
+ "topic": "Wi-Fi: when everybody can listen",
+ "video_title": "Wi-Fi: when everybody can listen",
+ "aliases": [
+  "wifi security",
+  "wireless security",
+  "wpa2",
+  "wpa3",
+  "wep",
+  "four-way handshake",
+  "4-way handshake",
+  "802.11i",
+  "wi-fi capture",
+  "wlan security",
+  "evil twin",
+  "wireless network security"
+ ],
+ "chapter": 4,
+ "course": "Network Security Lab",
+ "map_id": "wifi_security",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "Radio has no walls",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "A cable goes to one plug",
+    "Radio goes to everybody around you"
+   ],
+   "narration": "To listen on a cable, somebody has to get into the building. With Wi-Fi, he sits in a car in front of it. Every laptop in range receives all your packets, and normally it throws them away because they are for somebody else. But nothing forces it to do that. So on Wi-Fi, encryption isn't an extra. Without it, everybody can read along."
+  },
+  {
+   "title": "From WEP to WPA3",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "WEP: broken since 2001, in minutes",
+    "WPA2: AES, good with a long password",
+    "WPA3: safe against guessing at home"
+   ],
+   "narration": "The first protection, WEP, used the cipher RC4 with a number that repeats after a short time. In 2001, researchers broke it, and today it takes minutes. WPA2 came in 2004. It uses AES, and it is still good. Its weak point is the password, because it can be guessed. WPA3, from 2018, closes this hole. A network without any password has no protection at all, except when it uses the new way that is called enhanced open."
+  },
+  {
+   "title": "The password becomes a key",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Password and network name go into PBKDF2",
+    "4,096 rounds make guessing slow",
+    "The result: 256 bits, the PMK"
+   ],
+   "narration": "The password itself is never sent. Your laptop and the access point both calculate a key from it, the pairwise master key, or PMK. They use the password and the name of the network, and they repeat the calculation 4,096 times. One time takes a blink, and you don't notice it. But somebody who wants to guess has to do it for every guess. The name goes in, too, so that nobody can prepare one list for all networks of the world.",
+   "code": [
+    "$ python3",
+    "> import hashlib",
+    "> hashlib.pbkdf2_hmac(\"sha1\", b\"Induction\", b\"Coherer\", 4096, 32).hex()",
+    "| 'a288fcf0caaacda9a9f58633ff35e8992a01d9c10ba5e02efdf8cb5d730ce7bc'"
+   ]
+  },
+  {
+   "title": "The four messages",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "1 and 2: each side sends a random number",
+    "3 and 4: both prove that they have the key"
+   ],
+   "narration": "Now both have the same master key, and they need a fresh key for today. The access point sends a random number. The laptop answers with its own random number, and with a check value that only somebody with the right key can make. From the master key, both numbers and both MAC addresses, both sides calculate the same session key. In message three, the access point proves that it knows the key, too, and it brings the key for broadcasts. Message four says: understood, from now on we encrypt."
+  },
+  {
+   "title": "What can be guessed, and what can't",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Who records the four messages can guess at home",
+    "A long password makes that hopeless",
+    "WPA3: every guess needs the access point"
+   ],
+   "narration": "Whoever records the four messages can test guesses on his own computer, as fast as he wants, and the network never notices it. Let's say he tries a million passwords in a second. A telephone number with eight digits lasts 100 seconds. Eight random small letters last two days and a half. Twelve random letters and digits last a hundred million years. So for WPA2, length is everything. With WPA3, the two sides first agree on a key with a method like Diffie-Hellman. A recording helps nothing there, and for every guess, the attacker has to ask the access point."
+  },
+  {
+   "title": "In the lab: read a recording",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Use the sample file of the Wireshark project",
+    "Without the password: only encrypted data",
+    "With it: you can read the packets"
+   ],
+   "narration": "You don't need a special Wi-Fi card for this, and you don't listen to anybody. The Wireshark project offers a small recording of a test network. Its name is Coherer, and its password is Induction. Only listen to your own network, or to such a file. Listening to other people's Wi-Fi is forbidden in most countries.",
+   "steps": [
+    "Load the file wpa-Induction.pcap from the sample captures page of the Wireshark wiki, and open it.",
+    "Type eapol as a filter. You see the four messages of the handshake. Look for the two random numbers, the nonces.",
+    "Remove the filter. The data packets only say \"Data\", because they are encrypted.",
+    "Open Edit, Preferences, Protocols, IEEE 802.11, and then Decryption keys. Add a key of the type wpa-pwd: Induction:Coherer",
+    "Look at the packets again. Now Wireshark shows what was inside.",
+    "Change one letter of the password. Everything is unreadable again. Write down why."
+   ]
+  },
+  {
+   "title": "Protect your own network",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "WPA3, or WPA2 with a long password",
+    "No WPS button, and new software",
+    "Guests get their own network"
+   ],
+   "narration": "Open the settings of your router, and look at five things. Is it WPA3, or at least WPA2 with AES? Has the password 15 letters or more? Is the button for quick connecting, WPS, switched off? Is the software of the router new? And do guests have a network of their own, so that they don't see your printer and your disk? Hiding the network's name doesn't help: every connected laptop says it aloud."
+  },
+  {
+   "title": "Summary: long, new, separate",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Radio reaches everybody, so encrypt it.",
+    "The password never travels, only random numbers and proofs.",
+    "With WPA2, a recording can be guessed at home; with WPA3 it can't.",
+    "A long password beats every trick."
+   ],
+   "narration": "With Wi-Fi, everybody can listen. WPA2 with a long password, or WPA3, make sure that nobody understands anything."
+  }
+ ],
+ "pause_question": {
+  "question": "A neighbour recorded the four messages of your WPA2 network. What can he do with them, and how do you stop him?",
+  "answer": "He can test guesses on his own computer, without asking your network. A long random password makes that hopeless. With WPA3, a recording doesn't help him at all."
+ }
+}

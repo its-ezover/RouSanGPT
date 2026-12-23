@@ -4,6 +4,8 @@ import threading
 import time
 import uuid
 from contextlib import closing
+
+import marked
 from app_paths import CHATS_DB
 
 DB_PATH = CHATS_DB
@@ -46,7 +48,8 @@ def init():
 
 
 def _title_from(text):
-    one_line = " ".join(text.split())
+    mark = marked.split(text)
+    one_line = " ".join((marked.meaning(mark) if mark else text).split())
     if not one_line:
         return "New chat"
     return one_line[:40] + "..." if len(one_line) > 40 else one_line
@@ -94,6 +97,7 @@ def add_exchange(chat_id, user_text, result):
         "sources": result.get("sources", []),
         "media": result.get("media", []),
         "plans": result.get("plans", []),
+        **{k: result[k] for k in ("lesson", "pictures", "topic", "practice", "graded", "tour", "sticker") if result.get(k)},
         "model": result.get("model", ""),
     })
     with _lock, closing(_connect()) as conn, conn:

@@ -1,0 +1,130 @@
+{
+ "topic": "Wireshark: find what you need",
+ "video_title": "Wireshark: find what you need",
+ "aliases": [
+  "display filter",
+  "wireshark filter",
+  "capture filter",
+  "ip.addr",
+  "tcp.port",
+  "follow tcp stream"
+ ],
+ "chapter": 4,
+ "course": "Computer Networks Lab",
+ "map_id": "wireshark_filters",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "The filter bar",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Green: the filter is right",
+    "Red: something is wrong"
+   ],
+   "narration": "In one minute, your computer sends thousands of packets. You want to see ten of them. For that, there is the bar above the list. Write dns and press Enter, and only the DNS packets are left. The others are not gone, they are only hidden. While you write, the bar is red as long as something is missing, and green when the filter is right."
+  },
+  {
+   "title": "The filters you need",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "A protocol: dns, http, tcp, arp, icmp",
+    "A field: ip.addr, tcp.port",
+    "and, or, not: &&, ||, !"
+   ],
+   "narration": "Most of the time, you need only a few. A filter is the name of a protocol, or a field with a value. Two equal signs mean \"is equal\". With && both must be true, with || one of them is enough, and ! means not. ip.addr fits when the address is the source or the destination. If you only want one direction, write ip.src or ip.dst.",
+   "code": [
+    "| dns                              only DNS",
+    "| ip.addr == 192.168.1.23          to or from this computer",
+    "| tcp.port == 443                  HTTPS",
+    "| dns || dhcp                      DNS and DHCP together",
+    "| ip.addr == 192.168.1.23 && !arp  this computer, without ARP"
+   ]
+  },
+  {
+   "title": "Let Wireshark write the filter",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Right-click on a field",
+    "Apply as Filter, Selected"
+   ],
+   "narration": "You don't have to know the names of the fields. Click on any field in the middle, for example the destination port. Then press the right mouse button, and choose Apply as Filter, Selected. Wireshark writes the filter for you. When you click on a field, its name also stands at the very bottom of the window. That is the best way to learn the names."
+  },
+  {
+   "title": "One whole conversation",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Right-click, Follow, TCP Stream",
+    "Everything both sides said, as text"
+   ],
+   "narration": "A web page comes in many packets, mixed with others. Right-click on one of them, and choose Follow, then TCP Stream. A window opens with the whole conversation as text: red is what your computer sent, and blue is what came back. With HTTP, you can read everything. With HTTPS, you see only noise. That is the best argument for encryption."
+  },
+  {
+   "title": "Two kinds of filters",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Display filter: hides",
+    "Capture filter: never saves"
+   ],
+   "narration": "There is a second kind of filter, on the start page: the capture filter. It decides what is saved at all, and it has another language: port 53, or host 192.168.1.23. What it leaves out is gone forever. As a beginner, save everything, and use the display filter."
+  },
+  {
+   "title": "In the lab, step by step",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Find ten packets out of thousands"
+   ],
+   "narration": "What you should see: the number of packets stands at the bottom right, and it belongs into the report. If the field turns red, there is a typing mistake in the filter. For step 4, the filter is tcp.flags.syn == 1 and tcp.flags.ack == 0. Every line that is left is one new connection.",
+   "steps": [
+    "Take the capture from the last exercise, or make a new one.",
+    "Filter with dns, then with tcp, and write down how many packets are left.",
+    "Find all packets to and from one address, with ip.addr.",
+    "Find only the beginnings of connections, with the flags SYN and ACK.",
+    "Put two conditions together with and."
+   ]
+  },
+  {
+   "title": "Summary: filters in Wireshark",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Write a protocol, or a field with a value.",
+    "Connect two filters with && or ||.",
+    "Right-click on a field: Wireshark writes the filter.",
+    "Follow, TCP Stream shows a whole conversation."
+   ],
+   "narration": "A filter hides what you don't need. Learn five of them, and you find almost everything."
+  }
+ ],
+ "pause_question": {
+  "question": "Which filter shows only the packets that 10.0.0.5 sends with TCP port 80?",
+  "answer": "ip.src == 10.0.0.5 && tcp.port == 80. With ip.addr, you would also see the packets that it receives."
+ }
+}

@@ -1,0 +1,122 @@
+{
+ "topic": "Storing passwords: hash, dictionary and salt",
+ "video_title": "Storing passwords: hash, dictionary and salt",
+ "aliases": [
+  "password hashing",
+  "password file",
+  "salt",
+  "salted hash",
+  "dictionary attack",
+  "forward search",
+  "password retry",
+  "account lockout",
+  "/etc/shadow",
+  "storing passwords"
+ ],
+ "chapter": 13,
+ "course": "Cryptography",
+ "map_id": "user_authentication",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "One weak password opens the door",
+   "slides": [
+    "Ch13_AccessControlmodified.pdf#13",
+    "Ch13_AccessControlmodified.pdf#14"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "From outside: a user, then the administrator",
+    "Locked for 5 seconds: too short",
+    "Locked for 5 minutes: everybody can lock you out"
+   ],
+   "narration": "An attacker doesn't need your password. Any password of the system is a start. He gets in as a normal user, looks for a mistake inside, and becomes the administrator. So why don't we simply lock an account after three wrong passwords? The question is: for how long? 5 seconds don't stop anybody. He tries the next account in the meantime. And with 5 minutes, he has a new toy: he types three wrong passwords for every student, and nobody can log in. That is a denial of service attack. If only the administrator can unlock it, it is even worse. There is no perfect answer."
+  },
+  {
+   "title": "Never store the password itself",
+   "slides": [
+    "Ch13_AccessControlmodified.pdf#15"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The file has only y = h(password)",
+    "At the login: hash it again and compare"
+   ],
+   "narration": "The computer must check your password. But a file with all passwords would be a treasure for every thief. So it stores only the hash, y = h(password). When you log in, it hashes what you typed, and compares. If a thief gets the file, he has no passwords. But he can guess: he takes a word x, calculates h(x), and looks for this value in the file. That is called a forward search."
+  },
+  {
+   "title": "The dictionary attack",
+   "slides": [
+    "Ch13_AccessControlmodified.pdf#16"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Hash all popular words once",
+    "Then only compare"
+   ],
+   "narration": "The thief does this work before he has any file. He takes a list of popular passwords, the dictionary, and calculates the hash of every word. This takes some time, but he does it only once. Now he steals a password file. He doesn't have to calculate anything any more. He only compares his list with the file, and that takes seconds. Then he steals the next file, and uses the same list again. How can we take this advantage away from him?"
+  },
+  {
+   "title": "A salt makes every hash different",
+   "slides": [
+    "Ch13_AccessControlmodified.pdf#17"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "y = h(password, s), and the file has (s, y)",
+    "The salt s is random, and it is not secret",
+    "His old list is worth nothing"
+   ],
+   "narration": "Sara and Omar both chose sunshine. Without a salt, both have the same hash, and one guess opens two accounts. So the server takes a random value s for every user, and hashes it together with the password: y = h(password, s). This value is the salt. It stands next to the hash in the file, and it is not secret. It is like the IV in CBC mode. The server can still check a password easily: it reads s, calculates h(x, s) and compares. But the two hashes are different now. The thief's list, which he calculated before, is worth nothing. He has to hash his whole dictionary again for every single user."
+  },
+  {
+   "title": "Slow on purpose",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "8 small letters: 209 billion passwords",
+    "Fast hash: 21 seconds. Slow hash: 662 years"
+   ],
+   "narration": "This part is not on your slides, but every good server does it. SHA-256 is fast, and for passwords that is bad. Eight small letters give 26^8, about 209 billion passwords. A computer that makes 10 billion guesses in a second needs 21 seconds for all of them. So for passwords, we take a hash that is slow on purpose, such as bcrypt, scrypt or Argon2. If one guess costs a tenth of a second, the same work takes 662 years on that computer. For you, a tenth of a second at the login is nothing. Linux keeps these hashes in the file /etc/shadow, which only root can read.",
+   "code": [
+    "$ sudo grep sara /etc/shadow",
+    "| sara:$y$j9T$h2V9...$Qx7k...:20444:0:99999:7:::"
+   ]
+  },
+  {
+   "title": "Summary: Storing passwords",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The server stores a hash, never the password.",
+    "A dictionary attack hashes all popular words once, and then only compares.",
+    "The salt is random, but not secret. It makes the old list worthless.",
+    "A slow hash makes every guess expensive."
+   ],
+   "narration": "A good login doesn't trust that the password file stays secret."
+  }
+ ],
+ "pause_question": {
+  "question": "Two users have the same password. Why do their hashes look different on a good server?",
+  "answer": "Each user gets his own random salt, and it is hashed together with the password. So a thief can't see that they are equal, and he has to guess for each user again."
+ }
+}

@@ -1,0 +1,577 @@
+Questions about ideas for the labs (Packet Tracer, Wireshark, security) and the crypto tools. The format is explained in networks_1_3.txt.
+
+# packet_tracer_start
+? You ping another PC for the first time. Which packet does simulation mode show first?
++ ARP | The PC needs the MAC address first.
+- ICMP | It comes second. First, the PC has to ask for the MAC address.
+- DNS | You pinged a number, so no name is needed.
+- TCP SYN | Ping doesn't use TCP.
+! The PC knows the IP address. What does it not know yet?
+? Which cable connects a PC with a switch?
++ Copper Straight-Through | For two different kinds of devices.
+- Copper Cross-Over | That is for two devices of the same kind.
+- Serial DCE | That is for two routers over a long distance.
+- Console | That is for the configuration of a router.
+? The port of the switch is orange, right after you plugged in the cable. What do you do?
++ wait half a minute | The switch checks for loops. Then it turns green.
+- change the cable | It is probably the right one. Red would be a problem.
+- restart the switch | Then the check begins again.
+- delete the PC | Nothing is wrong with it.
+
+# packet_tracer_router
+? The address of a router port is right, but the port stays down. What did you probably forget?
++ no shutdown | All ports of a Cisco router are off at first.
+- the default gateway | A router port doesn't need one.
+- the name of the router | It works without a name.
+- to restart it | Then your work would be gone.
+! What do you have to write for every port, after its address?
+? What does the sign # mean at the end of Router#?
++ you may do everything | You came here with enable.
+- you can only look | That would be the sign >.
+- you are changing the settings | Then it would be (config)#.
+- there was a mistake | It is only the prompt.
+? PC1 reaches its gateway, but not PC2 in the other network. PC2 can't reach PC1 either. The router is fine. What is wrong?
++ a gateway on one of the PCs | Without it, a PC doesn't know the way out, or the way back.
+- the name of the PC | Names don't matter for ping.
+- both PCs are in different networks | That is on purpose. The router connects them.
+- the switch needs an address | A switch works without one.
+
+# packet_tracer_static
+? A packet arrives for a network that is not in the routing table, and there is no default route. What does the router do?
++ it throws the packet away | And it tells the sender: destination unreachable.
+- it sends it to everybody | A router never does that.
+- it asks the other routers | With static routes, nobody asks.
+- it sends it back to the PC | Only a short message goes back.
+! No line in the table, no way.
+? You wrote the route on R1. The ping still fails, but the packet reaches PC2. What is missing?
++ a route on R2, back to PC1 | The answer needs a way, too.
+- a second route on R1, as a reserve | R1 has done its work.
+- a gateway on R1 | A router uses its table.
+- a longer cable | The packet has arrived.
+? What does ip route 0.0.0.0 0.0.0.0 10.0.0.2 mean?
++ everything without a better route goes to 10.0.0.2 | That is the default route.
+- nothing may go to 10.0.0.2 | It is a way, not a wall.
+- the router itself gets the address 0.0.0.0 | The command only writes a route.
+- all routes are deleted | It adds one line.
+
+# packet_tracer_dynamic
+? RIP and OSPF both know a way to the same network. Which one does the router use?
++ the one of OSPF | It is trusted more: 110 is smaller than 120.
+- the one of RIP | Its number is 120, and the smaller one wins.
+- both, one after the other | Only the more trusted one is in the table.
+- none, that is a conflict | It is normal, and the numbers decide.
+! Smaller numbers are trusted more.
+? What do you write after the word network, in router rip?
++ the networks at your own ports | The router then tells them to the others.
+- the networks that you want to reach | You learn these from the others.
+- the address of the neighbour | RIP finds its neighbours itself.
+- the address of the PCs | Only networks stand here.
+? Why do you make the port to the PCs passive?
++ no router is there, so updates are useless | And nobody can read them or send false ones.
+- the PCs would be too slow | They would simply ignore the updates.
+- so that the PCs can't send to the router | Their packets still pass.
+- to save an address | The port keeps its address.
+
+# packet_tracer_dhcp_ftp
+? Why does FTP need a second connection?
++ the files travel on it | The first one, port 21, is only for commands.
+- it is a copy, in case the first one breaks | Both have different work.
+- one is for reading, and one for writing | Files go both ways on the second one.
+- because UDP needs two | FTP uses TCP.
+! What travels on port 21?
+? The DHCP server is in another network. Which command lets the PCs reach it?
++ ip helper-address | The router carries the question on.
+- ip dhcp pool | That is for a router that is the server itself.
+- ip route | A broadcast has no route. It stops at the router.
+- no shutdown | The port is already on.
+? Why do you exclude the first addresses from the pool?
++ the router and the servers already use them | Otherwise two devices would get the same address.
+- small numbers are not allowed for PCs | They are normal addresses.
+- they are slower | All of them are the same.
+- DHCP begins to count at 10 | It begins at 1, if you let it.
+
+# packet_tracer_ipv6
+? A PC gets an IPv6 address, and there is no DHCP server. How is that possible?
++ the router tells the first half, and the PC makes the second half | That is called SLAAC.
+- the PC simply takes over the address of the router | Then two devices would have the same one.
+- the switch gives it out | A switch doesn't give out addresses.
+- it doesn't work without a server | With IPv6, it does.
+! The address has two halves. Who knows which one?
+? Which one is a correct short form?
++ 2001:db8:1::1 | Two colons, only once.
+- 2001:db8::1::1 | Two colons may stand only once.
+- 2001.db8.1.1 | IPv6 uses colons.
+- 2001:db8:1:1 | Here, four groups are missing, and nobody can see it.
+? The addresses are right, but the router doesn't pass IPv6 packets on. What did you forget?
++ ipv6 unicast-routing | Without it, a Cisco router doesn't forward IPv6.
+- ip routing | That is for IPv4.
+- a subnet mask | IPv6 only uses the length.
+- a DHCP pool | It isn't needed here.
+
+# packet_tracer_vlans
+? Two PCs are on the same switch, one in VLAN 10, and one in VLAN 20. PC1 sends an ARP question. Does PC2 hear it?
++ no | A broadcast stays inside its VLAN.
+- yes, they are on the same switch | The switch behaves like two switches.
+- yes, if the addresses fit | The switch doesn't look at IP addresses here.
+- only the first time | It never gets across.
+! What does the switch look like to the PCs?
+? What is a trunk?
++ a link that carries several VLANs | Every frame gets a tag with its number.
+- a very fast link between switches | It may be slow. The tags make the difference.
+- a link to a PC | That is an access port.
+- a broken link | It works very well.
+? What is inside the tag of 802.1Q?
++ the number of the VLAN | So the other switch knows where the frame belongs.
+- the IP address | That is in the packet.
+- the name of the VLAN | Only the number travels. The name stays in the switch.
+- the password of the switch | No password is ever sent there.
+
+# packet_tracer_intervlan
+? A PC in VLAN 10 sends something to VLAN 20, over a router on a stick. How often does it cross the cable to the router?
++ two times | Up with the tag 10, and down with the tag 20.
+- once | It has to come back down, too.
+- never, the switch does it | The switch can't connect two VLANs.
+- four times | Only up and down.
+! Up with one tag, down with another.
+? Which mode must the port of the switch have that leads to the router?
++ trunk | Because frames of both VLANs travel on it.
+- access, VLAN 10 | Then VLAN 20 would never reach the router.
+- access, VLAN 1 | Then the router gets no tags at all.
+- shutdown | Then nothing works.
+? Where does the address 192.168.10.1 belong?
++ to the subinterface g0/0.10 | It is the gateway of VLAN 10.
+- to the real port g0/0 of the router | It gets no address here.
+- to the switch | The switch doesn't need one for this.
+- to the PC | It is the gateway of the PC.
+
+# packet_tracer_nat
+? Two PCs behind PAT talk to the same server, at the same time. How does the router know which answer belongs to whom?
++ by the port number | Every conversation has its own port outside.
+- by the address of the server | It is the same for both.
+- by the time | Answers can come in any order.
+- it sends the answer to both | Only one of them gets it.
+! Both have the same address outside. What is different?
+? Your web server must be reached from the Internet, always at the same address. What do you use?
++ static NAT | One inside address, one public address, forever.
+- PAT | Nobody outside could start the conversation.
+- dynamic NAT with a pool | The address could change.
+- no NAT | A private address can't be reached from outside.
+? NAT is configured, and nothing happens. There is no error message. What do you check first?
++ ip nat inside and ip nat outside on the ports | Without the border, the router replaces nothing.
+- the names of the PCs and of the routers | Names don't matter here.
+- the VLANs | They have nothing to do with it.
+- the clock of the router | NAT doesn't need it.
+
+# packet_tracer_faults
+? You read: Reply from 192.168.1.1: Destination host unreachable. Which device has the problem?
++ the router 192.168.1.1 | It has no route to this network, and it tells you so.
+- your PC | It has reached the router, so it is fine.
+- the other PC | The packet never got that far.
+- the switch | It has passed everything on.
+! Who sent this answer?
+? You read: Request timed out, four times. What is often the reason?
++ the way back is missing | The packet arrived, but the answer didn't.
+- your own gateway has no route | Then it would say: unreachable.
+- ARP is slow | Then only the first one would be lost.
+- the ping was too short | Its length doesn't matter.
+? How do you repair a network with several mistakes?
++ change one thing, then test | So you know what helped.
+- change everything at once | Then you don't know what it was, and may break something new.
+- delete all, and begin again | You learn nothing, and it takes longer.
+- restart all routers | Then unsaved work is gone, and the mistakes are still there.
+
+# wireshark_start
+? In the middle of the window, the lines are: Ethernet II, IP, UDP, DNS. What is the order?
++ from the outside to the inside | The first header is the outermost envelope.
+- by the alphabet | It is the order of the layers.
+- by the size | The size doesn't matter.
+- from the inside to the outside | Ethernet is the outermost header, and it stands first.
+! Think of envelopes inside envelopes.
+? Which network card do you choose?
++ the one with the moving line | There, packets are arriving right now.
+- the first one in the list | It may not be connected at all.
+- all of them | Then you get a lot that you don't need.
+- the fastest one | Only the one you use shows something.
+? May you capture the traffic of other people in the café?
++ no, only your own | In most countries, it is forbidden.
+- yes, the Wi-Fi is open | An open door is not an invitation.
+- yes, if you don't tell anybody | That doesn't make it legal.
+- only on Mondays | There is no such day.
+
+# wireshark_filters
+? You want to see everything between your computer and 198.51.100.7, in both directions. Which filter?
++ ip.addr == 198.51.100.7 | It fits for the sender and for the receiver.
+- ip.src == 198.51.100.7 | Then you only see what comes back.
+- ip.dst == 198.51.100.7 | Then you only see what you send.
+- 198.51.100.7 | A filter needs the name of a field.
+! Sender or receiver, both should fit.
+? You wrote the display filter dns. Where are the other packets?
++ hidden, but still there | Delete the filter, and you see them again.
+- deleted | Only a capture filter leaves packets out for good.
+- saved in another file | They are in the same capture.
+- never captured | They were captured. You just don't see them.
+? The filter bar is red. What does it mean?
++ the filter is not complete, or wrong | It turns green when Wireshark understands it.
+- an attack was found | It only talks about the filter.
+- the capture is running | That is the blue fin.
+- there are too many packets to show | Their number doesn't matter.
+
+# wireshark_web
+? You open a new page. In which order do the packets appear?
++ DNS, TCP handshake, HTTP | First the address, then the connection, then the request.
+- HTTP, DNS, TCP handshake | Without an address, no request can be sent.
+- TCP handshake, DNS, HTTP | With whom? The address is still missing.
+- DNS, HTTP, TCP handshake | HTTP needs the connection first.
+! What do you need first, before you can call somebody?
+? What can somebody in the café see, when you open your bank with HTTPS?
++ the name of the server | It usually stands in the Client Hello.
+- your password | It is encrypted.
+- the page | It is encrypted, too.
+- nothing at all, all of it is secret | The addresses and the name can still be seen.
+? A login page uses HTTP. What does the capture show?
++ user name and password as text | Nothing is encrypted there.
+- only the hash of the password | HTTP sends exactly what you typed.
+- only the address | HTTP hides nothing.
+- the password, but not the name | Both stand in the same line.
+
+# wireshark_tcp
+? A segment has Seq=336 and Len=120. Which number does the next one from this side have?
++ 456 | 336 plus 120.
+- 337 | The numbers count bytes, not segments.
+- 455 | That is the last byte of this segment. The next one begins after it.
+- 120 | That is only the length.
+! Add the length.
+? In Wireshark, every connection begins with Seq=0. Is that really what is sent?
++ no, Wireshark subtracts the first number | The real one is random, and stands next to it.
+- yes, every TCP connection begins at 0 | It begins with a random number, for safety.
+- yes, but only with IPv4 | It has nothing to do with IP.
+- no, it begins at 1 | The first number is random.
+? How do you measure the round-trip time without any extra tool?
++ from the SYN to the SYN-ACK | The server answers at once, so only the way counts.
+- from the first packet to the last one | That is the time of the whole connection.
+- from the GET to the end of the page | There, the work of the server is in it.
+- from one ACK to the next one | They can come at any time.
+
+# wireshark_lan
+? You ping 8.8.8.8 from home. Which MAC address is the destination in the first frame?
++ the one of your router | It is the next one who gets the frame.
+- the one of 8.8.8.8 | A MAC address only works on one link.
+- ff:ff:ff:ff:ff:ff | That is for a broadcast, like ARP.
+- your own | That is the sender.
+! Who takes the frame from the cable first?
+? Which address does your computer use as the sender of its first DHCP message?
++ 0.0.0.0 | It has no address yet.
+- 255.255.255.255 | That is the receiver: everybody.
+- 192.168.1.1 | That is probably the router.
+- 127.0.0.1 | That is only for talking to itself.
+? To whom does an ARP question go, and to whom the answer?
++ the question to everybody, the answer only to you | Everybody hears the question, and one device answers.
+- both to everybody | The answer goes directly to you.
+- both to the router | Every device can be asked.
+- the question to the router, the answer to everybody | It is the other way round.
+
+# network_commands
+? ping 8.8.8.8 works. ping example.com says: could not find host. What is broken?
++ DNS | Only the name can't be found.
+- the cable | Then 8.8.8.8 wouldn't answer.
+- the router | It has carried the first ping.
+- the server example.com | You never got its address.
+! The number works, the name doesn't.
+? How does tracert get an answer from every router on the way?
++ it sends packets with a small TTL | Each time, another router counts down to 0 and complains.
+- it asks the first router for a list | No router knows the whole way.
+- it logs in to every router | Nobody would allow that.
+- it reads the addresses from DNS | DNS doesn't know the way.
+? Your address begins with 169.254. What happened?
++ no DHCP server has answered | Your computer has chosen this address itself.
+- you have a very fast connection | It has nothing to do with the speed.
+- the DNS server is wrong | You don't even have a real address yet.
+- somebody attacks you | It is only a missing answer.
+
+# troubleshooting
+? The ping to your gateway works, and the ping to 8.8.8.8 fails. Where is the problem?
++ behind your router | The router or the provider has no way out.
+- in your cable | Then the gateway wouldn't answer.
+- in DNS | You pinged a number, so DNS isn't used.
+- in your browser | It has nothing to do with ping.
+! Everything below a step that works is fine.
+? With which step do you begin?
++ the cable and the Wi-Fi | From the bottom to the top.
+- the browser | It is at the very top.
+- a new router | Test first, then buy.
+- the DNS server | Without a link, no server can help.
+? curl says: Connection refused. What do you know?
++ the computer is there, but nothing listens on this port | It has answered you, with a no.
+- the computer is turned off, or it sleeps | Then nobody would answer.
+- the name is wrong | You have already reached a computer.
+- the cable is broken | An answer came back.
+
+# linux_basics
+? A file has the rights 640. What may somebody do who is only in the group?
++ read | The 4 in the middle means read.
+- read and write | For that, the middle digit would be 6.
+- nothing | That is for the others, the 0.
+- run it | For that, it needs a 1 in the digit.
+! Three digits: owner, group, others.
+? What happens to a file after rm?
++ it is gone | There is no recycle bin in the terminal.
+- it is in the recycle bin | Only the desktop has one.
+- it gets a new name | That is mv.
+- it is hidden | Hidden files begin with a dot.
+? You run usermod -G lab omar, without the a. What goes wrong?
++ Omar loses his other groups | The a means add. Without it, the list is replaced.
+- the group lab is deleted | Only his list changes.
+- nothing, the a is only for style | It makes a big difference.
+- Omar becomes root | He only gets another group.
+
+# firewall_iptables
+? You surf, and an answer comes back to your port 51234. Why does a stateful firewall let it in?
++ it belongs to a connection in its table | Your own SYN has made the entry.
+- because it comes from port 443 | That is how a simple firewall decides, and an attacker can do that, too.
+- because port 51234 is open for everybody | It is only open for this one connection.
+- it lets everything in | Then it would be no firewall.
+! What does it remember?
+? The first rule drops everything, and the second one allows SSH. What happens?
++ SSH doesn't work | The first rule that fits decides, and it fits always.
+- SSH works, the second rule repairs it | It is never reached.
+- the firewall takes the better rule | It takes the first one.
+- both rules are ignored | The first one is used for every packet.
+? You are connected over SSH, and you set the policy DROP first. What happens?
++ you lock yourself out | Your own connection has no rule yet.
+- nothing, you are already inside | Every single packet is checked.
+- only new connections are blocked | For that, you need the rule with ESTABLISHED.
+- the computer restarts | It keeps running, but without you.
+
+# secure_tunnels
+? An old server only speaks Telnet, and nobody can change it. What do you do?
++ send its traffic through an encrypted tunnel | The program stays as it is, and the way is safe.
+- encrypt the password by hand | The program wouldn't understand it.
+- use a longer password | Everybody on the way can still read it.
+- hide the server under a name that nobody knows | The traffic can still be read.
+! You can't change the program. What can you change?
+? The tunnel works. Why do you also block the old port from outside?
++ otherwise people still use the open way | A safe door doesn't help if the old one is open.
+- the tunnel needs this port | It uses another one.
+- to make the server faster | It is about safety.
+- the old program would stop after a while | It still talks to its own computer.
+? What does ssh -L 8080:localhost:80 sara@old-server do?
++ port 8080 on your computer leads to port 80 of the server | Encrypted on the whole way.
+- it opens port 8080 on the server | The entrance is on your side.
+- it copies the web page | It only makes a way.
+- the server moves its web page from port 80 to port 8080 | The server stays as it is.
+
+# openssl_modes
+? One byte of the ciphertext breaks. In which mode is only this one byte of the text wrong?
++ OFB | The ciphertext never goes back into the cipher.
+- ECB | There, the whole block of 16 bytes is destroyed.
+- CBC | There, it is the block and one byte in the next one.
+- CFB | There, it is one byte and the whole next block.
+! In which mode does the ciphertext not go back into the cipher?
+? A text has exactly 16 bytes. How long is it after AES-CBC with the usual filling?
++ 32 bytes | A whole extra block is added.
+- 16 bytes | Then the receiver couldn't know if the last byte is text or filling.
+- 17 bytes | CBC only makes full blocks.
+- 24 bytes | Only multiples of 16 are possible.
+? You encrypt a picture with ECB. Why can you still see something?
++ equal blocks give equal ciphertext | So large areas keep their pattern.
+- AES is too weak | With CBC, the same AES makes noise.
+- a key of 128 bits is too short | A longer key gives the same pattern.
+- the picture isn't encrypted | Every block is. But equal ones look equal.
+
+# shellshock
+? What was the mistake in the old Bash?
++ it ran text that stood behind a function in a variable | Data became a command.
+- its passwords were too short | It had nothing to do with passwords.
+- it was too slow | It was about safety.
+- it deleted files by itself | Only if somebody told it to.
+! What should Bash only have read?
+? How did a stranger's text get into Bash on a web server?
++ the headers of his request became environment variables | And then a script started.
+- he had the password | He didn't need one.
+- he sent an e-mail | A normal web request was enough.
+- he had to sit at the keyboard of the server | It worked from anywhere in the world.
+? What is the best protection against known mistakes like this one?
++ updates | The mistake has been repaired since September 2014.
+- a longer password | Nobody asked for a password.
+- a new keyboard | It has nothing to do with it.
+- a faster network | Then the attack would be faster, too.
+
+# honeypot_scapy
+? A scanner sends a SYN, and an RST comes back. What does he learn?
++ the port is closed | The computer is there, but nothing listens.
+- the port is open | Then a SYN-ACK would come.
+- there is a firewall | Then usually nothing comes back.
+- the computer is off | Then nobody would answer.
+! Three answers: SYN-ACK, RST, or nothing.
+? Why is it useful that a honeypot says yes on every port?
++ the scan becomes worthless, and we see who scans | He can't tell a real service from a false one.
+- it makes the network faster | It only talks to the scanner.
+- the scanner breaks down | He gets a long, useless list.
+- real users find more services in the network | Real users never come here.
+? The honeypot answers a SYN with the sequence number 5000. Which acknowledgement number does it send?
++ 5001 | A SYN counts like one byte.
+- 5000 | Then it would say: I didn't get your SYN.
+- 1000 | That is its own number in our program.
+- 0 | It must fit his number.
+
+# tcp_attacks
+? What fills up in a SYN flood?
++ the table of half-open connections | Each one waits for an ACK that never comes.
+- the hard disk | Nothing is stored there.
+- the cable | A few packets per second can be enough.
+- the list of users | Nobody logs in.
+! For what does the server wait after its SYN-ACK?
+? How do SYN cookies help?
++ the server stores nothing until the last ACK comes | Its notes are hidden in the sequence number.
+- they block every SYN that comes from outside | Then nobody could get in.
+- they make the table larger | Even a large table can be filled.
+- they ask for a password | There is none in TCP.
+? Why can't somebody put a command into an SSH session, even if he knows all numbers?
++ he doesn't have the key | Without it, his packet doesn't pass the check.
+- SSH uses UDP | It uses TCP.
+- SSH hides the IP address | The addresses can be seen.
+- the numbers are too long | He can read them. The key is what he lacks.
+
+# spoofing_arp_dns
+? Why can somebody lie so easily with ARP?
++ ARP believes every answer, without a proof | Nobody has to show who he is.
+- ARP is encrypted badly | It isn't encrypted at all, and it has no signature.
+- ARP is too slow | The speed isn't the problem.
+- ARP asks the router for permission | It asks nobody.
+! What does your computer check, when an answer comes?
+? You see with arp -a that the router and another computer have the same MAC address. What does it mean?
++ probably somebody pretends to be the router | Your packets go to him first.
+- the router has two addresses | Then the MAC address would belong to one device. But here, the other one is a computer.
+- everything is fine | Every device should have its own.
+- the cable is broken | Then the table would be empty.
+? DNS and ARP were both deceived. What still protects you at your bank?
++ HTTPS: the wrong computer has no certificate | The browser warns you.
+- your long password with numbers and signs | You would type it into the false page.
+- a faster computer | He would still be deceived.
+- the TTL | It only says how long an answer is kept.
+
+# xss_lab
+? Where does the script run in cross-site scripting?
++ in the browser of the visitor | As a part of the page, and with his rights.
+- on the web server | The server only stores the text.
+- in the database | It is only text there.
+- on the computer of the attacker | He only wrote it.
+! Who takes the text for a part of the page?
+? What is the best protection?
++ show foreign text as text: replace < with a code | Then nothing in it can become code.
+- forbid the word script in every text field | There are many other ways.
+- longer passwords | The script runs after the login.
+- a faster server | It would only deliver it faster.
+? What does HttpOnly do with a cookie?
++ no script can read it | So a foreign script can't steal the session.
+- it is only sent over HTTP, never HTTPS | For the safe way, there is another word: Secure.
+- it deletes the cookie | The cookie works as before.
+- it encrypts the page | That is HTTPS.
+
+# openssl_hash
+? A page shows the SHA-256 of a download, and yours is the same. What do you know for sure?
++ your file is the one the page talks about | It arrived complete.
+- the file has no virus | If the page is false, the file is, too.
+- the page belongs to the right company | The hash says nothing about that.
+- nobody has ever changed the file | Only that it wasn't changed since the page made its hash.
+! What did you compare?
+? How long is the SHA-256 of a file with 3 gigabytes?
++ 256 bits | It is always the same length.
+- 3 gigabytes | Then it would be a copy.
+- 3 times 256 bits | The size of the file doesn't matter.
+- it depends on the text | Never.
+? What does -hmac add?
++ a secret key | So only somebody with the key gets the same value.
+- a password for the file | The file isn't locked.
+- a second hash function | It is the same one.
+- the date | Then the value would change every day.
+
+# openssl_aes
+? You encrypt the same file twice, with the same password. Are both results equal?
++ no, the salt is new each time | It is mixed into the key.
+- yes, the password is the same | The salt makes the difference.
+- yes, AES has no chance in it | AES hasn't, but the salt has.
+- only if the file is small | The size doesn't matter.
+! What are the 8 random bytes at the beginning for?
+? Why does -pbkdf2 work slowly on purpose?
++ so nobody can try millions of passwords quickly | You wait once, and he waits every time.
+- to save power | It uses more.
+- because AES needs much time for long files | AES is very fast.
+- it is a mistake | It is a protection.
+? The letter has 29 bytes. How much ciphertext does CBC make from it, without the header?
++ 32 bytes | Two full blocks of 16.
+- 29 bytes | CBC needs full blocks.
+- 48 bytes | That is with the word Salted and the salt.
+- 16 bytes | 29 bytes don't fit into one block.
+
+# openssl_rsa
+? Sara signs a letter. Which key does she use?
++ her private key | Only she has it, so only she can sign.
+- her public key | Everybody has it, so everybody could sign.
+- Omar's public key | With that, she would encrypt for him.
+- no key, only a hash | Then everybody could make it.
+! What does only Sara have?
+? Why can't you encrypt a file of 300 bytes directly with RSA and 2048 bits?
++ it is larger than n | n has 256 bytes, and the message must be smaller.
+- RSA only works with numbers | A file is a number, too.
+- the file is too small | It is too large.
+- you need two files | One is enough. It is only too large.
+? What is in a certificate?
++ a name and a public key, signed by an authority | So you know whose key it is.
+- the private key of the server, but encrypted | Nobody may ever see that.
+- your password | It has nothing to do with you.
+- the web page | Only the proof of who it belongs to.
+
+# cryptool_practice
+? In a long Caesar text from English, the letter H is the most frequent one. What is the key, probably?
++ 3 | The most frequent letter is E, and from E to H it is three steps.
+- 8 | H is the 8th letter, but you have to count from E.
+- 7 | You counted from A. The most frequent letter is E.
+- 23 | That is the way back.
+! Which letter is the most frequent one in English?
+? Why doesn't counting letters break Vigenere directly?
++ the same letter becomes different letters | The key moves each place by another amount.
+- it uses numbers in place of letters | It uses letters.
+- the text is too short | Even with a long text, the counts are flat.
+- the key is never repeated | It is. That is the way to break it.
+? You change one bit of the text. How many bytes of the AES block are different after two rounds?
++ all 16 | After the first round, it was only one column.
+- 1 | That is before the first round.
+- 4 | That is after the first round.
+- 8 | It goes from 1 to 4 to 16.
+
+# gpg_practice
+? Omar wants to send Sara a file that only she can read. Which key does he need?
++ Sara's public key | Only her private key opens it.
+- his own private key | With that, he can sign.
+- Sara's private key | She must never give it away.
+- his own public key | Then only he could open it.
+! Who should be able to open it?
+? Why do Sara and Omar compare the fingerprint on the phone?
++ to be sure that nobody has changed the key on the way | It is a short hash of the key.
+- because the key is secret, so nobody may send it | A public key isn't secret.
+- to make the key longer | It stays as it is.
+- because GPG needs a phone number | It doesn't.
+? The answer is BAD signature. What does it mean?
++ the text is not the one that was signed | Somebody or something has changed it.
+- the password of the private key was wrong | You don't need a password to check.
+- the key is too short | The length doesn't matter here.
+- the file is encrypted | It is only signed.
+
+# python_crypto
+? You change one byte of a message that was locked with AES-GCM. What do you get when you open it?
++ an error, and no text | The tag doesn't fit any more.
+- a text with one wrong letter | That would happen in counter mode without a tag.
+- the right text | The change is noticed.
+- a random text | GCM gives you nothing at all, and that is good.
+! What is at the end of the locked message?
+? Where should a key come from in Python?
++ from the module secrets | Its numbers come from the operating system.
+- from the module random | It is for games. Its numbers can be calculated.
+- from the time of day | An attacker can guess that.
+- from the name of the user | Everybody knows that.
+? Why compare_digest and not two equal signs?
++ it always takes the same time | So nobody can measure how many letters were right.
+- it is shorter | It is longer to write.
+- it also accepts similar tags | Only equal ones.
+- equal signs don't work with bytes | They do, but they stop at the first difference.

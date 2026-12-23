@@ -1,0 +1,1453 @@
+Networks, chapter 1: animations for the sections that had none. The format is explained in networks_1_2.txt.
+
+# what_is_the_internet/0 board | One Internet, two answers
+box i .5 .1 620 110 | What is the Internet? {"kind":"accent"}
+box m .24 .42 640 120 | the mechanic | Which parts is it made of? {"hidden":true}
+box d .76 .42 640 120 | the driver | What does it do for me? {"hidden":true}
+box s .5 .78 900 100 | two answers, but the same Internet {"kind":"good","hidden":true}
+> You use the Internet every day. But what is it, really? There are two good answers.
+light i @Internet
+note i "phones? cables? Google?" "warn" @really
+> Think of a car. The mechanic opens it, and looks at the nuts and bolts. Which parts are inside?
+note i "" @Think
+show m @mechanic
+arrow i m "" @opens
+note m "cables, routers, computers" "warn" @parts
+> The driver never opens it. For the driver, only one thing counts: does it bring me to work?
+show d @driver
+arrow i d "" @opens
+note d "the Web, games, email" "warn" @work
+> We need both answers. The parts only make sense when you know what they're for.
+note m "" @both
+note d "" @both
+light m d @both
+show s @sense
+light s @for
+
+# what_is_the_internet/3 network | What does it do for you?
+node a phone .04 .5 | your app
+node r1 router .35 .5 | router
+node r2 router .65 .5 | router
+node b server .96 .5 | the other app
+link a r1
+link r1 r2
+link r2 b
+> Now the answer of the driver. The Internet is an infrastructure, like the streets of a city. And the apps are the cars.
+light a-r1 r1-r2 r2-b @streets
+send a b "hello" @apps
+> Which apps? The Web, phone calls over the Internet, email, games, online shops, and all the social networks.
+light
+send a b "Web" @Web
+send a b "a call" @calls
+send a b "email" @email
+send a b "a game" @games
+send a b "shopping" @shops
+> The apps only run in the hosts, at the edge. The routers in the middle don't know them. They just pass the data on.
+light a b @hosts
+light r1 r2 @routers
+note r1 "apps? I only see packets" @know
+send a b "data" @pass
+## board | Two hooks, and a choice
+box s .15 .12 400 110 | the sending app
+box i .5 .12 460 110 | the Internet {"kind":"accent"}
+box r .85 .12 400 110 | the receiving app
+box l .24 .62 560 120 | a cheap letter | it will probably arrive {"hidden":true}
+box p .76 .62 560 120 | a parcel with tracking | you know that it arrived {"hidden":true,"kind":"good"}
+> How does an app use all this? The Internet offers a programming interface. That's a set of hooks, where apps can connect.
+light i @Internet
+note i "programming interface" "warn" @interface
+> The sending app hangs its data on one hook. On the other side, the receiving app takes it off.
+light s i r @hangs
+send s i "data" @data
+send i r "data" @takes
+> And it offers a choice of services, like the post office. You can send a cheap letter, or pay for a parcel with tracking.
+light i @choice
+show l @letter
+light l @letter
+show p @parcel
+light p @parcel
+> Which service is the letter, and which one is the parcel? Wait for chapter 3. Their names are UDP and TCP.
+note i "" @Wait
+light l @UDP
+note l "UDP" "warn" @UDP
+light p @TCP
+note p "TCP" "warn" @TCP
+
+# protocols/0 network | Why everybody needs the same rules
+node a laptop .08 .5 | made in Korea
+node b server .92 .5 | made in the USA
+link a b
+> Two computers, from two companies, in two countries. How can they understand each other?
+light a @companies
+light b @countries
+> If everybody talks as they like, nobody understands anything.
+light
+send a b "@#?!" warn @talks
+note b "sorry, what?" bad @anything
+> So both follow the same rules. A set of such rules is called a protocol.
+note b "" @both
+light a b @rules
+send a b "hello" @rules#2
+note a "same protocol" good @protocol
+note b "same protocol" good @protocol
+## board | You have protocols, too
+box a .24 .1 620 100 | "What's the time?" {"kind":"accent","hidden":true}
+box a2 .76 .1 620 100 | "2 o'clock." {"hidden":true}
+box b .24 .37 620 100 | "I have a question." {"kind":"accent","hidden":true}
+box b2 .76 .37 620 100 | "Yes, please?" {"hidden":true}
+box c .24 .64 620 100 | "Hi, I'm Omar." {"kind":"accent","hidden":true}
+box c2 .76 .64 620 100 | "Nice to meet you!" {"hidden":true}
+> You do this all day long, without noticing it. Somebody asks for the time, and you know what to answer.
+show a @asks
+arrow a a2 "" @answer
+show a2 @answer
+> A student has a question, and the teacher says: yes, please. Two people meet, and say their names.
+show b @question
+arrow b b2 "" @teacher
+show b2 @teacher
+show c @meet
+arrow c c2 "" @names
+show c2 @names
+> On the Internet, it's the same, only with machines instead of people. Everything that they say to each other is governed by protocols.
+light a b c @machines
+light a2 b2 c2 @governed
+
+# protocols/2 table | A person and a computer, side by side
+columns a person | a computer | what is it for?
+cells Hi! | TCP connection request | may I talk to you?
+cells Hi! | TCP connection response | yes, go on
+cells Got the time? | GET www.awl.com/kurose-ross | the real question
+cells 2:00 | the file | the answer
+> Look at both of them, line by line. The person begins with a hi, and the computer with a connection request.
+cell 1 1 @hi
+cell 1 2 @connection
+cell 1 3 @request
+> A friendly hi comes back. For the computer, that's the connection response.
+cell 2 1 @friendly
+cell 2 2 @response
+cell 2 3 @response+0.5
+> Only now comes the real question. One wants the time, and the other one a web page.
+cell 3 1 @time
+cell 3 2 @page
+cell 3 3 @page+0.5
+> And both get what they wanted: 2 o'clock, and the file.
+cell 4 1 @2
+cell 4 2 @file
+cell 4 3 @both
+## timeline | And in the wrong order?
+host laptop | Browser
+host server | Web server
+> What if the browser forgets its manners, and asks for the page at once?
+send "GET the page" {"kind":"warn"} @asks
+note 1 "who are you?" "bad" @page
+> The server doesn't know this browser, because there is no connection. So it can't do anything with the question.
+note 1 "no connection!" "bad" @connection
+gap 10 @question
+send "error" {"from":1,"to":0,"kind":"warn"} @question
+> That's why the order belongs to the protocol, just like the words themselves.
+gap 10 @order
+send "1. the connection" @order
+send "2. the question" @words
+
+# access_networks/0 network | The three parts of a network
+node p phone .02 .08 | client
+node l laptop .02 .78 | client
+node e1 router .24 .43 | edge router
+node c1 router .43 .1 | core
+node c2 router .43 .78 | core
+node c3 router .62 .1 | core
+node c4 router .62 .78 | core
+node e2 router .79 .43 | edge router
+node s server 1 .43 | data center
+link p e1
+link l e1
+link e1 c1
+link e1 c2
+link c1 c3
+link c2 c4
+link c1 c2
+link c3 c4
+link c3 e2
+link c4 e2
+link e2 s
+> Let's look at the network from the outside to the inside. It has three parts.
+light p l @outside
+light c1 c2 c3 c4 @inside
+> The edge is where the hosts are: clients, like your phone, and servers. Many servers stand together in big data centers.
+light p l @clients
+light s @servers
+note s "1000s of servers" @data
+> The second part: the access networks. These are the links that connect the hosts, with a cable or without one.
+note s "" @second
+light p-e1 l-e1 e2-s @access
+light p-e1 l-e1 e2-s e1 e2 @cable
+> And in the middle is the core. Many routers, connected with each other: a network of networks.
+light c1 c2 c3 c4 c1-c3 c2-c4 c1-c2 c3-c4 @core
+send p s "a packet" @networks
+> We begin with the second part. How does your laptop reach the first router at all?
+light l l-e1 @laptop
+light e1 l l-e1 @first
+
+# access_networks/1 network | Three ways to the edge router
+node h laptop .02 .05 | home
+node o server .02 .45 | company, school
+node m phone .02 .85 | on the move
+node r router .5 .45 | edge router
+node i cloud .92 .45 | the Internet
+link h r
+link o r
+link m r
+link r i
+> The first router on your way to the Internet is called the edge router. How do you get there?
+light r @edge
+light r h-r o-r m-r @get
+> There are three kinds of access networks. One for homes, one for companies and schools, and one for phones on the move.
+light h h-r @homes
+light o o-r @companies
+light m m-r @phones
+> For each of them, ask two questions. First: how much bandwidth is there? That means, how many bits per second.
+light
+rule "1. how many bits per second?" @bandwidth
+send h r "" {"count":6,"gap":0.2} @bits
+> Second: is the line dedicated, or shared? Dedicated means it's yours alone.
+rule "2. dedicated or shared?" @dedicated
+light h h-r @alone
+note h "all mine!" good @alone
+> Shared is like the street to the university at 8 in the morning. When everybody drives, everybody is slow.
+note h "" @Shared
+light h-r o-r m-r @street
+send h r "" {"count":4,"gap":0.3,"time":2.4} @everybody
+send o r "" {"count":4,"gap":0.3,"time":2.4,"kind":"second"} @everybody
+send m r "" {"count":4,"gap":0.3,"time":2.4,"kind":"warn"} @everybody
+
+# access_networks/4 network | One fiber for many homes
+node c server .04 .47 | central office
+node s switch .42 .47 | splitter
+node h1 laptop .92 0 | home 1
+node h2 laptop .92 .32 | home 2
+node b server .92 .64 | building
+node h3 laptop .92 .96 | home 3
+link c s | one fiber
+link s h1
+link s h2
+link s b
+link s h3
+> The fastest way is called fiber to the home, FTTH. The glass fiber goes all the way into your house.
+light c-s s-h1 @fiber
+send c h1 "light" @glass
+> But a separate fiber for every house would be far too expensive. So one fiber leaves the central office, the CO, and serves many.
+light h1 h2 b h3 @every
+light c c-s @one
+note c "the CO" @CO
+> Somewhere on the way sits a splitter. It divides the light, and sends it to houses and to big buildings.
+note c "" @Somewhere
+light s @splitter
+send c s "light" @divides
+broadcast s "light" {"except":"c"} @houses
+> The network between the central office and the homes has a name, too: the optical distribution network, or ODN.
+light c-s s-h1 s-h2 s-b s-h3 @between
+note s "the ODN" "warn" @optical
+## board | What's inside a splitter?
+box f .12 .4 330 120 | input fiber | only 0.9 mm thick
+box c .45 .4 380 140 | PLC chip | planar lightwave circuit {"kind":"accent"}
+box o1 .84 .06 420 84 | LC connector {"hidden":true}
+box o2 .84 .29 420 84 | LC connector {"hidden":true}
+box o3 .84 .52 420 84 | LC connector {"hidden":true}
+box o4 .84 .75 420 84 | LC connector {"hidden":true}
+> Let's open one. A single fiber goes in, not even one millimeter thick.
+light f @fiber
+arrow f c "" @in
+> Inside is a small chip, the PLC. That's a planar lightwave circuit: tiny roads for light, and each road splits into two, again and again.
+light c @chip
+note c "1 → 2 → 4" "warn" @splits
+> Four fibers come out, and each one ends in a small blue plug, the LC connector.
+show o1 o2 o3 o4 @Four
+arrow c o1 "" @Four
+arrow c o2 "" @Four
+arrow c o3 "" @Four
+arrow c o4 "" @Four
+light o1 o2 o3 o4 @plug
+> And the best part: a splitter is passive. It needs no electricity, because it only divides the light.
+light c @passive
+note c "no power needed" "good" @electricity
+
+# access_networks/5 table | The box on the wall
+columns the splitter | homes | for each home
+cells 1 : 8 | 8 | 1250 Mbps
+cells 1 : 16 | 16 | 625 Mbps
+cells 1 : 32 | 32 | 312 Mbps
+cells 1 : 64 | 64 | 156 Mbps
+> You have walked past these splitters many times. They sit in a plastic box, on a wall or on a pole in your street.
+calc "a distribution terminal box" @box
+> One fiber goes into the box. And it comes out as 8, 16, 32 or 64 fibers, one for every home.
+cell 1 1 @8
+cell 1 2 @8
+cell 2 1 @16
+cell 2 2 @16
+cell 3 1 @32
+cell 3 2 @32
+cell 4 1 @64
+cell 4 2 @64
+> So the homes share the fiber, just like the neighbours on a cable. Is that bad?
+light 4 @share
+calc "shared, like cable" "warn" @cable
+> Let's say the fiber carries 10 gigabits per second. With 8 homes, each one still gets 1250 megabits, even when all of them download.
+calc "10 Gbps / 8 = 1250 Mbps" @10
+cell 1 3 @1250
+cell 2 3 @all
+> And with 64 homes, it's still 156 megabits. That's many movies at the same time.
+calc "10 Gbps / 64 = 156 Mbps" "good" @64
+cell 3 3 @64
+cell 4 3 @156
+mark 4 3 good @movies
+
+# access_networks/7 network | A university goes online
+node a laptop .02 .05 | office
+node b laptop .02 .75 | lab
+node s switch .3 .45 | Ethernet switch
+node m server .4 .06 | mail, web
+node r router .64 .45 | router
+node i cloud .94 .45 | ISP
+link a s
+link b s
+link m s
+link s r
+link r i
+> A university has thousands of computers. Nobody pulls thousands of cables to the provider.
+light a b @computers
+light r-i @provider
+> So all of them connect to an Ethernet switch first. The servers for mail and for the web site hang there, too.
+light a-s b-s s @switch
+light m m-s @servers
+send a m "email" @mail
+> The switch passes the traffic on to the router. And only this router has a link to the ISP.
+light s s-r r @router
+light r r-i @link
+send b i "" @ISP
+> Ethernet comes in four speeds: 10 megabits per second, 100 megabits, 1 gigabit, and 10 gigabits.
+light a-s b-s m-s s-r @speeds
+rule "Ethernet: 10 Mbps" @10
+rule "Ethernet: 10, 100 Mbps" @100
+rule "Ethernet: 10, 100 Mbps, 1 Gbps" @1
+rule "Ethernet: 10, 100 Mbps, 1, 10 Gbps" @gigabits
+> And how fast is JUST itself? Your teacher has written it down: a fiber with 1.5 gigabits per second, from Orange.
+light r-i @fast
+rule "JUST: 1.5 Gbps, fiber from Orange" @fiber
+send i r "" {"count":6,"gap":0.2} @Orange
+
+# access_networks/8 network | Short and fast, or far away
+node l laptop .02 .12 | laptop
+node w router .34 .12 | access point
+node p phone .02 .84 | phone
+node c router .6 .84 | cell tower
+node i cloud .94 .45 | the Internet
+link l w
+link p c
+link w i
+link c i
+> Without a cable, everybody uses the same air. So wireless access is always shared.
+light l-w p-c @air
+send l w "" {"count":3,"gap":0.3} @shared
+send p c "" {"count":3,"gap":0.3,"kind":"second"} @shared
+> Your device talks to a base station, and the base station talks to the Internet. In WiFi, we call it an access point.
+light w c @base
+send l i "hi" @talks#2
+light w @WiFi
+> The first kind is the wireless LAN. It works inside a building, up to 100 feet. That's 30 meters.
+light l w l-w @LAN
+note w "100 feet = 30 m" good @feet
+> The second kind covers a wide area. A phone company runs it, and it reaches tens of kilometers.
+note w "" @second
+light p c p-c @wide
+note c "tens of km" good @kilometers
+send p i "hi" @kilometers+0.4
+## table | How fast is wireless?
+columns the network | how fast | how far
+cells WiFi 802.11b | 11 Mbps | a building
+cells WiFi 802.11g | 54 Mbps | a building
+cells WiFi 802.11n | 450 Mbps | a building
+cells 3G, 4G LTE | 1 to 10 Mbps | tens of km
+cells 5G (with OFDM) | up to 20 Gbps | tens of km
+> Now the speeds. WiFi has the number 802.11, with a letter for each version. B has 11 megabits per second.
+row 1 @number
+mark 1 2 accent @megabits
+> G has 54, and n has 450. The later the letter, the faster it is.
+row 2 @54
+row 3 @450
+mark 3 2 good @faster
+> In the mobile network, your slides give 3G and 4G LTE between 1 and 10 megabits per second.
+row 4 @3G
+mark 4 2 warn @megabits
+> And 5G is the jump. It uses a method called OFDM, and it can reach 20 gigabits per second.
+row 5 @5G
+light 5 @OFDM
+mark 5 2 good @gigabits
+
+# packet_switching/0 network | Through the core
+node a laptop .02 .45 | you
+node r1 router .22 .45 | edge router
+node r2 router .44 .08 | router
+node r3 router .44 .82 | router
+node r4 router .64 .08 | router
+node r5 router .64 .82 | router
+node r6 router .82 .45 | edge router
+node b server 1 .45 | Tokyo
+link a r1
+link r1 r2
+link r1 r3
+link r2 r3
+link r2 r4
+link r3 r5
+link r4 r5
+link r4 r6
+link r5 r6
+link r6 b
+> Your message has reached the edge router. But the server is in Tokyo. How does it cross the world?
+send a r1 "message" @reached
+light b @Tokyo
+> Between the two lies the core: many routers, connected like the threads of a net. The slides call it a mesh.
+light r1 r2 r3 r4 r5 r6 @routers
+light r1-r2 r1-r3 r2-r3 r2-r4 r3-r5 r4-r5 r4-r6 r5-r6 @mesh
+> The core uses packet switching. Your host breaks the message into packets, and sends them one after the other.
+light a @host
+send a r1 "" {"first":1,"count":4,"gap":0.5} @packets
+> Every router forwards them to the next one, link by link, from the source to the destination.
+light r1-r2 r2-r4 r4-r6 @forwards
+send a b "" {"first":1,"count":4,"gap":0.5,"time":0.7} @next
+> And while a packet is on a link, it gets the whole speed of this link, not just a part of it.
+light r2-r4 @link
+note r2 "100 % of the link" good @whole
+> Why not send the message in one piece? Because many people want to use these links. With small packets, they can take turns.
+note r2 "" @Why
+light @Why
+send r2 r4 "you" {"count":1} @links
+send r2 r4 "Sara" {"count":1,"kind":"second"} @links+0.8
+send r2 r4 "Omar" {"count":1,"kind":"warn"} @links+1.6
+send r2 r4 "you" {"count":1} @links+2.4
+
+# packet_switching/2 wire | A file in one big piece
+set {"rows":[{"nodes":[["laptop","A"],["router","R1"],["router","R2"],["server","B"]],"trans":2.4,"prop":0.01,"packets":1}],"unit":{"per":2.0833,"name":"s","whole":true}}
+> What happens if we don't cut the file? It has 25 megabits, and there are 3 links with 5 megabits per second.
+say 0 "L = 25 Mbits, R = 5 Mbps" @25
+go 0 @links
+> 25 divided by 5: the first link needs 5 seconds. And the router may not send anything before it has the whole file.
+say 0 "25 / 5 = 5 seconds for one link" @divided
+go 0 @first
+> So the links work one after the other: 3 times 5, that's 15 seconds. The travel time of the signal is not counted here.
+go 0 @links
+say 0 "3 x 25 / 5 = 15 seconds" @15
+> Watch again. While one link works, the other two are asleep. What a waste!
+go 0 @Watch
+say 0 "1 link works, 2 links sleep" @asleep
+> And in practice, it isn't even possible, because no router accepts one packet of 25 megabits. So we have to cut it.
+say 0 "not possible in practice" @possible
+go 0 @router
+
+# packet_switching/3 wire | One packet, three links, and the travel time
+set {"rows":[{"nodes":[["laptop","A"],["router","R1"],["router","R2"],["server","B"]],"trans":0.9,"prop":1.5,"packets":1}],"unit":{"per":1.3333,"name":"ms"}}
+> Until now, we ignored the travel time. Let's take a packet of 12,000 bits. Each link has 10 megabits per second.
+go 0 @travel
+say 0 "L = 12,000 bits, R = 10 Mbps" @bits
+> First, all the bits must get onto the link. 12,000 divided by 10 million, that's 1.2 milliseconds.
+go 0 @bits
+say 0 "L / R = 1.2 ms" @million
+> Then the last bit still has to travel. On these links, that takes 2 milliseconds. Together: 3.2 for one link.
+go 0 @last
+say 0 "1.2 + 2 = 3.2 ms for each link" @Together
+> There are 3 links, so the packet arrives after 3 times 3.2. That's 9.6 milliseconds.
+go 0 @links
+say 0 "3 x 3.2 = 9.6 ms" @arrives
+> Remember the two costs of every link: L over R to push the packet out, and the propagation delay for the trip.
+go 0 @costs
+say 0 "each link: L / R + propagation delay" @push
+
+# packet_switching/6 network | Planning the whole trip
+node a laptop .02 .45 | Amman
+node r1 router .24 .45 | router
+node r2 router .48 .06 | router
+node r3 router .48 .84 | router
+node r4 router .74 .45 | router
+node b server .98 .45 | London
+link a r1
+link r1 r2 | slow
+link r1 r3 | fast
+link r2 r4 | slow
+link r3 r4 | fast
+link r4 b
+> How does a router know where to send a packet? The core has two jobs, and their names sound almost the same.
+light r1 r2 r3 r4 @router
+rule "routing and forwarding" @two
+> Routing finds the way from the source to the destination. It's like planning a whole trip on the map.
+rule "routing: the whole way" @Routing
+light a r1-r2 r2-r4 b @way
+light a r1-r3 r3-r4 b @planning
+> The routers do that together, with a routing algorithm. They compare the ways, and choose the best one.
+light r1 r2 r3 r4 @together
+light a a-r1 r1-r3 r3-r4 r4-b b @choose
+send a b "" {"count":3,"gap":0.4,"time":0.7} @best
+## network | One turn at one crossing
+node s laptop .02 .08 | sender
+node r router .36 .08 | router
+node d1 router .82 0 | output 1
+node d2 router .82 .37 | output 2
+node d3 router .82 .74 | output 3
+link s r
+link r d1
+link r d2
+link r d3
+> Forwarding is much smaller. One packet comes in, and the router moves it to the right output. Like one turn at one crossing.
+light r @router
+send s r "0111" @comes
+light r r-d1 r-d2 r-d3 @output
+> But which output? The destination address stands in the header of the packet. This one says 0111.
+light r @output
+send s r "0111" warn @header
+> The router looks it up in its own forwarding table.
+table r "forwarding table" ["header value","output"] [["0100","3"],["0101","2"],["0111","2"],["1001","1"]] @looks
+mark r 2 @table
+> It finds output 2, and the packet is already on its way.
+light r-d2 d2 @output
+send r d2 "0111" @packet
+> And who writes this table? The routing algorithm does. So routing plans for the whole network, and forwarding is a quick step in each router.
+light r @table
+mark r 3 @algorithm
+light r r-d1 r-d2 r-d3 @whole
+send s d2 "0111" @quick
+
+# circuit_switching/1 network | One phone call through America
+node p phone .02 .3 | 214-403-2211
+node e1 switch .22 .3 | end office
+node l1 switch .42 .3 | long distance
+node l2 switch .66 .3 | long distance
+node e2 switch .88 .3 | end office
+node x switch .88 .9 | PBX
+node q phone .6 .9 | 707-663-2211
+link p e1
+link e1 l1
+link l1 l2
+link l2 e2
+link e2 x
+link x q
+> The telephone network is the classic example. Somebody in Dallas, Texas, calls a friend in Rohnert Park, California.
+light p @Dallas
+light q @friend
+> The phone has its own line to the end office. It's called the subscriber loop, and thousands of phones hang there.
+light p p-e1 e1 @line
+rule "subscriber loop: a direct link" @loop
+note e1 "403" warn @thousands
+> A connecting trunk leads to the long-distance office. And the intercity trunk goes to the one in California.
+light e1-l1 l1 @connecting
+rule "connecting trunk" @connecting
+note l1 "214: Dallas" warn @office
+light l1-l2 l2 @intercity
+rule "intercity trunk" @intercity
+note l2 "707: Rohnert Park" warn @California
+> There, it goes down again: to the end office of the friend, and to the PBX. That's the small phone center of a company.
+light l2-e2 e2 @down
+rule "connecting trunk" @down
+note e2 "663" warn @end
+light x e2-x x-q q @PBX
+rule "PBX: the company's own switch" @PBX
+> All of this is reserved before anybody says hello. And it stays reserved until they hang up.
+light p-e1 e1-l1 l1-l2 l2-e2 e2-x x-q @reserved
+rule "the whole path is reserved" @before
+send p q "hello" {"time":0.6} @hello
+## board | The number shows the way
+box a .2 .2 420 130 | 214 | area code (NPA) {"kind":"accent"}
+box e .5 .2 420 130 | 403 | exchange code (NXX) {"kind":"warn"}
+box s .8 .2 420 130 | 2211 | subscriber line (XXXX) {"kind":"good"}
+box n .5 .52 1100 100 | North American Numbering Plan (NPAN) {"hidden":true}
+box i .5 .78 1300 100 | IDDD: 0 or 011, then the country code, then the number {"hidden":true}
+> Now look at the number itself. It's a map of the way.
+light a e s @number
+light a @map
+> The area code finds the city, the exchange code finds the end office, and the last four digits find the phone.
+light a @area
+light e @exchange
+light s @four
+> This order is a plan for all of North America. And for the other countries?
+show n @plan
+light n @North
+light a e s @countries
+> There is international direct dialing. Each country has a code of its own, and Jordan has 962. But first you dial 0 or 011, so that the phone network notices it.
+show i @international
+light i @international
+note i "Jordan: 962" "good" @962
+
+# circuit_switching/3 table | In how many ways can you choose?
+columns the step | 3 out of 7
+cells the formula | n! / (r! · (n - r)!)
+cells put in the numbers | 7! / (3! · 4!)
+cells calculate the factorials | 5040 / (6 · 24)
+cells the answer | 5040 / 144 = 35
+> The answer is hidden in a question from daily life. You have 7 friends, but your car has only 3 free seats. In how many ways can you choose?
+calc "7 friends, 3 seats" @7
+calc "how many ways?" "warn" @ways
+> There is a formula for that. The slides call it the binomial coefficient. The exclamation mark is a factorial: 3 factorial is 3 times 2 times 1.
+row 1 @formula
+calc "C(n, r) = the binomial coefficient" @binomial
+calc "3! = 3 · 2 · 1 = 6" @factorial
+> We put in our numbers: 7 factorial, divided by 3 factorial times 4 factorial.
+row 2 @numbers
+> 7 factorial is 5040. And below, we have 6 times 24, so 144.
+row 3 @5040
+mark 3 2 accent @144
+> The result is 35. So there are 35 different cars full of friends.
+row 4 @result
+mark 4 2 good @35
+calc "C(7, 3) = 35" "good" @different
+## board | Exactly 10 of 35 users
+box a .2 .14 460 120 | 10 users send | 0.1^10 {"kind":"warn","hidden":true}
+box b .5 .14 460 120 | 25 are silent | 0.9^25 {"hidden":true}
+box c .8 .14 460 120 | the groups | C(35, 10) {"kind":"accent","hidden":true}
+box r .5 .5 1400 100 | C(35, 10) · 0.1^10 · 0.9^25 {"hidden":true}
+box v .5 .78 900 100 | = 0.0013 {"kind":"good","hidden":true}
+> Back to our link with 35 users. How likely is it that exactly 10 of them send?
+show a @10
+light a @send
+> Take one group of 10 people. Each of them sends with a chance of 0.1. So 0.1 to the power of 10.
+light a @group
+note a "all 10 must send" "warn" @chance
+> And the other 25 must be silent. For each of them, the chance is 0.9.
+note a "" @other
+show b @25
+light b @silent
+> But there are many such groups. How many? 10 out of 35: that's our formula again, and it gives about 184 million.
+show c @many
+light c @groups
+note c "183,579,396 groups" "warn" @million
+> Multiply the three, and you have it: exactly 10 users send with a chance of 0.0013.
+note c "" @Multiply
+show r @Multiply
+light a b c r @three
+show v @exactly
+light v @chance
+
+# circuit_switching/4 table | More than 10: the long sum, made short
+columns k users send | the term | chance
+cells 0 | C(35, 0) · 0.1^0 · 0.9^35 | 0.0250
+cells 1 | C(35, 1) · 0.1^1 · 0.9^34 | 0.0973
+cells 2 | C(35, 2) · 0.1^2 · 0.9^33 | 0.1839
+cells … | … | …
+cells 10 | C(35, 10) · 0.1^10 · 0.9^25 | 0.0013
+cells 0 to 10 | all eleven terms together | 0.99957
+> But the link is only too full when more than 10 users send. That's 11, or 12, and so on up to 35. So 25 terms!
+calc "11, 12, 13, …" "warn" @11
+calc "11, 12, 13, … 35: that's 25 terms" "bad" @terms
+> There is a shorter way. We calculate the opposite: 10 users, or fewer. And in the end, we take it away from 1.
+calc "P(more than 10) = 1 - P(10 or fewer)" "good" @opposite
+light 6 @end
+> One user sends with a chance of 0.1, and is silent with 0.9. So for nobody at all, we get 0.025.
+row 1 @nobody
+> For one user, it's 0.0973. For two, it's 0.1839. And so we go on, line by line.
+row 2 @one
+row 3 @two
+row 4 @line
+> The last line is the one with 10 users. You know it already.
+row 5 @last
+mark 5 3 accent @already
+> All eleven lines together make 0.99957. We take this away from 1, and about 0.00042 is left. That's where the number comes from!
+row 6 @together
+mark 6 3 good @together
+calc "1 - 0.99957 = about 0.00042" "good" @left
+
+# circuit_switching/5 table | Let the computer add it up
+columns k | k! | (35 - k)! | 0.1^k | 0.9^(35 - k) | the term
+cells 0 | 1 | 1.03E+40 | 1 | 0.0250 | 0.0250
+cells 1 | 1 | 2.95E+38 | 0.1 | 0.0278 | 0.0973
+cells 2 | 2 | 8.68E+36 | 0.01 | 0.0309 | 0.1839
+cells 3 | 6 | 2.63E+35 | 0.001 | 0.0343 | 0.2247
+cells … | … | … | … | … | …
+cells 10 | 3628800 | 1.55E+25 | 1E-10 | 0.0718 | 0.0013
+cells sum | | | | | 0.999576
+> Nobody adds eleven such lines by hand, unless the teacher is watching. So let a spreadsheet do it.
+light 1 @lines
+calc "Excel, Google Sheets, …" @spreadsheet
+> This sum even has a name: the cumulative distribution function. It's the chance that the number of users is at most k.
+calc "F(k; n, p) = P(X ≤ k)" @cumulative
+calc "F(10; 35, 0.1) = P(X ≤ 10)" @most
+> Each part of the formula gets a column. First the factorials. They are huge: this E+40 means a number with 40 more digits.
+cell 1 1 @part
+cell 1 2 @factorials
+cell 1 3 @huge
+mark 1 3 warn @means
+> Then the two powers, and in the last column, the finished term.
+cell 1 4 @powers
+cell 1 5 @powers+0.4
+cell 1 6 @finished
+> Now you copy the line down, and the computer fills in the rest.
+row 2 @copy
+row 3 @down
+row 4 @computer
+row 5 @fills
+row 6 @rest
+> The sum is 0.999576. 1 minus this sum is 0.000424, just like by hand. There are also binomial calculators online, if you want to check it.
+cell 7 1 @sum
+cell 7 6 @sum
+mark 7 6 good @sum+0.6
+calc "1 - 0.999576 = 0.000424" "good" @minus
+calc "try: stattrek.com, binomial calculator" "warn" @calculators
+
+# circuit_switching/6 network | How big must the link be?
+set {"chart":{"values":[69,47,27,13,5.5,2,0.6,0.2,0.04],"labels":["2","3","4","5","6","7","8","9","10"],"title":"the link is too small: percent of the time","unit":"","bars":true,"wide":1500,"top":78}}
+> Let's turn the question around. We have 35 users. For how many of them do we need room on the link?
+rule "35 users, 10% active" @35
+> On average, only 3 or 4 of them send. But if we build a link for 4, it's too small for 27 percent of the time.
+chart 3 1.6 @average
+event 3 "too often" "bad" @27
+> With room for 6 or 7, it looks much better.
+chart 6 1.4 @6
+> And with room for 10, the bar is almost gone: 0.04 percent. That's our 0.0004 again.
+chart 9 1.2 @10
+event 9 "0.0004" "good" @again
+## network | And with more than 35 users?
+set {"chart":{"values":[0.04,0.4,1.9,5.7,12.6,22.8],"labels":["35 users","45","55","65","75","85"],"title":"the link is too small: percent of the time","unit":"","bars":true,"wide":1400,"top":35}}
+> Your slides ask one more question: what happens with more than 35 users? The link still has room for 10.
+rule "1 Mbps: room for 10" @room
+chart 1 0.6 @35
+> With 45 users, it's 0.4 percent. That's still fine.
+chart 2 0.8 @45
+> But then it climbs quickly. With 85 users, the link is too small for almost a quarter of the time.
+chart 6 2.4 @climbs
+event 6 "queues everywhere" "bad" @quarter
+> So packet switching lets more users in. But it's not magic, and somebody has to calculate how many.
+rule "more, not endless" @magic
+
+# circuit_switching/7 board | Who wins?
+box g .24 .1 640 120 | great for data in bursts | click, read, click, read … {"kind":"good","hidden":true}
+box s .24 .37 640 120 | sharing, and simpler | no call setup {"kind":"good","hidden":true}
+box c .76 .1 640 120 | congestion | packets wait, or get lost {"kind":"bad","hidden":true}
+box p .76 .37 640 120 | needs more protocols | reliable data, congestion control {"kind":"warn","hidden":true}
+box q .5 .72 1300 110 | How can packets behave like a circuit? | still an unsolved problem {"hidden":true}
+> So is packet switching always the winner? It's great for data that comes in bursts. You click, and then you read for a minute.
+show g @bursts
+light g @click
+> The users share the link, and it's simpler, too. Nobody has to set up a call first.
+show s @share
+light s @simpler
+> But when too many send, there's congestion. Then packets have to wait, and some of them get lost.
+show c @congestion
+light c @wait
+> So we need extra protocols: one part for reliable data transfer, and one part against congestion. We'll meet them in chapter 3.
+show p @protocols
+light p @reliable
+> And what about video and phone calls? They need a guaranteed bandwidth, like on a circuit. How can packets do that? This is still an unsolved problem.
+show q @video
+light q @guaranteed
+note q "guaranteed bandwidth?" "warn" @problem
+> Think of a restaurant. If you reserve a table, it's yours, but it stays empty until you come. Without reservations, more guests fit in, but sometimes you wait at the door.
+note q "" @restaurant
+light q @table
+note q "reserved table = circuit" "warn" @empty
+note q "just walk in = packets" "good" @guests
+## table | Your phone has changed sides, too
+columns | years | speed | technology | switching
+cells 1G | 1970 / 1984 | 2 kbps | analog | circuit
+cells 2G, 2.5G | 1980 / 1999 | 14 to 64 kbps | digital | circuit
+cells 3G | 1990 / 2002 | 2 Mbps | broadband, IP | packet, not in the air
+cells 4G | 2000 / 2010 | 200 Mbps | one IP network | all packet
+cells 5G | 2014 / 2015 | over 1 Gbps | 4G + WWWW | all packet
+> The mobile networks show who has won. The first generation was analog, and it switched circuits, like the old telephone.
+row 1 @first
+mark 1 5 warn @circuits
+> The second one was digital. But it still used circuits, also in the air.
+row 2 @second
+mark 2 5 warn @air
+> 3G brought broadband and IP. It used packets everywhere, only not in the air between your phone and the tower.
+row 3 @3G
+mark 3 5 accent @packets
+> 4G put all kinds of networks together on IP, and now everything is a packet.
+row 4 @4G
+mark 4 5 good @everything
+> And so is 5G, with more than 1 gigabit per second. The W's stand for a wireless World Wide Web. The table is a bit old: in real life, 5G started in 2019.
+row 5 @5G
+mark 5 3 good @gigabit
+mark 5 5 good @gigabit+0.5
+mark 5 4 accent @wireless
+calc "5G in real life: since 2019" "warn" @2019
+## table | And what could you do with it?
+columns | service | multiplexing | core | handoff
+cells 1G | phone calls | FDMA | telephone net (PSTN) | horizontal
+cells 2G, 2.5G | calls, short messages | TDMA, CDMA | telephone net (PSTN) | horizontal
+cells 3G | good audio, video, data | CDMA | packet network | horizontal
+cells 4G | any data, any device | CDMA | the Internet | horizontal, vertical
+cells 5G | the same, with AI | CDMA | the Internet | horizontal, vertical
+> With 1G, you could only talk. With 2G came the short message, and with 3G good audio and video.
+cell 1 1 @1G
+cell 1 2 @talk
+cell 2 1 @2G
+cell 2 2 @message
+cell 3 1 @3G
+cell 3 2 @video
+> 4G and 5G carry every kind of data, on every device. And 5G adds AI.
+cell 4 1 @4G
+cell 4 2 @data
+cell 5 1 @adds
+cell 5 2 @AI
+> How do the phones share the air? First with different frequencies, FDMA. Then with time slots, TDMA, or with codes, CDMA. Real 4G and 5G networks use OFDM.
+cell 1 3 @FDMA
+cell 2 3 @TDMA
+cell 3 3 @CDMA
+cell 4 3 @CDMA+0.4
+cell 5 3 @CDMA+0.8
+calc "real 4G and 5G: OFDM" "warn" @OFDM
+> Behind the towers, the calls first went through the telephone network. Today, that's simply the Internet.
+cell 1 4 @telephone
+cell 2 4 @telephone+0.4
+cell 3 4 @Today
+cell 4 4 @Internet
+cell 5 4 @Internet+0.4
+calc "" @Today
+> A handoff happens when you walk from one tower to the next. That's horizontal. Vertical means that you change the kind of network, for example from WiFi to 4G.
+cell 1 5 @handoff
+cell 2 5 @tower
+cell 3 5 @horizontal
+cell 4 5 @Vertical
+cell 5 5 @Vertical+0.4
+mark 4 5 good @WiFi
+mark 5 5 good @WiFi
+
+# internet_structure/2 network | Google builds its own roads
+node g cloud .04 .45 | Google {"size":210}
+node t cloud .36 .18 | big ISP {"size":210}
+node r cloud .66 .18 | regional ISP {"size":230}
+node a cloud .78 .75 | your ISP {"size":210}
+node y laptop 1 .45 | you
+link g t
+link t r
+link r a
+link g a
+link a y
+> One more kind of network has appeared. You know the names: Google, Microsoft, Akamai. They're called content providers.
+light g @Google
+note g "content provider" warn @content
+> They send videos, search results and updates, all day and all night. Through the other ISPs, that takes a long way.
+note g "" @send
+light g-t t-r r-a a-y @ISPs
+send g y "video" {"via":["g","t","r","a","y"],"time":0.8} @ISPs
+> And each of these ISPs sends a bill. For so much data, that's very expensive.
+light t r @each
+note t "please pay" bad @bill
+note r "please pay" bad @bill+0.6
+> So these companies run a network of their own. It ends close to the users, right at your provider.
+note t "" @own
+note r "" @own
+light g g-a a @own
+send g y "video" {"via":["g","a","y"],"time":0.7} @close
+> That's good for both sides. The video starts faster, and Google pays less to the others.
+light g y @both
+note y "no more waiting" good @faster
+note g "no more bills" good @less
+
+# internet_structure/3 network | The whole picture
+node t1 cloud .28 .2 | Tier 1 ISP {"size":210}
+node t2 cloud .6 .2 | Tier 1 ISP {"size":210}
+node g cloud .95 .2 | Google {"size":190}
+node x1 switch .44 .54 | IXP
+node x2 switch .78 .54 | IXP
+node a1 laptop .01 .91 | you
+node r1 cloud .26 .9 | regional ISP {"size":230}
+node r2 cloud .62 .9 | regional ISP {"size":230}
+node a2 cloud .94 .9 | access ISP {"size":210}
+link t1 t2
+link t1 x1
+link t2 x1
+link t2 x2
+link g x2
+link r1 t1
+link r1 x1
+link r2 x1
+link r2 x2
+link a1 r1
+link r2 a2
+> Now let's put everything together. At the center are a few very big networks, with many good connections.
+light t1 t2 @center
+light t1 t2 t1-t2 @connections
+> They're called tier 1 ISPs. Your slides name Level 3, Sprint, AT&T and NTT. They cover whole countries, and even the oceans between them.
+rule "Level 3, Sprint, AT&T, NTT" @name
+light t1 t2 @cover
+> All of them are connected with each other. So from any one of them, you can reach the whole Internet.
+light t1 t2 t1-t2 @connected
+send t1 t2 "" {"count":3,"gap":0.4} @reach
+> Under them are the regional ISPs, and under those the access ISPs, where you and I pay our bill.
+light r1 r2 @regional
+light a2 a1 @access
+> And Google's private network connects its data centers to the Internet. Often, it goes around the big ones, directly to an exchange point.
+light g @private
+light g g-x2 x2 @directly
+send g a2 "" {"count":3,"gap":0.4,"via":["g","x2","r2","a2"],"time":0.8} @exchange
+
+# internet_structure/4 network | Your neighbour, on the other side of the world
+node a laptop .02 .45 | you
+node p1 cloud .26 .45 | your ISP {"size":210}
+node f cloud .5 .08 | far away {"size":230}
+node p2 cloud .74 .45 | their ISP {"size":210}
+node b laptop .98 .45 | neighbour
+node x switch .5 .9 | IXP {"hidden":true}
+link a p1
+link p1 f
+link f p2
+link p2 b
+link p1 x
+link x p2
+> Two neighbours in Amman want to play a game. But each of them has a different provider.
+light a b @neighbours
+light p1 p2 @provider
+> If the two providers don't meet anywhere near, the packets fly to another continent, and back again. For a house 20 meters away!
+light p1-f f-p2 @meet
+send a b "" {"via":["a","p1","f","p2","b"],"count":3,"gap":0.4,"time":0.9} @fly
+note b "why is it so slow?" bad @meters
+> With an Internet exchange point in the same city, the providers connect there. Now the way is short, and it's cheap, too.
+note b "" @exchange
+show x @exchange
+light x p1-x x-p2 @connect
+send a b "" {"via":["a","p1","x","p2","b"],"count":3,"gap":0.3,"time":0.5} @short
+> Where are these points? There is a map of all of them, on the website internetexchangemap.com.
+light x @points
+rule "internetexchangemap.com" @website
+> Your teacher shows our own region on it. The marks near us are in Cairo, around Jerusalem and Tel Aviv, and one at the Red Sea, near Aqaba. Guess which one has the circle around it!
+rule "Cairo, Jerusalem, Tel Aviv, Aqaba" @Cairo
+light x p1 p2 @Red
+rule "the one near Aqaba" @circle
+note x "Aqaba" good @circle
+
+# internet_structure/5 network | Inside a tier 1 provider
+node p1 router .3 .42 | POP Dallas
+node p2 router .7 .42 | POP Chicago
+node c1 server .04 .1 | customer
+node c2 cloud .06 .85 | small ISP {"size":210}
+node o cloud .95 .22 | other big ISP {"size":240}
+node c3 server .96 .85 | customer
+link c1 p1
+link c2 p1
+link p1 p2 | backbone
+link p2 o
+link p2 c3
+> What does such a giant look like from the inside? Let's visit Sprint. In many cities, it has a building full of routers.
+light p1 p2 @Sprint
+note p1 "a building" warn @building
+> This building is called a POP, a point of presence. It's the place where the provider is present in your city.
+note p1 "" @POP
+light p1 @POP
+rule "POP = point of presence" @point
+note p1 "in your city" good @present
+> Every POP has three kinds of links. First, the links from and to the customers. That can be a company, or a smaller ISP.
+light c1-p1 c2-p1 c1 c2 @customers
+send c1 p1 "" {"count":2,"gap":0.4} @company
+send c2 p1 "" {"count":2,"gap":0.4,"kind":"second"} @smaller
+> Second, the links to the backbone. That's the fast road between the POPs of the different cities.
+light p1-p2 @backbone
+send p1 p2 "" {"count":5,"gap":0.25} @fast
+> And third, peering. Here, Sprint meets the other big providers, and they exchange their traffic.
+light p2-o o @peering
+send p2 o "" {"count":2,"gap":0.5} @exchange
+send o p2 "" {"count":2,"gap":0.5,"kind":"second"} @exchange+0.8
+> So a POP is like a big train station. The small local trains arrive here, and the fast ones leave for the other cities.
+light p1 @station
+send c2 p1 "local" @local
+send p1 p2 "express" {"time":0.7} @fast
+
+
+# packet_delay/4 network | Three servers, or one for everybody?
+node u1 person .06 .02 | Sara
+node u2 person .06 .46 | Omar
+node u3 person .06 .9 | Lina
+node s1 server .8 .02 | server 1
+node s2 server .8 .46 | server 2
+node s3 server .8 .9 | server 3
+link u1 s1
+link u2 s2
+link u3 s3
+> Why does a packet have to wait at all? Because links and servers are shared. Look first at a world without sharing.
+light u1 u2 u3 @wait
+light s1 s2 s3 @servers
+> Everybody has a server of their own. Nobody ever waits, and that's lovely. But most of the time, the servers have nothing to do.
+send u1 s1 "" {"count":2,"gap":0.5} @own
+send u2 s2 "" {"count":1} @waits
+note s2 "bored" warn @nothing
+note s3 "bored" warn @nothing+0.4
+> And somebody has to pay for all three.
+note s2 "" @pay
+note s3 "" @pay
+light s1 s2 s3 @pay
+rule "3 servers, 3 × 1000 JD" @three
+## network | The same three users share
+node u1 person .06 .02 | Sara
+node u2 person .06 .46 | Omar
+node u3 person .06 .9 | Lina
+node r router .5 .46 | router {"queue":5}
+node s server .92 .46 | one server
+link u1 r
+link u2 r
+link u3 r
+link r s
+> Now they share one server. That's called multiplexing: many users share one resource.
+light r s @share
+send u1 s "" {"count":2,"gap":0.6} @multiplexing
+send u2 s "" {"count":1,"kind":"second"} @many
+> What do you gain? Money, because the whole system is cheaper.
+note s "only 1000 JD" good @Money
+> And what does it cost? When all of them send at once, packets have to wait. You need space for them, the buffer. And if it's full, some get lost.
+send u1 r "" {"count":2,"gap":0.4} @send
+send u2 r "" {"count":2,"gap":0.4,"kind":"second"} @send
+send u3 r "" {"count":2,"gap":0.4,"kind":"warn"} @send
+queue r 3 @wait
+queue r 5 @buffer
+send u1 r "" {"kind":"bad"} @full
+drop r "" @lost
+note r "full: lost!" "bad" @lost
+> So you pay with time and space, and you save money. That's the whole deal.
+send r s "" {"count":5,"gap":0.5} @time
+queue r 0 @space
+rule "time and space, for money" @deal
+
+# packet_delay/5 network | Traffic comes in bursts
+set {"chart":{"values":[0,1,0,0,10,0,0,1,0,0,0,0],"labels":["1","2","3","4","5","6","7","8","9","10","11","12"],"title":"megabits that arrive in each second","unit":"","bars":true,"wide":1500,"top":13}}
+> How fast must a shared link be? Look at the traffic of 12 seconds. Often, nothing comes at all.
+chart 4 1.6 @traffic
+> And then, somebody opens a video: 10 megabits in a single second. This is the peak.
+chart 5 0.8 @video
+event 5 "the peak: 10" "warn" @peak
+> But over all 12 seconds, it's only 12 megabits. So the average is 1 megabit per second.
+chart 12 1.8 @all
+rule "average: 1 Mbps" @average
+## table | Which speed do you buy?
+columns the link | what happens
+cells 10 Mbps, the peak | nobody waits, but it sleeps most of the time
+cells 0.8 Mbps, under the average | the queue grows forever: unstable
+cells 2 Mbps, in between | short queues, and cheap
+> We could build for the peak, 10 megabits per second. Then nobody waits. But for 11 of 12 seconds, you pay for an almost empty link.
+cell 1 1 @peak
+cell 1 2 @waits
+mark 1 2 warn @empty
+> Could we go below the average? No! Then more comes in than can go out, and the system becomes unstable. So stability always comes first.
+cell 2 1 @below
+cell 2 2 @unstable
+mark 2 2 bad @unstable+0.4
+calc "first goal: a stable system" "warn" @stability
+> We know the statistics of the traffic, so we choose something between the average and the peak. That's statistical multiplexing.
+cell 3 1 @between
+cell 3 2 @peak
+mark 3 2 good @multiplexing
+calc "average rate ≤ service rate ≤ peak rate" @multiplexing
+> What do we gain? The peak rate divided by the service rate. Here, it's 10 divided by 2, so 5.
+light 3 @gain
+calc "gain = peak rate / service rate = 10 / 2 = 5" "good" @divided
+> And it has a price: buffers, some waiting in the queue, and sometimes lost data.
+calc "cost: buffers, queueing delay, data loss" "warn" @price
+mark 3 2 warn @lost
+
+# packet_delay/6 network | When the queue never ends
+node a laptop .04 .45 | senders
+node r router .46 .45 | router {"queue":7}
+node b server .96 .45 | receiver
+link a r
+link r b
+> What does unstable mean? Think of a barber. Every hour, 5 people come in, but the barber can only finish 4.
+light r @barber
+queue r 1 @5
+queue r 2 @4
+> A router is the same. The packets are the customers, the buffer is the waiting room, and the transmitter is the barber.
+light a @packets
+light r @buffer
+light r-b @transmitter
+send r b "" {"count":2,"gap":0.6} @transmitter
+> If on average more comes in than goes out, the queue gets longer and longer. It never stops growing.
+rule "average in > average out: unstable" @average
+send a r "" {"count":6,"gap":0.3} @more
+send r b "" {"count":3,"gap":0.7} @out
+queue r 4 @longer
+queue r 7 @growing
+> There are two ways out. First, you reserve enough capacity from the beginning. Then the average demand always stays below it.
+rule "1. reserve enough capacity" @reserve
+light r-b @capacity
+send r b "" {"count":7,"gap":0.25} @beginning
+queue r 1 @average
+> Or you watch the system, and when there's an overload, you react. Either the senders slow down, or you add more capacity.
+rule "2. notice the overload, and react" @watch
+queue r 6 @overload
+light a a-r @senders
+queue r 2 @slow
+light r-b @capacity
+> The first way is a bit like circuit switching. And the second one is the way of TCP. It slows down when the network is full.
+rule "TCP does this" @TCP
+send a r "" {"count":2,"gap":1.1} @slows
+
+# packet_delay/8 table | How busy should a link be?
+columns La / R | the delay | is it a good design?
+cells about 0 | small | no: you pay for an empty link
+cells close to 1 | very large | no: everybody waits
+cells more than 1 | infinite | no: it's unstable
+cells about 0.8 | acceptable | yes: the best tradeoff
+> Imagine that you design a network. What traffic intensity do you want? You can't have everything, so this is a tradeoff.
+calc "La / R = how busy is the link?" @intensity
+> Close to 0, the delay is small. But it's a waste, like a bus with one passenger.
+row 1 @0
+mark 1 2 good @small
+mark 1 3 warn @waste
+> Close to 1, the bus is full, and the people at the bus stop wait and wait.
+row 2 @1
+mark 2 2 bad @wait
+> Above 1, the average delay is infinite. The service gets worse without any limit. Nobody can want that.
+row 3 @Above
+mark 3 2 bad @infinite
+mark 3 3 bad @worse
+> So where's the best place? Statistics say: at about 0.8. The link has a lot to do, and the waiting is still acceptable.
+row 4 @Statistics
+mark 4 1 good @about
+mark 4 3 good @acceptable
+calc "best tradeoff: La / R = about 0.8" "good" @waiting
+
+# loss_and_traceroute/0 timeline | How long does it really take?
+host laptop | You
+host router | router number i
+> So much for theory. But how big are the delays in the real Internet? There is a small program for that, traceroute.
+note 0 "traceroute" "warn" @traceroute
+> It measures the delay from you to every router on the way. For each router, it sends three packets, the probes.
+gap 10
+send "probe 1" @three
+send "probe 2" @packets
+send "probe 3" @probes
+> The router answers each of them. And you measure the time between sending a probe and getting its answer.
+ack "answer 1" @answers
+ack "answer 2" @answers+0.6
+ack "answer 3" @answers+1.2
+note 0 "22, 18, 22 ms" "good" @time
+> Why three of them, and not just one? Because the queues change from moment to moment. With three numbers, you see how much.
+gap 20 @three
+note 0 "never the same" "warn" @change
+note 1 "queue: short, long" @moment#2
+> Then it goes on with the next router, and the next one, until it reaches the destination.
+gap 20 @next
+send "3 probes for router i + 1" {"kind":"second"} @next
+send "3 probes for router i + 2" {"kind":"second"} @next#2
+
+# throughput/0 network | How many bits per second do you get?
+set {"chart":{"values":[2,5,8,9,3,9,8,4],"labels":["1 s","2 s","3 s","4 s","5 s","6 s","7 s","8 s"],"title":"your download: megabits in each second","unit":"","bars":true,"wide":1400,"top":12}}
+> When you download a movie, one bit more or less doesn't matter. You want to know how many bits arrive in each second.
+chart 1 0.6 @download
+chart 2 0.6 @second
+> That's the throughput. It's the rate at which the bits go from the sender to the receiver.
+rule "throughput: bits per second" @throughput
+chart 3 0.6 @bits
+> And it changes all the time. The rate at one moment is the instantaneous throughput. Here, it was 9, and then only 3.
+chart 5 1.2 @changes
+event 4 "now: 9" "good" @9
+event 5 "now: 3" "bad" @3
+> Over a longer time, we take the average. All 8 seconds together brought 48 megabits. So the average throughput is 6 megabits per second.
+chart 8 1.2 @longer
+rule "48 / 8 = 6 Mbps on average" @48
+## board | Links are like water pipes
+box s .09 .38 260 120 | server | a file of F bits {"kind":"accent"}
+box p1 .35 .38 480 150 | pipe 1 | Rs bits per second
+box p2 .65 .38 480 90 | pipe 2 | Rc bits per second
+box c .91 .38 260 120 | client | that's you {"kind":"good"}
+> Now think of the bits as water. The server has a file with F bits, and pours it into the first pipe.
+light s @server
+send s p1 "bits" @pours
+> This pipe can carry Rs bits per second. The s stands for server.
+light p1 @pipe
+note p1 "s = server" "warn" @stands
+> The second pipe goes to you, the client. It can carry Rc bits per second.
+note p1 "" @second
+light p2 c @client
+note p2 "c = client" "warn" @carry
+send p2 c "bits" @second#2
+> Two pipes, one after the other, and one of them is thinner. How much water comes out at the end?
+note p2 "" @thinner
+light p1 p2 @thinner
+light c @end
+
+# throughput/2 network | Ten downloads, one big link
+node s1 server .03 .02 | server 1
+node s2 server .03 .46 | server 2
+node s3 server .03 .9 | server 10
+node r1 router .33 .46 | router
+node r2 router .67 .46 | router
+node c1 laptop .97 .02 | you
+node c2 laptop .97 .46 | Sara
+node c3 laptop .97 .9 | Omar
+link s1 r1 | Rs = 2 Mbps
+link s2 r1
+link s3 r1
+link r1 r2 | R = 10 Mbps
+link r2 c1 | Rc = 1 Mbps
+link r2 c2
+link r2 c3
+> In the real Internet, there's a big link in the middle, the backbone. And you're not alone on it.
+light r1-r2 @backbone
+send s1 c1 "" {"count":2,"gap":0.4,"time":0.8} @alone
+send s2 c2 "" {"count":2,"gap":0.4,"time":0.8,"kind":"second"} @alone
+send s3 c3 "" {"count":2,"gap":0.4,"time":0.8,"kind":"warn"} @alone
+> Let's say 10 downloads share it, and the sharing is fair. Then each one gets R divided by 10.
+rule "your share: R / 10" @divided
+> So your bits pass three limits: Rs at the server, your share in the middle, and Rc at your home. The smallest one decides.
+light s1-r1 @server
+light r1-r2 @middle
+light r2-c1 @home
+rule "min(Rs, Rc, R / 10)" @smallest
+> With our numbers, that's the minimum of 2, 1 and 1. So you get 1 megabit per second.
+light s1-r1 r1-r2 r2-c1 @minimum
+rule "min(2, 1, 10 / 10) = 1 Mbps" @minimum
+note c1 "1 Mbps" good @get
+> And in real life? The backbone is usually very fast. The slow part is Rc or Rs, at the edge. That's why a better line at home often helps.
+note c1 "" @backbone
+send r1 r2 "" {"count":8,"gap":0.15,"time":0.6} @fast
+light r2-c1 s1-r1 @slow
+rule "the bottleneck: mostly Rc or Rs" @edge
+
+# protocol_layers/0 board | A big mess, and a way out
+box h .12 .1 300 90 | hosts
+box r .5 .42 300 90 | routers
+box l .84 .16 420 90 | links of all kinds
+box a .3 .62 340 90 | applications
+box p .8 .72 300 90 | protocols
+box w .16 .38 320 90 | hardware
+box s .5 .12 300 90 | software
+> By now, you've met a lot of pieces: hosts, routers, links of all kinds, applications, protocols, hardware and software.
+light h @hosts
+light r @routers
+light l @links
+light a @applications
+light p @protocols
+light w s @hardware
+> Imagine one program that does all of this at once: the radio signals, the way through the world, and the picture in your browser.
+light w l @radio
+light r @way
+light a s @browser
+> Nobody could understand it. And nobody could change one part without breaking three others.
+light h r l a p w s @understand
+note r "please don't touch!" "bad" @breaking
+> So is there any hope to bring order into this? Yes. We sort the work into layers, one above the other.
+note r "" @hope
+move a .5 .08 @layers
+move p .5 .26 @layers+0.2
+move r .5 .44 @layers+0.4
+move l .5 .62 @layers+0.6
+move w .5 .8 @layers+0.8
+hide h s @layers
+light a p r l w @above
+> Every layer has one job, and only one. The next pictures show how that works, with a trip by plane.
+light a @Every
+light p @job
+light r @one
+light l @one+0.4
+light w @one+0.8
+light @pictures
+
+# encapsulation/1 table | A new name on every floor
+columns the layer | what it adds | the name of the packet
+cells application | nothing | message
+cells transport | header Ht: port numbers | segment
+cells network | header Hn: IP addresses | datagram
+cells link | header Hl: MAC addresses | frame
+cells physical | nothing | bits on the wire
+> Your slides use a new word on every floor. At the top, the application gives us a message, and M is its short name.
+row 1 @application
+calc "[ M ]" @M
+> The transport layer puts its header in front, Ht. Now the whole thing is called a segment.
+row 2 @transport
+calc "[ Ht | M ]" @Ht
+mark 2 3 accent @segment
+> The network layer adds Hn, and we have a datagram.
+row 3 @network
+calc "[ Hn | Ht | M ]" @Hn
+mark 3 3 accent @datagram
+> The link layer adds Hl. This is a frame, and the physical layer sends its bits, one by one.
+row 4 @link
+calc "[ Hl | Hn | Ht | M ]" @Hl
+mark 4 3 accent @frame
+row 5 @physical
+> On the way down, it only gets longer. And on the other side, every layer takes off its own header, and nothing else.
+light 1 @down
+light 4 @longer
+calc "[ Hn | Ht | M ]" "good" @takes
+light 3 @takes+0.6
+calc "[ Ht | M ]" "good" @takes+0.8
+light 2 @takes+1.4
+calc "[ M ]" "good" @nothing
+light 1 @nothing
+
+# networks_under_attack/0 network | A village without locks
+node a laptop .06 .1 | university
+node b laptop .06 .85 | university
+node r router .5 .47 | router
+node c laptop .94 .1 | research lab
+node d laptop .94 .85 | research lab {"hidden":true}
+link a r
+link b r
+link c r
+link d r
+> The first Internet was like a small village. A few universities, where everybody knew each other. And in such a village, nobody locks the door.
+light a b c @universities
+send a c "hi!" @knew
+light r @locks
+> So the old protocols believe everything. A packet says where it comes from, and nobody checks if it's true.
+send b c "from: Sara" @believe
+note c "ok, Sara!" good @checks
+> Today, the village has billions of devices. And some of the people behind them are thieves.
+note c "" @Today
+show d @billions
+light d @people
+note d "the thief" bad @thieves
+send d c "from: Sara" {"kind":"bad"} @thieves
+> Network security asks three questions. How can somebody attack a network? How do we defend it? And how do we build one that can't be attacked like this at all?
+note d "" @Network
+light d r-d @attack
+rule "1. How do they attack?" @attack
+light r @defend
+rule "2. How do we defend it?" @defend
+light a b c r @build
+rule "3. How do we build it safely?" @build
+> We begin with the attacks. You can only stop what you understand.
+light d @attacks
+note d "what are you doing?" warn @understand
+
+# networks_under_attack/1 network | The virus and the worm
+node t person .04 .45 | attacker
+node a laptop .36 .1 | Omar
+node b laptop .36 .85 | Lina
+node c laptop .68 .1 | friend
+node d laptop .68 .85 | company
+node s server 1 .45 | web server
+link t a
+link t b
+link a c
+link b d
+link c s
+link d s
+> Malware is a program that wants to harm you. It deletes your files, or it reads your passwords. And it copies itself to other computers.
+light t @Malware
+light a b @deletes
+light a b c d @copies
+> There are two kinds. A virus needs your help. Omar gets a funny picture by email, he opens it, and it's too late.
+send t a "funny.jpg" {"kind":"bad"} @virus
+note a "click!" warn @opens
+note a "infected" bad @late
+> Now it sends itself to his friends. But each of them has to click, too.
+send a c "funny.jpg" {"kind":"bad"} @friends
+note c "click?" warn @click
+> A worm needs nobody. It looks for a weak program that listens to the network, and goes in by itself. That's why worms are faster.
+note c "" @worm
+send t b "worm" {"kind":"bad"} @looks
+note b "infected" bad @listens
+send b d "worm" {"kind":"bad"} @itself
+note d "infected" bad @faster
+> The attacker can give orders to all of these computers. Together, they're called a botnet. They send spam, or attack others, and the owners don't notice anything.
+light t a b d @orders
+send a s "" {"count":4,"gap":0.3,"kind":"bad"} @attack
+send d s "" {"count":4,"gap":0.3,"kind":"bad"} @attack
+rule "botnet: a hidden army" @botnet
+
+# r13_problem/0 board | An exam question: R13
+box l .18 .1 440 120 | the link | 2 Mbps {"kind":"accent"}
+box u .5 .1 440 120 | each user | 1 Mbps while sending {"hidden":true}
+box p .82 .1 440 120 | how often? | 20 % of the time {"hidden":true}
+box a .25 .42 780 110 | a) circuit switching | how many users can it support? {"hidden":true}
+box b .75 .42 780 110 | b) packet switching | why no queue with 2, but with 3? {"hidden":true}
+box c .25 .72 780 110 | c) one user | what's the chance that they send? {"hidden":true}
+box d .75 .72 780 110 | d) three users | what's the chance that all send? {"hidden":true}
+> Time for a real question from the book, R13. Some users share a link of 2 megabits per second.
+note l "shared by all" "warn" @share
+light l @link
+> Each of them sends with 1 megabit per second. But they only send for 20 percent of the time.
+show u @sends
+light u @sends
+show p @percent
+light p @percent
+> Part a: with circuit switching, how many users can we support? Part b: with packet switching, there is almost no queue for 1 or 2 users. But with 3, there is one. Why?
+show a @a
+light a @support
+show b @b
+light b @queue
+> Part c: how likely is it that one user is sending right now?
+show c @c
+light c @likely
+> And part d: there are three users. How likely is it that all three send at once? The queue only grows then, so that's also the part of the time when it grows.
+show d @d
+light d @three
+note d "= the time when the queue grows" "warn" @grows
+> Stop here for a moment, and try it yourself. Two of the four answers take you ten seconds.
+light a b c d @yourself
+light a c @Two
+
+# p8_problem/0 table | The big sister of R13
+columns | R13 | P8
+cells the link | 2 Mbps | 3 Mbps
+cells one user needs | 1 Mbps | 150 kbps
+cells is sending | 20 % of the time | 10 % of the time
+cells users | 3 | 120
+> Problem P8 is the big sister of R13. The idea is the same, only the numbers are bigger.
+cell 1 1 @idea
+cell 1 2 @idea+0.3
+cell 2 1 @idea+0.6
+cell 2 2 @idea+0.9
+cell 3 1 @same
+cell 3 2 @same+0.3
+cell 4 1 @numbers
+cell 4 2 @numbers+0.3
+> The link has 3 megabits per second. Each user needs 150 kilobits, but sends only 10 percent of the time.
+cell 1 3 @3
+cell 2 3 @150
+cell 3 3 @percent
+> Part a: how many users fit with circuit switching? Part b: with packet switching, what's the chance that one user is sending?
+calc "a) circuit switching: how many users?" @many
+calc "b) the chance that one user is sending?" @chance
+> Now there are 120 users. Part c: what's the chance that exactly n of them send at once? You get a hint: use the binomial distribution.
+cell 4 3 @120
+calc "c) exactly n of 120? (binomial)" @exactly
+mark 4 3 accent @hint
+> And part d: what's the chance that 21 or more send at the same time?
+calc "d) 21 or more of 120?" "warn" @21
+
+# p8_problem/2 table | Exactly n of 120
+columns the part | in general | n = 12 | n = 20
+cells n users send | 0.1^n | 0.1^12 | 0.1^20
+cells the others are silent | 0.9^(120 - n) | 0.9^108 | 0.9^100
+cells how many groups? | C(120, n) | C(120, 12) | C(120, 20)
+cells multiply all three | the answer to c) | 0.1205 | 0.0078
+> Part c works like our 35 users before. Think of each user as a coin that shows "I'm sending" with a chance of 0.1. The coins don't know each other.
+calc "120 coins, p = 0.1" @coin
+light 1 @coins
+> Take one group of n users. All of them must send, so we have 0.1 to the power of n.
+row 1 @group
+> The rest must be silent. These are 120 minus n users, and each one has 0.9.
+row 2 @silent
+> And how many such groups are there? As always, the binomial coefficient, 120 over n.
+row 3 @groups
+mark 3 2 accent @coefficient
+> Multiply the three, and the answer is ready. For 12 users, you get 12 percent, and that's the most likely number. For 20, it's not even 1 percent.
+row 4 @Multiply
+calc "C(120, n) · 0.1^n · 0.9^(120 - n)" "good" @answer
+mark 4 3 good @likely
+mark 4 4 warn @even
+
+# p8_problem/4 table | The shortcut with the bell curve
+columns the step | the calculation | result
+cells average | n · p = 120 · 0.1 | 12
+cells standard deviation | √(120 · 0.1 · 0.9) = √10.8 | 3.286
+cells how far away is 21? | (21 - 12) / 3.286 | 2.74
+cells look in the normal table | Phi(2.74) | 0.997
+cells 21 or more | 1 - 0.997 | 0.003
+> In an exam, nobody can add up a hundred terms. The teacher's solution has a shortcut: the central limit theorem.
+calc "0 … 20: too many terms" "bad" @terms
+calc "the central limit theorem" "good" @theorem
+> It says: if you add up many independent users, the result looks like a bell curve. For such a curve, you only need two numbers.
+calc "many users → a bell curve" @bell
+light 1 @two
+light 2 @numbers
+> The first one is the average: 120 times 0.1 makes 12. The second one is the standard deviation. That's the usual distance from the average, 3.286.
+row 1 @average
+row 2 @deviation
+mark 2 3 accent @distance
+> Now, how far away is 21? It's 9 more than 12. We divide 9 by 3.286, and get 2.74.
+row 3 @away
+mark 3 3 accent @get
+> For this 2.74, the table of the normal distribution says 0.997. That's the chance to stay below. So 1 minus this, about 0.003, is the answer.
+row 4 @table
+row 5 @minus
+mark 5 3 good @answer
+> The exact sum was 0.0079. So the shortcut is only an estimate, but both say the same: it almost never happens.
+calc "exact: 0.0079, estimate: 0.003" "warn" @exact
+light 5 @estimate
+mark 5 3 warn @same

@@ -1,0 +1,901 @@
+Silent animations for chapters 5 and 6. The format is explained in networks_1_2.txt.
+
+# control_plane_intro/1 network | Every router calculates for itself
+node a router .1 .5 | router 1
+node b router .5 .2 | router 2
+node c router .5 .9 | router 3
+node d router .9 .5 | router 4
+link a b
+link a c
+link b d
+link c d
+link b c
+> In every router runs a small program that finds the paths.
+light a b c d
+> The routers tell each other what they know.
+light
+broadcast a "my links"
+broadcast d "my links" {"kind":"second"} +0.2
+broadcast b "my links" {"kind":"warn"} +1.3
+> Then each one calculates its own table.
+note a "my table"
+note b "my table"
+note c "my table"
+note d "my table"
+> This is called traditional routing. For example, RIP runs on every router, and it talks with the RIP on all the other routers around it.
+note a "RIP" @RIP
+note b "RIP" @RIP+0.2
+note c "RIP" @RIP+0.4
+note d "RIP" @RIP+0.6
+broadcast b "RIP" {"kind":"ack"} @talks
+broadcast c "RIP" {"kind":"ack"} @around
+## network | And what comes out of it
+node p laptop 0 .2 | you
+node a router .42 .2 | router 1
+node o1 router 1 .1 | next router
+node o2 router 1 .52 | next router
+node o3 router 1 .94 | next router
+link p a
+link a o1 | 1
+link a o2 | 2
+link a o3 | 3
+> The result is the local forwarding table. On the left stands what the router can find in the header of a packet, and on the right, the output.
+light a @result
+light p a p-a @left
+table a "forwarding table" ["header","output"] [["0100","3"],["0110","2"],["0111","2"],["1001","1"]] @local
+light o1 o2 o3 a-o1 a-o2 a-o3 @output
+> Now a packet arrives, with 0111 in its header. The router looks it up, and finds: output 2. Off it goes!
+light a @packet
+send p a "0111" @arrives
+mark a 2 @finds
+light a-o2 @2
+send a o2 "0111" @2
+
+# control_plane_intro/2 network | One controller for all
+node k server .5 0 | controller
+node a router .05 .85 | router 1
+node b router .35 .95 | router 2
+node c router .65 .95 | router 3
+node d router .95 .85 | router 4
+link k a
+link k b
+link k c
+link k d
+link a b
+link b c
+link c d
+> Here the routers don't think. They only report what they see to the controller.
+send a k "news"
+send b k "news" +0.2
+send c k "news" +0.4
+send d k "news" +0.6
+> The controller knows the whole network, and calculates all tables.
+light k
+note k "the whole map"
+> Then it sends every router its table.
+light
+note k ""
+send k a "table" {"kind":"ack"}
+send k b "table" {"kind":"ack"}
+send k c "table" {"kind":"ack"}
+send k d "table" {"kind":"ack"}
+> The controller often stands far away: it's a remote controller. In every router there's only a small helper, a control agent, or CA.
+light k @remote
+note a "CA" @helper
+note b "CA" @helper+0.2
+note c "CA" @helper+0.4
+note d "CA" @helper+0.6
+> The routers don't run a routing algorithm any more. And because the controller is so important, it really runs on several servers.
+light a b c d @routers
+light k @controller
+note k "really: several servers" "good" @several
+> This way has a name that you'll hear again: SDN, software defined networking.
+send k a "SDN" {"kind":"ack"} @SDN
+send k b "SDN" {"kind":"ack"} @SDN
+send k c "SDN" {"kind":"ack"} @SDN
+send k d "SDN" {"kind":"ack"} @SDN
+
+# sdn_control_plane/3 network | A link breaks in an SDN network
+node k server .5 .1 | controller
+node a switch .05 .9 | s1
+node b switch .5 .65 | s2
+node c switch .95 .9 | s3
+node d switch .5 1.05 | s4
+link k a
+link k b
+link k c
+link a b
+link b c
+link a d
+link d c
+> The traffic runs over s1, s2 and s3.
+send a c "data" {"via":["a","b","c"]}
+> Then the link from s1 to s2 breaks. The switch tells the controller at once.
+cut a b
+send a k "link down!" {"kind":"bad"} +0.5
+> The controller finds a new way, and sends new rules.
+note k "new paths"
+send k a "new rule" {"kind":"ack"} +0.4
+send k c "new rule" {"kind":"ack"} +0.4
+> Now the traffic goes over s4.
+note k ""
+send a c "data" {"via":["a","d","c"]}
+## table | What do they say to each other?
+columns who | the message | what it does
+cells controller | configure | read or set a switch
+cells controller | modify-state | add, change or delete rules
+cells controller | read-state | how many packets, so far?
+cells controller | send-packet | send this one out of that port
+cells switch | packet-in | what shall I do with this one?
+cells switch | flow-removed | this rule is gone
+cells switch | port-status | something happened to a cable
+> The language between them is OpenFlow, over a TCP connection, port 6653. The controller can configure a switch. And with modify-state, it adds, changes or deletes rules. That's the most important one.
+row 1 @configure
+row 2 @modify-state
+mark 2 2 good @important
+> With read-state, it collects numbers: how many packets has this rule seen? And with send-packet, the switch must send one packet out of a certain port.
+row 3 @read-state
+light 3 @numbers
+row 4 @send-packet
+> The switch speaks, too. Packet-in means: I have no rule for this one, please help! Flow-removed means that a rule is gone.
+row 5 @Packet-in
+mark 5 3 warn @help
+row 6 @Flow-removed
+> And port-status says that something has changed at a port. Maybe somebody has pulled out a cable, as in our film before.
+row 7 @port-status
+mark 7 3 bad @cable
+
+# routing_algorithms/1 network | A network as a graph
+node u router .02 .5 | u
+node v router .32 .08 | v
+node x router .32 .92 | x
+node w router .68 .08 | w
+node y router .68 .92 | y
+node z router .98 .5 | z
+link u v | 2
+link u x | 1
+link u w | 5
+link v x | 2
+link v w | 3
+link x w | 3
+link x y | 1
+link w y | 1
+link w z | 5
+link y z | 2
+> Every router is a point, every link is a line with a cost. This is called a graph. It forgets the rest, like the cable or the brand.
+light u v x w y z @point
+light u-v u-x u-w v-x v-w x-w x-y w-y w-z y-z @line
+light u v x w y z u-v u-x u-w v-x v-w x-w x-y w-y w-z y-z @graph
+light @forgets
+note w "which brand?" "warn" @brand
+> We write it with two sets. N is the set of all routers: u, v, w, x, y and z. And E is the set of all links, for example u and v.
+note w "" @write
+light u v x w y z @routers
+light u-v u-x u-w v-x v-w x-w x-y w-y w-z y-z @links
+light u v u-v @example
+> From u to z, there are many ways. This one costs 5 + 5 = 10.
+light u-w w-z
+> This one has more links, but it costs only 1 + 1 + 2 = 4.
+light u-x x-y y-z
+> A routing algorithm finds the cheapest path. Not the one with the fewest links.
+send u z "packet" {"via":["u","x","y","z"],"time":0.8}
+note z "4 is enough" "good" @fewest
+> You can use this picture for other things, too. In a P2P network, the points are the peers, and the lines are the TCP connections between them.
+note z "" @other
+light @other
+light u v x w y z @peers
+light u-v u-x u-w v-x v-w x-w x-y w-y w-z y-z @TCP
+
+# dv_link_cost_changes/0 network | Good news travels fast
+node x router .5 0 | x
+node y router .08 1 | y
+node z router .92 1 | z
+link x y | 4, now 1
+link y z | 1
+link x z | 50
+> At first, y reaches x with cost 4, and z goes through y with cost 5.
+note y "x: 4"
+note z "x: 5"
+> Now the link from x to y gets better: 1. y notices it, and tells z.
+note y "x: 1" "good"
+send y z "x: 1" +0.6
+> z calculates: 1 + 1 = 2. One message, and everybody knows.
+note z "x: 2" "good"
+> Then z tells y its own new number. For y, nothing gets better, so y stays quiet.
+send z y "x: 2" {"kind":"ack"} @tells
+note y "still 1" "good" @quiet
+> That was all: three moments, t0, t1 and t2. Good news travels fast.
+light x y x-y @three
+light y z y-z @t1
+light x y z x-y y-z @fast
+
+# dv_link_cost_changes/1 network | Bad news travels slowly
+node x router .5 0 | x
+node y router .08 1 | y
+node z router .92 1 | z
+link x y | 4, now 60
+link y z | 1
+link x z | 50
+> Now the link from x to y gets much worse: 60. But z still says: I reach x with 5.
+note y "x: 4"
+note z "x: 5"
+> So y thinks: through z it costs only 5 + 1 = 6. But z's way went through y!
+note y "x: 6" "bad"
+send y z "x: 6" +0.6
+> z answers: then mine is 7. And y: then mine is 8.
+note z "x: 7" "bad"
+send z y "x: 7"
+note y "x: 8" "bad" +1.4
+send y z "x: 8" +1.6
+note z "x: 9" "bad" +2.9
+> It goes on like this, step by step, until z takes its direct link with 50.
+note y "x: 51"
+note z "x: 50"
+light z x x-z @direct
+> This is the famous problem called count to infinity. Here it takes 44 rounds until everything is calm again. Bad news travels slowly.
+light y z y-z @count
+note y "44 rounds!" "bad" @44
+light x z x-z @calm
+light x y x-y @news
+> And all this time, packets for x run in circles: y sends them to z, and z sends them back to y.
+light y z y-z @circles
+send y z "packet" @sends
+send z y "packet" {"kind":"bad"} @sends#2
+send y z "packet" @back+0.6
+
+# intra_as_routing/2 network | Three autonomous systems
+node a1 router 0 .25 | 3c
+node a2 router .16 .75 | 3b
+node a3 router .26 .2 | 3a
+node b1 router .42 .75 | 1c
+node b2 router .5 .2 | 1a
+node b3 router .6 .75 | 1b
+node c1 router .76 .2 | 2a
+node c2 router .86 .75 | 2c
+node c3 router 1 .25 | 2b
+link a1 a2
+link a2 a3
+link a1 a3
+link a3 b1
+link b1 b2
+link b1 b3
+link b2 b3
+link b3 c1
+link c1 c2
+link c1 c3
+link c2 c3
+> Three networks, and each one belongs to somebody else: AS3, AS1 and AS2.
+light a1 a2 a3 @AS3
+light b1 b2 b3 @AS1
+light c1 c2 c3 @AS2
+light a1 a2 a3
+> Inside, every AS uses the routing protocol it likes.
+light b1 b2 b3 b1-b2 b1-b3 b2-b3
+> At the borders, two routers of different systems talk to each other. There they need a common language: BGP.
+light a3-b1 b3-c1 a3 b1 b3 c1
+send a3 b1 "BGP" @common
+send b3 c1 "BGP" @BGP
+## board | Who fills the table?
+box i .22 .08 640 110 | intra-AS routing | for example OSPF {"kind":"accent"}
+box e .78 .08 640 110 | inter-AS routing | BGP {"kind":"warn"}
+box t .5 .5 640 110 | the forwarding table | {"kind":"good"}
+box d1 .22 .8 640 90 | goals inside: intra alone {"hidden":true}
+box d2 .78 .8 640 90 | goals outside: both together {"hidden":true}
+> So each router has one forwarding table, but two kinds of routing write into it.
+light t @forwarding
+arrow i t "" @two
+arrow e t "" @two+0.4
+light i e @kinds
+> For a goal inside the same AS, the routing inside is enough.
+show d1 @inside
+light i t d1 @enough
+> For a goal outside, both work together. BGP says which gateway leads there, and the routing inside finds the way to that gateway.
+show d2 @outside
+light e t d2 @BGP
+light i t d2 @finds
+
+# rip_ospf/2 network | RIP counts the hops
+node a router 0 .5 | A
+node b router .33 .5 | B
+node c router .66 .5 | C
+node n cloud 1 .5 | network w
+link a b
+link b c
+link c n
+> C is connected to the network w. Every half a minute, it tells its neighbours.
+send c b "w: 1 hop"
+> B adds one, and tells A.
+note b "w: 2 hops"
+send b a "w: 2 hops" +0.8
+> A now knows: three hops, through B. More than 15 hops counts as unreachable.
+note a "w: 3 hops, via B"
+## table | From router A to six networks
+columns the network | the way | hops
+cells u | A | 1
+cells v | A, B | 2
+cells w | A, B | 2
+cells x | A, B, D | 3
+cells y | A, B, D | 3
+cells z | A, C | 2
+> RIP is old: it came with BSD-UNIX in 1982. Every link costs 1, so RIP simply counts the routers on the way.
+row 1 @old
+row 2 @1982
+row 3 @link
+light 1 @counts
+> Here's an example from your slides. Four routers, A, B, C and D, and six small networks around them. x and y hang on D, so they're 3 hops away from A.
+row 4 @Four
+row 5 @six
+mark 4 3 warn @3
+mark 5 3 warn @3+0.3
+row 6 @hops
+> Every 30 seconds, A sends this list to its neighbours. The message is called a response, or an advertisement. There's room for up to 25 networks in it.
+light 1 @sends
+calc "advertisement: every 30 s, up to 25 networks" "good" @advertisement
+light 6 @room
+
+# rip_ospf/7 network | OSPF tells everybody
+node a router 0 .5 | A
+node b router .35 .05 | B
+node c router .35 .95 | C
+node d router .7 .5 | D
+node e router 1 .5 | E
+link a b
+link a c
+link b d
+link c d
+link d e
+> A sends the state of its links to its neighbours,
+broadcast a "A's links"
+> and they pass it on, until every router in the area has it.
+send b d "A's links"
+send c d "A's links" +0.2
+send d e "A's links" +1.4
+> Every router does the same. So each one has the whole map, and calculates with Dijkstra.
+note a "whole map"
+note e "whole map"
+note d "whole map"
+## board | More about OSPF
+box o .24 .06 640 110 | O = open | public, everybody may use it {"kind":"good"}
+box a .76 .06 640 110 | the advertisement | one entry for each neighbour {"kind":"accent"}
+box i .24 .48 640 110 | directly over IP | no TCP, no UDP {"hidden":true}
+box s .76 .48 640 110 | IS-IS | almost the same as OSPF {"hidden":true}
+> The O in OSPF stands for open: everybody may read how it works, and build it.
+light o @open
+note o "no secrets" "good" @read
+> An advertisement has one entry for each neighbour. It goes through the whole AS, to every router.
+note o "" @advertisement
+light a @entry
+note a "A: B costs 1, C costs 1" "accent" @neighbour
+> And it travels directly over IP. It doesn't use TCP or UDP, so OSPF has to look after lost messages by itself.
+note a "" @travels
+show i @directly
+light i @IP
+note i "lost? OSPF's own job" "warn" @lost
+> If you ever meet the name IS-IS: it's nearly the same protocol, only with another name on the door.
+note i "" @ever
+show s @name
+light s @same
+
+# bgp/2 network | A path is announced
+node x cloud 0 .5 | X
+node a cloud .33 .5 | AS3
+node b cloud .67 .5 | AS2
+node c cloud 1 .5 | AS1
+link x a
+link a b
+link b c
+> AS3 can reach the network X. It tells its neighbour.
+send a b "AS3, X"
+> AS2 puts its own number in front, and tells the next one.
+send b c "AS2 AS3, X"
+> Now AS1 knows a path to X. When a router finds its own number in a path, it knows: that is a loop.
+note c "X: AS2 AS3"
+> The packets then travel in the other direction.
+send c x "packet" {"kind":"ack","time":0.8}
+## network | Look inside the three networks
+node a3 router 0 .5 | 3a
+node c1 router .22 .5 | 1c
+node a1 router .42 .12 | 1a
+node d1 router .42 .92 | 1d
+node b1 router .62 .5 | 1b
+node a2 router .84 .5 | 2a
+node b2 router 1 .92 | 2b
+link a3 c1 | eBGP
+link c1 a1
+link c1 d1
+link a1 b1
+link d1 b1
+link b1 a2 | eBGP
+link a2 b2
+> How does such a message get through a network? This time, AS1 stands in the middle. Router 3a tells 1c about a new network, over an eBGP session.
+light c1 a1 d1 b1 @AS1
+light a3 c1 a3-c1 @3a
+send a3 c1 "new network" @new
+> 1c tells it to all the other routers in AS1. That's iBGP, because it stays inside.
+light c1 a1 d1 b1 c1-a1 c1-d1 a1-b1 d1-b1 @1c
+send c1 a1 "iBGP" {"kind":"ack"} @routers
+send c1 d1 "iBGP" {"kind":"ack"} @routers
+send c1 b1 "iBGP" {"kind":"ack","via":["c1","a1","b1"]} @iBGP
+> Then 1b passes it on to 2a, in the next AS. That's eBGP again.
+light b1 a2 b1-a2 @1b
+send b1 a2 "new network" @passes
+send a2 b2 "iBGP" {"kind":"ack"} @again
+> And every router that hears about the new network writes a line for it into its forwarding table.
+note c1 "+ 1 line" "good" @hears
+note a1 "+ 1 line" "good" @hears+0.3
+note d1 "+ 1 line" "good" @hears+0.6
+note b1 "+ 1 line" "good" @hears+0.9
+note a2 "+ 1 line" "good" @line
+
+# icmp/0 network | The network can talk, too
+node a laptop 0 .5 | you
+node r router .5 .5 | router
+node b server 1 .5 | server
+link a r
+link r b
+> Ping asks: are you there?
+send a b "echo request"
+> And the server answers. The time in between is the RTT.
+send b a "echo reply" {"kind":"ack"}
+note a "RTT: 24 ms" +2.4
+> Both messages belong to ICMP, the Internet Control Message Protocol. With it, computers and routers send each other short reports.
+light a r b a-r r-b @ICMP
+note a "" @reports
+send r a "a report" {"kind":"warn"} @reports
+> Mostly it's about trouble. For example, a router doesn't know the way. Then it throws your packet away, but it tells you.
+send a r "packet" @trouble
+drop r "packet" @throws
+send r a "I don't know the way" {"kind":"bad"} @tells
+> An ICMP message travels inside an IP datagram, like a letter in an envelope. So it isn't above UDP or TCP, but right on top of IP.
+light a r b @travels
+send a b "IP: ICMP" @envelope
+note r "no port numbers" "warn" @TCP
+
+# link_layer_services/0 network | A new frame on every link
+node a laptop 0 .5 | laptop
+node w router .33 .5 | WiFi router
+node r router .67 .5 | router
+node s server 1 .5 | server
+link a w | WiFi
+link w r | Ethernet
+link r s | fiber
+> First, a few words. Hosts and routers are called nodes here, and a packet of this layer is called a frame. What connects two neighbours is a link.
+light a w r s @nodes
+light a @frame
+light a-w w-r r-s @link
+> A link can be a cable, it can be wireless, or even a whole LAN. The link layer has one job: bring a datagram from one node to the next one, over one link.
+light r-s @cable
+light a-w @wireless
+light w-r @LAN
+light a w a-w @one
+> Look how that works. The datagram travels in a WiFi frame at first.
+light
+send a w "WiFi frame"
+> The router takes it out, and puts it into an Ethernet frame.
+send w r "Ethernet frame" {"kind":"second"}
+> And then into a third one. The datagram inside stays the same all the way.
+send r s "fiber frame" {"kind":"warn"}
+
+# channel_partitioning/4 board | TDMA: everyone has a time
+set {"area":[150,190,1620,600]}
+box a .09 .28 210 130 | 1 | sends {"kind":"accent"}
+box b .254 .28 210 130 | 2
+box c .418 .28 210 130 | 3 | sends {"kind":"good"}
+box d .582 .28 210 130 | 4 | sends {"kind":"warn"}
+box e .746 .28 210 130 | 5
+box f .91 .28 210 130 | 6
+box t .5 .72 1500 110 | then the next round starts: 1, 2, 3, 4, 5, 6
+> The time is cut into slots. Every station has its own.
+> Stations 1, 3 and 4 have something to send. They use their slots.
+light a c d
+> The slots of 2, 5 and 6 stay empty. Nobody else may use them.
+light b e f
+> After slot 6, the next round starts again with slot 1.
+light t
+> Each slot is as long as one packet needs. And if station 1 is all alone? It still gets only 1 slot of 6, and never the full rate.
+light a @long
+note a "1 of 6" "bad" @still
+light b c d e f @never
+
+# channel_partitioning/5 board | FDMA: everyone has a frequency
+set {"area":[150,180,1620,640]}
+box a .5 .06 1500 84 | frequency 1: station 1 sends {"kind":"accent"}
+box b .5 .24 1500 84 | frequency 2: silent
+box c .5 .42 1500 84 | frequency 3: station 3 sends {"kind":"good"}
+box d .5 .6 1500 84 | frequency 4: station 4 sends {"kind":"warn"}
+box e .5 .78 1500 84 | frequency 5: silent
+box f .5 .96 1500 84 | frequency 6: silent
+> Now the frequencies are divided, like radio stations. Everybody can send all the time.
+light a c d
+> But each one has only a small band of its own. And the bands of the silent ones stay empty again.
+light b e f
+
+# csma_cd/1 bus | Why there are still collisions
+set {"stations":[["A",0],["B",0.3],["C",0.62],["D",1]],"cross":9}
+> B listens. The cable is silent, so it starts to send.
+note B "silent: go!"
+talk B 40 +0.8
+> The signal needs time. D has not heard it yet, thinks the cable is free, and starts too.
+note D "silent: go!" "bad"
+talk D 40 +0.7
+> Now the two signals meet, and both frames are broken. That is a collision.
+> With CSMA alone, both talk on until the end. So the time of a whole packet is lost.
+note B "still talking" "bad" @talk
+note D "still talking" "bad" @end
+> And the longer the cable, the longer the signal needs. So it depends on the distance how often this happens.
+note B "" @cable
+note D "far away = more collisions" "warn" @distance
+
+# csma_cd/3 bus | CSMA/CD stops at once
+set {"stations":[["A",0],["B",0.3],["C",0.62],["D",1]],"cross":6}
+> B and D have both started, without hearing each other.
+talk B 3.4
+talk D 3.2 +1
+> As soon as a station notices the collision, it stops sending.
+note B "collision! stop" "bad" +0.6
+note D "collision! stop" "bad" +0.8
+> So only a little time is lost. Then both wait for a random time, and try again.
+note B "wait 3 slots"
+note D "wait 1 slot"
+
+# taking_turns/2 network | Polling
+node m server .5 0 | master
+node a laptop .05 1 | A
+node b laptop .35 1 | B
+node c laptop .65 1 | C
+node d laptop .95 1 | D
+link m a
+link m b
+link m c
+link m d
+> The master asks one after the other: do you want to send?
+send m a "you?"
+> A has something, and sends.
+send a m "data" {"kind":"ack"}
+> B has nothing. So the master goes on with C.
+send m b "you?"
+send b m "no" {"kind":"ack"} +1.2
+send m c "you?" +2.5
+> There are no collisions. But all the asking costs time, and without the master nothing works.
+light a b c d @collisions
+light m @master
+> The slides call the others slaves. Mostly they are very simple, dumb devices. They can't organize anything, so the master does it.
+light a b c d @others
+light m @master
+> There are three worries. The questions are extra work. You have to wait until you're asked, and that's latency. And the master is a single point of failure.
+send m d "you?" @questions
+note d "still waiting …" "warn" @wait
+note m "broken = silence" "bad" @failure
+
+# taking_turns/3 network | Token passing
+node a laptop .5 0 | A
+node b laptop 1 .5 | B
+node c laptop .5 .9 | C
+node d laptop 0 .5 | D
+link a b
+link b c
+link c d
+link d a
+> A small message goes round in a circle: the token. Only who has it may send.
+send a b "token" {"kind":"warn"}
+> B wants to send, so it keeps the token and sends its data.
+note b "I have it"
+send b c "data"
+> Then it passes the token on.
+note b ""
+send b c "token" {"kind":"warn"}
+> C has nothing to send, and passes it on at once.
+send c d "token" {"kind":"warn"}
+> The worries are the same as before. The token itself costs time. You wait until it comes to you: that's latency.
+send d a "token" {"kind":"warn"} @token
+note a "at last!" "good" @comes
+> And if the token gets lost, everybody waits for ever. So the token is a single point of failure.
+note a "" @lost
+send a b "token" {"kind":"warn","lose":true} @lost
+note c "where is it?" "bad" @waits
+light a b c d @failure
+
+# mac_and_arp/4 network | Who has this address?
+node a laptop 0 .1 | A
+node s switch .5 .5 | switch
+node b laptop 1 .1 | 137.196.7.14
+node c laptop 0 .95 | C
+node d laptop 1 .95 | D
+link a s
+link b s
+link c s
+link d s
+> A wants to send to 137.196.7.14, but does not know its MAC address. So it asks everybody.
+send a s "who has .14?" @asks
+broadcast s "who has .14?" {"except":"a"} @everybody
+> The others stay silent. Only the right one answers, and only to A.
+send b a "me: 58-23-D7-FA" {"kind":"ack"}
+> A writes the answer into its ARP table, and can send now.
+table a "ARP table of A" ["IP","MAC"] [["137.196.7.14","58-23-D7-FA"]]
+> Every host and every router in a LAN has such a table. Its real name: ARP, the address resolution protocol. It holds some of the neighbours, not all of them. An entry has the IP address, the MAC address, a type and a TTL.
+light a b c d @host
+light a @table
+light a a-s @resolution
+note a "IP, MAC, type, TTL" "warn" @entry
+> TTL means time to live. After that, the entry is forgotten. Mostly it's 20 minutes.
+note a "TTL: 20 min" "warn" @live
+light a @forgotten
+
+# routing_to_another_subnet/1 network | Two addresses on the way
+node a laptop 0 .5 | A
+node r router .5 .5 | R
+node b server 1 .5 | B
+link a r | network 1
+link r b | network 2
+> A wants to send to B, in another network. The IP address on the datagram is B's, from the start to the end.
+light a
+light a b +1.4
+note a "IP: to B" +4
+> But the frame can only go to the router. So A writes the MAC address of R on it.
+note a "MAC: to R, IP: to B"
+send a r "MAC R | IP B" +0.8
+> R takes the frame off, sees the IP address of B, and makes a new frame.
+note a ""
+note r "IP: to B. New frame!"
+> Now B's MAC address is on it. The IP addresses have not changed.
+note r ""
+send r b "MAC B | IP B" {"kind":"second"}
+
+# ethernet/4 board | The Ethernet frame
+header {"high":110,"y":300,"bits":100}
+row | preamble: 15 | destination: 15 | source: 14 | type: 9 | data (46 to 1500 bytes): 36 | CRC: 11
+> The preamble wakes up the receiver and sets its clock to the speed of the sender. First, 7 bytes with 10101010. Then one byte with 10101011. The last two 1s mean: now it really starts.
+field preamble "8 bytes: 10101010 …" @wakes
+field preamble "7 times 10101010" @7
+field preamble "7 times 10101010, then 10101011" @one
+> Then come the two MAC addresses. The destination is first, so a card can stop reading early.
+field destination "6 bytes: who shall get it"
+> The type says what is inside: mostly IP.
+field type "2 bytes: 0x0800 means IPv4"
+> The data has at least 46 bytes. If there are fewer, it is filled up.
+field "data (46 to 1500 bytes)" "the IP datagram"
+> At the end stands the CRC. When it does not fit, the frame is thrown away.
+field CRC "4 bytes: finds errors"
+
+# switches/5 network | A switch learns by itself
+node s switch .5 .5 | switch
+node a laptop 0 .1 | A
+node b laptop 1 .1 | B
+node c laptop 0 .95 | C
+node d laptop 1 .95 | D
+link a s | 1
+link b s | 2
+link c s | 3
+link d s | 4
+> A sends a frame to B. The switch sees: A is behind port 1.
+table s "Switch table" ["MAC","port"] []
+send a s "A to B"
+row s ["A","1"] +1.2
+> It does not know B yet. So it sends the frame to everybody else.
+broadcast s "A to B" {"except":"a"}
+> B answers. Now the switch learns that B is behind port 2.
+send b s "B to A" {"kind":"ack"}
+row s ["B","2"] +1.2
+> And it knows A already. So the answer goes only to A.
+send s a "B to A" {"kind":"ack"}
+> One entry has the MAC address, the interface, and a TTL, for example 60. When the time is over, the entry disappears. So the table stays fresh.
+mark s 0 @entry
+note a "TTL 60" "warn" @TTL
+note a "forgotten" "bad" @disappears
+
+# vlans/1 network | One switch, two networks
+node s switch .5 .5 | switch
+node a laptop 0 0 | sales
+node b laptop 0 .5 | sales
+node c laptop 0 1 | sales
+node d server 1 0 | lab
+node e server 1 .5 | lab
+node f server 1 1 | lab
+link s a
+link s b
+link s c
+link s d
+link s e
+link s f
+> The ports on the left belong to VLAN 10, the ports on the right to VLAN 20.
+light a b c
+> A broadcast from sales reaches only sales.
+light
+send a s "to all"
+send s b "to all" +1.2
+send s c "to all" +1.2
+> The lab hears nothing, although it hangs on the same switch.
+light d e f
+> From one VLAN to the other, a packet has to go through a router, like between two real networks.
+light
+## board | Port by port
+grid p .1 .12 .114 .2 160 100 | 1 2 3 4 5 6 7 8 | 9 10 11 12 13 14 15 _
+box e .27 .68 720 110 | Electrical Engineering | ports 1 to 8 {"kind":"accent","hidden":true}
+box c .73 .68 720 110 | Computer Science | ports 9 to 15 {"kind":"good","hidden":true}
+> VLAN means virtual local area network. In the software of the switch, you put its ports into groups. That is a port-based VLAN.
+light p1..p15 @virtual
+light p1..p8 @ports
+light p9..p15 @groups
+> In your slides, ports 1 to 8 belong to Electrical Engineering, and ports 9 to 15 belong to Computer Science.
+show e @Electrical
+light p1..p8 e @Engineering
+show c @Computer
+light p9..p15 c @Science
+> So you have one real switch, but it works like two virtual ones. And if somebody from Computer Science moves to another office, you only put this port into the other group.
+light e c @virtual
+light p5 @office
+note p5 "now it's CS" "good" @group
+
+# vlans/3 network | A trunk between two switches
+node a laptop 0 0 | VLAN 10
+node b laptop 0 1 | VLAN 20
+node s switch .33 .5 | switch 1
+node t switch .67 .5 | switch 2
+node c laptop 1 0 | VLAN 10
+node d laptop 1 1 | VLAN 20
+link a s
+link b s
+link s t | trunk
+link t c
+link t d
+> One cable carries the frames of all VLANs from switch to switch: the trunk.
+light s-t
+> But how does switch 2 know where a frame belongs? Switch 1 puts a small tag into it.
+light
+send a s "frame"
+send s t "10 | frame" {"kind":"warn"} +1.2
+> Switch 2 reads the number, takes the tag off, and gives the frame only to VLAN 10.
+light t @reads
+note t "10: tag off" "warn" @tag
+send t c "frame" @gives
+light c @VLAN
+> A normal frame has no field for this number. So we need the protocol 802.1Q. It adds the tag before the trunk, and removes it after the trunk.
+note s "+ tag" "warn" @adds
+note t "- tag" "good" @removes
+> The ports of the second switch can be mixed, too. In your slides, ports 2, 3 and 5 belong to Electrical Engineering, and 4, 6, 7 and 8 to Computer Science.
+note s "" @mixed
+note t "" @mixed
+light c t-c @Electrical
+light d t-d @Computer
+
+# mpls/2 network | Labels instead of addresses
+node a router 0 .5 | first router
+node b router .33 .5 | router 2
+node c router .67 .5 | router 3
+node d router 1 .5 | last router
+link a b
+link b c
+link c d
+> At the edge, the first router puts a short label on the packet.
+note a "+ label 10"
+send a b "10 | packet" +0.6
+> The next one looks only at the label, changes it, and sends the packet on.
+note a ""
+note b "10 becomes 6"
+send b c "6 | packet" {"kind":"second"} +0.8
+> And so on. Nobody has to look at the IP address any more.
+note b ""
+note c "6 becomes 9"
+send c d "9 | packet" {"kind":"warn"} +0.8
+> At the end, the label is taken off.
+note c ""
+note d "- label"
+## board | The same in four steps
+box a .25 .1 760 110 | 1a. find the ways | OSPF, IS-IS {"kind":"accent","hidden":true}
+box b .75 .1 760 110 | 1b. give out the labels | LDP: Label Distribution Protocol {"kind":"accent","hidden":true}
+box c .165 .52 500 110 | 2. ingress: + label | works on layer 3, once {"kind":"good","hidden":true}
+box d .5 .52 500 110 | 3. inside: swap | only the label counts {"hidden":true}
+box e .835 .52 500 110 | 4. egress: - label | gives the packet out {"kind":"good","hidden":true}
+> Your slides count four steps. Step 1a: normal routing protocols, like OSPF, find out how to reach the networks. Step 1b: LDP decides which label stands for which network.
+show a @1a
+show b @1b
+arrow a b "" @1b
+light b @label
+> Step 2: the first router, the ingress, takes the packet. It works on layer 3, looks at everything, and puts the label on.
+show c @ingress
+light c @layer
+> Step 3: the routers inside only swap labels. Step 4: the last one, the egress, removes the label, and delivers the packet.
+show d @swap
+arrow c d "" @swap
+show e @egress
+arrow d e "" @egress
+light e @delivers
+> So the slow work with IP happens only at the edge. LSR on the slides means label switch router.
+light c e @edge
+light d @LSR
+
+# data_center_networks/1 network | A request in a data center
+node i cloud .5 -.08 | Internet
+node l router .5 .3 | load balancer
+node a switch .22 .62 | switch
+node b switch .78 .62 | switch
+node r1 server .06 1 | rack 1
+node r2 server .38 1 | rack 2
+node r3 server .62 1 | rack 3
+node r4 server .94 1 | rack 4
+link i l
+link l a
+link l b
+link a r1
+link a r2
+link b r3
+link b r4
+> Requests from the Internet come to the load balancer first.
+send i l "request"
+> It looks for a server that is not busy, and passes the request on.
+light l
+send l r3 "request" {"via":["l","b","r3"]}
+> The user outside gets the answer from the load balancer, and sees only one address. What is behind it stays hidden.
+light
+send r3 i "answer" {"kind":"ack","via":["r3","b","l","i"]}
+## board | From the Internet to the rack
+box i .13 .1 400 96 | Internet {"kind":"accent"}
+box b .5 .1 480 96 | border router {"hidden":true}
+box a .87 .1 400 96 | access router {"hidden":true}
+box l .87 .42 400 110 | load balancer | shares out the work {"kind":"warn","hidden":true}
+box t1 .5 .42 480 96 | tier-1 switches {"hidden":true}
+box t2 .13 .42 400 96 | tier-2 switches {"hidden":true}
+box r .13 .76 400 110 | TOR switch | top of rack {"hidden":true}
+box s .5 .76 480 110 | server rack | the computers {"kind":"good","hidden":true}
+> On your slides, the way is longer. From the Internet, you come to a border router, and then to an access router.
+light i @Internet
+show b @border
+arrow i b "" @border
+show a @access
+arrow b a "" @access
+> The load balancer reads the request. That's called application-layer routing. Then it chooses a server for the work, and later it gives the result back to the client.
+show l @balancer
+arrow a l "" @balancer
+light l @application-layer
+note l "gives the result back" "good" @result
+> From there, the request goes down through the switches: first tier 1, then tier 2.
+note l "" @down
+show t1 @1
+arrow l t1 "" @1
+show t2 @2
+arrow t1 t2 "" @2
+> At the end is a TOR switch. TOR means top of rack: it sits on top of a tower of servers, and connects all of them.
+show r @TOR
+arrow t2 r "" @TOR
+light r @top
+show s @servers
+arrow r s "" @servers
+
+# data_center_networks/2 network | Only one way: not good
+node a switch .5 0 | tier 1
+node c switch .2 .45 | tier 2
+node d switch .8 .45 | tier 2
+node e server .2 .95 | rack 1
+node f server .8 .95 | rack 8
+link a c
+link a d
+link c e
+link d f
+> Think of a simple tree. Each switch has only one way up. So all the data between rack 1 and rack 8 must go through the same cables.
+light a-c a-d @up
+send e f "data" {"via":["e","c","a","d","f"],"time":0.7} @data
+light a @same
+> That's a bottleneck. And if one cable breaks, half of the building is cut off.
+note c "traffic jam" "warn" @bottleneck
+cut a c @breaks
+note e "hello? anybody?" "bad" @off
+## network | More than one way
+node a switch .2 .1 | tier 1
+node b switch .8 .1 | tier 1
+node c switch .2 .5 | tier 2
+node d switch .8 .5 | tier 2
+node e server .2 .95 | rack 1
+node f server .8 .95 | rack 8
+link a c
+link a d
+link b c
+link b d
+link c e
+link d f
+> So a data center connects its switches and racks richly. Now rack 1 talks to rack 8 over the left switch,
+send e f "data" {"via":["e","c","a","d","f"],"time":0.7}
+> and another one over the right switch. Together, they carry twice as much.
+send e f "data" {"via":["e","c","b","d","f"],"time":0.7,"kind":"second"}
+> When one part breaks, the other one is still there.
+cut a c
+send e f "data" {"via":["e","c","b","d","f"],"time":0.7,"kind":"second"} +0.6

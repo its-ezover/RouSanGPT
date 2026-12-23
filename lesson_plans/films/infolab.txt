@@ -1,0 +1,297 @@
+# lab_report/0 board | Three parts, one picture
+box d .16 .3 380 150 | Do | a long text goes in
+box s .5 .3 380 150 | See | segmentation fault
+box e .84 .3 380 150 | Explain | ? {"kind":"accent"}
+box w .5 .9 1150 120 | the text overwrote the return address {"hidden":true,"kind":"good"}
+> Every exercise has three parts. First you do something: here, a program gets a text that is too long.
+light d @do
+> Then you see what happens. It stops with a segmentation fault.
+arrow d s "" @see
+light s @stops
+> And then comes the part that many people forget. Why did it stop?
+arrow s e "why?" @part
+light e @Why
+> The text ran over the return address. This one sentence shows that you have understood it.
+show w @return
+arrow e w "" @sentence
+note e "the points are here" "good" @understood
+
+# lab_report/4 table | Expected, seen, because
+columns part | a weak report | a strong report
+cells expected | – | the text is copied
+cells seen | it crashed | segmentation fault
+cells because | – | the text was longer than the box
+> Here are two reports about the same picture. On the left, somebody writes: it crashed. That's all.
+cell 1 1
+cell 2 1
+cell 3 1
+cell 2 2 @crashed
+> The strong one first says what he expected: the text is copied.
+cell 1 2
+cell 1 3 @text
+> Then what he really saw: a segmentation fault.
+cell 2 3 @segmentation
+> And then the reason: the text was longer than the box.
+cell 3 2
+cell 3 3 @longer
+mark 3 3 good @box
+
+# random_keys/1 terminal | The clock makes the key
+> This program makes a key of 128 bits. We start it two times, one right after the other.
+type "./key"
+type "./key" @other
+> Look at both keys. They are the same, digit for digit, because both starts were in the same second.
+out "1797952696: 876d5aae1eac893953e651e6e6fa36bb" @Look
+out "1797952696: 876d5aae1eac893953e651e6e6fa36bb" @same
+mark 4 bad @digit
+> One second later, we get a completely different key. It looks random. But it is only the clock.
+type "./key" @later
+out "1797952697: f019849432177b86747facaf0fc38714" @different
+note 6 "seed = the time" "bad" @clock
+> The number at the beginning is called the seed. The program calculates all the others from it, with a formula. Same seed, same numbers, always.
+light 6 @seed
+light 3 4 @formula
+mark 3 bad @Same
+note 4 "same seed, same key" "bad" @always
+
+# random_keys/2 table | How many keys are left?
+columns the attacker knows | keys to try | in bits
+cells nothing | 2^128 | 128
+cells the day | 86400 | 16.4
+cells the hour | 3600 | 11.8
+cells the second | 1 | 0
+> The key has 128 bits. Somebody who knows nothing has no chance.
+cell 1 1
+cell 1 2 @chance
+cell 1 3 @chance+0.4
+> But now he knows on which day you made it. A day has only 86,400 seconds, so there are only 86,400 keys.
+cell 2 1 @day
+cell 2 2 @seconds
+cell 2 3 @keys
+> If he knows the hour, 3,600 are left.
+cell 3 1 @hour
+cell 3 2 @left
+cell 3 3 @left+0.4
+> And if he knows the second, he knows the key.
+row 4 @second
+mark 4 2 bad @key
+> How long does it take to try 86,400 keys? An ordinary laptop needs less than a tenth of a second.
+light 2 @try
+calc "86,400 keys: less than 0.1 s" "bad" @laptop
+> So the length of a key says nothing, if somebody can guess its beginning.
+light 1 @length
+mark 1 3 bad @nothing
+light 4 @beginning
+
+# random_keys/3 board | Where real chance comes from
+box k .1 .06 330 100 | keyboard | which moment?
+box n .1 .36 330 100 | network | when a packet comes
+box d .1 .66 330 100 | disk | how long it takes
+box c .1 .96 330 100 | processor | tiny delays
+box p .47 .5 300 220 | the pool | everything mixed {"kind":"accent"}
+box u .86 .5 360 150 | /dev/urandom | 2f1e5061495c…  {"kind":"good"}
+> Linux collects real chance. The moment when you press a key can't be foreseen by anybody.
+arrow k p "" @press
+> And neither can the moment when a packet arrives, or how long the disk needs.
+arrow n p "" @packet
+arrow d p "" @disk
+> Even the processor has tiny delays that nobody can calculate.
+arrow c p "" @delays
+> All of it is mixed in one pool. And from there, every program can take as many random bytes as it needs.
+light p @pool
+arrow p u "random bytes" @take
+light u @needs
+## terminal | Try it: never the same
+> The command openssl rand uses this pool, too. Ask for 16 bytes, in hex.
+type "openssl rand -hex 16" @command
+out "2f1e5061495c6a53012d3cb93248b724" @16
+> Do it again, even in the same second. The results have nothing in common.
+type "openssl rand -hex 16" @again
+out "b243a40cc3f86d35dc3fc83443a0036b" @results
+mark 2 good @nothing
+mark 4 good @common
+
+# env_variables/1 board | A child gets a copy
+box p .22 .3 460 190 | your terminal | COLOR = blue
+box c .78 .3 460 190 | the child | COLOR = blue {"hidden":true}
+box r .78 .3 460 190 | the child | COLOR = red {"hidden":true,"kind":"warn"}
+box q .5 .95 700 110 | your terminal: still blue {"hidden":true,"kind":"good"}
+> In your terminal, there is a note: the colour is blue. It has the mark export.
+light p @note
+> Now you start a second program. It is a child of your terminal, and it gets a copy of the note.
+show c @child
+arrow p c "copy" @copy
+> The child writes something else on its copy: red.
+hide c @writes
+show r @writes
+> What does your terminal say now? Still blue. Only the copy has changed.
+light p @terminal
+show q @Still
+
+# env_variables/3 board | Who writes the notes?
+box u .13 .2 300 130 | user 1000 | writes the notes
+box n1 .5 .02 460 90 | LANG = en_US
+box n2 .5 .34 460 90 | LD_PRELOAD = my.so
+box n3 .5 .66 460 90 | PATH = my folder
+box r .87 .34 330 190 | the program | works as root {"kind":"accent"}
+> A normal user starts a program that works for root. And with it, he hands over his notes.
+arrow u n1 "" @user
+arrow u n2 "" @notes
+arrow u n3 "" @notes+0.4
+> The language is harmless. The program may read it.
+arrow n1 r "" @language
+> But LD_PRELOAD would load his own code into a program of root. So Linux takes this note away.
+light n2 @own
+note n2 "taken away" "bad" @takes
+> PATH stays. So the program itself must be careful, and always write the whole path.
+arrow n3 r "" @stays
+note n3 "dangerous!" "warn" @careful
+
+# stack_frame/1 board | One frame, from the small address to the large one
+set {"area":[150,200,1620,560]}
+box b .2 .95 560 120 | the box | char box[12] {"kind":"accent"}
+box f .2 .64 560 120 | old frame pointer | 8 bytes
+box r .2 .32 560 120 | return address | 8 bytes {"kind":"good"}
+box m .2 .02 560 100 | the frame of main
+box x1 .62 .95 420 90 | 0x7fffffff93f4 {"hidden":true}
+box x2 .62 .64 420 90 | 0x7fffffff9400 {"hidden":true}
+box x3 .62 .32 420 90 | 0x7fffffff9408 {"hidden":true}
+> This is one frame on the stack. At the bottom, at the smallest address, is the box, with twelve places.
+light b @box
+show x1 @twelve
+> Then comes the old frame pointer. It says where the frame before begins.
+light f @pointer
+show x2 @before
+> And then the return address: here the program goes on, when the function is finished.
+light r @return
+show x3 @program
+light m @function
+> So from the beginning of the box to the return address, there are twelve bytes plus eight. That makes twenty.
+light b f @beginning
+note x1 "+ 12" "" @twelve
+note x2 "+ 8" "" @eight
+note x3 "= 20" "good" @twenty
+
+# stack_frame/3 board | The text runs upwards
+set {"area":[110,230,1700,480]}
+grid b .02 .3 .052 0 82 100 | · · · · · · · · · · · ·
+box f .735 .3 230 110 | frame pointer
+box r .92 .3 250 110 | return address {"kind":"good"}
+box a .1 .95 330 90 | small address
+box z .9 .95 330 90 | large address
+grid h .02 .3 .052 0 82 100 | h e l l o {"kind":"accent","hidden":true}
+grid x .02 .3 .052 0 82 100 | x x x x x x x x x x x x {"kind":"bad","hidden":true}
+box f2 .735 .3 230 110 | xxxxxxxx {"kind":"bad","hidden":true}
+box r2 .92 .3 250 110 | xxxxxxxx {"kind":"bad","hidden":true}
+> The pile grows from the large address to the small one. But a text goes the other way.
+light z @large
+light a @small
+arrow a z "a text is written this way" @text
+> The word hello needs five places, and the zero at its end takes one more. There is enough room.
+show h1..h5 @hello
+note h5 "0" "" @zero
+> Now a text with thirty letters. After twelve, the box is full. But the copy goes on.
+hide h1..h5 @text
+note h5 "" @text
+show x1..x12 @twelve
+hide f @goes
+show f2 @goes
+> It runs over the frame pointer, and straight into the return address.
+hide r @straight
+show r2 @straight
+note r2 "the way back is gone" "bad" @address
+
+# stack_protections/1 terminal | Two starts, two places
+> This small program only says where its box is. We start it.
+type "./where"
+out "the box is at 0x7ffed1a1fd2c" @box
+> And once more. The box is at another place now. That is ASLR.
+type "./where"
+out "the box is at 0x7ffd7031e99c" @place
+note 4 "another place" "good" @ASLR
+> Now without ASLR, only for this one program. Again two times.
+type "setarch -R ./where"
+out "the box is at 0x7fffffff943c" @program
+type "setarch -R ./where" @two
+out "the box is at 0x7fffffff943c" @times
+> It is always the same place. So an attacker could write it into his text.
+mark 6 bad @same
+mark 8 bad @same
+
+# stack_protections/2 board | The guard in front of the return address
+set {"area":[130,230,1660,470]}
+grid b .03 .3 .058 0 90 104 | · · · · · · · ·
+box c .57 .3 240 110 | 8f 2c a1 00 | canary {"kind":"warn"}
+box r .87 .3 330 110 | return address {"kind":"good"}
+grid x .03 .3 .058 0 90 104 | x x x x x x x x {"kind":"bad","hidden":true}
+box c2 .57 .3 240 110 | xx xx xx xx | canary {"kind":"bad","hidden":true}
+box q .57 .95 520 100 | still 8f 2c a1 00? {"hidden":true}
+> The compiler puts a secret number between the box and the return address. It is new at every start.
+light c @secret
+> Now a text that is too long arrives. To reach the return address, it must run over the number.
+show x1..x8 @text
+hide c @run
+show c2 @run
+> Before the function goes back, it checks: is the number still the same?
+show q @checks
+arrow c2 q "" @number
+> No. So the program doesn't go back at all. It stops by itself, and nothing worse can happen.
+note q "no: stop!" "good" @No
+light r @back
+
+# stack_protections/5 table | One line for each protection
+columns protection | what it stops | what it can't do
+cells ASLR | jumping to a known place | help with 32 bits
+cells canary | overwriting without a trace | stop the crash
+cells NX | commands on the stack | stop code that is there already
+cells FORTIFY | a copy that is too long | know every size
+> For your report, make this table. ASLR hides the place, but with 32 bits, there are only few places to try.
+cell 1 1 @ASLR
+cell 1 2 @hides
+cell 1 3 @32
+> The canary notices that something was overwritten. But the program still stops, so a stranger can turn it off.
+cell 2 1 @canary
+cell 2 2 @overwritten
+cell 2 3 @stops
+> NX forbids commands on the stack, but not the code that is in the program already.
+cell 3 1 @NX
+cell 3 2 @commands
+cell 3 3 @already
+> And the compiler counts for you, as long as it knows the size.
+cell 4 1 @compiler
+cell 4 2 @counts
+cell 4 3 @size
+
+# csrf_lab/1 network | Your browser is sent by a stranger
+node you laptop .1 .5 | you {"sub":"logged in at the bank"}
+node bank server .9 .2 | your bank
+node fun server .9 .85 | funny pictures
+link you bank
+link you fun
+> You are logged in at your bank. So your browser has a cookie for it.
+send bank you "cookie" @logged
+note you "has the cookie" "good" @cookie
+> In a second tab, you open a page with funny pictures.
+send you fun "GET /cats" @open
+> The page comes back. One picture in it has a strange address: it is a request to your bank.
+send fun you "page" @comes
+note you "loads a picture…" "warn" @strange
+> Your browser wants to load it. So it sends the request, and shows the cookie by itself.
+send you bank "pay 100 + cookie" @sends
+> The bank sees the right cookie. How should it know that you never clicked?
+note bank "it's really you!" "bad" @right
+
+# csrf_lab/3 board | A number that a stranger doesn't know
+box f .15 .12 430 150 | the real form | amount, token = 7c1f… {"kind":"good"}
+box g .15 .85 430 150 | the foreign page | amount, token = ??? {"kind":"bad"}
+box b .85 .48 380 200 | the bank | knows 7c1f… {"kind":"accent"}
+> The bank puts a secret number into its form, and remembers it.
+arrow b f "7c1f…" @number
+> When you send the form, the number comes back with it. It fits, so the bank does what you want.
+send f b "token 7c1f…" @number
+note b "fits" "good" @fits
+> A foreign page can send a request, too. But it has never seen the number.
+send g b "token ???" @send
+> So the bank refuses. The cookie alone is not enough any more.
+note b "refused" "bad" @refuses
+light b @enough

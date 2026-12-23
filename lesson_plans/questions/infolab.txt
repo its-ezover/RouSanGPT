@@ -1,0 +1,233 @@
+# lab_report
+? Which sentence brings the most points in a lab report?
++ The program crashed because the text overwrote the return address. | It says why. That is what the teacher wants to know.
+- The program crashed, see picture 4. | That only says what happened.
+- I started the program with the command from the exercise. | That only says what you did.
+- The exercise worked without any problem. | Nobody learns anything from it.
+! Do, see, explain. Which part is it?
+? Your experiment doesn't work. What is the best next step?
++ change one single thing, and try again | Then you know what made the difference.
+- change several things at once, to save time | If it works then, you don't know why.
+- start the whole lab again on another computer | The same mistake will come along.
+- leave this part out of the report | An honest failure with a reason also counts.
+? Why do you take a snapshot before the exercise?
++ you can go back when the system is broken | After a minute, everything is like before.
+- it makes the machine faster | It even needs some more space.
+- the teacher wants to see it | It is for you.
+- it saves your report | The report should not be in the machine at all.
+
+# random_keys
+? A program uses the time in seconds as its seed. Two people start it in the same second. What do they get?
++ the same key | The same seed always gives the same numbers.
+- two different keys | The formula doesn't know who started it.
+- an error message | Both programs run normally.
+- keys that differ in one bit | From the same seed, every bit is the same.
+? The key has 256 bits, and its seed is the time in seconds. The attacker knows the day. How many keys must he try at most?
++ 86,400 | One for each second of the day.
+- 2^256 | That would be right only for a key made by real chance.
+- 256 | That is the length, not the number of keys.
+- 3,600 | That would be for one hour.
+! Count the seeds, not the bits of the key.
+? What should you use for a key in Python?
++ secrets.token_bytes(16) | The library secrets takes real chance from the system.
+- random.getrandbits(128) | random is a formula, and good for games.
+- hash(time.time()) | The clock can be guessed, also behind a hash.
+- your birthday and your name | Everybody can find that.
+? Where does Linux take the chance for /dev/urandom from?
++ from events in the machine that nobody can foresee | Keys, packets, tiny delays: all of it is mixed.
+- from the date and the time | That can be guessed.
+- from a list on the Internet | Then others would know it, too.
+- from the serial number of the processor | It never changes.
+
+# env_variables
+? You type export X=1 and start a program. The program changes X to 2. What is X in your terminal afterwards?
++ 1 | The program only had a copy.
+- 2 | A child can't change its parent.
+- nothing, X is gone | Your own note is still there.
+- 3 | Nobody adds anything.
+? Why does Linux ignore LD_PRELOAD in a Set-UID program?
++ because the user could load his own code into a program of root | The user writes the notes, but the program works as root.
+- because LD_PRELOAD is too old | It is used every day.
+- because Set-UID programs have no libraries | They do, like all the others.
+- to make the start faster | It is about safety.
+! Who writes the notes, and for whom does the program work?
+? What is the difference between X=1 and export X=1?
++ only with export do the children get it, too | Without it, the note stays in this terminal.
+- export saves it forever | When you close the terminal, both are gone.
+- export makes it readable for other users | It only goes to your own programs.
+- there is no difference | Try it with bash -c 'echo $X'.
+? Linux doesn't take PATH away from Set-UID programs. What must the programmer do?
++ write the whole path, such as /bin/ls | Then PATH is not asked at all.
+- nothing, PATH is harmless | It decides which program starts.
+- check that ls is in the folder | The wrong ls has the same name.
+- tell the user not to change it | An attacker doesn't listen.
+
+# stack_frame
+? The stack grows from large to small addresses. In which direction does strcpy write?
++ from small to large addresses | Letter after letter, upwards. That is why it reaches the return address.
+- from large to small addresses | The pile grows this way, but a text doesn't.
+- from the middle to both sides | It begins at the first place of the box.
+- that is different at every start | Only the place is different, never the direction.
+? The box has 12 bytes, and the program has 64 bits. The return address stands right after the frame pointer. How far is it from the beginning of the box?
++ 20 bytes | 12 for the box, and 8 for the frame pointer.
+- 12 bytes | There begins the frame pointer.
+- 16 bytes | That would be a frame pointer of 4 bytes, as in 32-bit programs.
+- 28 bytes | There, the return address already ends.
+! What stands between them, and how large is it?
+? In gdb, you read the bytes 1a 89 04 08 one after the other. Which address is that on an Intel processor?
++ 0x0804891a | Little endian: the smallest byte comes first, so read it from the back.
+- 0x1a890408 | That would be big endian.
+- 0x80409818 | You turn the bytes around, not the digits.
+- 0x0408891a | All four bytes change their place, not only two.
+? What is the return address for?
++ it says where the program goes on after the function | It points to the next command in the caller.
+- it says where the box begins | The compiler knows that already.
+- it is the address of the main function | It points into main, right after the call.
+- it is the IP address of the computer | That has nothing to do with it.
+
+# stack_protections
+? A program says "stack smashing detected". Which protection was that?
++ the canary | It checks the secret number before the function goes back.
+- ASLR | It moves everything, but it never says anything.
+- NX | Then you would see a segmentation fault.
+- the firewall | It only looks at packets.
+? You start the same program two times, and its box is at two different addresses. Why?
++ ASLR is on | It puts the stack at a new place at every start.
+- the program has a mistake | That is quite normal.
+- the memory is broken | Then it would crash.
+- somebody attacks the computer | It happens at every start.
+? What does NX do?
++ it doesn't let anything run on the stack | The stack is for data: read and write, but no execute.
+- it makes the stack smaller | The size stays the same.
+- it encrypts the return address | It only sets a mark.
+- it checks the length of every text | That is the job of the program.
+? All protections are on. Is a program with strcpy and a small box safe now?
++ no, a long text can still crash it | The protections stop the worst, but the mistake is still there.
+- yes, nothing can happen any more | A crash is also damage, for example of a server.
+- yes, if the password is good | The mistake has nothing to do with a login.
+- no, because protections make programs slower | They cost almost nothing.
+
+# csrf_lab
+? Why does the bank believe a forged request?
++ the browser sends the right cookie by itself | The bank sees the cookie, and not who really clicked.
+- the attacker knows the password | He doesn't need it.
+- the attacker has stolen the cookie | He never sees it. The browser of the victim shows it.
+- the bank doesn't use HTTPS | That doesn't help here at all.
+? What is the difference between XSS and CSRF?
++ with XSS, foreign code runs in the real page; with CSRF, a foreign page only sends a request | So CSRF can do something, but it can't read anything.
+- XSS is for browsers, CSRF is for servers | Both use the browser of the victim.
+- CSRF needs the password of the user | It needs only a user who is logged in.
+- there is no difference | The protections are different, too.
+? Why does a secret number in the form help?
++ a foreign page can't know it | It can send something, but it can't read the real form.
+- it encrypts the form | The form stays readable.
+- it makes the cookie longer | The cookie stays as it is.
+- the user must type it in | He never notices it.
+? What does the mark SameSite on a cookie do?
++ the browser doesn't send it when a foreign page starts the request | So the forged request arrives without a cookie.
+- the cookie works on all pages | Just the opposite.
+- the cookie is deleted after one minute | That would be Max-Age.
+- scripts can't read the cookie | That is HttpOnly.
+
+# lab_setup
+? You turned off some protections for the lab. Where may you do that?
++ only in the virtual machine | There, nothing else can be damaged.
+- on your own computer, for a short time | Your photos and passwords are there.
+- on the computers of the university | They belong to everybody.
+- everywhere, if you turn them on again | In between, the door is open.
+? The virtual machine is broken after an exercise. What is the quickest way out?
++ go back to the last snapshot | A minute later, everything is like before.
+- install Linux again | That takes an hour.
+- look for the mistake for as long as it takes | Interesting, but not quick.
+- copy the machine of a friend | You would need a snapshot of him, too.
+
+# linux_basics
+? You want to count how many lines of a file contain the word root. What do you type?
++ grep root file | wc -l | grep finds the lines, and wc -l counts them.
+- find root file | find looks for files, not for words in them.
+- ls root > file | That would write something into the file.
+- cat file -count root | cat can't do that.
+? What happens with rm notes.txt?
++ the file is gone at once | There is no bin in the terminal.
+- the file goes into the bin | Only on the desktop.
+- Linux asks two times | Only with -i, and only once.
+- the file becomes empty | It doesn't exist any more.
+
+# openssl_modes
+? One byte in the middle of the ciphertext is broken. In which mode is only one byte of the text wrong?
++ CTR | It is a stream: every byte stands alone.
+- ECB | The whole block of 16 bytes is destroyed.
+- CBC | One block, and one byte in the next one.
+- CFB | One byte, and the whole next block.
+? A file has exactly 16 bytes, and you encrypt it with AES-CBC. How long is the ciphertext?
++ 32 bytes | A whole block is added, so that the last byte always tells the truth.
+- 16 bytes | That would be without padding.
+- 17 bytes | AES only makes full blocks.
+- 24 bytes | Blocks have 16 bytes.
+
+# hash_collisions
+? Two files have the same MD5. You add the same line to the end of both. What about the MD5 values now?
++ they are still equal | After the collision, the function is in the same state for both.
+- they are different again | The same state and the same rest give the same result.
+- MD5 stops with an error | It takes every file.
+- only the first half is equal | A hash is equal, or it isn't.
+? You change one letter in a file. How many bits of its SHA-256 change, about?
++ half of them, about 128 | Every small change goes through the whole hash.
+- 1 bit | Then nobody could trust a hash.
+- 8 bits, because a letter has 8 bits | The change spreads over the whole hash.
+- all 256 | Then the new hash would be easy to calculate.
+
+# rsa_lab
+? Your message as a number is larger than n. What happens when you decrypt it?
++ you get another number back, only the rest modulo n | So the message must be smaller than n.
+- everything works as always | RSA calculates modulo n, so it can't give back more than n − 1.
+- Python stops with an error | It calculates without a word, and that is the danger.
+- the private key changes | It has nothing to do with the message.
+? You get the private key d. How do you check it?
++ e · d modulo phi must be 1 | That is how d was made.
+- e · d modulo n must be 1 | With n, it is almost never 1.
+- e + d must be n | Nobody adds them.
+- d must be a prime number | It doesn't have to be.
+
+# setuid_programs
+? You copy a Set-UID program of root into your own folder. What about the copy?
++ it belongs to you, and has no special power | cp makes a new file, and it gets your name.
+- it still works as root | Then every user could become root.
+- you can't copy it | You may read it, so you may copy it.
+- it is deleted at the next start | Nothing happens to it.
+? In which order do you give a program to root and set the mark?
++ first chown, and then chmod 4755 | With chown, Linux takes the mark away.
+- first chmod 4755, and then chown | Then the mark is gone at the end.
+- the order doesn't matter | Try it, and look with ls -l.
+- both at the same time, with sudo | These are two commands.
+
+# race_conditions
+? You put a pause of ten seconds between the check and the opening. What is it good for in the lab?
++ you can see the mistake without luck | The gap becomes large enough for your hands.
+- it closes the gap | It makes it larger.
+- the program becomes safer | Only for the experiment, never in real life.
+- the system needs the time | It would need less than a thousandth of a second.
+? Why do race conditions survive so many tests?
++ the gap is so short that it almost never happens | A test can pass a thousand times.
+- the compiler hides them | It knows nothing about them.
+- they only happen on old computers | They happen everywhere.
+- tests can't open files | Of course they can.
+
+# buffer_overflow
+? You repair the program with a copy that knows the size of the box. What happens with a text that is too long?
++ it is cut, and the program goes on | Nothing outside the box is touched.
+- the program crashes as before | The return address is safe now.
+- the box grows | Its size is fixed.
+- the canary stops the program | It has nothing to do any more.
+
+# sql_injection
+? Why is the name O'Brien a good test for your own page?
++ it has a quotation mark, and it is harmless | A page that breaks here glues its sentence together.
+- it is a very long name | The length doesn't matter.
+- it is the name of the database user | It is just a normal name.
+- it deletes the table | It only gives an error, or nothing at all.
+? After the repair with a prepared statement, you look for O'Brien. What happens?
++ the database really looks for this name | The quotation mark is only a letter now.
+- there is still an error in the syntax | The sentence was finished before the name came.
+- the page forbids the name | Why should it? It is a real name.
+- all users are shown | No sentence can change any more.

@@ -1,0 +1,153 @@
+{
+ "topic": "RSA by hand, with Python",
+ "video_title": "RSA by hand, with Python",
+ "aliases": [
+  "rsa lab",
+  "big numbers",
+  "modular exponentiation python",
+  "pow python",
+  "bignum",
+  "private key calculation",
+  "textbook rsa"
+ ],
+ "chapter": 2,
+ "course": "Information Security Lab",
+ "map_id": "rsa_lab",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "The keys",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "n = 61 times 53 = 3233",
+    "e = 17, d = 2753"
+   ],
+   "narration": "In this lab, you calculate RSA yourself. Python works with numbers of any length, so you need no extra program. Start with two small primes, 61 and 53. n is their product. Phi is 60 times 52, so 3120. As the public number, we take 17. The private one is the inverse of 17 modulo 3120, and Python finds it with pow and a minus 1.",
+   "code": [
+    "$ >>> p, q, e = 61, 53, 17",
+    "$ >>> n = p * q; phi = (p-1) * (q-1)",
+    "$ >>> d = pow(e, -1, phi)",
+    "$ >>> n, phi, d",
+    "| (3233, 3120, 2753)"
+   ]
+  },
+  {
+   "title": "Encrypt and decrypt",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "c = m to the e, mod n",
+    "m = c to the d, mod n"
+   ],
+   "narration": "Take the message 65. To encrypt, calculate 65 to the 17, modulo 3233. That is 2790. To decrypt, take 2790 to the 2753. You get 65 again. Python does it in no time, because pow with three numbers takes the remainder after every step. Without the third number, it would build a giant number first.",
+   "code": [
+    "$ >>> pow(65, e, n)",
+    "| 2790",
+    "$ >>> pow(2790, d, n)",
+    "| 65"
+   ]
+  },
+  {
+   "title": "Sign and check",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "s = h to the d, mod n",
+    "Check: s to the e, mod n"
+   ],
+   "narration": "For a signature, the private number comes first. Say the hash is 100. The signature is 100 to the 2753, modulo 3233. Everybody can check it with the public number 17, and must get 100 again. Now change the signature by 1 and check once more: the result has nothing to do with 100.",
+   "code": [
+    "$ >>> s = pow(100, d, n)",
+    "$ >>> pow(s, e, n)",
+    "| 100",
+    "$ >>> pow(s + 1, e, n) == 100",
+    "| False"
+   ]
+  },
+  {
+   "title": "Break it yourself",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Whoever finds 61 and 53 has everything",
+    "With 3233, that takes a moment"
+   ],
+   "narration": "Now play the attacker. You know only 3233 and 17. Try all small numbers, until one divides 3233. After a moment you find 53, and from there you calculate the private key. With 3233, this is a game. With a real key of 2048 bits, nobody can do it.",
+   "code": [
+    "$ >>> next(x for x in range(2, n) if n % x == 0)",
+    "| 53"
+   ]
+  },
+  {
+   "title": "What the real programs do better",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Filling with random bytes",
+    "Never use your own program for real secrets"
+   ],
+   "narration": "Your small RSA has a weakness: the same message always gives the same ciphertext. So real programs add random bytes before they encrypt. And they calculate so that nobody can measure the time of a step. Calculate by hand to understand it. For real secrets, take a library that many people have checked."
+  },
+  {
+   "title": "In the lab, step by step",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "First small numbers, then the large ones of the exercise"
+   ],
+   "narration": "What you should see: after decrypting, you get the same number back, and it turns into your text again. If not, one of two things is wrong. Either the message is larger than n, or you took n in place of phi for the private key. For the report, explain step 5: one letter changes the hash completely, so the signature doesn't fit any more.",
+   "steps": [
+    "Do everything once with 61 and 53, on paper and in Python.",
+    "Now take the primes of the exercise. They are written in hex, so begin with 0x, or use int with 16.",
+    "Calculate the private key, and check it: e times d, modulo phi, must be 1.",
+    "Encrypt a short text. First turn its letters into one number.",
+    "Sign a message, change one letter, and check the signature again."
+   ],
+   "code": [
+    "> m = int.from_bytes(b\"Hi!\", \"big\"); m",
+    "| 4745505",
+    "> m.to_bytes(3, \"big\")",
+    "| b'Hi!'"
+   ]
+  },
+  {
+   "title": "Summary: RSA by hand",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "n, phi and d: three lines of Python.",
+    "pow(m, e, n) encrypts, pow(c, d, n) decrypts.",
+    "Signing turns the two keys around.",
+    "RSA is only as safe as the factors of n."
+   ],
+   "narration": "If you can do it with small numbers, you have understood it."
+  }
+ ],
+ "pause_question": {
+  "question": "Why do you write pow(m, d, n), and not m ** d % n?",
+  "answer": "With three numbers, pow takes the remainder after every step, so the numbers stay small. The other way builds a giant number first, and with a real key it never ends."
+ }
+}

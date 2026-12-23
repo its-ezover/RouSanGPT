@@ -1,0 +1,106 @@
+{
+ "topic": "Why the old protocols believe everything",
+ "video_title": "Why the old protocols believe everything",
+ "aliases": [
+  "spoofing",
+  "no authentication in ip",
+  "on-path attacker",
+  "off-path attacker",
+  "why arp is not secure",
+  "ip spoofing",
+  "sequence number guessing"
+ ],
+ "chapter": 1,
+ "course": "Network Security",
+ "map_id": "blind_trust",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "Made for friends",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The Internet began with a few universities",
+    "Everybody knew everybody"
+   ],
+   "narration": "The first protocols of the Internet were made about fifty years ago, for a small number of universities. Everybody knew everybody, and the big question was: how do we make it work at all? Nobody asked: what if somebody lies? So ARP, IP, TCP and DNS simply believe what they are told. All the attacks of the network security lab begin here."
+  },
+  {
+   "title": "Anybody can write any sender",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "IP looks at the destination, not at the source",
+    "Like a letter with a false sender"
+   ],
+   "narration": "A router reads the destination address, and sends the packet on. It doesn't ask if the source address is true. It is like a letter: you can write any sender on it, and it still arrives. Only the answer goes to the wrong house. So with a false address, you can't have a conversation, but you can flood somebody. A good provider checks at its own door: a packet from inside must have an address from inside."
+  },
+  {
+   "title": "ARP believes the last one who speaks",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "No question is needed for an answer",
+    "One lie, and the traffic takes another way"
+   ],
+   "narration": "ARP asks: who has this IP address? And it believes every answer. Even worse, it believes answers to questions that it never asked. So a neighbour can say at any time: the router, that's me. From this moment, your packets go to him."
+  },
+  {
+   "title": "A number as the only proof",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "DNS: a 16-bit number and a port",
+    "TCP: a 32-bit sequence number",
+    "Whoever sees them needs no guess"
+   ],
+   "narration": "DNS and TCP have at least a small proof. A DNS answer must carry the same number as the question, and a TCP segment must fit the sequence number. Somebody far away has to guess these numbers. For TCP, there are 4 billion of them. But somebody on the way simply reads them. So it is an important question where the attacker sits: on the path, or off the path."
+  },
+  {
+   "title": "How it is repaired",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "ARP: the switch checks (dynamic ARP inspection)",
+    "DNS: DNSSEC. TCP: TLS or IPsec",
+    "The proof comes from cryptography"
+   ],
+   "narration": "You can't change the whole Internet at once. So new layers were put on top. DNSSEC signs the answers of DNS. TLS protects what is inside TCP. IPsec protects whole packets. And in a local network, a good switch compares every ARP answer with a list that it trusts. All of them use what you know from the crypto course: keys, MACs and signatures."
+  },
+  {
+   "title": "Summary: Blind trust",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The old protocols don't ask for a proof.",
+    "A source address can be false.",
+    "Off the path, an attacker guesses. On the path, he reads.",
+    "DNSSEC, TLS and IPsec add the missing proof."
+   ],
+   "narration": "Whenever you learn a protocol, ask: how does it know that this is true?"
+  }
+ ],
+ "pause_question": {
+  "question": "Why is it much harder to disturb a TCP connection from another country than from the same Wi-Fi?",
+  "answer": "In the same Wi-Fi, the attacker can see the sequence numbers. From far away, he doesn't see the packets, so he has to guess them."
+ }
+}

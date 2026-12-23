@@ -1,0 +1,189 @@
+# block_vs_stream/0 table | A short key makes a long stream
+columns what | bits
+cells the short key | 1 0 1
+cells the key stream | 0 1 1 1 0 1 0 0
+cells the text | 1 1 0 1 0 0 1 0
+cells ciphertext: XOR | 1 0 1 0 0 1 1 0
+cells the stream again | 0 1 1 1 0 1 0 0
+cells the text is back | 1 1 0 1 0 0 1 0
+> The one-time pad is perfect, but its key is as long as the message. Can we make a long key out of a short one?
+row 1 @short
+> That's the idea of a stream cipher. A generator takes the short key, and makes a long stream of bits that look random.
+row 2 @stream#2
+> Then it's just XOR, one bit after the other, or one byte after the other.
+row 3 @bit
+row 4 @byte
+> The receiver has the same short key. So he makes the same stream, and XOR gives him the text back.
+row 5 @same#2
+row 6 @back
+mark 6 2 good @back
+> It only looks random, because it comes from a short key. But with a good generator, nobody can see the difference.
+light 1 @comes
+light 2 @difference
+calc "random stream, as long as the text = one-time pad" "good" @nobody
+
+# block_vs_stream/2 table | A table as a key
+columns block of n bits | possible blocks | the key: the whole table
+cells 4 | 16 | 4 · 16 = 64 bits
+cells 8 | 256 | 8 · 256 = 2048 bits
+cells 64 | 2^64 | 10^21 bits
+> What would the best block cipher look like? Every block gets any other block, without any rule.
+light 1 @look
+light 2 @best
+light 3 @without
+> Only one thing isn't allowed: two blocks with the same result. Otherwise, nobody could decrypt.
+light 1 @allowed
+calc "every result only once" "warn" @result
+light 3 @nobody
+> But then, the key must say it for each block. So the key is the whole table. For 4 bits, that's 64 bits.
+row 1 @table
+> For 64 bits, it's about a 1 with 21 zeros. Nobody can store that, and nobody can send it.
+row 2 @64
+row 3 @21
+mark 3 3 bad @store
+> So Horst Feistel had a practical idea: a product cipher. Several simple steps, one after the other, come very close to the best one.
+calc "many simple steps, one after the other" "good" @product
+
+# feistel_structure/0 board | Shannon's two medicines
+box p .1 .12 260 100 | the text
+box k .1 .62 260 100 | the key {"kind":"warn"}
+box c .88 .37 320 110 | the ciphertext {"kind":"accent"}
+box d .48 .12 560 120 | diffusion | spread it: move the bits {"kind":"good","hidden":true}
+box f .48 .62 560 120 | confusion | hide the link: replace values {"kind":"good","hidden":true}
+> Why were the old ciphers so weak? Because the ciphertext still showed the language. Claude Shannon found two medicines.
+light p c @language
+> The first one is diffusion. Every bit of the text changes many bits of the ciphertext. So no letter shows itself any more.
+show d @diffusion
+arrow p d "" @diffusion
+arrow d c "" @many
+light p d c @letter
+> The second one is confusion. The link between the key and the ciphertext must be as complicated as possible.
+show f @confusion
+arrow k f "" @key
+arrow f c "" @ciphertext
+light k f c @complicated
+> Replacing values gives confusion. Moving bits gives diffusion. Feistel uses both, again and again.
+light f @Replacing
+light d @Moving
+light d f @both
+
+## board | Two more words
+box a .25 .14 600 120 | the avalanche effect {"kind":"accent"}
+box c .75 .14 600 120 | completeness {"kind":"accent"}
+box a1 .12 .56 340 100 | 1 bit changes {"hidden":true}
+box a2 .37 .56 340 100 | half of all bits {"kind":"good","hidden":true}
+box c1 .75 .56 700 100 | every bit knows many bits {"hidden":true}
+> A small change of the input changes a lot of the output. This is the avalanche effect.
+light a @small
+show a1 @change
+show a2 @lot
+arrow a1 a2 "" @lot
+light a a1 a2 @avalanche
+> And completeness means: every bit of the ciphertext depends on many bits of the text.
+light c @completeness
+show c1 @every
+light c c1 @depends
+
+## board | Two families
+box m .5 .06 700 100 | modern block ciphers = product ciphers {"kind":"accent"}
+box f .22 .4 560 120 | Feistel | only one half per round {"hidden":true,"kind":"warn"}
+box n .78 .4 560 120 | non-Feistel | the whole block per round {"hidden":true,"kind":"good"}
+box d .22 .76 400 100 | DES {"hidden":true}
+box a .78 .76 400 100 | AES {"hidden":true}
+> All modern block ciphers are product ciphers. In every round, there are S-boxes, that's the confusion, and P-boxes, that's the diffusion.
+light m @modern
+note m "S-box: confusion" "good" @S-boxes
+note m "S-box: confusion, P-box: diffusion" "good" @P-boxes
+> But there are two families. A Feistel cipher changes only one half in every round. DES is one of them.
+note m "" @two
+show f @Feistel
+arrow m f "" @Feistel
+show d @DES
+arrow f d "" @DES
+> A non-Feistel cipher changes the whole block at once. That's AES.
+show n @whole
+arrow m n "" @whole
+show a @AES
+arrow n a "" @AES
+
+# feistel_structure/2 table | How do you build one?
+columns you choose | more is safer | but …
+cells size of a block | 128 better than 64 | slower
+cells size of the key | 128 better than 56 | slower
+cells rounds | 16 is typical | slower
+cells the subkeys and F | complicated | harder to break
+> If you build a Feistel cipher, you have to choose a few things. Bigger blocks and longer keys are safer, but slower.
+row 1 @blocks
+row 2 @keys
+> The most important one is the number of rounds. One round is weak, but many rounds together are strong. 16 is typical.
+row 3 @rounds
+mark 3 2 good @16
+> Then you need a way to make the subkeys, and the function F. The more complicated they are, the harder it is to break.
+row 4 @subkeys
+mark 4 3 good @harder
+> And two practical wishes: it should be fast, and it should be easy to analyze.
+light 1 @practical
+calc "fast in software" "good" @fast
+calc "fast in software, and easy to analyze" "good" @analyze
+> Why easy? Because if nobody understands a cipher, then nobody can show that it's safe.
+light 4 @understands
+
+# feistel_structure/3 board | The same steps, backwards
+box l .1 .1 240 100 | L
+box r .42 .1 240 100 | R {"kind":"accent"}
+box f .27 .4 240 90 | F, with K {"kind":"warn"}
+box x .1 .68 420 100 | L XOR F(R)
+box y .42 .68 240 100 | R {"kind":"accent"}
+box g .7 .4 240 90 | F, with K {"kind":"warn","hidden":true}
+box z .88 .68 360 100 | L is back {"kind":"good","hidden":true}
+> How do we decrypt? The surprise: with exactly the same steps. Only the subkeys come in the opposite order, the last one first.
+light f @same
+note f "K16, K15, … K1" "warn" @opposite
+> Why does it work? Look at one round. The left half was mixed with F of the right half. And the right half just stayed.
+note f "" @round
+arrow r f "" @mixed
+arrow f x "" @mixed+0.3
+arrow l x "" @mixed+0.3
+arrow r y "" @stayed
+light r y @stayed
+> So we still have the right half. We calculate the same F again, with the same subkey.
+light y @right
+show g @calculate
+arrow y g "" @calculate
+light y g @same#2
+> And XOR it once more. The same XOR twice cancels out, and the left half is back.
+arrow g z "" @XOR
+show z @cancels
+light x g z @back
+> So nobody ever has to undo F. It can be as complicated as you like.
+light f g @undo
+note g "never undone" "good" @complicated
+
+# avalanche_and_strength/3 board | Two other ways to attack
+box s .24 .1 600 120 | the S-boxes | is there a hidden weakness? {"kind":"warn"}
+box t .76 .1 600 120 | a timing attack | watch the clock {"kind":"bad"}
+box s1 .24 .5 600 100 | decades of study: nothing fatal {"kind":"good","hidden":true}
+box a .63 .5 400 90 | key bit 0: 3 ms {"hidden":true}
+box b .89 .5 400 90 | key bit 1: 5 ms {"hidden":true}
+box r .76 .84 620 90 | DES resists this quite well {"kind":"good","hidden":true}
+> Trying all the keys isn't the only way. You can study the algorithm itself, and in DES, that means the S-boxes.
+light t @only
+light s @study
+note s "8 tables of numbers" "warn" @S-boxes
+> For years, people suspected that their tables hide a secret weakness.
+note s "why these numbers?" "bad" @secret
+> But after decades of study, nobody has found a fatal one.
+note s "" @decades
+show s1 @nobody
+light s s1 @fatal
+> And there's a completely different idea: the timing attack. The attacker doesn't calculate, he watches the clock.
+light t @timing
+> Some steps take a little longer for some keys. So he measures many decryptions, and he learns something about the key.
+show a @longer
+show b @longer+0.4
+light t a b @measures
+note b "aha, a 1!" "bad" @learns
+> DES resists this attack quite well. But remember it, because it comes back with RSA.
+note b "" @resists
+show r @resists
+light r @remember

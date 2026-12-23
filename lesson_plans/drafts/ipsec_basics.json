@@ -1,0 +1,105 @@
+{
+ "topic": "IPsec: every packet protected",
+ "video_title": "IPsec: every packet protected",
+ "aliases": [
+  "ipsec",
+  "ESP",
+  "AH",
+  "transport mode",
+  "tunnel mode",
+  "security association",
+  "SPI",
+  "anti-replay window"
+ ],
+ "chapter": 20,
+ "course": "Network Security",
+ "map_id": "ipsec_basics",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "One layer lower",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "TLS: one program",
+    "IPsec: every packet, for all programs"
+   ],
+   "narration": "TLS has to be built into every program. IPsec works one layer lower, inside the operating system or a router. It protects every IP packet, and the programs don't notice it. It also protects the TCP header. So the forged reset that can cut a TLS connection is thrown away here."
+  },
+  {
+   "title": "Two ways: ESP and AH",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "ESP: encrypts and protects from changes",
+    "AH: only protects from changes"
+   ],
+   "narration": "There are two protocols. ESP encrypts the content and adds a tag, so nobody can read or change it. AH doesn't encrypt anything. It only protects from changes, but it includes the addresses. That's why it doesn't get through a NAT router: it changes the address, and then the tag doesn't fit. Today, almost everybody uses ESP."
+  },
+  {
+   "title": "Two modes: transport and tunnel",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Transport: the old header stays outside",
+    "Tunnel: a whole packet inside a new one"
+   ],
+   "narration": "In transport mode, the header of the packet stays as it was, and only the content is protected. Two computers can use it with each other. In tunnel mode, the whole packet goes into a new one, like a letter in a second envelope. Outside stand only the addresses of two routers. Nobody on the way sees which computers inside are talking. VPNs work with tunnels."
+  },
+  {
+   "title": "The memory: security associations",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "One for each direction",
+    "The SPI number says which one"
+   ],
+   "narration": "For every direction, both sides remember which cipher, which keys and which number they are using. This is a security association, in short SA. A router can have thousands of them. So in every packet stands a number, the SPI. With it, the receiver finds the right one at once."
+  },
+  {
+   "title": "Nobody plays an old packet again",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Every packet has a number",
+    "A window decides what is new enough"
+   ],
+   "narration": "Every packet carries a number that goes up. The receiver keeps a window of the last 64 numbers or more. If a number comes for the second time, or if it is too old, the packet is thrown away. A window is needed because packets can overtake each other on the way. You know this idea from selective repeat."
+  },
+  {
+   "title": "Summary: IPsec",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "IPsec protects whole packets, below TCP.",
+    "ESP encrypts and protects. AH only protects.",
+    "Transport: the old header stays. Tunnel: everything goes inside.",
+    "Numbers stop old packets."
+   ],
+   "narration": "One lock for all programs."
+  }
+ ],
+ "pause_question": {
+  "question": "In tunnel mode, which addresses does somebody on the Internet see?",
+  "answer": "Only the addresses of the two ends of the tunnel, usually two routers. The real sender and receiver are inside, encrypted."
+ }
+}

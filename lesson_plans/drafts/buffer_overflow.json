@@ -1,0 +1,132 @@
+{
+ "topic": "Buffer overflow: one letter too many",
+ "video_title": "Buffer overflow: one letter too many",
+ "aliases": [
+  "buffer overflow",
+  "shellcode",
+  "strcpy",
+  "memory safety",
+  "overflow attack",
+  "write past the end of an array"
+ ],
+ "chapter": 3,
+ "course": "Information Security Lab",
+ "map_id": "buffer_overflow",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "A box with twelve places",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "C doesn't check how much you write",
+    "What is too much goes into the next box"
+   ],
+   "narration": "In C, a program reserves some places for a text, for example twelve letters. This is a buffer. If it copies twenty letters into it, C doesn't say anything. It simply goes on writing. The last letters land in the places behind it, and there stands something else that was important."
+  },
+  {
+   "title": "What stands behind the box",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The stack: a pile for every function",
+    "The return address: where to go on"
+   ],
+   "narration": "When a function is called, the computer puts some things onto a pile, the stack. There are its own variables, such as our box. And there is the return address. It is a note that says: when you are finished, go on here. The box is filled in the direction of this note. So if the text is long enough, it writes over the return address."
+  },
+  {
+   "title": "Why that is so bad",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The attacker chooses the new address",
+    "The program jumps where he wants"
+   ],
+   "narration": "Normally, the program just crashes, because it jumps to a place that makes no sense. But an attacker chooses the letters with care. He writes an address that suits him. When the function is finished, the program jumps there, and does what he wants, with its own rights. If the program runs as root, he is root. The first big worm of the Internet worked like this, in 1988."
+  },
+  {
+   "title": "The mistake in one line",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "strcpy copies until the text ends",
+    "Ask first: how long is it?"
+   ],
+   "narration": "This is the whole mistake: the function strcpy copies until the text ends, and never asks if it fits. The repair is just as small. Tell the function how much place there is. Newer languages such as Python, Java or Rust check it by themselves, at every single step.",
+   "code": [
+    "| char box[12];",
+    "| strcpy(box, input);                       /* wrong: no limit */",
+    "| snprintf(box, sizeof box, \"%s\", input);   /* right: stops in time */"
+   ]
+  },
+  {
+   "title": "Three walls around it",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Canary: a secret number before the address",
+    "ASLR: every start at another place",
+    "NX: data are not run as code"
+   ],
+   "narration": "Because there are millions of old programs, the system helps. The compiler puts a secret number in front of the return address, the canary. If it has changed, the program stops at once. ASLR puts everything at another place in memory at every start, so the attacker doesn't know the address. And with NX, the computer doesn't run what lies on the stack. In the lab, you turn these walls off one by one, only in the virtual machine, and see what each of them does.",
+   "code": [
+    "$ sysctl kernel.randomize_va_space",
+    "| kernel.randomize_va_space = 2"
+   ]
+  },
+  {
+   "title": "In the lab, step by step",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "First understand the frame, then the protections"
+   ],
+   "narration": "The two topics after this one help you with steps 3 and 5. What you should see: the repaired program just cuts the text, and goes on. For the report, the most important part is not that the program crashed. Explain with your drawing why it crashed, and which byte was the first one that did harm.",
+   "steps": [
+    "Read the program of the exercise. Which function copies, and how large is the box?",
+    "Start it with a short text, and then with one that is much too long. Write down both messages.",
+    "Find the frame with gdb, and draw it: box, frame pointer, return address.",
+    "Repair the program with a copy that knows the size, and start it again with the long text.",
+    "Turn the protections on again, one by one, and see what each one does with the old program."
+   ]
+  },
+  {
+   "title": "Summary: Buffer overflow",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Too much text writes over what stands behind the box.",
+    "With the return address, the attacker decides where the program goes.",
+    "Repair: always check the length.",
+    "Canary, ASLR and NX make it hard, but not impossible."
+   ],
+   "narration": "A small missing check, and the whole computer is gone."
+  }
+ ],
+ "pause_question": {
+  "question": "What does a stack canary do?",
+  "answer": "It is a secret number between the box and the return address. A text that is too long destroys it first. The program checks it before it returns, and stops if it has changed."
+ }
+}

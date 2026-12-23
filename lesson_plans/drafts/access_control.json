@@ -1,0 +1,110 @@
+{
+ "topic": "Authorization: who may do what",
+ "video_title": "Authorization: who may do what",
+ "aliases": [
+  "access matrix",
+  "access control matrix",
+  "access control list",
+  "ACL",
+  "discretionary access control",
+  "mandatory access control",
+  "role-based access control",
+  "RBAC",
+  "Bell-LaPadula",
+  "least privilege"
+ ],
+ "chapter": 13,
+ "course": "Cryptography",
+ "map_id": "access_control",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "First who, then what",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Authentication: who are you?",
+    "Authorization: what may you do?",
+    "Every access is checked"
+   ],
+   "narration": "Your slides stop after the login. But the official plan of the course also has the second half: what may you do, now that the computer knows you? That is authorization. We speak of subjects and objects. A subject is somebody who does something, usually a program that runs for a user. An object is something you can use, like a file or a printer. Between them stands a guard, who checks every single access and writes it down."
+  },
+  {
+   "title": "The access matrix",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "A row for each user, a column for each object",
+    "By columns: an access control list",
+    "By rows: capabilities"
+   ],
+   "narration": "All rules fit into one big table, the access matrix. Each row is a user, and each column is a file. In the cell stands what he may do: read, write or run. Such a table would be huge and almost empty, so nobody stores it like this. You can store it by columns: every file has a list of the users who may use it. That is an access control list, in short ACL. Or you store it by rows: every user carries his own tickets. That is a capability. With lists, it is easy to see who may open a file. With tickets, it is easy to see what one user may do."
+  },
+  {
+   "title": "The owner decides, or the system decides",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "DAC: the owner gives rights away",
+    "MAC: the system has fixed rules",
+    "Bell-LaPadula: no read up, no write down"
+   ],
+   "narration": "With discretionary access control, the owner of a file decides. Linux and Windows work like that, with chmod for example. It is simple, but a bad program that runs in your name has all your rights, too. With mandatory access control, the system decides, and not even the owner can change it. The military does this with levels such as secret and public. The model of Bell and LaPadula has two rules. No read up: you can't read what is above your level. And no write down: you can't write a secret into a public file."
+  },
+  {
+   "title": "Roles: rights belong to the job",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "User, role, right",
+    "A new job means a new role"
+   ],
+   "narration": "In a hospital with 500 nurses, nobody wants to set the rights for each of them. So the rights go to a role: nurse, doctor, office. A person gets the role, and with it all its rights. When a nurse becomes a doctor, you change one entry, not a thousand. This is role-based access control, or RBAC, and most companies use it."
+  },
+  {
+   "title": "Two rules that always help",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Least privilege: only what you need",
+    "If in doubt: no"
+   ],
+   "narration": "Least privilege means that everybody gets only the rights that he needs for his work, and no more. If a web server is broken into, the attacker has only the rights of the web server. The second rule: what isn't allowed is forbidden. So a mistake in the list keeps somebody out, and he complains. The other way round, a mistake would let somebody in, and he would keep quiet."
+  },
+  {
+   "title": "Summary: Authorization",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Authentication asks who, authorization asks what.",
+    "The matrix by columns is an ACL, by rows it is a capability.",
+    "DAC: the owner decides. MAC: the system. RBAC: the role.",
+    "Give only the rights that are needed."
+   ],
+   "narration": "Rights are cheap to give, and hard to take back."
+  }
+ ],
+ "pause_question": {
+  "question": "A file has a list with the names of all users who may read it. Is that an ACL or a capability?",
+  "answer": "It is an ACL, because the list belongs to the object, the file. It is one column of the access matrix. A capability would belong to the user."
+ }
+}

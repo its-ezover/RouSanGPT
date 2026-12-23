@@ -2,10 +2,8 @@
   "topic": "Groups, rings and fields",
   "video_title": "Groups, rings and fields",
   "aliases": [
-    "group",
-    "ring",
-    "field",
-    "abelian group"
+    "abelian group",
+    "commutative ring"
   ],
   "chapter": 5,
   "course": "Cryptography",
@@ -72,7 +70,8 @@
     {
       "title": "Fields",
       "slides": [
-        "Ch05-Finite Fields.pdf#5"
+        "Ch05-Finite Fields.pdf#5",
+        "Ch05-Finite Fields.pdf#2"
       ],
       "picture": "course_slide",
       "inputs": [],
@@ -97,6 +96,22 @@
         "The integers are not a field"
       ],
       "narration": "Can we divide in the integers? 6 divided by 3 is fine, but 1 divided by 2 is not an integer. Dividing by b means multiplying by the inverse of b, the number that gives 1 when multiplied by b. In the integers, only 1 and minus 1 have such an inverse. A field is the structure where division always works: every element except 0 has a multiplicative inverse. Simply said, it is a set in which we can add, subtract, multiply and divide without leaving the set. The rational numbers, the real numbers and the complex numbers are fields. The integers are not a field, because most integers have no integer inverse. Ciphers need a field, because every step must be undone, and undoing a multiplication means dividing. They also need it finite, as computers have only so many bits."
+    },
+    {
+      "title": "All rules in one picture",
+      "slides": [
+        "Ch05-Finite Fields.pdf#6"
+      ],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [
+        "Group: 4 rules. Abelian group: 5",
+        "Ring: 8. Commutative ring: 9",
+        "Integral domain: 11. Field: 12"
+      ],
+      "narration": "Your slide has twelve rules and six names. Learn them like a staircase, because every step has all the rules of the steps before. Start with adding: closure, associativity, a zero, and an inverse for everybody. That is a group. If the order doesn't matter, it is an abelian group. Now multiplying comes in: closure, associativity, and the distributive law. That is a ring. If the order doesn't matter for multiplying either, it is a commutative ring. With a 1, and without zero divisors, it is an integral domain, like the integers. And if everybody except 0 has an inverse for multiplying, you have reached the top: a field."
     },
     {
       "title": "Summary: groups, rings and fields",

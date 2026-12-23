@@ -1,0 +1,80 @@
+# Wireless Networks
+code: EX 101
+kind: course
+names: wireless course; wifi course; الشبكات اللاسلكية
+book: Kurose and Ross, Computer Networking, chapter 7
+
+// THIS IS ONLY AN EXAMPLE, to show how a course is written: one chapter with two topics. It is not a real course.
+// The app doesn't show it, because the name of its folder starts with "_".
+// "python add_course.py new" makes your own folder. Lines that start with // are notes for you. The app doesn't read them.
+
+## 1 | Sharing the Air
+about: Many laptops, one radio channel, and nobody who says whose turn it is.
+hello: In a café, 20 laptops use the same radio channel. Nobody says whose turn it is, and still it works. In this chapter, we look at how they share the air.
+
+=== wn_hidden_terminal | 7.2 | The hidden terminal: I can't hear you | hidden terminal; hidden terminal problem; hidden node; signal fading
+hello: Two laptops listen first, and both hear nothing. So both send, and their packets destroy each other. How can that happen, although both were careful?
+
+--- Listening isn't enough
+* On a cable, everybody hears everybody
+* Radio gets weaker with every meter
+On a cable, a computer listens first. If it hears nothing, it sends. With radio, the signal gets weaker with every meter, and a wall takes away a lot of it. So a quiet channel doesn't mean that nobody is sending. Perhaps somebody is, and he is only too far away.
+
+--- Anna, Ben and the access point
+* Both hear the access point
+* They don't hear each other
+Anna sits on the left, Ben sits on the right, and the access point is in the middle. Both of them reach the access point. But they are too far away from each other. Anna begins to send. Ben listens, hears nothing, and sends, too. In the middle, both signals arrive at the same time, and the access point understands neither of them. For Anna, Ben is a hidden terminal.
+
+--- Why the sender doesn't notice it
+* The collision happens at the receiver
+* The sender only hears itself
+On a cable, the sender notices a collision and stops at once. Here, it can't. The collision happens in the middle, not at Anna's place. And her own signal is so strong in her own ears that she couldn't hear anything else anyway. So Wi-Fi needs another way to find out that something went wrong: the receiver answers. If no answer comes, the sender tries it again.
+
+--- Draw it yourself
+* Two circles show who hears whom
+1) Draw the access point in the middle, Anna on the left, and Ben on the right.
+2) Draw a circle around Anna. It goes to the access point, but not to Ben. Do the same for Ben.
+3) Color the place where both circles meet. Only there is the collision.
+4) Now move Ben until he stands inside Anna's circle. Is he still hidden?
+The drawing shows it better than any definition: the place where both circles meet is the place of the receiver.
+
+--- Summary: a quiet channel can be a mistake
+* Radio gets weaker with the distance, so not everybody hears everybody
+* Hidden terminal: two senders reach the receiver, but not each other
+* The collision happens at the receiver, and the sender doesn't notice it
+Two senders can't hear each other, but their receiver hears both. That's why listening alone isn't enough on Wi-Fi.
+??? Ben moves closer, and now he hears Anna. Is he still a hidden terminal for her? | No. Now he hears that the channel is busy, and he waits. He was hidden only because he couldn't hear her.
+
+=== wn_csma_ca | 7.3 | CSMA/CA: wait, send, and get an answer | csma/ca; collision avoidance; rts cts; difs sifs; backoff wifi
+first: wn_hidden_terminal
+hello: On Wi-Fi, a sender can't notice a collision. So how does it make sure that one hardly ever happens? It waits a little, even when the channel is free.
+
+--- Avoid it, because you can't notice it
+* CD: notice a collision, and stop
+* CA: do everything so that none happens
+Ethernet uses CSMA with collision detection. The computer sends, notices a collision, and stops. Wi-Fi can't notice it. So it uses collision avoidance: it does everything it can so that no collision happens. That costs some time, because everybody waits. But a destroyed packet costs much more.
+
+--- One packet, step by step
+* Everybody waits a short time first, the DIFS
+* Then a random number of short steps
+* The answer waits only for the shorter SIFS
+Here is an example with easy numbers. The channel was busy, and now it gets free. The laptop waits 50 microseconds, the DIFS. Then it counts down a random number, here 3 steps of 20 microseconds. Its packet takes 1000 microseconds. The receiver waits only 10 microseconds, the SIFS, and then it answers for 200. The SIFS is shorter than the DIFS. So nobody else can come in between a packet and its answer.
+
+--- How much time is lost?
+* 1320 microseconds in total
+* 1000 of them for the packet: 76 percent
+We add everything up: 50, 60, 1000, 10 and 200 make 1320 microseconds. Only 1000 of them carry data. That's 76 percent. This is one reason why your download is never as fast as the number on the box of your router.
+$ python3 -c "print(1000 / (50 + 60 + 1000 + 10 + 200))"
+| 0.7575757575757576
+
+--- Ask first: RTS and CTS
+* RTS: may I send?
+* CTS: yes, and everybody else be quiet
+And the hidden terminal? For large packets, the laptop can ask first. It sends a very short question, the RTS. The access point answers with a CTS, and it says for how long the channel is taken. Ben can't hear Anna's question. But he hears the answer, because he hears the access point. So he keeps quiet. If two questions collide, only two very short packets are lost.
+
+--- Summary: wait, send, get an answer
+* Wi-Fi avoids collisions, because it can't notice them
+* DIFS, then a random wait, then the packet, then SIFS and the answer
+* RTS and CTS also warn the hidden terminal
+First listen and wait, then send, and then wait for the answer. And for a large packet, ask first.
+??? Why is the time before the answer (SIFS) shorter than the time before a new packet (DIFS)? | So that the answer always comes first. Everybody else still waits when the receiver begins with its answer.

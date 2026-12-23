@@ -1,0 +1,120 @@
+{
+ "topic": "Something you have: codes, two factors, one login",
+ "video_title": "Something you have: codes, two factors, one login",
+ "aliases": [
+  "something you have",
+  "password generator",
+  "two-factor authentication",
+  "2-factor authentication",
+  "2FA",
+  "single sign-on",
+  "SSO",
+  "SAML",
+  "web cookies and login",
+  "passkey",
+  "one-time code"
+ ],
+ "chapter": 13,
+ "course": "Cryptography",
+ "map_id": "second_factor",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "A small device that knows the answer",
+   "slides": [
+    "Ch13_AccessControlmodified.pdf#49",
+    "Ch13_AccessControlmodified.pdf#50"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Bob sends a random challenge R",
+    "The device calculates h(K, R)",
+    "Bob calculates it, too, and compares"
+   ],
+   "narration": "Something you have: a car key, a bank card, a phone. The most clever one on your slides is the password generator, a small device with a secret key K inside. It works like this. Alice says \"I'm Alice\". Bob, the server, sends a random number R. This is the challenge. Alice types her PIN and R into the device. It hashes the key together with R, and shows h(K, R). Alice sends this answer to Bob. He knows K, too, calculates the same, and compares. Next time, R is a new number. So an attacker who has recorded everything can't use it again."
+  },
+  {
+   "title": "Two different kinds of proof",
+   "slides": [
+    "Ch13_AccessControlmodified.pdf#51"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Two of the three: know, have, are",
+    "Bank card and PIN",
+    "Two passwords are not two factors"
+   ],
+   "narration": "Two-factor authentication wants proof of two different kinds. At the cash machine, you have the card, and you know the PIN. With the password generator, you have the device, and you know its PIN. A thief who finds your card can't do anything without the number. And a thief who has seen your number can't do anything without the card. Two passwords are not two factors, because both are something you know. The same trick gets him both."
+  },
+  {
+   "title": "Log in once, use everything",
+   "slides": [
+    "Ch13_AccessControlmodified.pdf#52"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Single sign-on",
+    "Kerberos inside a company",
+    "SAML on the web"
+   ],
+   "narration": "Nobody likes to type a password twenty times a day. With single sign-on, you prove who you are only once. After that, your proof goes with you, and you don't notice anything. Inside a company, Kerberos does that. On the web, there is the standard SAML: your university checks your password, and other websites trust its answer. That is comfortable, but there's a danger. Who steals this one login has everything."
+  },
+  {
+   "title": "Cookies: a very weak login",
+   "slides": [
+    "Ch13_AccessControlmodified.pdf#53"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "HTTP has no memory",
+    "A cookie is the number of your entry in a database"
+   ],
+   "narration": "The web uses HTTP, and HTTP forgets you after every page. So a website gives your browser a cookie. It's a small text with a number, and this number leads to your entry in the website's database. Your browser sends it with every request. That's how the site knows what is in your shopping cart, and that you have logged in. It is a kind of single sign-on for one website. But it is a very weak proof: whoever has the cookie is you. And cookies also show others what you do on the web."
+  },
+  {
+   "title": "Today: codes in an app, and passkeys",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "A code from an app changes every 30 seconds",
+    "A passkey is a key pair"
+   ],
+   "narration": "These two are newer than your slides. An app on your phone and the server share a secret key. Both hash it together with the time, and the result is a code with six digits. It changes every 30 seconds. So the time takes the place of the challenge R. A passkey goes one step further. Your phone keeps a private key, and the website has only the public one. To log in, your phone signs a challenge. There is no password any more that somebody could steal, or trick out of you."
+  },
+  {
+   "title": "Summary: Something you have",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Challenge and response: Bob sends R, and the device answers h(K, R).",
+    "Two factors are two different kinds of proof.",
+    "Single sign-on: log in once, for example with Kerberos or SAML.",
+    "A cookie remembers a login, but it is a weak proof."
+   ],
+   "narration": "A new challenge every time makes a recorded answer worthless."
+  }
+ ],
+ "pause_question": {
+  "question": "An attacker has recorded Alice's answer h(K, R) from yesterday. Why can't he log in with it today?",
+  "answer": "Today, Bob sends a new random number R. The answer from yesterday doesn't fit, and without the key K, the attacker can't calculate a new one."
+ }
+}

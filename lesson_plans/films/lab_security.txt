@@ -1,0 +1,465 @@
+Silent animations for the security lab. The format: docs/lessons.md. (“ and ” stand for the normal quotation mark.)
+
+# linux_basics/3 board | What 640 means
+set {"area":[150,200,1620,560]}
+box o .18 .06 400 100 | owner | sara
+box g .5 .06 400 100 | group | staff
+box x .82 .06 400 100 | others | everybody else
+box r1 .18 .4 400 100 | r w - {"hidden":true,"kind":"accent"}
+box r2 .5 .4 400 100 | r - - {"hidden":true,"kind":"accent"}
+box r3 .82 .4 400 100 | - - - {"hidden":true,"kind":"accent"}
+box n1 .18 .78 400 130 | 6 | 4 + 2 {"hidden":true,"kind":"good"}
+box n2 .5 .78 400 130 | 4 | 4 {"hidden":true,"kind":"good"}
+box n3 .82 .78 400 130 | 0 | nothing {"hidden":true,"kind":"bad"}
+> A file has rights for three: the owner, the group, and everybody else.
+light o @owner
+light g @group
+light x @everybody
+> Here, the owner may read and write. The group may only read. The others may do nothing.
+light
+show r1 @read
+show r2 @group
+show r3 @others
+> In numbers, read is 4, write is 2, and execute is 1. We add them. For the owner, 4 plus 2 is 6.
+arrow r1 n1 @owner
+light r1 @read
+light n1 @write
+show n1 @6
+> For the group, it is 4. And for the others, 0. So the command is chmod 640.
+arrow r2 n2
+show n2 @4
+arrow r3 n3 @others
+show n3 @0
+light n1 n2 n3 @640
+## terminal | Who is the owner?
+> Now type it, and look at the nine letters in front of the file: three for the owner, three for the group, three for the others.
+type "chmod 640 secret.txt" @type
+type "ls -l secret.txt" @look
+out "-rw-r----- 1 sara staff 29 Dec 22 13:40 secret.txt" @nine
+light 3 @owner
+note 3 "rw- | r-- | ---" "good" @others
+> With chown, you give the file to another owner. With chgrp, you change the group.
+type "sudo chown omar secret.txt" @chown
+note 4 "chown = change owner" "accent" @owner
+type "sudo chgrp lab secret.txt" @chgrp
+note 5 "chgrp = change group" "accent" @group
+
+# linux_basics/1 terminal | Make, copy, move, delete
+> We make a folder for the lab, and copy a file into it.
+type "mkdir lab1"
+type "cp notes.txt lab1/" @copy
+> With ls and the letter l, we see everything: the rights, the owner, and the size.
+type "ls -l lab1"
+out "-rw-r--r-- 1 sara staff 512 Dec 22 13:40 notes.txt" @everything
+light 4 @rights
+mark 4 good @owner
+> mv moves a file, and it is also the way to give it a new name.
+type "mv lab1/notes.txt lab1/day1.txt" @new
+> rm deletes it, at once and forever. So read the line again before you press Enter.
+type "rm lab1/day1.txt"
+mark 6 bad @forever
+note 6 "no recycle bin" "bad" @read
+## terminal | Four more little helpers
+> mkdir makes a folder. And rmdir removes one, but only if it's empty.
+type "mkdir old" @mkdir
+type "rmdir old" @rmdir
+note 2 "only an empty one" "warn" @empty
+> cp copies one file. For a whole folder, add minus r.
+type "cp -r lab1 lab1_copy" @cp
+note 3 "-r = the whole folder" "good" @whole
+> A star means: every file. So with a star behind rm, read the line twice. Better three times.
+light 3 @star
+type "rm lab1_copy/*" @rm
+note 4 "* = every file!" "bad" @twice
+> And for a small change in a file, use the editor nano.
+type "nano lab1/notes.txt" @small
+note 5 "a small editor" "good" @nano
+
+# firewall_iptables/1 network | A firewall without a memory
+node a laptop .04 .4 | your PC
+node f router .4 .4 | firewall
+node w server .96 .1 | web server
+node t person .96 .95 | attacker
+link a f
+link f w
+link f t
+> You open a web page. The question goes out, and the answer comes back to a random port of your computer.
+send a w "to port 443" @question
+send w a "from port 443" {"kind":"ack"} @answer
+> A simple firewall looks at each packet alone. So it needs this rule: let in everything that comes from port 443.
+note f "from 443: ok" "warn" @rule
+> But an attacker can also send from port 443. The firewall sees no difference, and lets him in.
+send t f "from port 443" {"kind":"bad"} @send
+send f a "from port 443" {"kind":"bad"} @lets
+note a "?!" "bad" @lets+1
+
+# firewall_iptables/2 network | A firewall that remembers
+node a laptop .04 .4 | your PC
+node f router .4 .4 | firewall
+node w server .96 .1 | web server
+node t person .96 .95 | attacker
+link a f
+link f w
+link f t
+> This firewall has a table. Your question goes out, and it writes the connection down.
+table f "connections" ["inside","outside"] []
+send a f "SYN" @question
+row f ["you :51234","web :443"] @writes
+send f w "SYN" @writes+0.4
+> The answer fits a line in the table. It is ESTABLISHED, so it may come in.
+send w f "SYN, ACK" {"kind":"ack"}
+mark f 0 @table
+send f a "SYN, ACK" {"kind":"ack"} @may
+> The attacker tries it again, from port 443. But there is no line for him. It is NEW, and it is thrown away.
+send t f "from port 443" {"kind":"bad"}
+drop f "NEW" @NEW
+> There's also RELATED. That's a packet that belongs to a known connection, like an error message of ICMP.
+light f @RELATED
+send w a "ICMP error" {"kind":"warn"} @belongs
+> So one single rule for ESTABLISHED replaces thousands of open ports. That's the whole trick of a stateful firewall.
+light f @ESTABLISHED
+note a "1 rule, not 1000s" "good" @thousands
+
+# firewall_iptables/3 terminal | Five rules, from top to bottom
+set {"title":"Terminal","prompt":"#"}
+> First: what belongs to a known connection may come in.
+type "iptables -A INPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT"
+> Second: the computer may talk to itself.
+type "iptables -A INPUT -i lo -j ACCEPT"
+> Third: new connections to SSH, but only from the network of the lab.
+type "iptables -A INPUT -p tcp -s 192.168.1.0/24 --dport 22 -m conntrack --ctstate NEW -j ACCEPT"
+> Fourth: write the rest into the log. So you see who knocks.
+type "iptables -A INPUT -j LOG --log-prefix “blocked: ”"
+> And at the very end: throw everything else away. If you do that first, you lock yourself out.
+type "iptables -P INPUT DROP"
+mark 5 warn @lock
+
+# secure_tunnels/1 board | The old program notices nothing
+box a .08 .5 250 120 | old client | speaks HTTP
+box h1 .33 .5 230 130 | helper {"kind":"accent"}
+box h2 .67 .5 230 130 | helper {"kind":"accent"}
+box s .92 .5 250 120 | old server | speaks HTTP
+box t .5 .02 330 110 | somebody listens {"kind":"bad"}
+> The old program sends its password in plain text. But only to a helper on the same computer.
+arrow a h1 "password"
+light h1 @helper
+> The helper encrypts everything, and sends it over the network. Whoever listens sees only noise.
+send h1 h2 "8f 2c e1" @sends
+arrow t h1 @listens
+note t "? ? ?" "good" @noise
+> The second helper decrypts it, and gives it to the old server.
+light h2
+arrow h2 s "password" @gives
+> Both old programs work as before. Only the way between them is safe now.
+light a s @Both
+light h1 h2 @way
+
+# secure_tunnels/2 terminal | A tunnel in one line
+> Port 8080 on your own computer becomes the entrance of the tunnel.
+type "ssh -L 8080:localhost:80 sara@old-server"
+> The exit is on the server, at port 80. Everything between them is encrypted.
+note 1 "8080 → tunnel → 80" "good" @exit
+> Now open the entrance in a second terminal, or in your browser.
+type "curl http://localhost:8080"
+> And there is the old page. Nobody on the way could read it.
+out "<h1>Machine 7: temperature 21.4 C</h1>" @page
+mark 3 good @page
+> You need an account on the server for that. But nothing has to be installed.
+note 1 "sara needs an account" "warn" @account
+light 1 @installed
+
+# openssl_modes/2 board | One broken byte
+set {"area":[150,170,1620,630]}
+grid e .24 .0 .062 0 90 78 | ▮ ▮ ▮ ▮ ▮ ▮ ▮ ▮ ▮ ▮ ▮ ▮ {"kind":"soft"}
+grid c .24 .33 .062 0 90 78 | ▮ ▮ ▮ ▮ ▮ ▮ ▮ ▮ ▮ ▮ ▮ ▮ {"kind":"soft"}
+grid f .24 .66 .062 0 90 78 | ▮ ▮ ▮ ▮ ▮ ▮ ▮ ▮ ▮ ▮ ▮ ▮ {"kind":"soft"}
+grid o .24 .99 .062 0 90 78 | ▮ ▮ ▮ ▮ ▮ ▮ ▮ ▮ ▮ ▮ ▮ ▮ {"kind":"soft"}
+box le .07 .0 200 80 | ECB
+box lc .07 .33 200 80 | CBC
+box lf .07 .66 200 80 | CFB
+box lo .07 .99 200 80 | OFB, CTR
+> Here are three blocks with four bytes each. In every line, the sixth byte broke on the way. We decrypt.
+note e6 "broken" "bad" @sixth
+> In ECB, the whole block is destroyed. The others are fine.
+note e6 ""
+light e5 e6 e7 e8 @whole
+> In CBC, it is the whole block, and one byte in the next one, at the same place.
+light c5 c6 c7 c8 @whole
+light c5 c6 c7 c8 c10 @one
+light c6 c10 @place
+> In CFB, it is the other way round: first the one byte, and then the whole next block.
+light f6 @byte
+light f6 f9 f10 f11 f12 @whole
+> In OFB and CTR, only this one byte is wrong. For a real block of 16 bytes, that makes 16, 17, 17 and 1.
+light o6 @one
+light e5 e6 e7 e8 c5 c6 c7 c8 c10 f6 f9 f10 f11 f12 o6 @makes
+> Why so few? In OFB and CTR, the ciphertext never goes back into the cipher. So an error can't travel.
+light o6 @OFB
+light o5 o6 o7 o8 @never
+light o6 @error
+> Try it yourself: change one byte with a hex editor, and decrypt. Then count the wrong bytes.
+light e6 c6 f6 o6 @change
+light e5 e6 e7 e8 c5 c6 c7 c8 c10 f6 f9 f10 f11 f12 o6 @count
+
+# openssl_modes/3 table | Filling up the last block
+columns text | missing | what is added
+cells 5 bytes | 11 | 0B 0B 0B … (11 times)
+cells 10 bytes | 6 | 06 06 06 06 06 06
+cells 16 bytes | 0 | 10 10 10 … (16 times)
+> AES needs full blocks of 16 bytes. This text has only 5, so 11 are missing.
+cell 1 1 @text
+cell 1 2 @missing
+> The number 11 is added eleven times. In hex, that is 0B. So the receiver knows how many to remove.
+cell 1 3 @added
+mark 1 3 good @receiver
+> With 10 bytes, it is a 6, six times.
+row 2
+> And with exactly 16 bytes? Nothing is missing. But then a whole extra block is added, so that the last byte always tells the truth.
+cell 3 1
+cell 3 2 @missing
+cell 3 3 @extra
+mark 3 3 warn @extra
+## terminal | Look at the filling
+> You want to see these bytes? With nopad, OpenSSL doesn't take them away.
+type "openssl enc -d -nopad -aes-128-cbc -in c.bin -K … -iv … | xxd" @see
+light 1 @OpenSSL
+> Here's a text with 5 bytes, and behind it 11 times 0b. The receiver reads the last byte, and removes 11.
+out "5468 6520 6d0b 0b0b 0b0b 0b0b 0b0b 0b0b   The m..........." @text
+mark 2 good @11
+note 2 "0b = 11" "good" @last
+> CFB, OFB and CTR work like a stream. They don't need any filling. 5 bytes go in, and 5 bytes come out.
+light 1 @CFB
+note 1 "only ECB and CBC" "accent" @filling
+light 2 @out
+
+# shellshock/1 board | From a stranger's text into the shell
+set {"area":[150,220,1620,520]}
+box b .1 .2 280 130 | a visitor | writes a header
+box w .4 .2 280 130 | web server | starts a script
+box e .4 .85 330 130 | environment variable | copy of the header {"hidden":true,"kind":"warn"}
+box s .72 .85 260 130 | old Bash | reads it {"kind":"accent"}
+box x .93 .3 250 130 | runs it! {"hidden":true,"kind":"bad"}
+> A visitor sends a request. One of its headers is the name of the browser, and he can write there what he likes.
+light b @headers
+arrow b w @write
+> The server starts a script for the page. For that, it copies the headers into environment variables.
+light w
+arrow w e @copies
+show e @copies+0.3
+> Then Bash starts, and reads these notes. An old Bash also runs a part of the text, as a command.
+arrow e s @Bash
+light s @reads
+arrow s x @runs
+show x @runs+0.3
+> So a text from a stranger became an order. A new Bash reads the note, and does nothing with it.
+light x @order
+note s "updated: safe" "good" @new
+
+# shellshock/4 table | The same mistake, again and again
+columns attack | the text comes from | and is run by
+cells Shellshock | a header | Bash
+cells SQL injection | a form | the database
+cells XSS | a comment | the browser
+> Shellshock was not the only one. The text of a stranger came in through a header, and Bash ran it.
+cell 1 1
+cell 1 2 @header
+cell 1 3 @Bash
+> In SQL injection, it comes from a form, and the database takes a part of it for an order.
+cell 2 1
+cell 2 2 @form
+cell 2 3 @database
+> In cross-site scripting, it stands in a comment, and the browser runs it.
+cell 3 1
+cell 3 2 @comment
+cell 3 3 @browser
+> The rule against all three is the same: data is data, and never a command.
+calc "keep data and commands apart" "good" @data
+
+# honeypot_scapy/0 timeline | How a scan reads the answers
+host laptop | scanner
+host server | a computer
+> A scanner sends a SYN to port 80. A SYN-ACK comes back: a service listens there, so the port is open.
+send "SYN to port 80" {"from":0,"to":1}
+send "SYN, ACK" {"from":1,"to":0,"kind":"ack"} @SYN-ACK
+note 0 "80 open" "good" @open
+> The next one is port 81. An RST comes back: the port is closed.
+send "SYN to port 81" {"from":0,"to":1}
+send "RST" {"from":1,"to":0,"kind":"bad"} @RST
+note 0 "81 closed" @closed
+> At port 82, nothing comes back at all. Probably a firewall has thrown it away.
+send "SYN to port 82" {"from":0,"to":1,"lost":0.6}
+note 0 "82 filtered" "warn" @firewall
+
+# honeypot_scapy/1 timeline | The man who always says yes
+host person | scanner
+host server | honeypot
+> Our honeypot says yes to everything. Port 80? Yes. Port 81? Yes.
+send "SYN to port 80" {"from":0,"to":1}
+send "SYN, ACK" {"from":1,"to":0,"kind":"ack"}
+send "SYN to port 81" {"from":0,"to":1} @81
+send "SYN, ACK" {"from":1,"to":0,"kind":"ack"}
+> The scanner believes that 65,535 ports are open. Now he knows nothing, because he can't see which one is real.
+note 0 "all open?!" "bad" @open
+> And we have learned something. Nobody has a reason to talk to this computer. So whoever knocks here is a suspect.
+note 1 "scan from 10.0.2.77" "warn" @learned
+
+# tcp_attacks/0 network | A waiting room full of nobody
+node a person 0 .3 | attacker
+node s server .55 .4 | server
+node b laptop 0 1 | real visitor
+link a s
+link b s
+> For every SYN, the server keeps a place in a table, and waits for the last ACK.
+queue s 4
+send a s "SYN" {"kind":"bad"} @SYN
+> The attacker sends thousands of them, with false addresses. The last ACK never comes.
+send a s "SYN" {"kind":"bad"}
+send a s "SYN" {"kind":"bad"} +0.5
+send a s "SYN" {"kind":"bad"} +1
+note s "waiting…" "warn" @never
+> Soon the table is full. Now a real visitor comes, and there is no place for him.
+note s "full!" "bad" @full
+send b s "SYN" @real
+note b "no place" "bad" @place
+> On the server, you see it at once: a long list of connections in the state SYN-RECV, from addresses all over the world.
+light s @server
+note s "SYN-RECV, SYN-RECV, …" "warn" @list
+light a @world
+
+# tcp_attacks/1 timeline | SYN cookies: remember nothing
+host laptop | visitor
+host server | server
+> The visitor sends a SYN. The server keeps no place for it.
+send "SYN" {"from":0,"to":1}
+note 1 "nothing stored" @place
+> Instead, it calculates a number from the addresses, the ports and a secret. It sends this as its own sequence number.
+note 1 "cookie = 48213" "warn" @number
+send "SYN, ACK  Seq = 48213" {"from":1,"to":0,"kind":"ack"} @sends
+> A real visitor sends it back, plus one. The server calculates again, and it fits.
+send "ACK = 48214" {"from":0,"to":1} @back
+note 1 "it fits: open" "good" @fits
+> A false address never sends anything back. And the server has lost nothing.
+note 0 "false one: silent" "bad" @false
+> A beautiful idea, isn't it? On Linux, it turns itself on when the table gets full.
+gap 40 @idea
+note 1 "full? cookies on" "good" @Linux
+
+# tcp_attacks/2 timeline | One packet ends the connection
+host laptop | Sara
+host person | attacker
+host server | server
+> Sara is connected to a server. Everything works, and the numbers go up.
+send "Seq = 700, 100 bytes" {"from":0,"to":2}
+send "ACK = 800" {"from":2,"to":0,"kind":"ack"} @numbers
+> An attacker in the same network listens. So he knows the next number.
+note 1 "next: 800" "warn" @knows
+> He sends an RST in the name of Sara, with exactly this number. The server believes him.
+send "RST, Seq = 800" {"from":1,"to":2,"kind":"bad"} @RST
+note 2 "closed" "bad" @believes
+> Now the connection is dead. With SSH, he could still do that. But he could never put in a line of his own, because he has no key.
+note 0 "?!" "bad" @dead
+> Somebody outside can't see the numbers, so he has to guess. That's why the first number must be random.
+gap 40 @outside
+note 1 "Seq = ? ? ?" "warn" @guess
+note 2 "random start" "good" @random
+> And modern systems are careful: only an RST with exactly the expected number closes the connection. With any other number, they ask back first.
+gap 40 @modern
+send "RST, Seq = 790" {"from":1,"to":2,"kind":"bad"} @exactly
+send "really?" {"from":2,"to":0,"kind":"ack"} @ask
+
+# spoofing_arp_dns/1 network | The man in the middle
+node a laptop .04 .25 | Sara
+node r router .96 .25 | router
+node t person .5 .95 | Trudy
+link a r
+link a t
+link t r
+> Normally, Sara sends everything directly to the router.
+send a r "to the bank" @directly
+> Now Trudy tells two lies. To Sara: I am the router. And to the router: I am Sara.
+send t a "I'm the router" {"kind":"bad"} @Sara
+note a "router = Trudy" "bad" @Sara+1
+send t r "I'm Sara" {"kind":"bad"} @And
+note r "Sara = Trudy" "bad" @And+1
+> From now on, every packet goes to Trudy first. She passes it on, so everything still works.
+send a t "to the bank" @first
+send t r "to the bank" @passes
+> Nobody notices anything. But she can read all that isn't encrypted.
+note t "reads along" "bad" @read
+
+# spoofing_arp_dns/2 terminal | How you see it
+> Look into the table of your computer. Every device has its own MAC address.
+type "arp -a"
+out "192.168.1.1     08-00-27-aa-10-42" @device
+out "192.168.1.37    08-00-27-aa-10-42" @device+0.2
+out "192.168.1.52    3c-6a-a7-1e-90-0b" @device+0.4
+> But here, two of them are the same: the router, and another computer. That can't be right.
+mark 2 bad @router
+mark 3 bad @another
+note 3 "same MAC!" "bad" @right
+> Wireshark finds it, too. With this filter, it shows you every address that two devices claim.
+type "arp.duplicate-address-detected" "filter:" @filter
+mark 5 warn @claim
+
+# spoofing_arp_dns/3 timeline | Who answers first, wins
+host laptop | Sara
+host person | attacker
+host server | DNS server
+> Sara asks the DNS server for the address of her bank.
+send "bank?  ID 4711" {"from":0,"to":2}
+> The attacker sits in the same network. He has seen the question, and he is faster.
+note 1 "ID 4711" "warn" @seen
+gap 46
+send "6.6.6.6  ID 4711" {"from":1,"to":0,"kind":"bad"} @faster
+note 0 "6.6.6.6 ?" "bad"
+> The real answer comes a moment later. The ID fits as well, but it is too late.
+gap 40
+send "203.0.113.80  ID 4711" {"from":2,"to":0,"kind":"ack"} @real
+note 2 "too late" "warn" @late
+> Now the browser goes to a wrong computer. But that one has no certificate for the bank, so HTTPS warns her.
+note 0 "HTTPS warns" "good" @warns
+> It's even worse when he deceives the DNS server of a whole company. Then one false answer is enough for everybody.
+gap 70 @worse
+send "bank = 6.6.6.6" {"from":1,"to":2,"kind":"bad"} @server
+note 2 "for all!" "bad" @everybody
+
+# xss_lab/2 network | A script that travels with a profile
+node s person 0 .35 | writer
+node w server .5 .35 | web server
+node a laptop 1 .05 | visitor 1
+node b laptop 1 .75 | visitor 2
+link s w
+link w a
+link w b
+> Somebody writes his profile. In the middle of the text, he hides a small script.
+send s w "text + script" {"kind":"bad"} @script
+> The server stores it as it is, and puts it into the page.
+note w "stored" "warn" @stores
+> Now visitors come. Their browser gets the page, and can't know that a part of it is from a stranger. So it runs the script.
+send w a "page" {"kind":"bad"} @gets
+send w b "page" {"kind":"bad"} @gets+0.5
+note a "runs it" "bad" @runs
+note b "runs it" "bad" @runs+0.3
+> And it runs with their rights: it can read what they see, and click in their name.
+light a b @rights
+
+# xss_lab/4 board | Show it, but don't run it
+box i .16 .15 400 120 | <b>hello</b> | what somebody wrote
+box u .5 .15 330 130 | page without a check {"kind":"bad"}
+box o .84 .15 330 120 | hello | bold: it was run {"hidden":true,"kind":"bad"}
+box c .5 .88 330 130 | page with a check | < becomes &lt; {"kind":"good"}
+box p .84 .88 400 120 | <b>hello</b> | shown as text {"hidden":true,"kind":"good"}
+> Somebody writes HTML into a field. A page without a check puts it in as it is.
+light i @HTML
+arrow i u @check
+> The browser takes it for a part of the page, and the word is bold. With a script, it would be run in the same way.
+arrow u o
+show o @bold
+> A good page replaces the special signs first. The smaller sign becomes a small code.
+light
+arrow i c @replaces
+light c @code
+> Now the browser shows exactly what was written, and runs nothing.
+arrow c p
+show p @shows
+light p @nothing

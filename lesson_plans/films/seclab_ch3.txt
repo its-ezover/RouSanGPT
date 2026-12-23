@@ -1,0 +1,275 @@
+# port_scanning/0 network | Knock at every door
+node s laptop .05 .5 | the scanner
+node p1 server .6 .02 | port 22
+node p2 server .6 .5 | port 80
+node p3 server .6 .98 | port 3306
+node x browser .98 .5 | the list
+link s p1
+link s p2
+link s p3
+> A computer has 65535 ports for TCP, and just as many for UDP. Behind an open port, a program listens.
+light p1 @port
+light p2 @open
+light p3 @listens
+> A port scan knocks at one after the other, and writes down who answers.
+send s p1 "knock" @knocks
+send p1 s "yes?" {"kind":"good"} @one
+note x "22: open" "good" @writes
+send s p2 "knock" @writes
+send p2 s "yes?" {"kind":"good"} @answers
+note x "80: open" "good" @answers+0.8
+> It's like walking along a street, and trying every door.
+send s p3 "knock" @walking
+note p3 "nobody" "" @every
+> An administrator does it in his own house, to find doors that everybody has forgotten. An attacker does the same, before he begins.
+note s "the administrator" "good" @administrator
+note s "or an attacker?" "bad" @attacker
+note p2 "still needed?" "warn" @forgotten
+
+# port_scanning/2 timeline | Only half a handshake
+host laptop | the scanner
+host server | you
+set {"slope":72,"gap":34}
+> Many scans never finish the handshake. The SYN comes, and your computer answers.
+send "SYN to 22" @SYN
+send "SYN, ACK" {"from":1,"to":0,"kind":"ack"} @answers
+> But the last ACK never comes. So there's no connection, and the program behind the port writes nothing into its log.
+note 0 "open. Next one!" "warn" @never
+note 1 "log: (empty)" "bad" @nothing
+> On the network, though, it looks very strange. One address, hundreds of ports, and only SYNs.
+send "SYN to 80" @strange
+send "SYN to 443" @strange+0.4
+send "SYN to 3306" @hundreds
+send "SYN to 8080" @hundreds+0.4
+> In Wireshark, you see it at once, with the filter for the first SYN. And Snort rings its bell.
+note 1 "Snort: a port scan!" "good" @Snort
+note 0 "seen" "bad" @bell
+
+# port_scanning/3 table | With UDP, it's harder
+columns what comes back | what it can mean
+cells an ICMP: port unreachable | closed
+cells an answer | open
+cells nothing | open? filtered? lost?
+> UDP has no handshake. So how do you find an open port? You send something, and wait.
+calc "a packet to port 161 …" "" @send
+light 1 @wait
+> If the port is closed, an ICMP message comes back: port unreachable.
+row 1 @closed
+mark 1 2 good @unreachable
+> Sometimes, there is a real answer. Then the port is open.
+row 2 @real
+mark 2 2 good @open
+> But often, an open port says nothing at all, because the program didn't understand the question.
+row 3 @nothing
+calc "“I don't understand that”" "warn" @understand
+> So silence can mean three things: open, filtered, or simply lost. That's why such a scan is slow, and never quite exact.
+mark 3 2 bad @three
+calc "slow, and not exact" "bad" @slow
+
+# port_scanning/5 table | In the lab, step by step
+columns step | what you do | what you should see
+cells 1 | on the target: ss -tuln | its own list
+cells 2 | from the second machine: nmap | the scanner's list
+cells 3 | compare them | 127.0.0.1 is missing
+cells 4 | Wireshark: three ports | SYN-ACK, RST, nothing
+cells 5 | firewall on, scan again | filtered
+cells 6 | turn off one service | one door less
+> First, look from the inside. Make a list of the open ports with ss. Some of them listen only for the machine itself.
+cell 1 1 @inside
+cell 1 2 @list
+cell 1 3 @ss
+mark 1 3 warn @itself
+calc "127.0.0.1: only for itself" "warn" @itself
+> Then look from the outside, with nmap from your second machine. Both of them are in your own lab.
+row 2 @outside
+> Compare the two lists. A service on 127.0.0.1 is on your list, but the scanner can't see it.
+row 3 @Compare
+mark 1 3 "" @Compare
+mark 3 3 good @see
+> Look at three ports in Wireshark. An open one answers with SYN and ACK. A closed one with RST. And a filtered one says nothing.
+row 4 @three
+mark 3 3 ""
+calc "open: SYN-ACK" "good" @answers
+calc "closed: RST" "bad" @RST
+calc "filtered: nothing" "warn" @filtered
+> Turn on your firewall from week 1, and scan again. Then turn off one service that you don't need. That's the best firewall rule of all!
+row 5 @firewall
+row 6 @service
+mark 6 3 good @best
+> And never scan a network that isn't yours. At the university, that can cost you your account.
+calc "only your own network!" "bad" @never
+
+# honeypot_scapy/2 terminal | Put a packet together
+set {"title":"Python","prompt":">>>"}
+> Scapy is a library for Python. With it, you can build packets by hand.
+type "from scapy.all import IP, TCP, sniff, send" @library
+> You put a packet together from its layers, with a slash between them. First IP, then TCP.
+type "p = IP(dst=“10.0.2.5”) / TCP(dport=80, flags=“S”)" @layers
+note 2 "IP  /  TCP" "good" @slash
+> You only write what you need. What you don't fill in, Scapy fills in for you.
+light 2 @write
+note 2 "the rest: Scapy" "good" @fills
+> With show, you see every field. In no other tool can you see so clearly what a header is.
+type "p.show()" @show
+out "###[ IP ]###" @field
+out "  ttl= 64    proto= tcp    dst= 10.0.2.5" @field+0.4
+out "###[ TCP ]###" @clearly
+out "  dport= http    seq= 0    flags= S" @clearly+0.4
+> To send and to receive packets, it needs root rights. So start Python with sudo.
+note 3 "sudo python3" "warn" @root
+
+# honeypot_scapy/3 terminal | The trap, line by line
+set {"title":"honeypot.py","prompt":""}
+> Now the trap itself. The function gets every packet that comes in. If the flag S is set, somebody is knocking.
+out "def answer(p):" @function
+out "    if p[TCP].flags == “S”:" @flag
+mark 2 warn @knocking
+> So we write down who it was, and which port he wanted.
+out "        print(“scan from”, p[IP].src, “port”, p[TCP].dport)" @write
+mark 3 good @who
+> Then we build the answer. The sender and the receiver change places, and so do the ports.
+out "        ip = IP(src=p[IP].dst, dst=p[IP].src)" @sender
+out "        tcp = TCP(sport=p[TCP].dport, dport=p[TCP].sport," @ports
+light 4 5 @ports+0.8
+> The flags are S and A. And the ACK number is his number plus 1, as in every handshake.
+out "                  flags=“SA”, seq=1000, ack=p[TCP].seq + 1)" @flags
+mark 6 good @plus
+> Send it, and done. The last line listens all the time, and calls our function for each packet.
+out "        send(ip / tcp, verbose=False)" @Send
+out "sniff(filter=“tcp and dst host 10.0.2.5”, prn=answer)" @last
+light 8 @calls
+
+# honeypot_scapy/4 timeline | Two answers to one question
+host laptop | the scanner
+host server | your honeypot
+set {"slope":74,"gap":36}
+> You start it, and the scanner still sees only closed ports. Why? The SYN comes in, and two programs see it.
+send "SYN to 80" @SYN
+note 1 "Scapy AND the kernel" "warn" @two
+> The kernel finds no program on this port. So it sends an RST. And Scapy sends its SYN-ACK. That's two different answers!
+send "RST" {"from":1,"to":0,"kind":"bad"} @RST
+send "SYN, ACK" {"from":1,"to":0,"kind":"ack"} @Scapy
+note 0 "RST? so it's closed" "bad" @different
+> The solution is one rule of the firewall: let no RST out of this computer.
+gap 26 @solution
+note 1 "DROP every RST" "good" @rule
+> Now try it again. The kernel still wants to answer, but nothing gets out. Only our SYN-ACK arrives.
+send "SYN to 80" @try
+send "RST" {"from":1,"to":0,"lose":0.16,"kind":"bad"} @kernel
+send "SYN, ACK" {"from":1,"to":0,"kind":"ack"} @Only
+note 0 "open!" "good" @arrives
+> Use this rule only on the honeypot, and take it away afterwards. Without RST, a normal computer behaves very strangely.
+note 1 "remove it afterwards" "warn" @away
+
+# honeypot_scapy/5 table | In the lab, step by step
+columns step | what you do | what you should see
+cells 1 | choose an address that nobody uses | no answer to a ping
+cells 2 | write the program | it waits
+cells 3 | stop the RST of the kernel | silence
+cells 4 | scan it from the second machine | ALL ports are open
+cells 5 | read your file | who, when, which ports
+cells 6 | let it run | a visitor?
+> Choose an address in the lab network that no machine uses. So nobody has a reason to go there.
+row 1 @address
+> Write the program. It listens, writes a line into a file, and answers with SYN and ACK. And stop the kernel, so it can't answer with RST.
+row 2 @program
+row 3 @kernel
+> Now scan this address from the second machine. All ports are open! A real computer never has that. So a careful attacker notices the trap.
+row 4 @scan
+mark 4 3 warn @All
+calc "all open: that is strange" "warn" @never
+> Read your file: who came, when, and to which ports?
+row 5 @file
+mark 5 3 good @who
+> Let it run while you do something else. Does anybody come whom you didn't expect?
+row 6 @run
+> And keep the trap away from your real machines. If somebody really gets in, he must not find a way on from there.
+calc "far away from the real machines" "bad" @away
+
+# log4shell/0 terminal | Every program keeps a diary
+set {"title":"shop.log","prompt":""}
+> Every server writes down what happens: who came, which page he wanted, and what went wrong. That's a log, a kind of diary.
+out "10:01:07  visitor 203.0.113.9   GET /shoes" @came
+out "10:01:12  search: “red shoes”" @page
+out "10:01:15  ERROR: picture not found" @wrong
+mark 3 warn @diary
+> Who writes the code for that? Nobody does it himself. In Java, people take a library with the name Log4j.
+note 1 "written by Log4j" "good" @library
+note 2 "written by Log4j" "good" @Log4j
+> It's in thousands of programs, from games to the systems of big companies.
+light 1 @thousands
+note 3 "in games" "warn" @games
+note 3 "in games, in banks, in shops …" "warn" @big
+> And look at the second line. The words "red shoes" come from a visitor. So strangers write into this diary, all the time.
+note 2 "a stranger wrote this" "bad" @strangers
+mark 2 bad @diary
+
+# log4shell/1 board | A feature that nobody knew
+box t .5 .1 1100 100 | a text for the log:   Java ${java:version}
+box o .5 .42 1100 100 | in the log:   Java 1.8.0_181 {"kind":"good","hidden":true}
+box a .25 .8 640 110 | written by the programmer | helpful {"kind":"good","hidden":true}
+box b .75 .8 640 110 | written by a stranger | a command from outside {"kind":"bad","hidden":true}
+> Log4j could do something extra. If a special form stood in a text, it replaced it with a value.
+light t @special
+show o @replaced
+arrow t o @value
+> Here, it wrote the version of Java. That's helpful, when you look for a mistake.
+light o @version
+show a @helpful
+> But one of these forms could even fetch something from another computer, and run it. Hardly anybody knew that.
+light t @forms
+light o @fetch
+note o "fetch it … and run it" "bad" @run
+> And here's the real mistake: Log4j did it with every text. Also with a text that came from outside.
+note o "" @mistake
+show b @every
+light b @outside
+
+# log4shell/3 board | Where is it?
+box c .5 .08 1200 90 | the program that a company bought years ago
+box f .5 .3 900 90 | a library for the shop {"kind":"accent","hidden":true}
+box g .5 .52 600 90 | log4j-core-2.14.1.jar {"kind":"bad","hidden":true}
+box s .5 .82 1300 100 | SBOM: a list of all ingredients, like on food {"kind":"good","hidden":true}
+> The repair was easy: a new version, that doesn't do this any more. So why did it take so long?
+light c @easy
+note c "is it in here?" "warn" @why
+> Because nobody knew where it was! It was a library, inside another library, inside a program from years ago.
+note c "" @Because
+show f @library
+arrow c f @inside
+show g @another
+arrow f g @another
+light g @years
+> Many companies needed weeks to find it. This command searches the whole disk for the file.
+light c f @weeks
+note g "find / -name “log4j-core-*.jar”" "good" @command
+> So today, you ask for a list of the ingredients of a program, like on food. It's called an SBOM. Then you know it in one minute.
+note g "" @today
+show s @ingredients
+light s @SBOM
+
+# log4shell/5 table | In the lab, step by step
+columns step | what you do | what you should see
+cells 1 | the old shop, in a container | no way to the Internet
+cells 2 | find the version of log4j | 2.14.1: old
+cells 3 | search for a normal word | a line in the diary
+cells 4 | the exercise, with Wireshark on | it calls a foreign machine!
+cells 5 | block outgoing connections | it tries, and fails
+cells 6 | the new version | only text in the diary
+> Start the old shop in a container that has no way to the Internet, and find the version of the library.
+row 1 @container
+row 2 @version
+> Send a normal search word, and look at the line in the diary.
+row 3 @normal
+> Then start Wireshark, and do the exercise from your lab sheet. The shop opens a connection to a foreign machine, only because it wrote a line into its diary!
+row 4 @Wireshark
+mark 4 3 bad @foreign
+> Now block all outgoing connections that the shop doesn't need, and repeat it. It still tries, but it doesn't get out.
+row 5 @block
+mark 5 3 good @out
+> And with the new version, the line is normal text again.
+row 6 @new
+mark 6 3 good @text
+> Think about this for the report. On the first day, there was no new version yet. Which of the two walls would have helped you then?
+light 5 @first
+calc "day one: only the firewall could help" "good" @two

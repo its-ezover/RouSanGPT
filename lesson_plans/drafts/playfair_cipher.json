@@ -13,7 +13,8 @@
     {
       "title": "The Playfair matrix",
       "slides": [
-        "Ch03-Classical Cryptosystems.pptx#28"
+        "Ch03-Classical Cryptosystems.pptx#28",
+        "Ch03-Classical Cryptosystems.pptx#27"
       ],
       "picture": "course_slide",
       "inputs": [],
@@ -61,7 +62,9 @@
     },
     {
       "title": "Playfair encryption with monarchy",
-      "slides": [],
+      "slides": [
+        "Ch03-Classical Cryptosystems.pptx#30"
+      ],
       "picture": "anim_explainer:playfair",
       "inputs": [
         "ar mu hs ea",
@@ -83,7 +86,7 @@
         "mu becomes CM: same column",
         "hs becomes BP, ea becomes IM"
       ],
-      "narration": "Let's encrypt four pairs with the monarchy square. For each pair, find both letters in the square. Then see which rule fits: same row, same column, or rectangle. The result is: ar becomes RM, mu becomes CM, hs becomes BP, and ea becomes IM."
+      "narration": "Let's encrypt four pairs with the monarchy square. For each pair, find both letters in the square. Then see which rule fits: same row, same column, or rectangle. The result is: ar becomes RM, mu becomes CM, hs becomes BP, and ea becomes IM. On your slide, the message is \"move forward\", with an x at the end: mo ve fo rw ar dx. It becomes ON UF PH NZ RM BZ."
     },
     {
       "title": "How strong is Playfair?",

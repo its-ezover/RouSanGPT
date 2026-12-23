@@ -1,0 +1,111 @@
+{
+ "topic": "Message authentication codes (MAC)",
+ "video_title": "Message authentication codes (MAC)",
+ "aliases": [
+  "message authentication code",
+  "message authentication codes",
+  "cryptographic checksum",
+  "authentication tag"
+ ],
+ "chapter": 12,
+ "course": "Cryptography",
+ "map_id": "mac_basics",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "A fingerprint with a secret key",
+   "slides": [
+    "Ch12-Message Authentication Codes.pdf#7",
+    "Ch12-Message Authentication Codes.pdf#8"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Tag = C(K, M)",
+    "Both sides have the key K",
+    "Same tag: accepted"
+   ],
+   "narration": "Sara and Omar share a secret key K. Before Sara sends a message M, she calculates a short tag from both: T = C(K, M). Then she sends the message together with the tag. Omar does the same calculation with his key, and compares. If his tag is the same, he knows two things. Nobody changed the message on the way, because then the tag would not fit any more. And it comes from somebody who has the key, so from Sara. If the message also has a number in it, he sees that no message is missing or repeated."
+  },
+  {
+   "title": "Trudy tries it",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "She can change the message",
+    "She can't make the new tag"
+   ],
+   "narration": "Trudy catches the message and changes the amount. Now the old tag does not fit any more. She needs a new one, but for that she would need the key. All she can do is guess. With a tag of 128 bits, that is hopeless. So Omar throws her message away. Notice the difference from a hash: there, Trudy could simply calculate a new one."
+  },
+  {
+   "title": "Together with encryption",
+   "slides": [
+    "Ch12-Message Authentication Codes.pdf#9"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Tag only",
+    "Tag inside, then encrypted",
+    "Encrypted first, then tagged"
+   ],
+   "narration": "A MAC does not hide anything. If the message must be secret too, there are two ways to combine both. Either you make the tag of the plaintext, and encrypt the message together with its tag. Or you encrypt the message first, and make the tag of the ciphertext. In both cases, it is better to have two different keys, one for the encryption and one for the MAC."
+  },
+  {
+   "title": "Why not simply encrypt?",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "One checks for many",
+    "Programs that must stay readable",
+    "Not everything is secret"
+   ],
+   "narration": "Sometimes you want authentication without secrecy. A warning goes to many computers: one of them checks the tag for all. A program can stay readable and run at once, and it is only checked when that is needed. And in the management of a network, it does not matter who reads the messages, but it matters a lot that nobody sends false orders. A MAC is also cheaper than encryption, and you can keep the tag as long as you want, while a decrypted message has lost its protection."
+  },
+  {
+   "title": "A MAC is not a signature",
+   "slides": [
+    "Ch12-Message Authentication Codes.pdf#9"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Both have the same key",
+    "No proof for a third person"
+   ],
+   "narration": "Can Omar go to a judge with the message and its tag, and prove that Sara wrote it? No. Omar has the same key, so he could have made the tag himself. A MAC only convinces the two people who share the key. If you need a proof for everybody else, you need a digital signature, which only one person can make. And one more difference from encryption: nobody has to calculate backwards from the tag to the message. Many messages share the same tag, and that is fine."
+  },
+  {
+   "title": "Summary: message authentication codes",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "A tag is made from the message and a secret key: T = C(K, M).",
+    "The same tag means: unchanged, and from somebody with the key.",
+    "A MAC does not hide the message.",
+    "It is no signature, because both sides have the key."
+   ],
+   "narration": "A MAC is a short tag made from a message and a secret key. Without the key, nobody can make the right tag for a changed message."
+  }
+ ],
+ "pause_question": {
+  "question": "Omar gets a message with a correct tag, made with the key that he shares with Sara. Can he prove to a judge that Sara wrote it?",
+  "answer": "No. He has the same key, so he could have made the tag himself. For a proof, he needs her digital signature."
+ }
+}

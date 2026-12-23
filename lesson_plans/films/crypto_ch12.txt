@@ -1,0 +1,238 @@
+# message_authentication/0 board | Two questions at the bank
+box m .5 .1 900 120 | "Pay Omar 100 dinars. Sara." {"kind":"accent"}
+box a .24 .48 620 110 | Does it really come from Sara? {"kind":"warn","hidden":true}
+box b .76 .48 620 110 | Is it exactly what she wrote? {"kind":"warn","hidden":true}
+box c .5 .82 1000 100 | both yes: the message is authentic {"kind":"good","hidden":true}
+> Your bank gets this message: pay Omar 100 dinars, Sara. Before it pays, it has two questions.
+light m @message
+note m "really?" "warn" @Before
+light m @questions
+> Does it really come from Sara?
+show a @really
+arrow m a "" @really
+light m a @Sara
+> And is it still exactly what she wrote?
+show b @exactly
+arrow m b "" @exactly
+light m b @wrote
+> If both answers are yes, then the message is authentic. Checking this is called message authentication.
+show c @authentic
+light a b c @Checking
+> It isn't the same as keeping a secret. A message can be completely secret, and still be a fake.
+light m @secret
+note m "secret, but a fake" "bad" @fake
+
+# mac_basics/2 board | Which one first?
+box p .12 .14 300 100 | text {"kind":"accent"}
+box t .4 .14 380 100 | + tag of the text {"kind":"warn","hidden":true}
+box e .77 .14 580 100 | encrypt both {"kind":"good","hidden":true}
+box p2 .12 .5 300 100 | text {"kind":"accent"}
+box e2 .4 .5 380 100 | encrypt first {"kind":"good","hidden":true}
+box t2 .77 .5 580 100 | + tag of the ciphertext {"kind":"warn","hidden":true}
+box k .5 .82 1000 90 | two keys: one to encrypt, one for the MAC {"hidden":true}
+> A MAC doesn't hide anything. If the message must be secret, too, you can combine both, in two ways.
+light p p2 @hide
+light p @secret
+light p2 @combine
+light p p2 @ways
+> The first way: make the tag of the text, and then encrypt the text together with its tag.
+show t @tag
+arrow p t "" @tag
+show e @encrypt
+arrow t e "" @encrypt
+light p t e @together
+> The other way: encrypt first, and then make the tag of the ciphertext.
+show e2 @encrypt
+arrow p2 e2 "" @encrypt
+show t2 @tag
+arrow e2 t2 "" @tag
+light p2 e2 t2 @ciphertext
+> In both cases, take two different keys: one for the encryption, and one for the MAC.
+show k @two
+light k @MAC
+
+# mac_basics/3 table | When a tag is better than a secret
+columns the situation | why only a tag?
+cells a warning to 1000 computers | one checks it for all
+cells a program | it can run at once, and is checked later
+cells managing a network | everybody may read, nobody may give false orders
+cells a file for years | the tag stays, even when the file is open
+> Why don't we simply encrypt everything? Sometimes, you want everybody to read it. For example, a warning for a thousand computers. One of them checks the tag for all.
+cell 1 1 @warning
+cell 1 2 @checks
+> Or a program. It stays readable, so it can run at once. And it's only checked when you need it.
+cell 2 1 @program
+cell 2 2 @once
+> Or the commands for the devices of a network. It doesn't matter who reads them. But nobody may send false orders.
+cell 3 1 @devices
+cell 3 2 @false
+> And a tag protects a file for years. An encrypted file has lost its protection as soon as you open it.
+cell 4 1 @file
+cell 4 2 @open
+mark 4 2 good @open
+> And one more reason: a MAC is cheaper than encryption.
+calc "cheaper than encryption" "good" @cheaper
+
+# mac_security/0 board | The shorter one counts
+box k .24 .12 620 120 | guess the key | 2^k possibilities {"kind":"accent"}
+box t .76 .12 620 120 | guess the tag | 2^n possibilities {"kind":"warn"}
+box m .5 .5 900 110 | his work: the smaller one of the two {"kind":"bad","hidden":true}
+box g .5 .82 900 96 | take 128 bits for both {"kind":"good","hidden":true}
+> An attacker who just guesses has two ways. He can look for the key. With k bits, there are 2 to the k keys.
+light k @key
+note k "try every key" "bad" @keys
+> Or he doesn't care about the key, and guesses the tag for his own message. With n bits, that's 2 to the n tags.
+note k "" @care
+light t @tag
+note t "send it, and hope" "bad" @tags
+> Of course, he takes the easier way. So only the shorter one counts.
+note t "" @course
+show m @easier
+arrow k m "" @easier
+arrow t m "" @easier
+light m @shorter
+> A very long key doesn't help you if the tag has only 16 bits.
+light k t @long
+note t "16 bits: 65,536 tries" "bad" @16
+> So the book says: about 128 bits, for both.
+show g @128
+light g @both
+
+# mac_security/2 table | Three promises of a good MAC
+columns the promise | in simple words
+cells no second message | he can't build one with the same tag
+cells evenly spread | the same tag only once in 2^n
+cells no weak part | change some bits: a completely new tag
+> Guessing is the slow way. But a bad calculation gives the attacker a short cut. So a good MAC makes three promises.
+light 1 @slow
+light 2 @bad
+light 3 @three
+> First: even if he knows a message and its tag, he can't build another message with the same tag.
+row 1 @build
+> Second: the tags are spread evenly. Two random messages have the same tag only once in 2 to the n cases.
+row 2 @evenly
+mark 2 2 good @once
+> And third: no part of the message is weaker than the others. If he changes some bits, the new tag is like a random number.
+row 3 @weaker
+mark 3 2 good @random
+
+# hmac/0 table | The wishes of its inventors
+columns the wish | why?
+cells take the hash as it is | every program has it already
+cells easy to replace | SHA-1 gets old: take SHA-256
+cells just as fast | no slow steps
+cells a simple key | nothing special
+cells a proof | we know how safe it is
+> A hash is fast, and every programming language has one. But it has no key. So people wanted to put a key in.
+light 1 @fast
+light 4 @key
+> They had five wishes. Use the hash as it is, without any change. And make it easy to replace, if it gets old.
+row 1 @Use
+row 2 @replace
+mark 2 2 warn @old
+> It should be just as fast as the hash itself, and the key should be simple.
+row 3 @fast
+row 4 @simple
+> And there should be a proof that it's safe.
+row 5 @proof
+mark 5 2 good @safe
+> The result is HMAC. It's the standard FIPS 198. IPsec must have it, TLS uses it, and many web services, too.
+calc "HMAC-SHA-256 = HMAC with SHA-256 inside" "good" @result
+calc "the standard: FIPS 198" "good" @FIPS
+light 1 @standard+1
+calc "FIPS 198: IPsec, TLS, web services" "good" @TLS
+
+# hmac/4 timeline | He can't work in silence
+host person | attacker
+host server | has the key
+> How safe is HMAC? There's a proof: whoever breaks it has also broken the hash function inside.
+note 1 "HMAC" "good" @proof
+> To find a collision in a normal hash, the attacker sits at home, and calculates in silence.
+note 0 "alone at home" "warn" @home
+> But here, he doesn't have the key. For every single tag, he must ask the owner.
+gap 40
+send "a tag for this, please" {"kind":"warn"} @ask
+ack "tag 1" @owner
+> He would need billions and billions of tags. And somebody will notice that.
+gap 20
+send "and for this one …" {"kind":"warn"} @billions
+ack "tag 2" @tags
+note 1 "who's asking so much?" "bad" @notice
+> And it's fast. For a long message, it takes almost the same time as the hash alone, because the second hash is very short.
+note 1 "the 2nd hash is tiny" "good" @short
+
+# cmac/3 table | Two more keys, for free
+columns what | how you get it | the last byte
+cells L | AES of a block of zeros | 6F
+cells K1 | L, one bit to the left | DE
+cells K2 | K1, one bit to the left | 3B
+> Where do K1 and K2 come from? You don't need new keys. Encrypt a block of zeros with your key. The result is called L.
+cell 1 1 @zeros
+cell 1 2 @zeros
+cell 1 3 @result
+> For K1, move all bits of L one place to the left. Here, 6F becomes DE.
+cell 2 1 @K1
+cell 2 2 @left
+cell 2 3 @DE
+> For K2, do the same with K1. But now a 1 falls out on the left. Then XOR the last byte with 87.
+cell 3 1 @K2
+cell 3 2 @same
+calc "1101 1110 → 1011 1100 = BC" "warn" @falls
+calc "BC XOR 87 = 3B" "good" @87
+cell 3 3 @87
+> You know this from the finite fields: it's a multiplication by x.
+calc "K1 = L · x      K2 = L · x²" "good" @multiplication
+> K1 is for messages that fit exactly. K2 is for messages with padding.
+note 2 "without padding" "good" @K1
+note 3 "with padding" "warn" @K2
+
+# authenticated_encryption/0 board | Secret, and unchanged
+box s .22 .12 520 120 | nobody reads it | a cipher {"kind":"accent"}
+box u .78 .12 520 120 | nobody changes it | a MAC {"kind":"warn"}
+box w .5 .46 1000 100 | combine them yourself? {"kind":"bad","hidden":true}
+box a .5 .8 1000 110 | authenticated encryption | both in one step {"kind":"good","hidden":true}
+> Most messages need both. Nobody may read them, and nobody may change them.
+light s @read
+light u @change
+> You could take a cipher and a MAC, and combine them yourself. But there are many ways to do it, and some of them are wrong.
+show w @yourself
+arrow s w "" @yourself
+arrow u w "" @yourself
+light w @wrong
+note w "one mistake, and it's open" "bad" @wrong
+> So there are ready methods that do both in one step. This is called authenticated encryption.
+note w "" @ready
+show a @both
+light a @called
+> Your browser uses it for every page with https.
+note a "https://" "good" @browser
+
+# authenticated_encryption/2 board | CCM: you know both parts already
+box n .14 .06 380 90 | nonce {"kind":"warn"}
+box m .14 .32 380 90 | message {"kind":"accent"}
+box h .14 .58 380 90 | header {"hidden":true}
+box c .52 .14 480 110 | counter mode | makes it secret {"kind":"good"}
+box t .52 .5 480 110 | CMAC chain | makes the tag {"kind":"good"}
+box o .88 .32 330 120 | ciphertext | + tag {"hidden":true}
+> CCM takes two things that you know already. The secret part comes from counter mode, and the tag comes from a chain of blocks, like in CMAC.
+light c @counter
+light t @chain
+> Both use AES, with the same key. The message goes into both of them.
+light c t @key
+arrow m c "" @message
+arrow m t "" @message
+light m c t @both
+> You also need a nonce, a number that is used only once.
+arrow n c "" @nonce
+light n @once
+> And there is associated data: it's protected from changes, but not encrypted. For example the header of a packet, because the routers must read it.
+show h @associated
+arrow h t "" @protected
+light h t @header
+note h "routers read it" "warn" @routers
+> CCM protects your Wi-Fi with WPA2. Its weak point: every block goes through AES twice, so it's slow.
+show o @protects
+arrow c o "" @protects
+arrow t o "" @protects
+light c t @twice
+note o "2 × AES: slow" "bad" @slow

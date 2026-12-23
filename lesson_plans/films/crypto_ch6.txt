@@ -1,0 +1,333 @@
+# aes_structure/1 table | Five in the final
+columns name | from | in the end
+cells MARS | IBM, USA | safe
+cells RC6 | USA | safe
+cells Rijndael | Belgium | the winner: AES
+cells Serpent | Europe | safe
+cells Twofish | USA | safe
+> Five ciphers reached the last round. MARS came from IBM, and RC6 came from the USA, too.
+cell 1 1 @MARS
+cell 1 2 @IBM
+cell 2 1 @RC6
+cell 2 2 @USA
+> Rijndael came from Belgium, Serpent from Europe, and Twofish from the USA.
+cell 3 1 @Rijndael
+cell 3 2 @Belgium
+cell 4 1 @Serpent
+cell 4 2 @Europe
+cell 5 1 @Twofish
+cell 5 2 @USA
+> All five were safe. So something else had to decide.
+cell 1 3 @five
+cell 2 3 @five+0.2
+cell 4 3 @safe
+cell 5 3 @safe+0.2
+> And the winner was Rijndael. That's why AES comes from Belgium.
+cell 3 3 @winner
+mark 3 3 good @AES
+> The name comes from its two inventors, Rijmen and Daemen. Their cipher is safer than triple DES, and also faster. And its design is simple.
+light 3 @name
+calc "Rijmen + Daemen = Rijndael" "good" @Rijmen
+mark 3 1 good @cipher
+calc "safer and faster than triple DES" "good" @safer
+light 3 @design
+> The code is short, it runs well on many processors, and everybody can read how it works.
+calc "short, fast, and public" "good" @short
+light 3 @everybody
+
+# aes_structure/2 board | How do you choose a winner?
+box a .2 .12 580 120 | 1. security | experts of the whole world {"hidden":true,"kind":"accent"}
+box b .8 .12 580 120 | 2. fast in software | 8 bits to 64 bits {"hidden":true,"kind":"accent"}
+box c .2 .52 580 120 | 3. cheap in hardware | also in a tiny chip {"hidden":true,"kind":"accent"}
+box d .8 .52 580 120 | 4. no side doors | time and power say nothing {"hidden":true,"kind":"accent"}
+> NIST asked four questions. The first one: is it really safe? Here, the experts of the whole world helped.
+show a @safe
+light a @experts
+> The second one: is it fast in software? On a small chip with 8 bits, and also on a big computer.
+show b @fast
+light b @big
+> The third one: what does the hardware cost? A smart card has only a tiny chip.
+show c @hardware
+light c @smart
+note c "a chip like a fingernail" "warn" @tiny
+> And the fourth one: does the device say something by itself? Somebody could measure its time, or its power.
+show d @fourth
+light d @device
+note d "the attacker listens to the chip" "bad" @power
+> You can ask these four questions about every cipher.
+light a b c d @four
+
+# aes_structure/4 board | You use it every day
+box a .5 .06 420 100 | AES | one block of 16 bytes {"kind":"accent"}
+box m .5 .34 640 100 | a mode: GCM, CCM, CBC | for whole messages {"kind":"warn","hidden":true}
+box t .5 .62 420 90 | TLS {"kind":"good","hidden":true}
+box h .16 .88 330 84 | https {"hidden":true}
+box f .5 .88 330 84 | ftps, sftp {"hidden":true}
+box w .84 .88 330 84 | Wi-Fi, disks, VPN {"hidden":true}
+> Where do you meet AES? Almost everywhere. No other symmetric cipher is used so much.
+light a @everywhere
+note a "number 1 in the world" "good" @symmetric
+> Alone, it encrypts only one block. So it works inside a mode, for example GCM, CCM or CBC.
+show m @mode
+arrow a m "" @mode
+note a "" @Alone
+light a m @GCM
+> With a mode, it sits in TLS, for example in version 1.2. That's the protocol that protects your connections on the Internet.
+show t @TLS
+arrow m t "" @TLS
+light t @protects
+> So when an address starts with https, it's very likely that AES encrypts this page.
+show h @https
+show f @likely
+show w @AES
+light t h f w @page
+> Sending files works in the same way, with ftps or sftp.
+light f @ftps
+light f w @sftp
+
+# aes_structure/9 board | Real bytes in the grid
+box p .5 .02 1560 80 | 32 43 f6 a8   88 5a 30 8d   31 31 98 2a   e0 37 07 39 {"kind":"accent"}
+grid a .2 .3 0 .17 150 100 | 32 | 43 | f6 | a8 {"hidden":true,"kind":"good"}
+grid b .3 .3 0 .17 150 100 | 88 | 5a | 30 | 8d {"hidden":true,"kind":"good"}
+grid c .4 .3 0 .17 150 100 | 31 | 31 | 98 | 2a {"hidden":true,"kind":"good"}
+grid d .5 .3 0 .17 150 100 | e0 | 37 | 07 | 39 {"hidden":true,"kind":"good"}
+box x .78 .38 420 110 | 2a = 0010 1010 {"kind":"warn","hidden":true}
+> Here is a real block with 16 bytes. Two hex digits are always one byte.
+light p @real
+> They go into the grid column by column, not row by row. The first four are the first column.
+show a1 a2 a3 a4 @column
+light a1 a2 a3 a4 @first
+> The next four are the second column. And so on, until the grid is full.
+show b1 b2 b3 b4 @second
+light b1 b2 b3 b4 @second
+show c1 c2 c3 c4 @on
+show d1 d2 d3 d4 @full
+light p @full+0.3
+> Each hex digit stands for 4 bits. So 2a is 0010, and then 1010.
+show x @4
+light x c4 @2a
+> The key fills its own grid, in exactly the same way.
+light p a1 a2 a3 a4 @key
+note a4 "the key, too: column by column" "good" @same
+
+# aes_subbytes/3 table | Is 8A really the partner of 95?
+columns power of x | 8A times this | in 95?
+cells 1 | 1000 1010 | yes
+cells x | 0000 1111 | –
+cells x² | 0001 1110 | yes
+cells x⁴ | 0111 1000 | yes
+cells x⁷ | 1110 1101 | yes
+> Is 8A really the inverse of 95? Let's multiply and see. We start with 8A.
+row 1 @start
+> For each next row, move the bits one place to the left. If a 1 falls out, XOR with 1B.
+cell 2 1 @next
+cell 2 2 @left
+calc "a 1 falls out: XOR 0001 1011" "warn" @1B
+cell 2 3 @1B
+> 95 is 1001 0101. So we need the rows for 1, x squared, x to the 4 and x to the 7.
+calc "95 = 1001 0101 = x⁷ + x⁴ + x² + 1" "warn" @95
+row 3 @squared
+row 4 @4
+row 5 @7
+> Now XOR these four rows. Everything cancels out, only the last bit stays.
+mark 1 2 good @four
+mark 3 2 good @four+0.2
+mark 4 2 good @four+0.4
+mark 5 2 good @four+0.6
+calc "= 0000 0001" "good" @last
+> The product is 1. So yes, they are partners.
+light 1 @partners
+
+# aes_subbytes/4 table | Step 2: mix the bits
+columns place of the bit | 7 | 6 | 5 | 4 | 3 | 2 | 1 | 0
+cells the inverse, 8A | 1 | 0 | 0 | 0 | 1 | 0 | 1 | 0
+cells the constant, 63 | 0 | 1 | 1 | 0 | 0 | 0 | 1 | 1
+cells the new byte | 0 | 0 | 1 | 0 | 1 | 0 | 1 | 0
+> The inverse of 95 is 8A. Now step 2 mixes its bits, so that nobody finds a simple pattern.
+row 1 @inverse
+light 1 @mixes
+light 2 @pattern
+> Every new bit is an XOR of six bits: five bits of the inverse, and one bit of a constant, 63.
+row 2 @constant
+> For the new bit 0, take the bits 0, 4, 5, 6 and 7. That's 0, 0, 0, 0 and 1. And the constant has a 1 there.
+mark 1 9 warn @0#2
+mark 1 6 warn @4
+mark 1 5 warn @5#1
+mark 1 4 warn @5+0.3
+mark 1 3 warn @6
+mark 1 2 warn @7
+mark 2 9 warn @constant
+> 1 XOR 1 is 0. So the last bit of the new byte is 0.
+cell 3 1 @last
+cell 3 9 @0
+mark 3 9 good @0#2
+> For the next bit, move everything one place further. After bit 7, start again at 0.
+cell 3 8 @next
+cell 3 7 @place
+cell 3 6 @further
+cell 3 5 @After
+cell 3 4 @7
+cell 3 3 @start
+cell 3 2 @again
+> And the result is 0010 1010. That's 2A, exactly the value in the S-box.
+light 3 @result
+calc "95 → 8A → 2A" "good" @2A
+
+# aes_shiftrows/1 board | Watch the first column
+grid a .1 .08 .1 0 150 110 | 87 F2 4D 97 {"hidden":true}
+grid b .1 .28 .1 0 150 110 | EC 6E 4C 90 {"hidden":true}
+grid c .1 .48 .1 0 150 110 | 4A C3 46 E7 {"hidden":true}
+grid d .1 .68 .1 0 150 110 | 8C D8 95 A6 {"hidden":true}
+grid e .58 .08 .1 0 150 110 | 87 F2 4D 97 {"hidden":true}
+grid f .58 .28 .1 0 150 110 | 6E 4C 90 EC {"hidden":true}
+grid g .58 .48 .1 0 150 110 | 46 E7 4A C3 {"hidden":true}
+grid h .58 .68 .1 0 150 110 | A6 8C D8 95 {"hidden":true}
+> Here is a real State. Each column has four bytes that came in together.
+show a1..a4 b1..b4 c1..c4 d1..d4
+light a1 b1 c1 d1 @column
+light a2 b2 c2 d2 @four
+light a1 b1 c1 d1 @together
+> The first row stays. The second one moves one place to the left, and the EC comes back on the right.
+show e1..e4 @stays
+light a1..a4 e1..e4 @stays
+show f1..f4 @moves
+light b1..b4 f1..f4 @moves
+light b1 f4 @EC
+> The third one moves two places, and the fourth one three.
+show g1..g4 @third
+light c1..c4 g1..g4 @third
+show h1..h4 @fourth
+light d1..d4 h1..h4 @fourth
+> Now look at the first column again. Its four bytes are in four different columns.
+light a1 b1 c1 d1 @first
+light e1 f4 g3 h2 @different
+> So every new column has bytes from all the old ones. That's what the next step needs.
+light e1 f1 g1 h1 @new
+light a1 b2 c3 d4 e1 f1 g1 h1 @old
+
+# aes_mixcolumns/3 table | One byte with a pencil
+columns the term | the bits | in hex
+cells 02 · 87 | 0001 0101 | 15
+cells 03 · 6E | 1011 0010 | B2
+cells 01 · 46 | 0100 0110 | 46
+cells 01 · A6 | 1010 0110 | A6
+cells XOR | 0100 0111 | 47
+> Let's calculate one byte by hand. The column is 87, 6E, 46 and A6. And the first row of the matrix is 2, 3, 1, 1.
+cell 1 1 @87
+cell 2 1 @6E
+cell 3 1 @46
+cell 4 1 @A6
+> Two times 87: move the bits to the left. A 1 falls out, so XOR with 1B. That gives 15.
+light 1 @Two
+calc "0000 1110 XOR 0001 1011" "warn" @1B
+cell 1 2 @gives
+cell 1 3 @15
+> Three times 6E is two times 6E, and once more 6E. That gives B2.
+calc "1101 1100 XOR 0110 1110" "warn" @two
+cell 2 2 @gives
+cell 2 3 @B2
+> And times 1 changes nothing.
+calc "" @And
+cell 3 2 @1
+cell 3 3 @1
+cell 4 2 @nothing
+cell 4 3 @nothing
+> Now XOR all four, column by column. The new byte is 47.
+cell 5 1 @XOR
+cell 5 2 @column
+cell 5 3 @47
+mark 5 3 good @47
+
+# aes_mixcolumns/4 board | The whole State
+grid a .08 .08 .095 0 145 110 | 87 F2 4D 97 {"hidden":true}
+grid b .08 .28 .095 0 145 110 | 6E 4C 90 EC {"hidden":true}
+grid c .08 .48 .095 0 145 110 | 46 E7 4A C3 {"hidden":true}
+grid d .08 .68 .095 0 145 110 | A6 8C D8 95 {"hidden":true}
+grid e .6 .08 .095 0 145 110 | 47 40 A3 4C {"hidden":true,"kind":"good"}
+grid f .6 .28 .095 0 145 110 | 37 D4 70 9F {"hidden":true,"kind":"good"}
+grid g .6 .48 .095 0 145 110 | 94 E4 3A 42 {"hidden":true,"kind":"good"}
+grid h .6 .68 .095 0 145 110 | ED A5 A6 BC {"hidden":true,"kind":"good"}
+> Every byte is calculated in the same way. The first column becomes 47, 37, 94 and ED.
+show a1..a4 b1..b4 c1..c4 d1..d4
+light a1 b1 c1 d1 @first
+show e1 @47
+show f1 @37
+show g1 @94
+show h1 @ED
+light a1 b1 c1 d1 e1 f1 g1 h1 @ED
+> For the second byte, take the second row of the matrix: 1, 2, 3, 1.
+light a1 b1 c1 d1 f1 @second
+note d1 "1 · 87, 2 · 6E, 3 · 46, 1 · A6" "warn" @row
+> The other three columns are mixed in the same way, each one for itself.
+note d1 "" @other
+show e2 f2 g2 h2 @other
+light a2 b2 c2 d2 e2 f2 g2 h2 @other
+show e3 f3 g3 h3 @mixed
+light a3 b3 c3 d3 e3 f3 g3 h3 @mixed
+show e4 f4 g4 h4 @itself
+light a4 b4 c4 d4 e4 f4 g4 h4 @itself
+## table | The whole matrix, and the way back
+columns row | encrypting | decrypting
+cells 1 | 02  03  01  01 | 0E  0B  0D  09
+cells 2 | 01  02  03  01 | 09  0E  0B  0D
+cells 3 | 01  01  02  03 | 0D  09  0E  0B
+cells 4 | 03  01  01  02 | 0B  0D  09  0E
+> This is the whole matrix. Every row is the one above, moved by one place.
+cell 1 1 @whole
+cell 1 2 @whole
+cell 2 1 @row
+cell 2 2 @row
+cell 3 1 @above
+cell 3 2 @above
+cell 4 1 @moved
+cell 4 2 @moved
+> And this one is for the way back. It works in the same way, but with bigger numbers.
+cell 1 3 @one
+cell 2 3 @way
+cell 3 3 @back
+cell 4 3 @works
+mark 1 3 warn @bigger
+> The two matrices cancel each other out. Encrypt with the first, decrypt with the second, and the old column is back.
+mark 1 2 good @first
+mark 1 3 good @second
+calc "matrix · inverse matrix = nothing happens" "good" @old
+light 1 2 3 4 @column
+
+# aes_addroundkey_key_expansion/4 table | A real key grows
+columns the word | how it is made | in hex
+cells w3 | from the key | 09 cf 4f 3c
+cells w4 | w0 XOR g(w3) | a0 fa fe 17
+cells w5 | w1 XOR w4 | 88 54 2c b1
+cells w6 | w2 XOR w5 | 23 a3 39 39
+cells w7 | w3 XOR w6 | 2a 6c 76 05
+> Let's watch a real key grow. The first four words are the key itself. This is the last one of them, w3.
+cell 1 1 @first
+cell 1 2 @key#2
+cell 1 3 @last
+> For w4, the word before goes through g: turn it, look it up in the S-box, and add the round constant.
+cell 2 1 @w4
+cell 2 2 @g
+calc "turn: cf 4f 3c 09" "warn" @turn
+calc "S-box: 8a 84 eb 01" "warn" @S-box
+calc "XOR 01 00 00 00: 8b 84 eb 01" "warn" @constant
+> Then XOR it with the word four places before. And there's the new word.
+calc "2b 7e 15 16  XOR  8b 84 eb 01" "warn" @XOR
+cell 2 3 @new
+mark 2 3 good @word#2
+> The next three are easy: only XOR, without g.
+calc "" @next
+cell 3 1 @three
+cell 3 2 @three
+cell 3 3 @easy
+cell 4 1 @only
+cell 4 2 @only
+cell 4 3 @XOR
+cell 5 1 @without
+cell 5 2 @without
+cell 5 3 @g
+> Every word depends on the words before. So if you change one bit of the key, everything after it changes, too.
+light 1 @depends
+light 2 @change
+light 3 @bit
+light 4 @key
+light 5 @everything

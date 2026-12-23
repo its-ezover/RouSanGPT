@@ -1,0 +1,108 @@
+{
+ "topic": "What a cipher can't do",
+ "video_title": "What a cipher can't do",
+ "aliases": [
+  "attack surface",
+  "attack tree",
+  "why attacks work",
+  "vulnerabilities",
+  "going around encryption",
+  "security model",
+  "threat model"
+ ],
+ "chapter": 1,
+ "course": "Network Security",
+ "map_id": "attack_surface",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "The cipher is not the weak place",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "AES: nobody breaks it by trying keys",
+    "Attackers look for another way in"
+   ],
+   "narration": "AES with 128 bits is so strong that nobody can try all keys. The attackers know that, too. So they don't try. They steal the password, they use a mistake in a program, or they lie to your computer about who they are. A thief doesn't break the steel door when a window is open. In this course, we look at the windows."
+  },
+  {
+   "title": "Four attacks, and what the cipher does",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Flood: too many requests",
+    "Lie: a false address",
+    "Hole: a bug in a program",
+    "Trick: a mail to a person"
+   ],
+   "narration": "Take a web shop with perfect encryption. Somebody floods it with requests, and the shop is gone: encryption doesn't help. Somebody lies about the address of the shop: here a certificate helps, not the cipher alone. Somebody uses a mistake in the program of the shop: his attack arrives neatly encrypted. And somebody writes a false mail to an employee: she decrypts it and believes it. Each one needs a defence of its own."
+  },
+  {
+   "title": "The attack surface",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Every open port is a door",
+    "Every line of code can be wrong",
+    "Every person can be tricked"
+   ],
+   "narration": "The attack surface is everything an attacker can touch. On the network, it is every open port. In the software, it is every place where data from outside comes in: a form, a file, a header. And then there are the people. You can't make a system perfect, but you can make it small. A service that isn't running can't be attacked. So the first step is always: turn off what you don't need."
+  },
+  {
+   "title": "An attack tree",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The root is the goal",
+    "The branches are the ways to it",
+    "Close the cheapest one first"
+   ],
+   "narration": "How do you find out what to protect first? Draw a tree. At the top stands the goal of the attacker, for example: get into Sara's bank account. Below stand the ways to it: get her password, attack the bank, or take over her connection. Each of them has ways of its own. The password, for example, he can guess, he can read it on a note, or he asks her for it with a false mail. Now write down how hard each way is. The attacker takes the easiest one, so close this one first."
+  },
+  {
+   "title": "Several walls, one behind the other",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "No wall is perfect",
+    "Firewall, updates, few rights, backups"
+   ],
+   "narration": "Every wall has holes. So we build several of them, one behind the other. The firewall keeps most strangers out. If one gets through, the program is up to date, and his attack doesn't work. If it does work, the program has few rights, and he can't do much. And if everything goes wrong, there is a backup. This is called defence in depth."
+  },
+  {
+   "title": "Summary: What a cipher can't do",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Attackers go around the cipher, not through it.",
+    "The attack surface: ports, code and people.",
+    "An attack tree shows the cheapest way in.",
+    "Defence in depth: several walls, one behind the other."
+   ],
+   "narration": "Ask first what can go wrong, and only then which tool helps."
+  }
+ ],
+ "pause_question": {
+  "question": "A shop uses HTTPS everywhere. An attacker sends a harmful text into its search field. Does HTTPS stop him?",
+  "answer": "No. HTTPS brings his text to the shop, safely encrypted. The program of the shop has to check what comes in."
+ }
+}

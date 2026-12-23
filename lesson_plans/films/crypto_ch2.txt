@@ -1,0 +1,300 @@
+# divisibility_gcd/0 board | What is left over?
+grid s .06 .08 .0615 .14 84 78 | 1 1 2 2 3 3 4 4 5 5 6 6 | 1 1 2 2 3 3 4 4 5 5 6 6 {"kind":"accent"}
+box a .885 .15 330 120 | 24 = 4 × 6 | nothing is left {"kind":"good","hidden":true}
+grid t .06 .56 .0615 0 84 78 | 1 2 3 4 5 6 7 · · · · {"kind":"warn","hidden":true}
+box b .885 .56 330 120 | 11 = 1 × 7 + 4 | 4 are left {"kind":"bad","hidden":true}
+> You have 24 sweets and 6 children. Everybody gets 4, and nothing is left. So we say: 6 divides 24.
+light s1..s24 @sweets
+show a @nothing
+light a @divides
+> Now you have 11 sweets and 7 children. Everybody gets 1, and 4 are left.
+show t1..t11 @11
+light t1..t11 @children
+light t8..t11 @left
+show b @left
+> The 1 is the quotient: how often it fits. The 4 is the remainder: what's left over.
+light b t1..t7 @quotient
+light b t8..t11 @remainder
+> This always works. And the remainder is always smaller than the number of children, because otherwise, everybody would get one more.
+light t8..t11 @smaller
+note b "0 to 6, never 7" "good" @otherwise
+
+# divisibility_gcd/1 board | What do they share?
+box a .15 .06 260 90 | 60 {"kind":"accent"}
+box b .15 .34 260 90 | 24 {"kind":"accent"}
+grid d .38 .2 .095 0 140 88 | 1 2 3 4 6 12 {"hidden":true}
+box c .15 .62 260 90 | 8 {"kind":"warn","hidden":true}
+box e .15 .88 260 90 | 15 {"kind":"warn","hidden":true}
+box f .5 .75 520 100 | only 1 | relatively prime {"kind":"good","hidden":true}
+> Which numbers divide 60 and also 24? There are six of them, and the biggest one is 12.
+light a b @divide
+show d1..d6 @six
+light a b d6 @12
+> It's the greatest common divisor. We write: the gcd of 60 and 24 is 12.
+note d6 "gcd(60, 24) = 12" "good" @gcd
+> A minus sign changes nothing. And the gcd of a number and 0 is the number itself, because every number divides 0.
+note b "or -24" "warn" @minus
+note a "gcd(60, 0) = 60" "warn" @itself
+> Now take 8 and 15. They share nothing, only the 1. So we call them relatively prime.
+note a "" @Now
+note b "" @Now
+show c e @8
+light c e @share
+show f @relatively
+light c e f @prime
+> Look: 8 isn't a prime number, and 15 isn't one, either. But together, they're relatively prime. RSA has to check exactly this.
+light c @8
+light e @15
+light f @together
+note f "RSA checks this" "warn" @RSA
+
+# modular_arithmetic/1 table | Make it small whenever you like
+columns modulo 8 | the big way | the small way
+cells the numbers | 11 and 15 | 3 and 7
+cells add | 26 → 2 | 10 → 2
+cells multiply | 165 → 5 | 21 → 5
+> When do you take the remainder: at the end, or at the beginning? It doesn't matter. Let's test it, with 11 and 15, modulo 8.
+cell 1 1 @test
+cell 1 2 @11
+> The big way: first add. 11 plus 15 is 26, and that is 2 modulo 8.
+cell 2 1 @add
+cell 2 2 @26
+> The small way: first, 11 becomes 3, and 15 becomes 7. Together, that's 10, and again, it's 2.
+cell 1 3 @3
+cell 2 3 @10
+mark 2 2 good @again
+mark 2 3 good @again
+> Multiplying works, too. 165 is 5 modulo 8, and 3 times 7 is 21, and that's also 5.
+cell 3 1 @Multiplying
+cell 3 2 @165
+cell 3 3 @21
+mark 3 2 good @also
+mark 3 3 good @also
+> Why is that so useful? RSA multiplies huge numbers, again and again. It makes them small after every step, so they never grow.
+light 1 @huge
+light 3 @again
+calc "small after every step" "good" @step
+
+# modular_arithmetic/2 table | Dividing without fractions
+columns 3 times | modulo 8 | 2 times | modulo 8
+cells 3 · 1 = 3 | 3 | 2 · 1 = 2 | 2
+cells 3 · 2 = 6 | 6 | 2 · 2 = 4 | 4
+cells 3 · 3 = 9 | 1 | 2 · 3 = 6 | 6
+cells – | – | 2 · 4 = 8 | 0
+> Adding and multiplying always work. But dividing? Here, there are only the numbers from 0 to 7, and no fractions.
+light 1 @only
+> So we look for a partner: which number, times 3, gives 1? This partner is called the multiplicative inverse.
+cell 1 1 @3
+cell 1 2 @3+0.4
+cell 2 1 @partner#2
+cell 2 2 @partner#2
+> 3 times 3 is 9, and that's 1 modulo 8. So 3 is its own partner.
+cell 3 1 @9
+cell 3 2 @modulo
+mark 3 2 good @partner
+> Now the 2. We get 2, 4, 6 and 0, and then it begins again. There's never a 1, so 2 has no partner.
+cell 1 3 @2
+cell 1 4 @2+0.3
+cell 2 3 @4
+cell 2 4 @4
+cell 3 3 @6
+cell 3 4 @6
+cell 4 3 @0
+cell 4 4 @0
+mark 4 4 bad @never
+> The rule: a number has a partner only if it shares no divisor with 8, except 1.
+light 3 @partner
+calc "gcd(3, 8) = 1: yes.   gcd(2, 8) = 2: no" "warn" @divisor
+> And if you calculate modulo a prime number, then every number has one, only the 0 doesn't.
+calc "modulo a prime: everybody has a partner, except 0" "good" @prime
+
+# extended_euclid_inverse/0 board | The gcd, built from both numbers
+box a .15 .12 300 110 | a = 26 {"kind":"accent"}
+box b .15 .5 300 110 | b = 11 {"kind":"accent"}
+box e .47 .31 380 120 | Euclid | only the gcd
+box g .82 .31 380 120 | gcd = 1 {"kind":"good","hidden":true}
+box x .5 .8 1200 100 | 3 × 26 + (-7) × 11 = 1 {"kind":"warn","hidden":true}
+> Euclid's algorithm tells you the greatest common divisor of two numbers. For 26 and 11, it's 1.
+arrow a e "" @two
+arrow b e "" @two
+arrow e g "" @26
+show g @1
+light g @1
+> The extended one tells you more: how to build this 1 from the two numbers.
+light a b g @build
+show x @build+0.4
+> Here, you take 26 three times, and 11 minus seven times. 78 minus 77, that's 1.
+light a x @three
+light b x @minus
+note x "78 - 77 = 1" "good" @78
+> Why do we want that? Because these numbers give us an inverse, and RSA needs one for its secret key.
+light x g @inverse
+note g "for the key of RSA" "warn" @RSA
+> The divisions are the same as before. There are only two more columns, and they remember how each number was built.
+light e @divisions
+note e "+ two columns: x and y" "good" @columns
+
+# fermat_euler/3 table | The number comes back
+columns a = 3, modulo 10 | the power | the last digit
+cells 3^1 | 3 | 3
+cells 3^2 | 9 | 9
+cells 3^3 | 27 | 7
+cells 3^4 | 81 | 1
+cells 3^5 | 243 | 3
+> Euler's theorem works for every modulus, not only for primes. Let's take the powers of 3, modulo 10.
+row 1 @powers
+row 2 @3
+row 3 @modulo
+> The totient of 10 is 4. So the fourth power must be 1. And yes: 81 ends with a 1.
+row 4 @fourth
+mark 4 3 good @ends
+calc "a^φ(n) = 1 (mod n), if a and n share nothing" "good" @1#2
+> For a prime number, that's just Fermat again. But now comes the important part: multiply once more.
+row 5 @multiply
+> The 3 has come back! One power more, and the number is itself again.
+mark 5 3 warn @back
+mark 1 3 warn @back
+calc "a^(φ(n) + 1) = a (mod n)" "warn" @power
+> RSA is built on this. The first power hides the message. The second one completes the circle, and the message appears again.
+light 2 @hides
+light 5 @circle
+
+# miller_rabin/0 board | How do you recognize a prime?
+box q .5 .05 900 90 | is this number prime? it has 300 digits {"kind":"warn"}
+box a .2 .34 560 120 | first sign | a^(n - 1) is 1 {"kind":"accent","hidden":true}
+box b .8 .34 560 120 | second sign | only 1 or -1 squared is 1 {"kind":"accent","hidden":true}
+box c .5 .74 1300 100 | n = 13:   n - 1 = 12 = 2 × 2 × 3 {"hidden":true}
+> RSA needs prime numbers with hundreds of digits. You can't divide by every smaller number. That would take longer than the universe is old.
+light q @digits
+note q "divide by everything?" "warn" @divide
+note q "takes forever" "bad" @longer
+> But a prime number behaves in a special way, and we can check that. The first sign is Fermat's theorem.
+note q "" @behaves
+show a @first
+light a @theorem
+> The second sign: if you square a number and get 1, then it was 1 or minus 1. With a prime, nothing else is possible.
+show b @second
+light b @square
+note b "nothing else" "good" @else
+> The Miller-Rabin test checks both at the same time. For that, it takes all the twos out of n minus 1.
+light a b @both
+show c @twos
+light c @twos
+> For 13, that's 12: two times two times three. The three is odd, so here it stops.
+light c @12
+note c "k = 2 twos, and q = 3" "good" @odd
+
+# miller_rabin/3 table | Lucky once, lucky twice
+columns tests | he is lucky every time
+cells 1 | less than 1 in 4
+cells 2 | less than 1 in 16
+cells 5 | less than 1 in 1,000
+cells 10 | less than 1 in 1,000,000
+> The test said: perhaps prime. How much is that worth? A false number can be lucky with one value of a.
+light 1 @lucky
+> But mathematicians have proved that this happens less than once in four times.
+row 1 @four
+> So we do it again, with a new random number. Now it must be lucky twice: less than 1 in 16.
+row 2 @twice
+> After five tests, it's 1 in a thousand. After ten, it's less than one in a million.
+row 3 @five
+row 4 @ten
+mark 4 2 good @million
+> That isn't a proof. But at some point, it's more likely that your computer makes a mistake.
+calc "not a proof, but safe enough" "good" @mistake
+
+# miller_rabin/5 table | Three ways, one winner
+columns the way | is it sure? | time for 200 bits
+cells try all divisors | yes | 37 million million years
+cells AKS (2002) | yes | much shorter
+cells Miller-Rabin | almost | a moment
+> Why don't we simply try all divisors, up to the square root? The answer would be sure.
+cell 1 1 @try
+cell 1 2 @sure
+> But look at the price. For 200 bits, that's 2 to the 100 steps. Even a fast computer needs millions of millions of years.
+calc "2^(200/2) = 2^100 steps" "bad" @200
+cell 1 3 @years
+mark 1 3 bad @years
+> For a long time, nobody knew a way that is sure and also fast. In 2002, three mathematicians from India found one: AKS.
+calc "" @long
+cell 2 1 @2002
+cell 2 2 @found
+cell 2 3 @AKS
+> But for our numbers, Miller-Rabin is still faster. And after some rounds, it's sure enough.
+cell 3 1 @numbers
+cell 3 3 @faster
+cell 3 2 @sure
+mark 3 3 good @enough
+
+# chinese_remainder/2 table | Three parts, one number
+columns modulo | remainder | the others | partner | together
+cells 3 | 2 | 5 · 7 = 35 | 2 | 140
+cells 5 | 3 | 3 · 7 = 21 | 1 | 63
+cells 7 | 2 | 3 · 5 = 15 | 1 | 30
+> Let's do all three soldiers' rows now. The remainders are 2, 3 and 2, modulo 3, 5 and 7.
+cell 1 1 @rows
+cell 1 2 @2
+cell 2 1 @3
+cell 2 2 @3
+cell 3 1 @7
+cell 3 2 @7
+> For each one, multiply the other two moduli. For the 3, that's 5 times 7, so 35.
+cell 1 3 @35
+cell 2 3 @35+0.6
+cell 3 3 @35+1.0
+> Then comes the partner that makes a 1 out of it. 35 is 2 modulo 3, and 2 times 2 is 4, so 1.
+cell 1 4 @partner
+cell 2 4 @1#2
+cell 3 4 @1#2+0.4
+mark 1 4 good @4
+> Now multiply the three numbers in each row.
+cell 1 5 @three
+cell 2 5 @each
+cell 3 5 @row
+> Each part is right for its own modulus, and it's 0 for the two others. So we can simply add them: 233.
+light 1 @own
+light 2 @others
+calc "140 + 63 + 30 = 233" "warn" @add
+> The product of all moduli is 105. So we take 233 modulo 105, and there it is: 23.
+light 3 @moduli
+calc "3 · 5 · 7 = 105" "warn" @105
+calc "233 mod 105 = 23" "good" @23
+
+# chinese_remainder/3 table | Check it, and use it
+columns 23 divided by | remainder | right?
+cells 3 | 2 | yes
+cells 5 | 3 | yes
+cells 7 | 2 | yes
+> Always check your answer, it only takes a moment. 23 divided by 3 leaves 2.
+cell 1 1 @3
+cell 1 2 @2
+mark 1 2 good @2
+cell 1 3 @2+0.4
+> Divided by 5, it leaves 3. And divided by 7, it leaves 2. Perfect.
+cell 2 1 @5
+cell 2 2 @3
+cell 2 3 @3
+cell 3 1 @7
+cell 3 2 @2
+cell 3 3 @Perfect
+
+## board | One big number, or two small ones
+box m .16 .18 420 120 | one big number | 600 digits {"kind":"bad"}
+box p .55 .06 460 100 | modulo p: 300 digits {"kind":"accent","hidden":true}
+box q .55 .34 460 100 | modulo q: 300 digits {"kind":"accent","hidden":true}
+box r .9 .2 260 120 | the result {"kind":"good","hidden":true}
+box s .5 .74 900 100 | RSA decrypts about 4 times faster {"kind":"good","hidden":true}
+> And what is it good for, besides counting soldiers? You can replace one huge number by several small ones.
+light m @huge
+show p q @small
+arrow m p "" @small
+arrow m q "" @small
+> You calculate with the small ones, and that's much faster. Only at the end, you put them together.
+light p q @calculate
+show r @end
+arrow p r "" @together
+arrow q r "" @together
+> RSA does this when it decrypts. Its modulus is a product of two primes, so it works with numbers that are half as long.
+light p q @primes
+show s @half
+light s @half

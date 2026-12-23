@@ -1,0 +1,137 @@
+{
+ "topic": "GNS3 and a MikroTik router",
+ "video_title": "GNS3 and a MikroTik router",
+ "aliases": [
+  "gns3",
+  "mikrotik",
+  "routeros",
+  "winbox",
+  "chr cloud hosted router",
+  "vpcs",
+  "virtual pc in gns3",
+  "safe mode",
+  "emulator and simulator",
+  "router os commands"
+ ],
+ "chapter": 5,
+ "course": "Computer Networks Lab",
+ "map_id": "gns3_mikrotik",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "Not a simulation: the real software",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Packet Tracer pretends",
+    "GNS3 runs the real system of the router"
+   ],
+   "narration": "Packet Tracer is a simulation. It knows only what its programmers have built in. GNS3 is different: it starts the real operating system of a router in a small virtual machine. So everything works as on a real device, also the mistakes. For that, it needs more memory, and you must bring the software of the router yourself. Install it on your own system, and not inside a virtual machine, because a virtual machine in a virtual machine is slow."
+  },
+  {
+   "title": "A router for nothing",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "MikroTik CHR: made for virtual machines",
+    "The free licence: 1 Mbps for each port"
+   ],
+   "narration": "The software of Cisco costs money. The company MikroTik has a version of its router system for virtual machines, called CHR. With the free licence, everything works, but each port sends only one megabit per second. For exercises, that is enough. The first login is the name admin, with an empty password. So the first thing you do on a real one is to set a password."
+  },
+  {
+   "title": "Another language, the same ideas",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Commands look like folders",
+    "print shows, add makes, set changes"
+   ],
+   "narration": "If you know Cisco, you know everything already, only the words are different. The commands stand in groups, like folders. First you say where, then what: in the group ip address, add an address. The word print shows a list. There is no \"no shutdown\", because the ports are on. And you don't have to save, because every line counts at once.",
+   "code": [
+    "| [admin@MikroTik] > /system identity set name=R1",
+    "| [admin@R1] > /ip address add address=10.0.1.1/24 interface=ether1",
+    "| [admin@R1] > /ip address add address=10.0.2.1/24 interface=ether2",
+    "| [admin@R1] > /ip address print"
+   ]
+  },
+  {
+   "title": "The small PCs",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "VPCS: a PC that can only ping",
+    "One line for the address and the gateway"
+   ],
+   "narration": "For the PCs, you don't need whole computers. GNS3 brings very small ones, called VPCS. They can do almost nothing: take an address, and ping. That is all you need for testing. In one line, you write the address with its mask, and behind it the gateway. Don't forget save, or it is gone after the next start. The switch in GNS3 has no command line at all, it just works.",
+   "code": [
+    "| PC1> ip 10.0.1.10/24 10.0.1.1",
+    "| PC1> save",
+    "| PC1> ping 10.0.2.10"
+   ]
+  },
+  {
+   "title": "Safe mode: the net under the rope",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Ctrl and X: on and off",
+    "If your connection breaks, everything goes back"
+   ],
+   "narration": "You configure a router that is far away, and with one wrong line, you cut your own connection. Now somebody must drive there. MikroTik has something good against that, the safe mode. Press Ctrl and X, and from now on, the router remembers every change. If the connection breaks, it takes all of them back. If everything works, press Ctrl and X once more, and they stay."
+  },
+  {
+   "title": "In the lab, step by step",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Two networks, one router, two small PCs"
+   ],
+   "narration": "What you should see: the ping works without a single route, because the router knows both networks from its own ports. For the report, step 5 is the best part: a table with the task on the left, and the commands of Cisco and MikroTik next to it.",
+   "steps": [
+    "Make a new project, and drag in one MikroTik router and two VPCS.",
+    "Start everything, open the console of the router, and log in as admin.",
+    "Give the router a name and two addresses, and look at them with print.",
+    "Give both PCs an address and a gateway, and ping from one to the other.",
+    "Do the same exercise in Packet Tracer, and write both versions next to each other."
+   ]
+  },
+  {
+   "title": "Summary: GNS3 and MikroTik",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "GNS3 runs the real software of the router.",
+    "MikroTik CHR is free, with 1 Mbps for each port.",
+    "print, add, set: other words, the same ideas.",
+    "Safe mode takes changes back when the connection breaks."
+   ],
+   "narration": "Whoever has understood the network can learn any router in one afternoon."
+  }
+ ],
+ "pause_question": {
+  "question": "On a Cisco router, you forgot \"no shutdown\", and the port was off. Can this happen on a MikroTik router, too?",
+  "answer": "No, there the ports are on from the beginning. But it can still have a wrong address, or a firewall rule that blocks."
+ }
+}

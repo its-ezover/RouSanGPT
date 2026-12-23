@@ -1,0 +1,616 @@
+# packet_tracer_ipv6/1 terminal | Turn IPv6 on
+set {"title":"Router R1","prompt":"R1(config)#"}
+> A Cisco router knows IPv6. But it's lazy: it doesn't pass on the packets of others, until you write this line. Many people forget it, and then they search for hours.
+light @lazy
+type "ipv6 unicast-routing" @others
+note 1 "without it: no routing" "bad" @forget
+light 1 @hours
+> Then every port gets its address. There's no mask any more. You only write the length of the network, and that's almost always 64.
+type "interface g0/0" @port
+type "ipv6 address 2001:db8:1::1/64" "R1(config-if)#" @address
+note 3 "/64, no mask" "good" @length
+> You can also give the router a short link-local address, for example fe80, two colons, 1. So you recognise it later.
+type "ipv6 address fe80::1 link-local" "R1(config-if)#" @short
+note 4 "that's R1!" "good" @recognise
+> On all its ports, it may be the same one. Why? Because it only counts on its own cable, like a first name in a family.
+light 4 @same
+note 4 "the same on every port" "good" @cable
+> And the old friend is still with us: no shutdown.
+type "no shutdown" "R1(config-if)#" @old
+
+# packet_tracer_ipv6/3 network | The way there, and the way back
+node a laptop 0 .35 | 2001:db8:1::
+node r1 router .27 .35 | R1
+node r2 router .73 .35 | R2
+node b laptop 1 .35 | 2001:db8:2::
+link a r1
+link r1 r2 "2001:db8:a::"
+link r2 b
+> Routing works just like before. R1 doesn't know the network on the right, so you must tell it.
+light r1 @before
+note r1 "right side?" "warn" @right
+> You write the network with its length, and then the next router.
+note r1 "" @write
+table r1 "R1" ["network","next"] [["2001:db8:2::/64","2001:db8:a::2"]] @network
+send a b "ping" @next
+> And as before, R2 needs a route as well, or the answer doesn't come back.
+table r2 "R2" ["network","next"] [["2001:db8:1::/64","2001:db8:a::1"]] @R2
+send b a "reply" "ack" @answer
+## terminal | Only a new word in front
+set {"title":"Router R1","prompt":"R1(config)#"}
+> The command has only one new word in front: ipv6. The rest is the same.
+type "ipv6 route 2001:db8:2::/64 2001:db8:a::2" @command
+note 1 "network, next router" "good" @rest
+> For everything else, there's the default route again. In IPv6, all the zeros are only two colons, and then slash zero. That's the shortest address in the world.
+type "ipv6 route ::/0 2001:db8:a::2" @default
+note 2 "::/0 = everything" "good" @slash
+light 2 @shortest
+
+# packet_tracer_ipv6/4 terminal | Check it
+set {"title":"Router R1","prompt":"R1#"}
+> The commands for looking have the same names as before, only with ipv6 in the middle. So there's nothing new to learn.
+type "show ipv6 interface brief" @commands
+note 1 "before: show ip interface brief" @before
+type "show ipv6 route" @nothing
+note 2 "before: show ip route" @learn
+> In the list of the ports, every port has two lines: one with fe80, and the global address.
+light 1 @list
+note 1 "2 lines: fe80 + global" "good" @two
+> Then ping from the PC.
+type "ping 2001:db8:2::10" "C:\\>" @ping
+## network | No more shouting
+node a laptop .06 .28 | PC1
+node s switch .5 .28 | switch
+node b laptop .94 .28 | PC2
+node c laptop .5 .95 | PC3
+link a s
+link s b
+link s c
+> Watch it in the simulation mode. Something is missing: there's no ARP in IPv6!
+light a @simulation
+note a "no ARP" "warn" @ARP
+> Instead, you see messages of ICMPv6. They're called NDP. They ask the same thing: who has this address?
+note a "NDP: who has ::10?" @NDP
+send a s "NDP" @ask
+> But they only ask a small group, and not everybody. So PC3 can go on sleeping.
+send s b "NDP" @small
+light a b @group
+note c "zzz …" "good" @sleeping
+send b a "me!" "ack" @sleeping
+
+# packet_tracer_ipv6/5 table | In the lab, step by step
+columns step | what you do | what you should see
+cells 1 | ipv6 unicast-routing on both routers | routing is on
+cells 2 | global address on every port, /64 | fe80 + global
+cells 3 | the PCs: Auto Config | 2 addresses on each PC
+cells 4 | routes in both directions, ping | replies
+cells 5 | show ip route, show ipv6 route | both work
+> Take your network with two routers, and write ipv6 unicast-routing on both. Do it first, so you can't forget it.
+cell 1 1
+cell 1 2 @unicast-routing
+cell 1 3 @first
+> Give every port a global address, for example 2001:db8:1::1, with a 64.
+cell 2 1 @Give
+cell 2 2 @global
+cell 2 3 @64
+> Set the PCs to Auto Config, and look what they get. Each one has two addresses. The one with fe80 only works on its own cable.
+cell 3 1 @Set
+cell 3 2 @Auto
+cell 3 3 @two
+mark 3 3 good @fe80
+calc "fe80: only on this cable" "warn" @cable
+> The gateway is an address with fe80, too. Don't be afraid, that's right.
+light 3 @gateway
+calc "gateway: fe80::1 is right" "good" @right
+> Is there only fe80 on the PC? Then the first step is missing on your router.
+calc "only fe80? → step 1!" "bad" @only
+mark 1 2 warn @first
+> Write the routes in both directions, and ping from PC to PC.
+calc "" @routes
+cell 4 1 @routes
+cell 4 2 @directions
+cell 4 3 @ping
+> Last, compare the two routing tables. IPv4 still works, right next to IPv6. That belongs into your report.
+cell 5 1 @Last
+cell 5 2 @tables
+cell 5 3 @works
+calc "report: IPv4 and IPv6 side by side" "good" @report
+
+# packet_tracer_vlans/2 terminal | Are they really apart?
+set {"title":"Switch S1","prompt":"S1#"}
+> The VLANs are made. But don't believe it, check it. Look at the list first.
+type "show vlan brief" @check
+light 1 @list
+> Every port stands behind its VLAN. 1 to 5 are the students, and 6 to 10 are the teachers.
+out "10   STUDENTS   active   Fa0/1, Fa0/2, Fa0/3, Fa0/4, Fa0/5" @port
+out "20   TEACHERS   active   Fa0/6, Fa0/7, Fa0/8, Fa0/9, Fa0/10" @port+0.4
+mark 2 good @students
+mark 3 warn @teachers
+> And the other ports? Nobody has moved them, so they are all still in VLAN 1. That's where every port begins.
+light 1 @other
+note 1 "all others: VLAN 1" @still
+## network | The ping test
+node a laptop .05 .2 | 192.168.1.10
+node b laptop .05 .85 | 192.168.1.11
+node s switch .5 .5 | S1
+node c laptop .95 .5 | 192.168.1.12
+link a s "VLAN 10"
+link b s "VLAN 10"
+link s c "VLAN 20"
+> Now ping. Inside VLAN 10, it works.
+send a b "ping" @Inside
+send b a "reply" "ack" @works
+> From VLAN 10 to VLAN 20, it doesn't. Look at the addresses: they would fit together. It doesn't help.
+light a c @20
+send a s "ping" @fit
+drop s "no way" @help
+> In the simulation mode, you see why. The ARP question goes only to the ports of the same VLAN. So the other PC never even hears it.
+light @simulation
+send a s "ARP?" @ARP
+send s b "ARP?" @only
+note c "heard nothing" "bad" @never
+
+# packet_tracer_vlans/4 table | In the lab, step by step
+columns step | what you do | what you should see
+cells 1 | 4 PCs, 1 switch, 1 network | every ping works
+cells 2 | VLAN 10 and 20, two PCs in each | 2 groups in the list
+cells 3 | ping again | the other VLAN: no answer
+cells 4 | second switch, same VLANs, trunk | pings through the trunk
+cells 5 | simulation: look at the tag | 4 bytes more
+> Connect four PCs to one switch, all in the same network. Check every ping. It must work before, or you'll learn nothing later.
+cell 1 1
+cell 1 2 @four
+cell 1 3 @ping
+> Make VLAN 10 and VLAN 20, and put two PCs into each.
+cell 2 1 @Make
+cell 2 2 @20
+cell 2 3 @two
+> Ping again. Which ones still work? Into the other VLAN, there's no answer, although all PCs are in the same IP network. The switch doesn't look at IP addresses at all.
+cell 3 1 @again
+cell 3 2 @again+0.3
+cell 3 3 @answer
+mark 3 3 bad @although
+calc "a switch never looks at the IP" "warn" @IP#2
+> Add a second switch with the same VLANs, and make the cable between them a trunk.
+calc "" @second
+cell 4 1 @second
+cell 4 2 @VLANs
+cell 4 3 @trunk
+> Now look at the frame in the simulation mode, on the trunk. It has 4 bytes more. On the way to the PC, they're gone again.
+cell 5 1 @look
+cell 5 2 @simulation
+cell 5 3 @4
+mark 5 3 good @bytes
+light 5 @gone
+> Show both frames in your report, with the tag and without it.
+calc "report: the frame with tag, and without" "good" @both
+
+# packet_tracer_intervlan/0 network | Two VLANs that want to talk
+node a laptop .05 .3 | student
+node s switch .5 .3 | switch
+node p printer .95 .3 | printer
+node r router .5 .95 | R1 {"hidden":true}
+link a s "VLAN 10"
+link s p "VLAN 20"
+link s r
+> The students are in VLAN 10. They want to print, but the printer is in VLAN 20. Of course it is.
+light a @10
+note a "print!" @print
+light p @printer
+> The switch will never let this frame across. That was our idea with the VLANs, wasn't it?
+send a s "print" @switch
+drop s "not across!" @across
+note a "" @idea
+note s "VLANs = apart" "good" @VLANs
+> Each VLAN is a network of its own. This one is 192.168.10.0, and that one is 192.168.20.0. And who stands between two networks? Always a router.
+note s "" @network
+note a "192.168.10.0/24" "accent" @192.168.10.0
+note p "192.168.20.0/24" "warn" @192.168.20.0
+show r @router
+light r @router
+## board | One port for each VLAN?
+box r .5 .06 520 110 | the router R1 {"kind":"accent"}
+grid v .13 .44 .148 0 210 90 | VLAN~10 VLAN~20 VLAN~30 VLAN~40 VLAN~50 VLAN~60 {"hidden":true}
+box m .5 .74 900 90 | 10 VLANs = 10 ports {"hidden":true,"kind":"bad"}
+> So we take one port of the router for every VLAN? Two VLANs, two ports, and two cables. That works.
+light r @port
+show v1 @Two
+arrow r v1 "" @Two
+show v2 @two
+arrow r v2 "" @two
+> But then the school gets a third VLAN, and a fourth, and a fifth. With ten VLANs, you would need ten ports. Your router has only two.
+light r v1 v2 @school
+show v3 @third
+arrow r v3 "" @third
+show v4 @fourth
+arrow r v4 "" @fourth
+show v5 v6 @fifth
+arrow r v5 "" @fifth
+arrow r v6 "" @fifth+0.3
+show m @ten
+light m r @only
+> We need a trick: all VLANs over one single cable.
+light v1..v6 @trick
+light r @single
+
+# packet_tracer_intervlan/2 network | The switch needs a trunk, too
+node a laptop .03 .28 | gateway .10.1
+node s switch .4 .28 | S1
+node r router .92 .28 | R1
+node b laptop .4 .95 | gateway .20.1
+link a s "VLAN 10"
+link b s "VLAN 20"
+link s r "g0/1"
+> The router is ready. Now the switch. The cable to the router carries both VLANs. So this port of the switch must be a trunk.
+light r @router
+light s-r @cable
+note s "g0/1: trunk" "good" @trunk
+> What if you forget it? Then the frames come without a tag. The router looks at them, and doesn't know what to do.
+note s "forgotten …" "bad" @forget
+send s r "no tag" "bad" @without
+note r "which VLAN??" "bad" @know
+> With the trunk, every frame brings its number.
+note s "g0/1: trunk" "good" @trunk
+send s r "10 | frame" @brings
+note r "aha, VLAN 10" "good" @number
+> The ports of the PCs stay access ports. And each PC takes the subinterface of its own VLAN as its gateway.
+note r "" @access
+light a-s b-s @access
+light a b @gateway
+note a "10 → .10.1" "good" @own
+## terminal | Two lines
+set {"title":"Switch S1","prompt":"S1(config)#"}
+> On the switch, that's two lines: the port to the router, and the word trunk.
+type "interface g0/1" @port
+type "switchport mode trunk" "S1(config-if)#" @trunk
+note 2 "carries all VLANs" "good" @trunk+0.9
+
+# packet_tracer_intervlan/4 network | Check it step by step
+node a laptop .04 .55 | PC1
+node s switch .36 .55 | S1
+node r router .68 .55 | R1
+node b laptop .36 1 | PC2
+link a s "VLAN 10"
+link s r "trunk"
+link s b "VLAN 20"
+> Don't ping the other PC first. Go in small steps. First, ping your own gateway.
+light a @first
+send a r "ping .10.1" @own
+send r a "reply" "ack" @own+2.4
+> If that fails, there are three suspects: the VLAN of your port, the trunk, and the number behind dot1Q.
+light a-s @fails
+note a "right VLAN?" "warn" @VLAN
+note s "trunk?" "warn" @trunk
+note r "dot1Q 10?" "warn" @number
+> If it works, ping the other gateway, and then the other PC.
+note a "" @works
+note s "" @works
+note r "" @works
+send a r "ping .20.1" @gateway
+send a s "ping" {"time":0.6} @then
+send s b "ping" {"time":0.6} @other#2
+> Does only the last step fail? Then the other PC has a wrong gateway. It hears you, but it can't answer.
+note a "no answer" "warn" @last
+light b @other
+note r "PC2: wrong gateway?" "bad" @wrong
+## terminal | Two commands for that
+set {"title":"R1 and S1","prompt":"R1#"}
+> Two commands show you all of this. One on the router: are the subinterfaces up? And one on the switch: is the trunk there?
+type "show ip interface brief" @router
+note 1 "the subinterfaces: up?" "good" @up
+light 1 @subinterfaces
+type "show interfaces trunk" "S1#" @switch
+note 2 "is g0/1 a trunk?" "good" @trunk
+> By the way, in large networks, a multilayer switch does this work inside of itself. There's no trip up and down the cable, so it's much faster.
+light 1 @large
+light 2 @multilayer
+note 2 "multilayer switch: faster" @faster
+
+# packet_tracer_intervlan/5 table | In the lab, step by step
+columns step | what you do | what you should see
+cells 1 | an IP network for each VLAN | new PC addresses
+cells 2 | the port to R1: trunk | both VLANs on it
+cells 3 | no shutdown + subinterfaces | g0/0.10 and g0/0.20: up
+cells 4 | the gateways of the PCs | .10.1 and .20.1
+cells 5 | ping VLAN 10 to 20, follow it | up: tag 10, down: tag 20
+> Give each VLAN its own IP network. So the PCs need new addresses.
+cell 1 1
+cell 1 2 @network
+cell 1 3 @addresses
+> Make the port to the router a trunk.
+cell 2 1 @port
+cell 2 2 @router
+cell 2 3 @trunk
+> Now the router. Turn on the real port, and make one subinterface for each VLAN.
+cell 3 1 @router
+cell 3 2 @real
+cell 3 3 @subinterface
+> Set the gateway of each PC to the subinterface of its VLAN.
+cell 4 1 @gateway
+cell 4 2 @PC
+cell 4 3 @subinterface
+> Then ping from VLAN 10 to VLAN 20, and follow the frame. It goes over the same cable two times: up with tag 10, and down with tag 20.
+cell 5 1 @ping
+cell 5 2 @follow
+cell 5 3 @up
+mark 5 3 good @down
+> Does only one VLAN work? Then compare the numbers behind encapsulation dot1Q with your VLANs.
+light 3 @only
+calc "dot1Q 10 = VLAN 10?" "warn" @compare
+> But the most common mistake is a different one: no shutdown is missing on the real port. Then all subinterfaces are off at once.
+calc "" @different
+mark 3 2 bad @shutdown
+calc "all off? no shutdown on g0/0!" "bad" @off
+
+# packet_tracer_stp/0 network | A second cable, just to be safe
+node h laptop .06 .4 | half the building
+node a switch .32 .4 | S1
+node b switch .72 .4 | S2
+node p server .97 .4 | server
+link h a
+link a b "one cable"
+link b p
+> Two switches, and one cable between them. It works for years. And then somebody moves a table.
+send h p "work" @works
+cut a b @table
+> The cable is broken, and half of the building is offline. Everybody calls you.
+note h "offline!" "bad" @offline
+note a "ring ring" "warn" @calls
+> So next time, you put in a second cable. If one breaks, there's still the other one. A good idea! And a dangerous one.
+note h "" @time
+note a "good idea …" "good" @good
+note b "… dangerous!" "bad" @dangerous
+## board | An IP packet dies, a frame doesn't
+box c .5 .05 1000 100 | two cables = a circle {"kind":"warn"}
+box i .24 .32 660 110 | an IP packet | has a TTL {"hidden":true}
+box j .24 .68 660 110 | TTL 0: it dies | the circle ends {"hidden":true,"kind":"good"}
+box f .76 .32 660 110 | an Ethernet frame | has no TTL {"hidden":true}
+box g .76 .68 660 110 | it never dies | round and round, forever {"hidden":true,"kind":"bad"}
+> Why dangerous? Because two cables make a circle. Things can go round and round.
+light c @circle
+note c "round and round …" "warn" @round
+> With an IP packet, that isn't so bad. It has a TTL. Every router takes one away, and at zero, the packet dies.
+note c "" @IP
+show i @packet
+light i @TTL
+show j @zero
+arrow i j "" @zero
+light j @dies
+> But inside of your LAN, there are only switches and Ethernet frames. And a frame has no TTL. So it never dies.
+show f @frames
+light f @TTL
+show g @never
+arrow f g "" @never
+light g @dies
+
+# packet_tracer_stp/3 board | Who is the root?
+box n .5 .05 1100 100 | the number of a switch = priority + MAC address {"kind":"accent"}
+box a .18 .34 500 120 | S1 | 32768 + 0060.2f1a.0b31 {"hidden":true}
+box b .5 .34 500 120 | S2 | 32768 + 0001.6458.6542 {"hidden":true}
+box c .82 .34 500 120 | S3 | 32768 + 00d0.ba11.22c4 {"hidden":true}
+box r .5 .74 900 100 | the smallest number becomes the root {"hidden":true,"kind":"good"}
+> The switches choose a root. But who is it? Each switch has a number. First comes a priority, and then its MAC address.
+light n @number
+note n "first the priority, then the MAC" @priority
+> Normally, the priority is 32768 on all of them. So nobody is better than the others.
+note n "" @Normally
+show a @32768
+show b @32768+0.3
+show c @32768+0.6
+light a b c @better
+> The smallest number wins. If the priorities are the same, the MAC address decides. Here, that's S2.
+show r @smallest
+light a b c r @same
+light b r @S2
+note b "the root" "good" @S2
+> And that's often the oldest switch in the building, somewhere in the cellar, under the dust. A bad choice!
+note b "the oldest one!" "bad" @oldest
+light b @cellar
+## terminal | Name the root yourself
+set {"title":"Switch S1","prompt":"S1(config)#"}
+> So decide it yourself. Take the switch in the middle of your network, and write this line there.
+type "spanning-tree vlan 1 root primary" @network
+note 1 "I'm the root now" "good" @there
+> Then go back, and look at the result with show spanning-tree.
+type "end" @back
+type "show spanning-tree" "S1#" @show
+
+# packet_tracer_stp/4 timeline | Why is it orange for so long?
+host switch | port Fa0/1
+host laptop | your PC
+> You plug in a PC. The light is orange, and nothing works. Is the switch broken? No, it's only careful.
+send "hello?" {"from":1,"to":0,"kind":"warn"} @nothing
+note 0 "orange" "warn" @orange
+note 1 "nothing works" "bad" @broken
+> For 15 seconds, it only listens. Is there perhaps another switch behind this port? Then there could be a circle.
+gap 30
+note 0 "listen: 15 s" "warn" @15
+note 0 "a switch there?" "warn" @another
+> Then it learns addresses, for another 15 seconds. That's half a minute in all, long enough for a coffee.
+gap 60
+note 0 "learn: 15 s" "warn" @learns
+note 1 "still waiting …" @half
+> And now the light is green, and the frames go through.
+gap 30
+send "hello!" {"from":1,"to":0} @green
+note 0 "green" "good" @green
+## terminal | Skip the waiting
+set {"title":"Switch S1","prompt":"S1(config)#"}
+> Behind a normal PC, there's no circle. So for this port, you can skip the waiting. The word is portfast, and it's green at once.
+type "interface f0/1" @port
+type "spanning-tree portfast" "S1(config-if)#" @portfast
+note 2 "green at once" "good" @green
+> But never do that between two switches! Exactly there, a circle can begin.
+note 2 "only for PCs!" "bad" @never
+mark 2 warn @circle
+
+# packet_tracer_stp/5 table | In the lab, step by step
+columns step | what you do | what you should see
+cells 1 | 2 switches, 2 cables, 2 PCs | a circle
+cells 2 | wait for the lights | one stays orange
+cells 3 | show spanning-tree on both | "This bridge is the root"
+cells 4 | long ping, delete the green cable | some lost, then it goes on
+cells 5 | make the other one the root | another port is blocked
+> Connect two switches with two cables, and put one PC on each side.
+cell 1 1
+cell 1 2 @two
+cell 1 3 @cables
+> Wait until the lights have changed. Which port stays orange? Exactly one is blocked, and it's never on the root.
+cell 2 1 @Wait
+cell 2 2 @lights
+cell 2 3 @orange
+mark 2 3 warn @blocked
+calc "never on the root" "warn" @never
+> Now look with show spanning-tree, on both switches. Only one says: This bridge is the root.
+calc "" @look
+cell 3 1 @look
+cell 3 2 @both
+cell 3 3 @bridge
+mark 3 3 good @root
+> Start a long ping, and delete the green cable. Count the lost pings. Some are gone, and then it goes on, all by itself.
+cell 4 1 @long
+cell 4 2 @green
+cell 4 3 @lost
+mark 4 3 good @itself
+> Last, make the other switch the root, and look again. Which port is blocked now?
+cell 5 1 @Last
+cell 5 2 @other
+cell 5 3 @blocked
+> For your report, draw the picture two times, before and after. And write who the root is.
+calc "report: 2 pictures + who is the root" "good" @picture
+light 3 @root
+
+# packet_tracer_acl/2 table | Standard or extended?
+columns the list looks at | standard | extended
+cells who sends it? | yes | yes
+cells where to? | no | yes
+cells which protocol? | no | yes
+cells which port? | no | yes
+> There are two kinds of lists. A standard list is simple. It only looks at the sender. This PC may pass, and that one may not.
+cell 1 1 @simple
+cell 1 2 @sender
+> It doesn't see where the packet wants to go, or what it wants there. Like a guard who only reads your name.
+cell 2 1 @where
+cell 2 2 @go
+cell 3 1 @what
+cell 3 2 @what+0.3
+cell 4 1 @guard
+cell 4 2 @name
+> An extended list looks at everything: who, where to, which protocol, and which port.
+cell 1 3 @who
+cell 2 3 @where
+cell 3 3 @protocol
+cell 4 3 @port
+mark 4 3 good @port+0.3
+## terminal | Web yes, FTP no
+set {"title":"Router R1","prompt":"R1(config)#"}
+> An example. The students may open the web page of the server. But they may not use its FTP. So first the line that forbids: deny.
+type "" "R1(config)#" @example
+note 1 "web page: yes, FTP: no" @web
+type "access-list 100 deny tcp 192.168.10.0 0.0.0.255 host 192.168.2.10 eq 21" @first
+> Read it like a sentence. Deny TCP, from the network of the students, to this one server, if the port is 21, so FTP.
+light 2 @Read
+mark 2 bad @server
+> And the second line: permit the rest. The web page is in this rest, so it works.
+type "access-list 100 permit ip any any" @permit
+note 3 "web page: OK" "good" @page
+
+# packet_tracer_acl/3 table | The mask is upside down
+columns  | 1 | 2 | 3 | 4
+cells always | 255 | 255 | 255 | 255
+cells minus the mask | 255 | 255 | 255 | 192
+cells = wildcard mask | 0 | 0 | 0 | 63
+> Behind the network, there's something strange in our list: 0.0.0.255. Is that a typing mistake? No. It's a wildcard mask, and it works the other way round.
+calc "0.0.0.255" "warn" @strange
+calc "0 = must be equal, 255 = doesn't matter" "good" @wildcard
+> A 0 means: this part must be equal. And 255 means: I don't care what stands here.
+calc "0 = must be equal" "good" @0
+calc "255 = I don't care" "warn" @255
+> How do you get it? Take the normal mask, and subtract each part from 255. Let's try it with 255.255.255.192.
+calc "" @get
+row 1 @each
+row 2 @try
+> 255 minus 255 is 0, three times. And 255 minus 192 is 63. So your wildcard mask is 0.0.0.63.
+cell 3 1 @minus
+cell 3 2 @0
+cell 3 3 @0+0.3
+cell 3 4 @0+0.6
+cell 3 5 @63
+mark 3 5 good @63
+calc "255 – 192 = 63" "good" @63
+light 3 @wildcard
+> And for one single computer, you don't need any mask. Just write the word host, and its address.
+calc "one computer?" @single
+calc "host 192.168.2.10 = only this one" "good" @host
+
+# packet_tracer_acl/4 terminal | Hang the list on a port
+set {"title":"Router R1","prompt":"R1(config)#"}
+> Your list is written. And what happens? Nothing at all. A list in a drawer doesn't stop anybody.
+light @Nothing
+type "" @Nothing
+note 1 "a list alone does nothing" "warn" @drawer
+> You must hang it on a port, and say in which direction it works. In means: packets that come into the router here.
+type "interface g0/0" @port
+type "ip access-group 100 in" "R1(config-if)#" @direction
+note 3 "in = into the router" "good" @into
+> Later, show access-lists tells you what's in the list, and how often it was used.
+type "show access-lists" "R1#" @show
+## network | Close to whom?
+node a laptop .04 .35 | students
+node r1 router .35 .35 | R1
+node r2 router .66 .35 | R2
+node s server .97 .35 | server
+link a r1
+link r1 r2
+link r2 s
+> But which port? An extended list knows exactly what it wants. So hang it close to the sender. Then a forbidden packet doesn't make the whole way for nothing.
+light r1 @extended
+note r1 "extended: here" "good" @close
+send a r1 "FTP" @sender
+drop r1 "FTP" @packet
+> A standard list only knows the sender. If you hang it here, the students can't go anywhere any more. It blocks far too much.
+note r1 "standard: too early!" "bad" @here
+send a r1 "web page" "warn" @anywhere
+drop r1 "web page" @blocks
+> So hang it close to the receiver, at the last door before the server.
+note r1 "" @receiver
+note r2 "standard: here" "good" @last
+light r2 @last
+light r2 s @server
+
+# packet_tracer_acl/5 table | In the lab, step by step
+columns step | what you do | what you should see
+cells 1 | build it, check every ping | everything works
+cells 2 | one sentence: what is forbidden? | your rule on paper
+cells 3 | list + port, test both parts | one fails, one works
+cells 4 | show access-lists | the numbers count up
+cells 5 | remove the last permit | nothing works any more
+> Build the network, and check that every ping works. Only then, write the list.
+cell 1 1
+cell 1 2 @check
+cell 1 3 @works
+> Write down one sentence: what should be forbidden, and what must still work?
+cell 2 1 @sentence
+cell 2 2 @forbidden
+cell 2 3 @work
+> Now write the list, and hang it on the right port. Then test both parts of your sentence.
+cell 3 1 @list
+cell 3 2 @port
+cell 3 3 @both
+> The forbidden ping says: Destination host unreachable. This comes from the router. That's different from Request timed out, where nobody answers.
+mark 3 3 bad @forbidden
+calc "Destination host unreachable: the router says no" "bad" @Destination
+calc "Request timed out: nobody answers" "warn" @Request
+> Look with show access-lists. Behind each line, a number counts how many packets it has caught.
+calc "" @Look
+cell 4 1 @Look
+cell 4 2 @access-lists
+cell 4 3 @counts
+> Take away the last permit, and test again. What happens, and why? You know the invisible line.
+cell 5 1 @Take
+cell 5 2 @permit
+cell 5 3 @happens
+mark 5 3 bad @invisible
+> For your report, write your sentence from step 2, and next to it, a picture of both tests.
+calc "report: the sentence + both tests" "good" @sentence
+light 2 @step

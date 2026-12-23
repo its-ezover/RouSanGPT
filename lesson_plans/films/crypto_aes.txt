@@ -1,0 +1,472 @@
+# aes_structure/0 board | A competition for the whole world
+box a .1 .25 270 120 | 1997 | the call is open
+box b .37 .25 270 120 | June 1998 | 15 ciphers
+box c .63 .25 270 120 | August 1999 | 5 are left
+box d .9 .25 270 120 | October 2000 | one winner {"kind":"accent"}
+box r .5 .74 760 120 | Rijndael, from Belgium | today: AES {"kind":"good","hidden":true}
+> In 1997, everybody in the world could send in a cipher for the new standard.
+light a @everybody
+> 21 ciphers came, and in June 1998, 15 of them were accepted. Then the best experts attacked every one of them, in public, for years.
+arrow a b "" @accepted
+light b @came
+note b "attack them!" "bad" @attacked
+> In August 1999, only five were left. And in October 2000, there was a winner: Rijndael, from Belgium. We call it AES.
+arrow b c "" @five
+light c @left
+arrow c d "" @October
+light d @winner
+show r @Rijndael
+> That's why we trust it. Not because it's secret, but because so many have tried to break it.
+light r @trust
+light b c d @secret
+light r @tried
+> In November 2001, it became an official standard. Its name is FIPS 197.
+light d r @official
+note r "FIPS 197" "good" @FIPS
+
+# aes_structure/3 board | Two halves, or the whole block
+box d1 .14 .2 300 120 | DES: left half | stays the same
+box d2 .34 .2 300 120 | DES: right half | changes {"kind":"accent"}
+box a1 .76 .2 620 120 | AES: the whole block | every byte changes {"kind":"accent"}
+box d3 .24 .62 600 110 | 16 rounds {"kind":"warn","hidden":true}
+box a3 .76 .62 620 110 | 10, 12 or 14 rounds {"kind":"good","hidden":true}
+> DES changes only one half of the block in every round. The other half just waits.
+light d2 @one
+light d1 @waits
+> AES changes all 16 bytes, in every single round.
+light a1 @all
+> So it mixes faster, and it needs fewer rounds.
+show d3 @faster
+show a3 @fewer
+> So AES isn't a Feistel cipher. It simply repeats the same round, again and again, with the whole block.
+note a1 "not a Feistel cipher" "good" @Feistel
+light a1 a3 @repeats
+
+# aes_structure/5 board | Times 2, the way AES does it
+grid a .3 .1 .062 0 90 100 | 1 0 0 1 0 1 0 1 {"kind":"accent"}
+box al .13 .1 200 100 | 95
+grid b .3 .42 .062 0 90 100 | 0 0 1 0 1 0 1 0 {"hidden":true}
+box bl .13 .42 200 100 | shifted {"hidden":true}
+box out .23 .42 90 100 | 1 {"kind":"bad","hidden":true}
+grid c .3 .74 .062 0 90 100 | 0 0 1 1 0 0 0 1 {"kind":"good","hidden":true}
+box cl .13 .74 200 100 | 31 {"kind":"good","hidden":true}
+> A byte in AES has 8 bits, and every result must fit into 8 bits again. Let's take 95, and multiply it by 2.
+light al a1..a8 @95
+> Times 2 means: everything moves one place to the left.
+show b1..b8 @left
+show out @left
+> But now a 1 has fallen off at the front. Nine bits are too many.
+light out @fallen
+note out "too many" "bad" @Nine
+> So we mix in a constant, 1B, and the result is 31. One byte in, one byte out.
+light b1..b8 @mix
+hide bl out @constant
+note out "" @constant
+show c1..c8 cl @31
+> Why 1B? AES has a fixed polynomial: x^8 + x^4 + x^3 + x + 1. In bits, that's 1 0001 1011. The first 1 takes away the one that fell off, and the rest is 1B.
+light a1 @polynomial
+light c1..c8 @bits
+note c4 "1 0001 1011 = 1, then 1B" "good" @first
+light c1..c8 cl @rest
+> For bigger numbers than 2, you do this step again and again. And adding two bytes is simply XOR.
+note c4 "" @bigger
+light a1..a8 @again
+light b1..b8 @again+0.6
+light c1..c8 @XOR
+
+# aes_structure/6 board | Sixteen bytes become a square
+grid r .04 .02 .0613 0 90 80 | 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16
+grid s .38 .24 .08 .17 110 84 | 1 5 9 13 | 2 6 10 14 | 3 7 11 15 | 4 8 12 16 {"hidden":true,"kind":"accent"}
+> AES takes 16 bytes, one after the other.
+light r1..r16 @bytes
+> It writes them into a square, called the State. The first four go down, not to the right.
+show s1 s5 s9 s13 @square
+show s2 s6 s10 s14 @four
+show s3 s7 s11 s15 @four+0.4
+show s4 s8 s12 s16 @four+0.8
+> Some steps work on the rows, and others on the columns.
+light s1 s2 s3 s4 @rows
+light s1 s5 s9 s13 @columns
+> So every byte gets mixed in two directions.
+light s1..s16 @two
+
+# aes_structure/11 table | Longer key, more rounds
+columns key | rounds | words of key material
+cells 128 bits | 10 | 44
+cells 192 bits | 12 | 52
+cells 256 bits | 14 | 60
+> With the shortest key, 128 bits, AES makes 10 rounds.
+cell 1 1 @128
+cell 1 2 @10
+> With 192 bits, there are 12. And with 256 bits, 14.
+cell 2 1 @192
+cell 2 2 @12
+cell 3 1 @256
+cell 3 2 @14
+> And how much key does it need? Every round takes 4 words.
+note 1 "4 words each" @4
+> One more key is mixed in before the start. So for 10 rounds, it is 4 times 11.
+cell 1 3 @11
+mark 1 3 good @11
+> With 12 rounds, it is 4 times 13, and with 14 rounds, 4 times 15.
+cell 2 3 @13
+cell 3 3 @15
+> That's where the names come from: AES-128, AES-192 and AES-256. But a round key always has 128 bits, and so has a block.
+light 1 @names
+light 2 @names+1.6
+light 3 @names+3
+calc "block: 128 bits      round key: 128 bits" "good" @round
+mark 1 1 good @round
+> And the key material in bytes: 44 words are 176 bytes, 52 words are 208, and 60 words are 240.
+calc "44 · 4 = 176 bytes" "warn" @44
+light 1 @44
+calc "52 · 4 = 208 bytes" "warn" @52
+light 2 @52
+calc "60 · 4 = 240 bytes" "warn" @60
+light 3 @60
+
+# aes_structure/12 board | From the first step to the last
+box k0 .1 .12 280 100 | AddRoundKey {"kind":"warn"}
+box s1 .1 .5 260 90 | SubBytes
+box s2 .36 .5 260 90 | ShiftRows
+box s3 .62 .5 260 90 | MixColumns
+box s4 .88 .5 280 90 | AddRoundKey {"kind":"warn"}
+box e1 .1 .84 260 90 | SubBytes {"hidden":true}
+box e2 .36 .84 260 90 | ShiftRows {"hidden":true}
+box e3 .88 .84 280 90 | AddRoundKey {"kind":"warn","hidden":true}
+box nm .62 .84 260 90 | no MixColumns {"hidden":true}
+> Before the first round, AES already mixes in a key.
+light k0 @key
+arrow k0 s1 "" @key+0.6
+> Then nine rounds, and each one has the same four steps.
+light s1 @nine
+light s2 @each
+light s3 @same
+light s4 @four
+note s2 "9 times" "good" @steps
+> The tenth round is shorter. It has no MixColumns.
+show e1 e2 e3 @tenth
+arrow e1 e2 "" @shorter
+show nm @MixColumns
+arrow e2 nm "" @MixColumns+0.3
+arrow nm e3 "" @MixColumns+0.6
+> Look where the key stands: at the very beginning and at the very end. So nobody can undo a step without the key.
+light k0 e3 @beginning
+note e3 "locked" "good" @undo
+## table | What does each step do for us?
+columns the step | what kind? | what is it good for?
+cells SubBytes | substitution | confusion, and not linear
+cells ShiftRows | permutation | diffusion
+cells MixColumns | substitution | diffusion
+cells AddRoundKey | substitution (XOR) | the secret
+> Three of the steps put something new in place of the old byte. That's a substitution.
+cell 1 1 @Three
+cell 1 2 @substitution
+cell 3 1 @new
+cell 3 2 @substitution+0.3
+cell 4 1 @old
+cell 4 2 @substitution+0.6
+> Only ShiftRows is a permutation: the bytes stay the same, and they change places.
+cell 2 1 @ShiftRows
+cell 2 2 @permutation
+light 2 @places
+> SubBytes hides the connection between the key and the ciphertext. That's confusion. And it isn't linear.
+light 1 @SubBytes
+cell 1 3 @confusion
+mark 1 3 good @linear
+> ShiftRows and MixColumns spread every small change. That's diffusion.
+cell 2 3 @ShiftRows
+cell 3 3 @MixColumns
+mark 2 3 good @diffusion
+mark 3 3 good @diffusion
+> The key alone isn't enough, and the other three alone aren't enough, either. Only together, they're strong.
+cell 4 3 @key
+light 1 2 3 @three
+light 1 2 3 4 @together
+
+# aes_structure/13 table | Every step has a way back
+columns encrypting | decrypting
+cells SubBytes: a table | the inverse table
+cells ShiftRows: to the left | to the right
+cells MixColumns: a matrix | the inverse matrix
+cells AddRoundKey: XOR | the same XOR again
+> Every step of AES can be undone. SubBytes has a second table, which leads back.
+cell 1 1 @SubBytes
+cell 1 2 @back
+> ShiftRows simply shifts to the other side.
+cell 2 1 @ShiftRows
+cell 2 2 @other
+> MixColumns has a second matrix, with the numbers 0E, 0B, 0D and 09.
+cell 3 1 @MixColumns
+cell 3 2 @second
+mark 3 2 warn @0E
+> And the XOR with the key undoes itself. You just do it once more.
+cell 4 1 @XOR
+cell 4 2 @once
+mark 4 2 good @more
+> And the round keys come in the opposite order: the last one first.
+light 4 @opposite
+## table | Decrypting, step by step
+columns when | the steps
+cells the start | AddRoundKey, with the last key
+cells 9 rounds | shift back, inverse table, AddRoundKey, inverse matrix
+cells round 10 | shift back, inverse table, AddRoundKey
+> Decrypting also begins with a round key. But it's the last one, w40 to w43.
+row 1 @Decrypting
+mark 1 2 warn @last
+> Then come nine rounds. First shift back, then the inverse table, then the key, and then the inverse matrix.
+cell 2 1 @nine
+cell 2 2 @shift
+light 2 @matrix
+> And the tenth round has only three steps, again without the matrix. That's why everything fits together, and the old text comes back.
+row 3 @tenth
+mark 3 2 good @three
+light 1 2 3 @fits
+
+# aes_structure/14 board | Only one step knows a secret
+box a .13 .3 330 130 | SubBytes | everybody knows it
+box b .38 .3 330 130 | ShiftRows | everybody knows it
+box c .63 .3 330 130 | MixColumns | everybody knows it
+box d .88 .3 330 130 | AddRoundKey | needs the key {"kind":"good"}
+box x .38 .78 1000 110 | without the key: anybody can undo it {"kind":"bad","hidden":true}
+> Three of the four steps use no key. You find them in every book.
+light a @Three
+light b @four
+light c @key
+> So on their own, they protect nothing. Anybody could undo them.
+show x @nothing
+light x a b c @undo
+> Only AddRoundKey brings in a secret. It locks the other three.
+hide x @Only
+light d @secret
+note a "locked" "good" @locks
+note b "locked" "good" @locks+0.2
+note c "locked" "good" @locks+0.4
+
+# aes_subbytes/1 board | A byte as a polynomial
+grid b .15 .2 .1 0 130 100 | 1 0 0 1 0 1 0 1 {"kind":"accent"}
+grid p .15 .5 .1 0 130 84 | x^7 x^6 x^5 x^4 x^3 x^2 x 1
+box r .5 .82 1000 100 | x^7 + x^4 + x^2 + 1 {"kind":"good","hidden":true}
+> Here is the byte 95, bit by bit.
+light b1..b8 @bit
+> Every place has a power of x, from x to the 7 down to 1.
+light p1..p8 @power
+> Where a 1 stands, we take the power. Where a 0 stands, we take nothing.
+light b1 b4 b6 b8 p1 p4 p6 p8 @1
+> So the byte 95 is this polynomial. It's the same byte, only written in another way.
+show r @polynomial
+
+# aes_subbytes/2 board | A number times its inverse is 1
+box a .2 .3 340 130 | 95
+box x .42 .3 90 90 | ×
+box b .62 .3 340 130 | ? {"kind":"warn"}
+box b2 .62 .3 340 130 | 8A {"kind":"good","hidden":true}
+box e .8 .3 90 90 | =
+box one .93 .3 150 130 | 1 {"kind":"accent"}
+box w .5 .8 1300 100 | the extended Euclidean algorithm finds it, with polynomials {"hidden":true}
+> The first step of the S-box looks for a partner. Which byte, times 95, gives exactly 1?
+light a @95
+light one @1
+> We can't see it. But the extended Euclidean algorithm finds it, just like with normal numbers.
+show w @Euclidean
+> It is 8A. Every byte has such a partner. Only the zero has none, so it stays zero.
+hide b @8A
+show b2 @8A
+light b2 @partner
+
+# aes_subbytes/6 board | A lookup, and nothing else
+box i1 .14 .16 220 96 | EA
+box i2 .14 .4 220 96 | 04
+box i3 .14 .64 220 96 | 65
+box i4 .14 .88 220 96 | 85
+box t .5 .52 420 460 | the S-box | 256 stored answers {"kind":"accent"}
+box o1 .86 .16 220 96 | 87 {"kind":"good","hidden":true}
+box o2 .86 .4 220 96 | F2 {"kind":"good","hidden":true}
+box o3 .86 .64 220 96 | 4D {"kind":"good","hidden":true}
+box o4 .86 .88 220 96 | 97 {"kind":"good","hidden":true}
+> Nobody calculates this again for every byte. There are only 256 bytes, so all answers fit into one table.
+light t @table
+> It's filled once, row by row, with the answers for 00 up to FF.
+note t "00 to FF" "good" @00
+light t @FF
+> A byte goes in on the left, for example EA. The table says: 87.
+arrow i1 t "" @EA
+arrow t o1 "" @87
+show o1 @87
+> The next three work the same way. No calculating, only looking up.
+arrow i2 t "" @next
+arrow t o2 "" @three
+show o2 @three
+arrow i3 t "" @three
+arrow t o3 "" @same
+show o3 @same
+arrow i4 t "" @same
+arrow t o4 "" @way
+show o4 @way
+
+# aes_shiftrows/2 board | Without ShiftRows: four small ciphers
+grid s .2 .08 .2 .17 260 80 | a e i m | b f j n | c g k o | d h l p {"kind":""}
+box w .5 .82 1200 100 | four ciphers of only 32 bits {"kind":"bad","hidden":true}
+> MixColumns mixes four bytes, but only inside one column.
+light s1 s5 s9 s13 @inside
+> The next column doesn't notice anything. Nor does the third one.
+light s2 s6 s10 s14 @next
+light s3 s7 s11 s15 @third
+> Without ShiftRows, it would stay like that in all ten rounds. Four small ciphers, side by side, and each one is easy to break.
+light s1..s16 @Without
+show w @small
+> ShiftRows sends the bytes of one column into all four. Now they really mix.
+hide w @ShiftRows
+light s1 s6 s11 s16 @all
+> Think of the 16 bytes in one long line: a, b, c, d, and so on. Then every byte that moves jumps by a multiple of 4 places.
+light s1 s5 s9 s13 @long
+light s1..s16 @line
+light s5..s16 @moves
+note s14 "4, 8 or 12 places" "warn" @multiple
+
+# aes_mixcolumns/1 board | One new byte from four old ones
+box a .14 .1 260 96 | first byte
+box b .14 .34 260 96 | second byte
+box c .14 .58 260 96 | third byte
+box d .14 .82 260 96 | fourth byte
+box m1 .42 .1 180 90 | × 2 {"kind":"warn"}
+box m2 .42 .34 180 90 | × 3 {"kind":"warn"}
+box m3 .42 .58 180 90 | × 1
+box m4 .42 .82 180 90 | × 1
+box x .66 .46 190 110 | XOR {"kind":"accent"}
+box n .88 .46 260 120 | new byte {"kind":"good","hidden":true}
+> Each column is multiplied by a fixed matrix, with the numbers 1, 2 and 3.
+light a b c d @column
+light m1 m2 m3 m4 @matrix
+> We calculate in the field with 2 to the 8 elements.
+light a b c d @field
+light a b c d x @elements
+> So a byte stays a byte.
+light x @stays
+> It looks difficult, but it says something simple. For the first new byte, take the first old one 2 times, and the second one 3 times.
+arrow a m1 "" @first#2
+light m1 @2
+arrow b m2 "" @second
+light m2 @3
+> The third and the fourth come in as they are.
+arrow c m3 "" @third
+arrow d m4 "" @fourth
+> Then we add all four. Adding means XOR here, so the result is one byte again.
+arrow m1 x "" @add
+arrow m2 x "" @add+0.2
+arrow m3 x "" @add+0.4
+arrow m4 x "" @add+0.6
+show n @result
+arrow x n "" @result
+> The other three rows of the matrix do the same, with the 2 and the 3 in other places.
+light m1 m2 @2
+
+# aes_mixcolumns/5 table | How fast one changed bit spreads
+columns after | bytes that have changed | out of 16
+cells the start | 1 | 6 %
+cells round 1 | 4 | 25 %
+cells round 2 | 16 | 100 %
+> Let's change one single bit of the text, and watch.
+row 1 @single
+> In the first round, MixColumns carries the change into one whole column. That's 4 bytes.
+row 2 @column
+mark 2 2 warn @4
+> In the second round, ShiftRows first spreads these four over all columns. And then MixColumns mixes again.
+cell 3 1 @second
+> Now all 16 bytes have changed. After only two rounds! And there are eight more.
+cell 3 2 @16
+cell 3 3 @16
+mark 3 2 good @only
+> The numbers 1, 2 and 3 are not random. They come from a linear code with the biggest possible distance.
+light 2 @random
+calc "2, 3, 1, 1: a linear code" "warn" @linear
+> So the bytes of a column mix as well as possible.
+calc "2, 3, 1, 1: the best mixing" "good" @column
+> After a few rounds, every bit that comes out depends on every bit that went in.
+light 3 @rounds
+calc "every bit depends on every bit" "good" @depends
+
+# aes_addroundkey_key_expansion/1 board | Always the same, except one thing
+box r1 .16 .24 380 110 | round 1 | S-box, matrix
+box r2 .5 .24 380 110 | round 2 | S-box, matrix
+box r3 .84 .24 380 110 | round 3 | S-box, matrix
+box k1 .16 .72 260 110 | round key 1 {"kind":"good"}
+box k2 .5 .72 260 110 | round key 2 {"kind":"warn"}
+box k3 .84 .72 260 110 | round key 3 {"kind":"accent"}
+> The S-box and the matrix are the same in every round, and everybody knows them.
+light r1 @same
+light r2 @every
+light r3 @knows
+arrow r1 r2 "" @same
+arrow r2 r3 "" @every
+> Only one thing is secret, and it's different every time: the round key.
+arrow k1 r1 "" @secret
+arrow k2 r2 "" @different
+arrow k3 r3 "" @round
+light k1 k2 k3 @key
+
+# aes_addroundkey_key_expansion/5 board | Expand once, use it a million times
+box k .1 .16 240 110 | your key {"kind":"warn"}
+box e .37 .16 300 110 | key expansion {"kind":"accent"}
+box w .75 .16 640 110 | 11 round keys | ready and waiting {"kind":"good","hidden":true}
+box b1 .2 .7 280 100 | block 1
+box b2 .5 .7 280 100 | block 2
+box b3 .8 .7 280 100 | block 1,000,000
+> At the beginning, AES makes all eleven round keys out of your key. This takes a moment.
+arrow k e "" @beginning
+arrow e w "" @eleven
+show w @eleven
+> After that, it never has to do it again. Every block uses the same eleven.
+arrow w b1 "" @Every
+arrow w b2 "" @same
+arrow w b3 "" @eleven
+> So the first block costs a bit more, and all the others are cheap.
+note b1 "a bit more" "warn" @first
+note b2 "cheap" "good" @cheap
+note b3 "cheap" "good" @cheap+0.2
+
+# aes_addroundkey_key_expansion/6 table | Why every round gets its own constant
+columns round | constant | without it
+cells 1 | 01 | the same recipe
+cells 2 | 02 | the same recipe
+cells 3 | 04 | the same recipe
+cells 10 | 36 | the same recipe
+> All round keys are made with the same recipe. That would be a present for an attacker, because he loves everything that repeats.
+cell 1 3 @recipe
+cell 2 3 @recipe+0.3
+cell 3 3 @recipe+0.6
+cell 4 3 @recipe+0.9
+mark 1 3 bad @repeats
+> So every round mixes in its own constant. It begins with 1, and it doubles.
+cell 1 1 @constant
+cell 1 2 @1
+cell 2 1 @doubles
+cell 2 2 @doubles
+cell 3 1 @doubles+0.5
+cell 3 2 @doubles+0.5
+> The doubling is done in the field of AES, with 1B. So in round 10, it's 36 in hex.
+light 3 @field
+cell 4 1 @10
+cell 4 2 @36
+> The constants are not secret. They only make sure that no two rounds are alike.
+light 4 @secret
+mark 4 2 good @alike
+
+## table | What else did they want?
+columns the wish | why?
+cells one part tells nothing | knowing some bits doesn't give you the others
+cells it can be undone | every step has a way back
+cells it's fast | on small and on big processors
+cells it spreads | one bit of the key changes many round keys
+cells it isn't linear | nobody solves it with equations
+> Its inventors had a list of wishes. If somebody knows a part of the key, he must not be able to calculate the rest.
+row 1 @part
+> It must be possible to undo it, and it must be fast on every processor.
+row 2 @undo
+row 3 @fast
+> A small difference in the key must spread into all the round keys. And it must not be linear, so that equations don't help.
+row 4 @spread
+row 5 @linear
+mark 5 2 good @equations
+> And it should be simple to describe, so that everybody can check it.
+calc "simple, so everybody can check it" "good" @simple

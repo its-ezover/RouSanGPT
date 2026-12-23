@@ -38,9 +38,41 @@ def font_path(bold=False):
     return font_manager.findfont("DejaVu Sans")
 
 
+INTER = Path(__file__).resolve().parent / "web" / "fonts"      # the letters of the page, for the drawings too
+
+
+@lru_cache(maxsize=None)
+def _signs(name):
+    """The signs that a font file has (Inter has no superscript letters, for example)."""
+    from fontTools.ttLib import TTFont                          # (comes with matplotlib)
+    with TTFont(INTER / name, lazy=True) as f:
+        return frozenset(f.getBestCmap())
+
+
+class _Letters(ImageFont.FreeTypeFont):
+    """Inter, and DejaVu Sans for a text with a sign that Inter does not have."""
+
+    def _for(self, text):
+        return super() if all(ord(c) in self.signs or c == "\n" for c in text) else self.other
+
+    def getmask2(self, text, *args, **kwargs):
+        return self._for(text).getmask2(text, *args, **kwargs)
+
+    def getlength(self, text, *args, **kwargs):
+        return self._for(text).getlength(text, *args, **kwargs)
+
+    def getbbox(self, text, *args, **kwargs):
+        return self._for(text).getbbox(text, *args, **kwargs)
+
+
 @lru_cache(maxsize=None)
 def font(size, bold=False):
-    return ImageFont.truetype(font_path(bold), size)
+    other, name = ImageFont.truetype(font_path(bold), size), "Inter-Bold.ttf" if bold else "Inter-Medium.ttf"
+    if not (INTER / name).is_file():
+        return other
+    letters = _Letters(str(INTER / name), size)
+    letters.signs, letters.other = _signs(name), other
+    return letters
 
 
 @lru_cache(maxsize=None)

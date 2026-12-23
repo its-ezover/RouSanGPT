@@ -1,0 +1,153 @@
+{
+ "topic": "Dynamic routing: RIP and OSPF",
+ "video_title": "Dynamic routing: RIP and OSPF",
+ "aliases": [
+  "dynamic routing",
+  "router rip",
+  "ripv2",
+  "router ospf",
+  "passive interface",
+  "no auto-summary",
+  "debug ip routing",
+  "show ip route",
+  "NES413 lab 4",
+  "networks lab 4"
+ ],
+ "chapter": 2,
+ "course": "Computer Networks Lab",
+ "map_id": "packet_tracer_dynamic",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "Why the routers should do it themselves",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "3 routers: easy by hand",
+    "30 routers: impossible",
+    "A broken cable changes everything"
+   ],
+   "narration": "Take three routers in a row, with a network behind each one. By hand, you would write two routes on every router, so six lines. With thirty routers, it would be hundreds. And when a cable breaks, somebody has to change them all, in the middle of the night. With dynamic routing, the routers tell each other what they know. You only switch it on, and say which of your own networks take part."
+  },
+  {
+   "title": "RIP, version 2",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "It tells its neighbours the whole table, every 30 seconds",
+    "network: only your own networks",
+    "passive-interface: no updates to the PCs"
+   ],
+   "narration": "First remove the static routes: write the same line with the word no in front. Then turn on RIP. Version 2 also sends the mask. Without \"no auto-summary\", RIP would make large classes out of your subnets. After the word network, you write the networks at your own ports, not the ones you want to reach. That is the most common mistake here. And no router lives behind the port to the PCs, so make it passive. Then no updates are sent there.",
+   "code": [
+    "$ R1(config)# router rip",
+    "$ R1(config-router)# version 2",
+    "$ R1(config-router)# no auto-summary",
+    "$ R1(config-router)# network 192.168.1.0",
+    "$ R1(config-router)# network 10.0.0.0",
+    "$ R1(config-router)# passive-interface g0/0"
+   ]
+  },
+  {
+   "title": "OSPF",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Every router knows the whole map",
+    "The mask is written the other way round",
+    "All of them are in area 0"
+   ],
+   "narration": "OSPF is Dijkstra at work. Every router tells all others about its links, so everybody has the same map, and calculates the best ways by itself. The number behind \"router ospf\" is only a name on this router. The mask is written the other way round, and that is called a wildcard mask: 0.0.0.255 instead of 255.255.255.0. For a /30, it is 0.0.0.3. And all routers must be in the same area, usually area 0.",
+   "code": [
+    "$ R1(config)# router ospf 1",
+    "$ R1(config-router)# network 192.168.1.0 0.0.0.255 area 0",
+    "$ R1(config-router)# network 10.0.0.0 0.0.0.3 area 0",
+    "$ R1(config-router)# passive-interface g0/0"
+   ]
+  },
+  {
+   "title": "Who found which route?",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "R: RIP, O: OSPF",
+    "[120/1]: how much it is trusted, and the cost"
+   ],
+   "narration": "Look at the table again. R means RIP, and O means OSPF. In the brackets are two numbers. The first one says how much the router trusts this source: smaller is better. A static route has 1, OSPF has 110, and RIP has 120. So if both run at the same time, you only see the routes of OSPF. The second number is the cost. For RIP, these are the hops, and for OSPF, it depends on the speed of the links.",
+   "code": [
+    "$ R1# show ip route",
+    "| O  192.168.2.0/24 [110/65] via 10.0.0.2, Serial0/0/0",
+    "$ R1# show ip protocols",
+    "$ R1# show ip ospf neighbor"
+   ]
+  },
+  {
+   "title": "Cut a cable",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The routers find another way",
+    "debug ip routing shows it live"
+   ],
+   "narration": "Add a cable between the first and the last router, so that there are two ways. Turn on \"debug ip routing\", start a long ping with ping -t, and delete one of the cables. A few pings are lost. In the debug lines, you see how the old route disappears and a new one comes in. Then the ping goes on. With static routes, it would stay broken until you change them by hand. At the end, turn the debugging off with undebug all.",
+   "code": [
+    "$ R1# debug ip routing",
+    "$ R1# undebug all"
+   ]
+  },
+  {
+   "title": "In the lab, step by step",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "First RIP, then OSPF, with the same network"
+   ],
+   "narration": "What you should see: in step 4, the lines with R disappear, and lines with O come in their place. RIP is still running, but the router trusts OSPF more, with 110 against 120. For the report, compare both: how many lines did you write, how long did the change take, and what does the second number in the brackets mean?",
+   "steps": [
+    "Take the network from the last week with three routers, and remove all static routes.",
+    "Turn on RIP on every router, and only name its own networks.",
+    "Look at the table. How many lines have an R, and what stands in the brackets?",
+    "Turn OSPF on as well. What happens to the lines with R?",
+    "Delete a cable, and measure with a long ping how long the change takes."
+   ]
+  },
+  {
+   "title": "Summary: dynamic routing",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "RIP and OSPF let the routers find the ways themselves.",
+    "After network, write only your own networks.",
+    "OSPF needs a wildcard mask and an area.",
+    "Smaller numbers are trusted more: static 1, OSPF 110, RIP 120."
+   ],
+   "narration": "You switch it on and name your own networks. The rest, and every change, is the work of the routers."
+  }
+ ],
+ "pause_question": {
+  "question": "RIP and OSPF both run, and both know a way to 10.5.0.0. Which one is in the routing table, and why?",
+  "answer": "The one of OSPF. Its administrative distance is 110, and the one of RIP is 120. The smaller number is trusted more."
+ }
+}

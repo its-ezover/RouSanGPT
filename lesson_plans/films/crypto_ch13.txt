@@ -1,0 +1,453 @@
+# authentication_factors/2 board | Why are there passwords everywhere?
+box p .22 .14 520 120 | a password | free {"kind":"good"}
+box c .78 .14 520 120 | a card, a finger | card + reader = money {"kind":"warn"}
+box p1 .22 .56 520 110 | forgotten? 1 minute {"hidden":true}
+box c1 .78 .56 520 110 | lost? some days {"hidden":true}
+> Most people think that a fingerprint or a card is safer. So why does every website still want a password?
+light c @card
+light p @password
+> The first reason is money. A password is free. But a card costs something, and every door needs a reader.
+light p @free
+light c @card
+note c "1000 cards, 50 readers …" "bad" @reader
+> The second reason: it's easy. You forget your password, and one minute later, you have a new one.
+note c "" @second
+show p1 @minute
+light p p1 @new
+> A new smart card takes some days. And nobody can give you a new thumb.
+show c1 @days
+light c c1 @days
+note c1 "a new thumb: never" "bad" @thumb
+
+# authentication_factors/3 board | Perfect, and real
+box a .18 .1 460 100 | you know it {"kind":"good"}
+box b .5 .1 460 100 | the computer can check it {"kind":"good"}
+box c .82 .1 460 100 | nobody can guess it {"kind":"good"}
+box q .5 .42 1200 90 | "What's the name of your cat?" {"kind":"warn","hidden":true}
+box i .5 .72 900 110 | Instagram | "Happy birthday, Mimi the cat!" {"kind":"bad","hidden":true}
+> A perfect password has three properties. You know it, the computer can check it, and nobody else can guess it.
+light a @know
+light b @check
+light c @guess
+> But many other things are used like passwords. Your PIN, your birthday, or the name of your cat. Websites ask for them when you've forgotten the real one.
+light a @used
+light b @PIN
+show q @cat
+light q @ask
+> And these things are no secrets. Your friends know them, and half of them stand on your Instagram page.
+show i @Instagram
+light q i @page
+> So the back door is often weaker than the front door.
+note q "the back door" "bad" @back
+light c @front
+
+# password_choice/1 table | How to make a good one
+columns the password | good?
+cells sara, 14022005 | no: first in every list
+cells P@ssw0rd | no: everybody knows this trick
+cells fR7$kq!2 | yes, but who remembers it?
+cells MbOe3feF | yes, and you never forget it
+> Names, words and dates are bad. They stand at the top of every attacker's list.
+row 1 @Names
+mark 1 2 bad @top
+> And he knows the simple tricks, too, like the zero for the o.
+row 2 @tricks
+mark 2 2 bad @zero
+> Random characters are good. But nobody can remember them.
+row 3 @Random
+mark 3 2 warn @remember
+> The way out is a sentence that only you know: My brother Omar eats 3 falafel every Friday.
+calc "My brother Omar eats 3 falafel every Friday" "warn" @brother
+> Take the first letter of every word. It looks like nonsense, but you'll never forget it.
+row 4 @letter
+mark 4 2 good @never
+> Only don't take this one. Now everybody knows it.
+calc "make your own sentence!" "good" @everybody
+
+# password_choice/3 table | People and rules
+columns the rule | what people really do
+cells a new one every month | sara1, sara2, sara3 …
+cells not one of the last five | change it 6 times, then the old one
+cells follow the instructions | 1 of 3 doesn't
+> What happens with rules? In the experiment, one of three people didn't do what they were told. And their passwords were easy to crack.
+row 3 @told
+mark 3 2 bad @crack
+> Many companies want a new password every month. So people take sara1, then sara2, then sara3.
+row 1 @month
+mark 1 2 bad @sara3
+> If the system remembers the last five, they change it six times in a row. And they're back at the old one.
+row 2 @five
+mark 2 2 bad @old
+> What really helps? A password from a sentence. And an administrator who tests all passwords himself, before an attacker does.
+calc "a sentence, and a test before the attacker" "good" @sentence
+
+# password_choice/4 board | Lost without any hacker
+box a .22 .1 560 110 | one password for everything {"hidden":true,"kind":"bad"}
+box b .78 .1 560 110 | still "admin" from the factory {"hidden":true,"kind":"bad"}
+box c .22 .48 560 110 | somebody just asks | 34 % tell it {"hidden":true,"kind":"bad"}
+box d .78 .48 560 110 | a program records your keys {"hidden":true,"kind":"bad"}
+box e .5 .82 1000 90 | one weak password is enough {"hidden":true,"kind":"warn"}
+> There are other ways to lose a password. You take the same one everywhere. Then it's only as safe as the worst website.
+show a @same
+light a @safe
+note a "as safe as the worst website" "warn" @worst
+> Many devices still have the password from the factory. It's admin, and everybody knows it.
+show b @factory
+light b @admin
+> And often, somebody simply asks. In a survey, 34 % of the people told their password. For a small present, it was 70 %.
+show c @asks
+light c @34
+note c "with a present: 70 %" "warn" @70
+> That's called social engineering. And there are programs that record every key that you press.
+show d @programs
+light d @press
+> One weak password is enough. So the attacker has most of the advantages.
+show e @enough
+light e @advantages
+
+# password_cracking/0 table | The numbers for the next four cases
+columns what | how many
+cells characters in a password | 8, each one of 128
+cells possible passwords | 128^8 = 2^56
+cells passwords in the stolen file | 1024 = 2^10
+cells words in the dictionary | about a million = 2^20
+cells chance that it's in there | 1 of 4
+> How much work is it to crack a password? Your slides have four cases, and all of them use the same numbers.
+light 1 @work
+light 2 @four
+> A password has 8 characters, and each one is one of 128. That makes 2 to the 56 passwords.
+row 1 @8
+row 2 @56
+> The stolen file has 1024 passwords, that's 2 to the 10.
+row 3 @1024
+> And Trudy has a dictionary with a million popular passwords. With a chance of one in four, a password is in it.
+row 4 @dictionary
+row 5 @chance
+> We count the hashes, because hashing takes the time. Comparing is almost free.
+calc "1 try = 1 hash" "good" @hashes
+
+# password_cracking/4 board | What do we learn from this?
+box m .5 .08 1100 100 | all the numbers help the attacker {"kind":"bad"}
+box u .22 .42 560 110 | 1024 users | he always finds one {"hidden":true}
+box s .78 .42 560 110 | with salt: 4 million hashes | a computer laughs {"hidden":true}
+box j .5 .78 1100 110 | attack your own system first | John the Ripper, L0phtCrack {"hidden":true,"kind":"good"}
+> Look at the last case again. With 1024 users, the attacker always finds somebody with a weak password.
+light m @case
+show u @1024
+light u @weak
+> The salt makes it more expensive. But 4 million hashes are nothing for a computer.
+show s @salt
+light s @nothing
+> So all the numbers are on the side of the attacker.
+light m @side
+> What can you do? Attack your own system first. Tools like John the Ripper show you who needs a better password.
+light m @do
+show j @first
+light j @Tools
+light j u @needs
+> But only do that with your own systems, or when the owner has asked you to.
+note j "only with permission" "warn" @owner
+
+# biometrics/0 board | You are your key
+box p .18 .1 420 100 | a password | you forget it {"kind":"warn"}
+box c .5 .1 420 100 | a card | you lose it {"kind":"warn"}
+box f .82 .1 420 100 | your finger | always there {"kind":"good"}
+grid b .12 .46 .19 0 280 90 | finger face voice iris walk {"hidden":true,"kind":"accent"}
+box q .5 .8 1000 100 | cheap and reliable? that's hard {"hidden":true}
+> You can forget a password, and you can lose a card. But your finger is always with you.
+light p @forget
+light c @lose
+light f @finger
+> A biometric is something that you are: your finger, your face, your voice, the iris in your eye, or even the way you walk.
+show b1 @finger
+show b2 @face
+show b3 @voice
+show b4 @iris
+show b5 @walk
+light b1..b5 @walk
+> Bruce Schneier, a famous expert, says it in four words: you are your key.
+light f @famous
+note f "you are your key" "good" @key
+> It could be better than a password. But it must also be cheap and reliable, and that isn't easy.
+show q @cheap
+light q @easy
+
+# biometrics/1 table | What would a perfect one look like?
+columns the property | it means | but in real life
+cells universal | everybody has it | some fingers are unreadable
+cells distinguishing | different for everybody | twins, similar hands
+cells permanent | stays for life | a cold changes your voice
+cells collectable | easy to measure | never 100 % sure
+> A perfect one has four properties. Everybody has it, and it's different for every person.
+cell 1 1 @Everybody
+cell 1 2 @Everybody
+cell 2 1 @different
+cell 2 2 @different
+> It stays the same for your whole life, and a machine can measure it easily.
+cell 3 1 @stays
+cell 3 2 @stays
+cell 4 1 @measure
+cell 4 2 @measure
+> But in real life, nothing is perfect. Some fingers can't be read by any machine. A cold changes your voice.
+cell 1 3 @fingers
+cell 3 3 @cold
+> Some people look very similar. And no measurement is ever completely certain.
+cell 2 3 @similar
+cell 4 3 @certain
+mark 4 3 warn @certain
+> And of course, it should also be reliable, safe, and easy to use.
+calc "reliable, safe, easy to use" "good" @reliable
+
+# biometrics/2 board | Learn once, recognize every day
+box e .24 .1 640 120 | 1. enrolment | the system learns you {"kind":"accent"}
+box r .76 .1 640 120 | 2. recognition | you stand at the door {"kind":"good"}
+box e1 .24 .48 640 100 | slow, but very exact {"hidden":true}
+box r1 .76 .48 640 100 | quick, simple, exact enough {"hidden":true}
+box d .24 .82 460 90 | the database {"hidden":true,"kind":"warn"}
+> There are two phases. In the first one, the enrolment, the system learns who you are. It measures your finger, maybe several times.
+light e @enrolment
+> This may take a while. But it must be exact, because every mistake stays in the database for years.
+show e1 @while
+show d @database
+arrow e1 d "" @database
+light e e1 d @mistake
+note d "a mistake stays for years" "bad" @years
+> In the second phase, you stand at the door. Now it must be quick and simple.
+light r @second
+show r1 @quick
+light r r1 @simple
+> It helps that you want to get in: you hold your finger still. A thief at the airport doesn't do that.
+note r1 "you hold still" "good" @still
+note r1 "a thief doesn't" "bad" @thief
+> Casinos in Las Vegas use cameras to find people who cheat. That's much harder, because these people don't want to be recognized.
+light e1 @cameras
+note e1 "a bad photo, from far away" "bad" @harder
+light r1 @want
+
+# biometrics/5 board | What can still go wrong?
+box a .22 .12 560 110 | your finger, on every glass {"hidden":true,"kind":"warn"}
+box b .78 .12 560 110 | a photo of your eye {"hidden":true,"kind":"warn"}
+box c .5 .46 760 110 | the software and the database behind it {"hidden":true,"kind":"bad"}
+box d .5 .8 1000 100 | stolen? you only have ten fingers {"hidden":true,"kind":"bad"}
+> Biometrics are hard to forge, but not impossible. You leave your fingerprint on every glass.
+show a @fingerprint
+light a @glass
+> Somebody can take a photo of your eye, with a good camera.
+show b @photo
+light b @camera
+> Or he doesn't touch you at all, and attacks the software and the database behind the reader.
+show c @attacks
+light c @database
+> And now the worst question: what do you do when your fingerprint is stolen? You change a password in one minute. But you only have ten fingers.
+show d @stolen
+light d @ten
+
+# biometric_examples/0 board | Compare the points
+box a .16 .12 400 110 | a line ends {"kind":"accent"}
+box b .5 .12 400 110 | a line splits {"kind":"accent"}
+box m .84 .12 400 110 | = minutia {"kind":"warn","hidden":true}
+grid s .14 .5 .24 0 330 100 | picture clearer points compare {"hidden":true}
+box r .5 .82 900 90 | 14 of 16 points fit: it's you {"hidden":true,"kind":"good"}
+> Look at your finger. Some lines end, and some lines split into two. These points are called minutia.
+light a @end
+light b @split
+show m @minutia
+> In 1892, Francis Galton used them to sort fingerprints. And he showed that they don't change over the years.
+light m @Galton
+note m "the same for life" "good" @years
+> A computer still does it like that. It takes a picture, makes it clearer, and marks the points.
+note m "" @computer
+show s1 @picture
+show s2 @clearer
+arrow s1 s2 "" @clearer
+show s3 @points
+arrow s2 s3 "" @points
+> Then it compares them with the points in the database. They never fit perfectly. So it asks: do enough of them fit?
+show s4 @compares
+arrow s3 s4 "" @compares
+light s4 @perfectly
+show r @enough
+light r @fit#2
+
+# biometric_examples/1 table | The shape of your hand
+columns what | how good?
+cells enrolment | one minute
+cells at the door | 5 seconds
+cells the other hand | works, turned around
+cells one person | good enough
+cells one of thousands | no: hands are too similar
+cells children, very old people | no: their hands change
+> You can also measure a hand: how long and how wide the hand and the fingers are. It's quick: one minute to learn, and 5 seconds at the door.
+row 1 @learn
+row 2 @seconds
+> Even the other hand works, if you turn it around.
+row 3 @other
+> But hands are quite similar. So it's good for checking one person at a door. It isn't good for finding one among thousands.
+row 4 @checking
+mark 4 2 good @checking
+row 5 @thousands
+mark 5 2 bad @thousands
+> And children grow, and the hands of very old people change, too.
+row 6 @children
+mark 6 2 bad @change
+
+# biometric_examples/2 board | 2048 bits in your eye
+box i .14 .14 340 110 | the iris {"kind":"accent"}
+box p .42 .14 340 110 | a photo {"hidden":true}
+box w .7 .14 340 110 | wavelet transform {"hidden":true}
+box c .7 .52 640 110 | iris code | 256 bytes = 2048 bits {"hidden":true,"kind":"good"}
+box t .2 .52 520 110 | twins | two different patterns {"hidden":true,"kind":"warn"}
+> The iris is the colored part of your eye. Its pattern comes by chance, and not from your genes.
+light i @iris
+note i "by chance" "good" @chance
+> So even twins have different ones. And it stays the same for your whole life.
+show t @twins
+light t @different
+> A camera finds the iris, and takes a black and white picture.
+note i "" @camera
+show p @picture
+arrow i p "" @picture
+light p @picture
+> Then a mathematical method, a wavelet transform, turns the pattern into numbers.
+show w @wavelet
+arrow p w "" @wavelet
+light w @numbers
+> What's left is the iris code: 256 bytes, or 2048 bits.
+show c @code
+arrow w c "" @code
+light c @2048
+
+# biometric_examples/5 table | Which one is the best?
+columns what | mistakes (equal error rate)
+cells fingerprint | 0.1 % to 5 %
+cells the shape of a hand | about 0.1 %
+cells the iris | about one in a million
+> Now we can compare them. A fingerprint reader makes between 0.1 and 5 % mistakes. It depends on the reader.
+row 1 @fingerprint
+> The hand has about one mistake in a thousand.
+row 2 @hand
+> And the iris has about one in a million, at least in theory.
+row 3 @iris
+mark 3 2 good @million
+> But a good photo of an eye can fool a simple scanner.
+calc "a photo can fool a simple scanner" "bad" @photo
+> A better one shines a light into your eye. If the pupil gets smaller, the eye is alive.
+calc "light on: the pupil gets smaller? then it's alive" "good" @smaller
+
+# second_factor/1 table | Two different kinds of proof
+columns where | you have | you know
+cells the cash machine | the card | the PIN
+cells the password generator | the device | its PIN
+cells two passwords | – | two times the same kind
+> Two-factor means: two proofs of two different kinds. At the cash machine, you have the card, and you know the PIN.
+cell 1 1 @cash
+cell 1 2 @card
+cell 1 3 @PIN
+> With the password generator, you have the device, and you know its PIN.
+cell 2 1 @generator
+cell 2 2 @device
+cell 2 3 @PIN
+> A thief who finds your card can't do anything without the number. And a thief who has seen the number can't do anything without the card.
+mark 1 2 good @card
+mark 1 3 good @seen
+> But two passwords aren't two factors. You know both of them. So the same trick gets both.
+cell 3 1 @passwords
+cell 3 2 @passwords
+cell 3 3 @both
+mark 3 3 bad @trick
+> Other examples: a credit card and your signature, or a smart card with a PIN. Even your car key is something that you have.
+light 1 @credit
+calc "credit card + signature,  smart card + PIN" "good" @smart
+calc "something you have: a car key, your laptop" "warn" @car
+
+# second_factor/4 timeline | Codes in an app, and passkeys
+host phone | your phone
+host server | website
+> These two are newer than your slides. First, the app with six digits. The app and the server share a secret key.
+note 0 "secret K" "warn" @secret
+note 1 "secret K" "warn" @secret+0.3
+> Both hash it together with the time. So both get the same code, and every 30 seconds, there's a new one.
+gap 50 @hash
+note 0 "hash(K, 8:15:30)" "good" @time
+note 1 "hash(K, 8:15:30)" "good" @both#2
+send "482 915" @code
+> A passkey goes further. Your phone keeps a private key, and the website has only the public one.
+gap 60 @passkey
+note 0 "private key" "bad" @private
+note 1 "public key" "good" @public
+> The website sends a random number, and your phone signs it.
+ack "a random number" {"kind":"warn"} @random
+send "signed" {"kind":"ack"} @signs
+> There's no password any more that somebody could steal from you, or trick out of you.
+note 1 "nothing to steal here" "good" @steal
+
+# access_control/0 network | First who, then what
+node u person .07 .35 | Sara
+node p laptop .32 .35 | her program
+node g firewall .6 .35 | the guard
+node f database .92 .35 | a file
+link u p
+link p g
+link g f
+> The computer knows who you are. Now comes the second half: what may you do? That's called authorization.
+light u @who
+light g @may
+> A subject does something. Usually, it's a program that runs for a user.
+note p "subject" good @subject
+send u p "open the file" @program
+> An object is something that you can use, like a file or a printer.
+note f "object" warn @object
+> And between them stands a guard. He checks every single access.
+light g @guard
+send p g "read?" @checks
+send g f "read" ack @access
+> And he writes everything down, so that you can see later who did what.
+note g "8:15 Sara: read" good @writes
+
+# access_control/2 board | Who decides?
+box d .24 .1 640 120 | the owner decides (DAC) | Linux, Windows: chmod {"kind":"accent"}
+box m .76 .1 640 120 | the system decides (MAC) | military: secret, public {"kind":"warn"}
+box v .24 .5 640 100 | a bad program has all your rights, too {"hidden":true,"kind":"bad"}
+box r .76 .46 640 90 | no read up {"hidden":true,"kind":"good"}
+box w .76 .72 640 90 | no write down {"hidden":true,"kind":"good"}
+> There are two worlds. In the first one, the owner of a file decides. Linux and Windows work like that.
+light d @owner
+note d "chmod 640 exam.pdf" "good" @Linux
+> It's simple. But a bad program that runs in your name has all your rights, too.
+note d "" @simple
+show v @bad
+light d v @rights
+> In the second one, the system decides, and not even the owner can change it. The military does this, with levels like secret and public.
+light m @system
+note m "Top secret > secret > public" "warn" @levels
+> The model of Bell and LaPadula has two rules. No read up: you can't read what's above your level.
+note m "" @model
+show r @read
+light m r @above
+> And no write down: you can't write a secret into a public file.
+show w @write
+light m w @public
+
+# access_control/4 board | Two rules that always help
+box l .24 .1 640 120 | least privilege | only what you need {"kind":"good"}
+box d .76 .1 640 120 | deny by default | not allowed = forbidden {"kind":"good","hidden":true}
+box l1 .24 .52 640 110 | web server broken into: | only its own files are lost {"hidden":true}
+box a .64 .52 420 110 | he can't get in: | he complains {"hidden":true}
+box b .9 .52 340 110 | he gets in: | he's quiet {"hidden":true,"kind":"bad"}
+> Two rules always help. The first one: everybody gets only the rights that he needs for his work, and no more.
+light l @first
+light l @needs
+note l "no more!" "warn" @more
+> If somebody breaks into the web server, he has only the rights of the web server.
+note l "" @breaks
+show l1 @breaks
+light l l1 @rights
+> The second rule: what isn't allowed is forbidden.
+show d @second
+light d @forbidden
+> So if there's a mistake in the list, somebody can't get in. And he will complain at once.
+show a @mistake
+light d a @complain
+> The other way round, somebody gets in who shouldn't. And he will be very quiet.
+show b @other
+light b @quiet

@@ -1,6 +1,5 @@
 import logging
 import subprocess
-import tempfile
 from pathlib import Path
 
 import binaries
@@ -44,8 +43,11 @@ def read_pptx(path, progress=None):
     from pptx import Presentation
     prs = Presentation(path)
     for n, slide in enumerate(prs.slides, start=1):
-        parts = []
+        name = slide.shapes.title                    # the title first, wherever it lies among the shapes
+        parts = [name.text_frame.text] if name is not None and name.has_text_frame else []
         for shape in _all_shapes(slide.shapes):
+            if name is not None and shape.shape_id == name.shape_id:
+                continue
             if shape.has_text_frame:
                 parts.append(shape.text_frame.text)
             if getattr(shape, "has_table", False):
@@ -57,19 +59,18 @@ def read_pptx(path, progress=None):
 
 
 def read_ppt(path, progress=None):
-    """Old .ppt: convert with LibreOffice if installed, otherwise use catppt."""
-    soffice = binaries.find_tool("soffice") or binaries.find_tool("libreoffice")
-    if soffice:
-        if progress:
-            progress("converting the old .ppt file")
-        # (LibreOffice on Windows may still hold the folder for a moment when it ends)
-        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
-            subprocess.run([soffice, "--headless", "--convert-to", "pptx", "--outdir", tmp, str(path)],
-                           capture_output=True, timeout=300, **binaries.NO_WINDOW)
-            converted = Path(tmp) / (Path(path).stem + ".pptx")
-            if converted.exists():
-                yield from read_pptx(converted, progress)
-                return
+    """Old .ppt: LibreOffice makes a .pptx copy (kept for the pictures of the slides, see slide_images.modern). Without it, catppt."""
+    import slide_images
+    if progress:
+        progress("converting the old .ppt file")
+    try:
+        copy = slide_images.modern(path)
+    except Exception as e:                       # (it can be busy, or the disk is full)
+        print(f"  (could not convert {Path(path).name}: {str(e)[:150]})", flush=True)
+        copy = None
+    if copy:
+        yield from read_pptx(copy, progress)
+        return
     catppt = binaries.find_tool("catppt")
     if catppt is None:
         raise RuntimeError("Old .ppt files need LibreOffice or catdoc. "

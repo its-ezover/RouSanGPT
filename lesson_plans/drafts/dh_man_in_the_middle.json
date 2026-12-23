@@ -1,0 +1,90 @@
+{
+ "topic": "Diffie-Hellman: who is on the other side?",
+ "video_title": "Diffie-Hellman: who is on the other side?",
+ "aliases": [
+  "man in the middle attack on diffie-hellman",
+  "authenticated diffie-hellman",
+  "ephemeral keys",
+  "forward secrecy",
+  "perfect forward secrecy",
+  "DHE",
+  "ECDHE"
+ ],
+ "chapter": 10,
+ "course": "Network Security",
+ "map_id": "dh_man_in_the_middle",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "The weak place",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Diffie-Hellman makes a secret with somebody",
+    "It doesn't say with whom"
+   ],
+   "narration": "Diffie-Hellman stops everybody who only listens. But it has one weak place. You get a secret with somebody, and you don't know who it is. If Trudy sits in the middle and may change the messages, she can play Omar for Sara, and Sara for Omar."
+  },
+  {
+   "title": "Trudy in the middle",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Sara and Trudy share 18",
+    "Trudy and Omar share 7"
+   ],
+   "narration": "Sara sends her 8. Trudy stops it, and sends her own number to Omar: 21. She has chosen the secret 13. In the other direction, she does the same. Now Sara calculates 21 to the 6 modulo 23, and gets 18. Omar calculates 21 to the 15, and gets 7. Trudy can calculate both. Sara and Omar think that they share a secret. In reality, each of them shares one with Trudy."
+  },
+  {
+   "title": "The repair: sign your number",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The server signs its public number",
+    "A certificate says whose signature it is"
+   ],
+   "narration": "The repair is a signature. The server doesn't only send its number, it also signs it. Trudy can send another number, but she can't sign it in the name of the server. And how does Sara know the key for checking the signature? From a certificate. So a safe connection needs all three together: Diffie-Hellman, a signature and a certificate. TLS and SSH do exactly this."
+  },
+  {
+   "title": "New numbers every time",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Ephemeral: used once, then forgotten",
+    "Forward secrecy: the past stays safe"
+   ],
+   "narration": "You could keep the same secret number for years. But what if somebody records everything today, and steals this number in five years? Then he could read all the old messages. So both choose new numbers for every connection, and throw them away afterwards. These are ephemeral keys. A key that nobody has any more can't be stolen. This is called forward secrecy, and every new connection of TLS 1.3 has it."
+  },
+  {
+   "title": "Summary: Who is on the other side?",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Alone, Diffie-Hellman can't stop a man in the middle.",
+    "A signature with a certificate shows who sent the number.",
+    "New numbers for every connection give forward secrecy."
+   ],
+   "narration": "A secret with the wrong person is not a secret."
+  }
+ ],
+ "pause_question": {
+  "question": "The private key of a server is stolen. Can the thief read the connections that he recorded last year?",
+  "answer": "Not if they used ephemeral Diffie-Hellman. The private key only signed the numbers. The secret numbers were thrown away after every connection."
+ }
+}

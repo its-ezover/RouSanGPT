@@ -1,0 +1,330 @@
+# wifi_security/1 table | From WEP to WPA3
+columns name | year | how | today
+cells WEP | 1997 | RC4, numbers that repeat | broken in minutes
+cells WPA2 | 2004 | AES | good, if the password is
+cells WPA3 | 2018 | a new handshake | nobody can guess offline
+cells no password | – | everybody can listen | only with “enhanced open”
+> The first protection for Wi-Fi was called WEP. It used the cipher RC4, with a number that repeats after a short time.
+row 1 @WEP
+> You know what that means: the same key stream, two times. In 2001, researchers broke it. Today, it takes a few minutes.
+mark 1 3 warn @same
+mark 1 4 bad @broke
+> WPA2 came in 2004. It uses AES, and it's still good. Its weak point is the password, because it can be guessed.
+row 2 @2004
+mark 2 3 good @AES
+mark 2 4 warn @weak
+> WPA3, from 2018, closes this hole.
+row 3 @2018
+mark 3 4 good @closes
+> And a network without any password? There, everybody can listen. Only the new way called "enhanced open" protects you a little.
+row 4 @without
+mark 4 3 bad @listen
+
+# wifi_security/2 terminal | The password becomes a key
+set {"title":"Python","prompt":">>>"}
+> Your Wi-Fi password is never sent. Your laptop and the access point both calculate a key from it. It's called the PMK, the pairwise master key.
+type "from hashlib import pbkdf2_hmac" @password
+> They need two things: the password, and the name of the network. Here, the name is Coherer, and the password is Induction.
+type "k = pbkdf2_hmac(“sha1”, b“Induction”, b“Coherer”, 4096, 32)" @two
+light 2 @Coherer
+> And they repeat the calculation 4096 times. Out comes this key.
+type "k.hex()" @calculation
+out "a288fcf0caaacda9a9f58633ff35e899…" @key
+mark 4 good @key+0.5
+> Why so often? For you, it takes a blink. But somebody who wants to guess has to do it again for every single guess.
+note 4 "4096 times, for every guess" "warn" @guess
+light 2 @every
+> And why the name? So nobody can prepare one list for all networks of the world.
+note 4 "another name: another key" "good" @name
+light 4 @list
+
+# wifi_security/6 table | Five things in your own router
+columns look at | good
+cells the protection | WPA3, or WPA2 with AES
+cells the password | 15 letters or more
+cells the button WPS | off
+cells the software | the newest version
+cells guests | a network of their own
+> Tonight, open the settings of your router at home, and check five things. First: is it WPA3, or at least WPA2 with AES?
+row 1 @WPA3
+> Second: does the password have 15 letters or more? A sentence is easy to remember.
+row 2 @15
+> Third: is the button for quick connecting, WPS, switched off?
+row 3 @button
+> Fourth: is the software of the router new?
+row 4 @software
+> And fifth: do guests have a network of their own? Then they don't see your printer, and your disk.
+row 5 @guests
+> Some people hide the name of their network. That doesn't help. Every laptop that knows it says it aloud, wherever it goes.
+calc "hide the name? it doesn't help" "bad" @hide
+light 1 @says
+
+# network_access_control/0 network | One password for 5000 people?
+node a phone 0 .12 | Sara
+node b phone .2 .52 | Omar
+node c phone 0 1 | Lina
+node p router .55 .5 | the Wi-Fi
+node n cloud 1 .5 | the network
+link a p
+link b p
+link c p
+link p n
+> At home, one password for the Wi-Fi is fine. But think of a university, with 5000 students, and one password.
+send a p "blue-camel" @one
+send b p "blue-camel" @one+0.3
+send c p "blue-camel" @one+0.6
+> On the first evening, it's in every group chat.
+note a "blue-camel" "bad" @evening
+note b "blue-camel" "bad" @evening+0.3
+note c "blue-camel" "bad" @evening+0.6
+> And when somebody leaves, you'd have to change it for all of them!
+note p "a new one, for 5000?" "bad" @leaves
+> What you want is this: everybody comes in with his own name, and the network knows who it is.
+note p "" @want
+note a "sara + her own" "good" @own
+note b "omar + his own" "good" @own+0.3
+note c "lina + her own" "good" @own+0.6
+send a p "sara" {"kind":"good"} @network
+send p n "sara: OK" {"kind":"good"} @knows
+> This is called network access control. And if somebody leaves, you delete one name.
+note c "deleted" "warn" @delete
+
+# network_access_control/3 board | How do you prove it?
+box e .5 .08 1000 90 | EAP: only the envelope
+box t .25 .38 620 120 | EAP-TLS | a certificate on both sides {"kind":"good","hidden":true}
+box p .75 .38 620 120 | PEAP | a tunnel, and then the password in it {"kind":"accent","hidden":true}
+box q .75 .7 620 100 | whose certificate is it? {"kind":"warn","hidden":true}
+box f .25 .7 620 100 | a false access point | with the same name {"kind":"bad","hidden":true}
+> EAP is only the envelope. What you put into it, you can choose.
+light e @envelope
+> With EAP-TLS, both sides show a certificate. Nobody can guess anything here.
+show t @certificate
+arrow e t @both
+light t @guess
+> With PEAP, your laptop first builds a TLS tunnel to the server. Then it sends the proof of your password through it.
+show p @PEAP
+arrow e p @tunnel
+light p @through
+> But this is safe only if your laptop checks whose certificate it is.
+show q @checks
+arrow p q @whose
+> Otherwise, a false access point with the same name can collect your password. So never click a warning away when you join eduroam!
+show f @false
+arrow f q @collect
+note q "a warning? stop!" "bad" @warning
+
+# network_access_control/5 table | In the lab: build it small
+columns step | where | what you do
+cells 1 | the picture | server, WRT300N, laptop
+cells 2 | server: Services, AAA | on, + the router as a client
+cells 3 | server: Services, AAA | two users
+cells 4 | router: Wireless Security | WPA2 Enterprise, the server
+cells 5 | laptop | log in as a user
+cells 6 | break it | a wrong password, a wrong secret
+> In Packet Tracer, take a server, a wireless router with the name WRT300N, and a laptop. Give the server a fixed address.
+cell 1 1 @take
+cell 1 2 @take
+cell 1 3 @server
+light 1 @WRT300N
+calc "the server: a fixed address" "" @fixed
+> On the server, open Services, AAA, and switch it on. Add the router as a client, with its address and a secret word.
+row 2 @AAA
+calc "router + secret word" "warn" @secret
+> This secret word is not the password of a user. It's only there so that the router and the server know each other.
+calc "not for the users" "bad" @password
+light 2 @only
+calc "only router ↔ server" "good" @router
+> Then add two users with their passwords.
+row 3 @users
+> On the router, choose WPA2 Enterprise, and type in the address of the server, and the same secret word.
+row 4 @Enterprise
+mark 4 3 good @same
+> On the laptop, choose the same, and log in as one of the users.
+row 5 @laptop
+> Now break it. First with a wrong password, and then with a wrong secret word on the router. What's the difference? With a wrong password, one user can't come in. With a wrong secret word, nobody can.
+row 6 @break
+mark 6 3 warn @First
+calc "what is the difference?" "" @difference
+calc "wrong password: one user is out" "warn" @one
+calc "wrong secret word: everybody is out" "bad" @nobody
+
+# pfsense_vpn/1 network | What the firewall does here
+node i cloud 0 .5 | Internet
+node f firewall .5 .5 | pfSense
+node o server 1 .5 | the office
+node h laptop .12 .92 | you, at home
+link i f | WAN
+link f o | LAN
+> The program pfSense makes a firewall out of an ordinary computer. It's free, and it runs in a virtual machine.
+light f @firewall
+note f "a normal computer" "good" @ordinary
+> It has two network cards. WAN looks at the Internet, and LAN looks at the office.
+note f "" @two
+light i @WAN
+send i f "stop" {"kind":"bad"} @Internet
+light o @LAN
+send o f "" @office
+> The VPN adds a third door. This one exists only in software.
+note f "+ a third door" "accent" @third
+light h @software
+> Whoever comes through it has shown a certificate and a password before. So he's treated like somebody in the office.
+note h "certificate + password" "good" @certificate
+send i f "tunnel" {"kind":"good"} @password
+send f o "welcome" {"kind":"good"} @treated
+
+# pfsense_vpn/3 table | In the lab: build the server
+columns step | where | what
+cells 1 | the virtual machine | card 1 = WAN, card 2 = LAN
+cells 2 | a second machine in the LAN | its web page, a new password
+cells 3 | VPN, OpenVPN, Wizards | local users
+cells 4 | in the wizard | a CA, a server certificate
+cells 5 | two networks | 10.0.8.0/24, 192.168.1.0/24
+cells 6 | both firewall rules | let the wizard make them
+cells 7 | System, User Manager | a user, with a certificate
+> Make a virtual machine with two network cards. The first one is WAN, the second one LAN. Then install pfSense.
+row 1 @two
+> Put a second machine into the inner network. There, you open the web page of pfSense, and change the password at once.
+row 2 @second
+mark 2 3 warn @change
+> Now open VPN, OpenVPN, and Wizards. Choose local users.
+row 3 @Wizards
+> The wizard makes a certificate authority, and then a certificate for the server. You know from the lecture who signs here.
+row 4 @authority
+mark 4 3 good @signs
+> The tunnel gets the network 10.0.8.0. And the local network is the office: 192.168.1.0.
+cell 5 1 @tunnel
+cell 5 2 @tunnel
+cell 5 3 @10.0.8.0
+calc "tunnel: 10.0.8.0/24" "" @10.0.8.0
+calc "office: 192.168.1.0/24" "" @192.168.1.0
+> Let the wizard make both firewall rules. One lets the VPN in on WAN. The other one lets the traffic out of the tunnel.
+row 6 @rules
+calc "1. in on WAN" "good" @WAN
+calc "2. out of the tunnel" "good" @tunnel
+> At the end, add a user under System, User Manager, and make a certificate for him.
+row 7 @user
+> And read each page before you press Next. It asks only things that you know.
+calc "read, then press Next" "good" @read
+
+# pfsense_vpn/5 table | It doesn't connect?
+columns what you see | look at
+cells nothing answers | the rule on WAN, the address in the file
+cells connected, but no ping | the tunnel rule
+cells … or | the same numbers in both networks
+cells … or | the Windows firewall
+cells a problem with the certificate | the clock!
+> Go from the outside to the inside. Does nothing answer at all? Then look at the rule on WAN, and at the address in the file.
+row 1 @nothing
+light 1 @address
+> It's connected, but no ping comes back? Then the tunnel rule is missing.
+row 2 @connected
+mark 2 2 warn @missing
+> Or both networks have the same numbers. At home 192.168.1, and in the office 192.168.1, too: your computer never sends it into the tunnel.
+row 3 @same
+mark 3 2 warn @never
+> Or the firewall of the Windows machine throws the ping away.
+row 4 @Windows
+> And if it complains about the certificate, look at the clock. A certificate from tomorrow isn't valid today!
+row 5 @certificate
+mark 5 2 bad @clock
+calc "valid from tomorrow: not valid today" "warn" @tomorrow
+
+# security_policy/0 network | The best firewall, and an open door
+node i cloud 0 .5 | Internet
+node f firewall .36 .5 | your firewall
+node o server .72 .5 | the office
+node w router .98 .05 | his own Wi-Fi
+node s person .98 .95 | a stranger
+link i f
+link f o
+link o w
+> Your firewall is perfect. Nothing bad comes in.
+send i f "attack" {"kind":"bad"} @perfect
+note f "stop!" "good" @Nothing
+> Then a man from the sales team brings his own Wi-Fi box from home, because the signal is weak. He plugs it in, behind the firewall.
+note w "from home" "warn" @brings
+light w @plugs
+note f "I don't see that" "bad" @behind
+> Now a stranger in the parking lot is inside your network.
+note s "in the parking lot" "bad" @stranger
+light s w o @inside
+> Did this man do something wrong? He says: nobody told me. And he's right, if it isn't written down anywhere.
+note w "“nobody told me”" "warn" @nobody
+light w @right
+> That's what a security policy is for. It says what is allowed, for whom, and what happens if somebody does it anyway.
+note o "the policy" "good" @policy
+note w "not allowed" "good" @allowed
+
+# security_policy/2 table | The parts of a policy
+columns part | what stands there
+cells overview, purpose | why does it exist? 2 or 3 sentences
+cells scope | for whom, for which machines
+cells rules | what you must do
+cells compliance | who checks, exceptions, what happens
+cells words, history | difficult words, date of every change
+> You don't have to begin with an empty page. The SANS institute has free templates, and their parts are nearly always the same.
+calc "SANS: free templates" "good" @SANS
+> It begins with the overview and the purpose. In two or three sentences, they say why this paper exists.
+row 1 @overview
+calc "" @overview
+> The scope says for whom it is, and for which machines.
+row 2 @scope
+> Then come the rules, the heart of it all.
+row 3 @rules
+mark 3 2 good @heart
+> After that comes compliance: who checks it, who can allow an exception, and what happens if somebody breaks it.
+row 4 @compliance
+light 4 @exception
+mark 4 2 warn @breaks
+> And at the end, there are the difficult words, and a table with the date of every change.
+row 5 @difficult
+
+# security_policy/4 table | In the lab: write one page
+columns step | what you write
+cells 1 | the purpose, in two sentences
+cells 2 | the scope: private phones? guests?
+cells 3 | five rules with “must”
+cells 4 | who allows an exception, how long?
+cells 5 | give it to somebody else to read
+> Here's the case: an office with 12 people, and one network for all. And there's a guest who asks for the Wi-Fi password every day. Write a policy for this Wi-Fi.
+calc "12 people, 1 network" "" @12
+calc "+ 1 guest, every day" "warn" @guest
+calc "write the rules for this Wi-Fi" "good" @Write
+> First the purpose, in two sentences. What do you protect, and from what?
+row 1 @purpose
+calc "" @purpose
+> Then the scope. Do private phones belong to it? And guests?
+row 2 @scope
+> Then five rules with the word must. And everybody has to be able to check them.
+row 3 @five
+calc "“must”, and you can check it" "good" @check
+> Write down who may allow an exception, and for how long.
+row 4 @exception
+> And now the most important step. Give your page to somebody who doesn't study this. Let him tell you what he isn't allowed to do. If he can't, make it simpler!
+row 5 @important
+mark 5 2 good @tell
+calc "he can't say it? make it simpler" "bad" @simpler
+
+# security_policy/5 board | Why policies fail
+box a .24 .14 600 120 | “no USB sticks!” {"kind":"bad"}
+box b .76 .14 600 120 | customer data | in a private mail {"kind":"bad","hidden":true}
+box c .24 .5 600 120 | “no USB sticks | use this folder” {"kind":"good","hidden":true}
+box d .76 .5 600 120 | the files stay inside {"kind":"good","hidden":true}
+box e .5 .82 1300 90 | short · once a year · the boss follows it, too {"kind":"accent","hidden":true}
+> If a rule makes the work impossible, people find a way around it. For example, you forbid all USB sticks.
+light a @rule
+note a "but how do I share files?" "warn" @sticks
+> You give them no other way to share files. So they send the data of your customers to their private mail. That's worse than before!
+note a "" @no
+show b @customers
+arrow a b @private
+note b "worse!" "bad" @worse
+> So for every "you must not", say what to do instead.
+note b "" @every
+show c @instead
+show d @instead+0.8
+arrow c d @instead+0.8
+> Keep it short, and talk about it once a year. And follow it yourself. If the boss doesn't follow the rules, nobody does.
+show e @short
+light e @boss
+note e "nobody does" "bad" @nobody

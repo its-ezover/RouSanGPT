@@ -178,7 +178,7 @@ def course_slides(topic, limit=8):
     for _, text, meta in found:
         match = re.fullmatch(r"(?:slide|page) (\d+)", str(meta.get("location", "")))
         name = str(meta.get("source", ""))
-        if match and Path(name).suffix.lower() in (".pptx", ".pdf") and not knowledge.is_toc(text) \
+        if match and Path(name).suffix.lower() in slide_images.PICTURED and not knowledge.is_toc(text) \
                 and not re.search(r"\bNEXT\b|\d\.\d\s+\w+\s+\d\.\d", text[:60]):   # no contents slides
             slides.append((name, int(match.group(1)), " ".join(text.split())[:90]))
     try:                                      # the topic's own section first (topic_scope), all of it
@@ -1406,7 +1406,7 @@ def _voice_dir():
 
 
 def _voice_key(text):
-    return hashlib.sha256(json.dumps([text, VOICES, VOICE_RATE]).encode("utf-8")).hexdigest()[:32]
+    return hashlib.sha256(json.dumps([text, VOICES, VOICE_RATE, tts.reader(text), 2]).encode("utf-8")).hexdigest()[:32]
 
 
 def text_to_speech(text, out_path):
@@ -2786,13 +2786,15 @@ def still_clip(png, mp3, clip, pause=0.6, overlay=None):
     quality the slide slowly zooms in (plan step B2); in Light it stays still.
     overlay: (picture pattern, x, y, fps) of the mascot's strip, laid over the slide."""
     audio = ["-c:a", "aac", "-ar", "44100", "-ac", "2", "-shortest", str(clip)]
+    # the exact length, not -shortest: with a looped picture FFmpeg 6.1 never stopped by itself
+    timed = ["-c:a", "aac", "-ar", "44100", "-ac", "2", "-t", f"{_audio_seconds(mp3) + pause:.3f}", str(clip)]
     strip = ["-framerate", str(overlay[3]), "-i", str(overlay[0])] if overlay else []
     over = f";[v0][2:v]overlay={overlay[1]}:{overlay[2]}:eof_action=repeat,format=yuv420p[v]" if overlay else ""
     if settings.light_videos():
         _ffmpeg(["-loop", "1", "-framerate", "30", "-i", str(png), "-i", str(mp3), *strip,
                  "-filter_complex", f"[0:v]format=yuv420p[{'v0' if overlay else 'v'}]{over};"
                                     f"[1:a]apad=pad_dur={pause}[a]",
-                 "-map", "[v]", "-map", "[a]", *_x264(), "-tune", "stillimage", *audio])
+                 "-map", "[v]", "-map", "[a]", *_x264(), "-tune", "stillimage", *timed])
         return
     frames = max(1, round((_audio_seconds(mp3) + pause) * 30))
     # drawn twice as big first, so the slow zoom moves smoothly instead of in 1-pixel steps
@@ -2808,7 +2810,7 @@ def still_clip(png, mp3, clip, pause=0.6, overlay=None):
 # scene is made again in the same way (same text and picture, look, voice, quality and
 # mascot): making a video again, or changing one scene, then takes seconds.
 CACHE_DAYS = 30            # clips not used for this long are deleted
-CACHE_VERSION = 30         # raise it when scenes are drawn differently: old clips are not used
+CACHE_VERSION = 32         # raise it when scenes are drawn differently: old clips are not used
 
 
 def _cache_dir():
@@ -2818,7 +2820,7 @@ def _cache_dir():
 def scene_key(scene, number, total):
     """Everything that changes how a scene clip looks or sounds, as one short hash."""
     data = {"version": CACHE_VERSION, "scene": scene.model_dump(), "number": number, "total": total,
-            "look": settings.look(), "voices": VOICES, "rate": VOICE_RATE,
+            "look": settings.look(), "voices": VOICES, "rate": VOICE_RATE, "reader": tts.reader(),
             "quality": settings.video_quality(), "mascot": mascot.enabled(), "captions": settings.captions(),
             "notebook": settings.notebook()}
     return hashlib.sha256(json.dumps(data, sort_keys=True).encode("utf-8")).hexdigest()[:32]
@@ -3062,6 +3064,8 @@ def scene_picture(scene, clip, tmp):
     without a picture or when the frame cannot be read."""
     if scene.diagram_type == "none":
         return None
+    if scene.diagram_type == "course_slide" and not slide_images.slide_count(scene.slide_file):
+        return None                           # no slide file on this computer: its bullets would tell the answer
     still = Path(tmp) / f"picture_{Path(clip).stem}.png"
     try:
         _ffmpeg(["-ss", f"{PREDICT_PICTURE_AT:.2f}", "-i", str(clip), "-frames:v", "1", str(still)])
@@ -3086,7 +3090,7 @@ def _question_clip(question, answer, look, tmp, on_status=None, kind=THINK, pict
     question, answer = video_rules.no_countdown(question), video_rules.no_countdown(answer)
     heading, ask, tell = kind
     seen = hashlib.sha256(picture.tobytes()).hexdigest()[:16] if picture is not None else ""
-    key = hashlib.sha256(json.dumps(["think2", CACHE_VERSION, heading, question, answer, look, VOICES, VOICE_RATE,
+    key = hashlib.sha256(json.dumps(["think2", CACHE_VERSION, heading, question, answer, look, VOICES, VOICE_RATE, tts.reader(),
                                      settings.video_quality(), mascot.enabled(), seen]).encode()).hexdigest()[:24]
     clip = tmp / f"{'question' if kind == THINK else 'predict'}.mp4"
     kept = _cached_clip(key)
@@ -3817,7 +3821,7 @@ CHANGE_PROMPT = """This is the plan of a short educational video about "{topic}"
 The student asks for this change: {request}
 
 Rewrite the plan with the change. Keep everything the student did not ask to change.
-The video has 3 to 8 scenes. Follow these rules:
+Keep its number of scenes, unless the change needs one more or one fewer. Follow these rules:
 
 Use ONLY facts supported by these course excerpts:
 {context}
@@ -3864,7 +3868,7 @@ def change_video_plan(draft_id: str, request: str, detail: str = "", length: str
     keep = {f: getattr(board, f) for f in ("detail", "chapter", "sections", "length", "topics", "pictures", "part",
                                            "parts", "next_part")}
     new = Storyboard.model_validate({**draft.model_dump(), **keep})
-    new = new.model_copy(update={"scenes": _keep_untouched(board.scenes, new.scenes[:8], request)})
+    new = new.model_copy(update={"scenes": _keep_untouched(board.scenes, new.scenes[:max(8, len(board.scenes) + 2)], request)})
     new = video_rules.safe_question(force_pictures(check_and_fix(topic, new, status)))
     save_draft(topic, new, draft_id)
     prepare_draft(draft_id)

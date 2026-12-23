@@ -18,7 +18,8 @@
     {
       "title": "Many alphabets instead of one",
       "slides": [
-        "Ch03-Classical Cryptosystems.pptx#33"
+        "Ch03-Classical Cryptosystems.pptx#33",
+        "Ch03-Classical Cryptosystems.pptx#34"
       ],
       "picture": "course_slide",
       "inputs": [],
@@ -40,7 +41,10 @@
     },
     {
       "title": "Encrypting with keyword {keyword}",
-      "slides": [],
+      "slides": [
+        "Ch03-Classical Cryptosystems.pptx#35",
+        "Ch03-Classical Cryptosystems.pptx#36"
+      ],
       "picture": "anim_explainer:vigenere",
       "inputs": [
         "{text}",

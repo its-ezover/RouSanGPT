@@ -1,0 +1,124 @@
+{
+ "topic": "OpenSSL: hashes and HMAC",
+ "video_title": "OpenSSL: hashes and HMAC",
+ "aliases": [
+  "openssl",
+  "openssl dgst",
+  "sha256sum",
+  "hash of a file",
+  "hmac with openssl",
+  "checksum of a file"
+ ],
+ "chapter": 40,
+ "course": "Cryptography",
+ "map_id": "openssl_hash",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "What OpenSSL is",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "A free tool for the command line",
+    "Hashes, encryption, keys, certificates",
+    "On Linux and macOS it is already there"
+   ],
+   "narration": "OpenSSL is the most used crypto toolbox in the world. Many web servers use it for HTTPS. You talk to it in the terminal: the word openssl, then what you want, then the file. On Linux and macOS it is already installed. On Windows, the easiest way is Git for Windows: open the program \"Git Bash\", and OpenSSL is there. First, make a small text file that we can use in all examples.",
+   "code": [
+    "$ echo \"Meet me at the library at 5.\" > letter.txt",
+    "$ openssl version"
+   ]
+  },
+  {
+   "title": "The hash of a file",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "dgst makes a digest: a hash",
+    "-sha256 is the hash function"
+   ],
+   "narration": "The command dgst makes a digest, and that is another word for hash. After it comes the name of the hash function, and then the file. The answer has 64 hex digits. One hex digit is 4 bits, so that is 256 bits. It does not matter if the file has 29 bytes or 3 gigabytes: the hash is always that long.",
+   "code": [
+    "$ openssl dgst -sha256 letter.txt",
+    "| SHA2-256(letter.txt)= 8062a49e298a5c2217d94e4d31fcc4717aa29456318ade51ee3c23cddfba4cb0"
+   ]
+  },
+  {
+   "title": "Change one letter",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "5 becomes 6",
+    "About half of the bits change"
+   ],
+   "narration": "Now change the 5 into a 6, and make the hash again. Nothing looks the same any more. Of the 256 bits, 136 are different, so about half of them. That is what a good hash function must do. It means that you can't see from two hashes that two files are almost the same.",
+   "code": [
+    "$ echo \"Meet me at the library at 6.\" > letter2.txt",
+    "$ openssl dgst -sha256 letter2.txt",
+    "| SHA2-256(letter2.txt)= 9ee00c53…7446a0"
+   ]
+  },
+  {
+   "title": "Is my download complete?",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The web page shows a hash",
+    "You make your own, and compare"
+   ],
+   "narration": "Many web pages show the SHA-256 of a file next to the download. Make the hash of your file, and compare it with the one on the page. Same hash means: the file arrived complete and unchanged. But think about what it does not say. If an attacker controls the web page, he changes the file and the hash. So a hash alone protects you from errors, not from him.",
+   "code": [
+    "$ openssl dgst -sha256 download.iso"
+   ]
+  },
+  {
+   "title": "With a key: HMAC",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "-hmac and the key",
+    "Without the key, nobody gets the same value"
+   ],
+   "narration": "Now with a secret key. Add -hmac and the key. The result looks like a hash, but only somebody with the key can calculate it. Try it with another key, and you get a completely different value. In real programs, the key is random, and it does not stand on the command line, because other users of the computer could see it there.",
+   "code": [
+    "$ openssl dgst -sha256 -hmac \"blue-camel\" letter.txt",
+    "| HMAC-SHA2-256(letter.txt)= 80e35d7248fffb2af7f1fa7b0f5587d3120b9ccfd9769dbb53dbc0b8442cb290"
+   ]
+  },
+  {
+   "title": "Summary: hashes with OpenSSL",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The command dgst makes the hash of a file.",
+    "One changed letter changes about half of the bits.",
+    "The same hash means: the same file.",
+    "The option hmac adds a secret key."
+   ],
+   "narration": "With one short command, you can check if a file is complete, and with a key, you can check that nobody changed it."
+  }
+ ],
+ "pause_question": {
+  "question": "A page shows the SHA-256 of a download, and yours is the same. Can you be sure that nobody put a virus into it?",
+  "answer": "Only if you trust the page. The same hash shows that you have the file the page talks about. If an attacker controls the page, he changes the file and the hash together. For more, you need a signature."
+ }
+}

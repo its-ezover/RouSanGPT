@@ -41,7 +41,9 @@
     {
       "title": "Building GF(2^n)",
       "slides": [
-        "Ch05-Finite Fields.pdf#22"
+        "Ch05-Finite Fields.pdf#22",
+        "Ch05-Finite Fields.pdf#23",
+        "Ch05-Finite Fields.pdf#24"
       ],
       "picture": "course_slide",
       "inputs": [],
@@ -69,7 +71,10 @@
     },
     {
       "title": "Multiplication by x",
-      "slides": [],
+      "slides": [
+        "Ch05-Finite Fields.pdf#27",
+        "Ch05-Finite Fields.pdf#36"
+      ],
       "picture": "none",
       "inputs": [],
       "calculator": "",
@@ -90,7 +95,11 @@
     },
     {
       "title": "({a}) times ({b}) in GF(2^8)",
-      "slides": [],
+      "slides": [
+        "Ch05-Finite Fields.pdf#28",
+        "Ch05-Finite Fields.pdf#29",
+        "Ch05-Finite Fields.pdf#30"
+      ],
       "picture": "anim_explainer:gf2n_multiply",
       "inputs": [
         "{a}",
@@ -110,6 +119,60 @@
         "= {result_hex}"
       ],
       "narration": "Let's multiply {a_hex} by {b_hex}, both in hex. As polynomials, that is {a} times {b}. The table starts with {b_hex}, and multiplies it by x again and again. So there is one row for each power of x. Which rows do we need? Only those whose power is in {a_hex}, because the others are not part of the product. XOR the rows we need, and the result is {result_hex}, which is {result}."
+    },
+    {
+      "title": "The long way: multiply, then divide",
+      "slides": [
+        "Ch05-Finite Fields.pdf#25",
+        "Ch05-Finite Fields.pdf#26"
+      ],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [
+        "The product: x^12 + x^7 + x^2",
+        "Divide by m(x), keep the remainder",
+        "x^5 + x^3 + x^2 + x + 1"
+      ],
+      "narration": "You can also do it on paper, without the table. Take the same two polynomials, x^5 + x^2 + x and x^7 + x^4 + x^3 + x^2 + x. Multiply every power with every power, and let equal ones cancel out. Only three are left: x^12 + x^7 + x^2. That is too long for a byte, so we divide by m(x) = x^8 + x^4 + x^3 + x + 1. First, take away x^4 times m(x). What is left is x^8 + x^5 + x^4 + x^2. Then take away m(x) once more. What is left is x^5 + x^3 + x^2 + x + 1. This remainder is the result: 2F in hex. The table gives the same, and a computer can do it with shifts and XOR only."
+    },
+    {
+      "title": "The inverse of a byte",
+      "slides": [
+        "Ch05-Finite Fields.pdf#32",
+        "Ch05-Finite Fields.pdf#33",
+        "Ch05-Finite Fields.pdf#34",
+        "Ch05-Finite Fields.pdf#35"
+      ],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [
+        "Extended Euclid, with polynomials",
+        "q · t2, and minus is the same as plus",
+        "(x^2 + 1)^−1 = x^3 + x + 1 in GF(2^4)"
+      ],
+      "narration": "Every element except 0 has an inverse, and the extended Euclidean algorithm finds it. It is the same table as for numbers. The only new thing: minus is the same as plus, because both are XOR. Let's find the inverse of x^2 + 1 modulo x^4 + x + 1. Divide x^4 + x + 1 by x^2 + 1: the quotient is x^2 + 1, and the remainder is x. So t = 0 + (x^2 + 1) · 1 = x^2 + 1. Next, divide x^2 + 1 by x: the quotient is x, and the remainder is 1. So t = 1 + x · (x^2 + 1) = x^3 + x + 1. The remainder is 1, so this t is the inverse. Your slides do the same for x^5 in GF(2^8), and get x^5 + x^4 + x^3 + x. The S-box of AES is built with exactly these inverses."
+    },
+    {
+      "title": "A small world with three bits",
+      "slides": [
+        "Ch05-Finite Fields.pdf#31",
+        "Ch05-Finite Fields.pdf#36",
+        "Ch05-Finite Fields.pdf#37"
+      ],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [
+        "101 + 111 = 010",
+        "011 · 101 = 1111",
+        "1111 mod 1011 = 100"
+      ],
+      "narration": "GF(2^3) has only eight elements, so it is good for practice. Its polynomial is x^3 + x + 1, or 1011 in bits. Adding is XOR: 101 + 111 = 010. In polynomials, that is (x^2 + 1) + (x^2 + x + 1) = x. Now multiply 011 by 101. For each 1 in 011, write 101 once, shifted to the right place: 101 and 1010. XOR gives 1111. That has four bits, so it is too long. XOR with 1011, and 0100 is left. So (x + 1) · (x^2 + 1) = x^2. If you can do this with three bits, you can also do it with eight."
     },
     {
       "title": "Summary: finite fields GF(2^n)",

@@ -68,7 +68,8 @@
     {
       "title": "Euler's totient function",
       "slides": [
-        "Ch02-Number Theory.pdf#33"
+        "Ch02-Number Theory.pdf#33",
+        "Ch02-Number Theory.pdf#34"
       ],
       "picture": "course_slide",
       "inputs": [],
@@ -116,6 +117,37 @@
         "One more power gives a back"
       ],
       "narration": "Now we can say it for every modulus. The general rule is Euler's theorem: a^phi(n) ≡ 1 (mod n), as long as a and n are relatively prime. Let's test it with a = 3 and n = 10. We counted phi(10) = 4, and 3^4 is 81, which is 1 modulo 10. For a prime n this is just Fermat again. Now multiply once more by a: a^(phi(n) + 1) ≡ a (mod n). The number a has come back! RSA is built on exactly this equation. Encryption raises the message to one power, and decryption raises it to another. The two are chosen so that together they do exactly this, and the message appears again."
+    },
+    {
+      "title": "An inverse with Fermat",
+      "slides": [
+        "Ch02-Number Theory.pdf#32"
+      ],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [
+        "a^(p−1) ≡ 1, so a · a^(p−2) ≡ 1",
+        "The inverse of a is a^(p−2) mod p"
+      ],
+      "narration": "Fermat's theorem also gives us inverses. If a^(p−1) is 1, we can write it as a · a^(p−2) = 1. So a^(p−2) is the partner of a: it is the inverse modulo p. Let's find the inverse of 8 modulo 17. It is 8^15. Square step by step: 8^2 = 64 = 13, 8^4 = 13^2 = 169 = 16, and 16 is the same as −1. So 8^8 = 1. Now 15 = 8 + 4 + 2 + 1, and 1 · 16 · 13 · 8 = 1664, and that is 15 modulo 17. The check: 8 · 15 = 120 = 7 · 17 + 1. (Slide 36 says 14. That can't be right: 8 · 14 = 112, and that is 10 modulo 17.)"
+    },
+    {
+      "title": "Questions like in the exam",
+      "slides": [
+        "Ch02-Number Theory.pdf#36"
+      ],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [
+        "A prime modulus: Fermat, with p − 1",
+        "No prime: Euler, with φ(n)",
+        "Throw away all full rounds of the exponent"
+      ],
+      "narration": "There is one trick for all of them: divide the exponent by the length of one round, and keep only the rest. If the modulus is a prime p, one round is p − 1. If not, it is φ(n). For 3^12 mod 11, one round is 10. So 3^12 = 3^10 · 3^2 = 1 · 9 = 9. For 6^24 mod 35, the modulus is 5 · 7, so φ = 4 · 6 = 24, and the answer is 1. For 20^62 mod 77, φ = 6 · 10 = 60. What is left is 20^2 = 400, and that is 15. And 8^−1 mod 77 is 8^59, but it is easier with the extended Euclidean algorithm: 29, because 8 · 29 = 232 = 3 · 77 + 1."
     },
     {
       "title": "Summary: Fermat's and Euler's theorems",

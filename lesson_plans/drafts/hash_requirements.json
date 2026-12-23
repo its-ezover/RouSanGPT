@@ -1,0 +1,126 @@
+{
+ "topic": "What a secure hash function must do",
+ "video_title": "What a secure hash function must do",
+ "aliases": [
+  "preimage",
+  "preimage resistance",
+  "preimage resistant",
+  "second preimage",
+  "second preimage resistance",
+  "collision resistance",
+  "collision resistant",
+  "requirements for a hash function",
+  "weak collision resistance",
+  "strong collision resistance"
+ ],
+ "chapter": 11,
+ "course": "Cryptography",
+ "map_id": "hash_requirements",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "Preimages and collisions",
+   "slides": [
+    "Ch11-Cryptographic Hash Functions.pdf#11"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Preimage of h: a message x with H(x) = h",
+    "Collision: x ≠ y, but H(x) = H(y)"
+   ],
+   "narration": "We need two words first. If h = H(x), then x is a preimage of h. It is a message that has this hash. And when two different messages x and y have the same hash, that is a collision. We use a hash to see changes. So a collision is bad: somebody could put one message in the place of the other, and nobody would notice."
+  },
+  {
+   "title": "There are always collisions",
+   "slides": [
+    "Ch11-Cryptographic Hash Functions.pdf#12"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "2^b messages, but only 2^n hashes",
+    "On average, 2^(b−n) messages for each hash"
+   ],
+   "narration": "Is there a hash function without collisions? No, and we can count why. There are 2^b messages of b bits, but only 2^n hashes of n bits. If b is larger than n, many messages have to share one hash. On average, each hash has 2^(b−n) preimages. With messages of 4 bits and a hash of 2 bits, 16 messages share 4 hashes, so there are 4 for each. Real messages can have any length, so there is no limit at all. Collisions exist. The only question is: can somebody find one?"
+  },
+  {
+   "title": "Three jobs for an attacker",
+   "slides": [
+    "Ch11-Cryptographic Hash Functions.pdf#13"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Preimage: he has only the hash",
+    "Second preimage: he has one message",
+    "Collision: he may choose both messages"
+   ],
+   "narration": "There are three jobs, from hard to easy. In job 1, the attacker has only a hash, and looks for a message that fits. If he can't do it, the function is preimage resistant, or one-way. In job 2, he has a message, and looks for another one with the same hash. If he can't do it, the function is second preimage resistant. Your book also calls that weak collision resistance. In job 3, he may choose both messages himself, as long as their hashes are the same. If he can't even do that, the function is collision resistant, or strong collision resistant. Job 3 is the easiest one for the attacker. So this promise is the hardest one to keep."
+  },
+  {
+   "title": "The whole list",
+   "slides": [
+    "Ch11-Cryptographic Hash Functions.pdf#13"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [],
+   "narration": "Your slides have seven requirements in a table. The first three make a hash useful, and the next three make it secure. The last one says that the output looks like random bits, so it can also be used to make keys.",
+   "steps": [
+    "Any size in: it works for a message of any length.",
+    "Fixed size out.",
+    "Fast: easy to calculate, in software and in hardware.",
+    "Preimage resistant: one-way.",
+    "Second preimage resistant: weak collision resistance.",
+    "Collision resistant: strong collision resistance.",
+    "Pseudorandom: the output passes the usual tests for random bits."
+   ]
+  },
+  {
+   "title": "Which use needs which promise?",
+   "slides": [
+    "Ch11-Cryptographic Hash Functions.pdf#14"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Password file: preimage",
+    "Virus detection: second preimage",
+    "Signature and MAC: all three",
+    "Message and hash encrypted together: none"
+   ],
+   "narration": "Not every use needs everything. For a password file, the thief has the hash, and wants the password. That is job 1. For virus detection, the intruder has your file, and wants another one with the same hash. That is job 2. For a signature or a MAC, you need all three, at least when the attacker can choose what gets signed. If message and hash are encrypted together, the attacker doesn't see the hash at all, so he can't do any of these jobs."
+  },
+  {
+   "title": "Summary: What a secure hash function must do",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Collisions always exist, because there are more messages than hashes.",
+    "Preimage: from a hash to a message.",
+    "Second preimage: from one message to another one.",
+    "Collision: any two messages. This is the hardest promise."
+   ],
+   "narration": "A secure hash function doesn't have no collisions. It has collisions that nobody can find."
+  }
+ ],
+ "pause_question": {
+  "question": "A thief has a file with hashed passwords. Which property of the hash function protects them?",
+  "answer": "Preimage resistance, the one-way property: he has the hash, and looks for an input that fits. But he can still guess words and hash them."
+ }
+}

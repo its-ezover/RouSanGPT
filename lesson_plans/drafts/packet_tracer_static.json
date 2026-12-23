@@ -1,0 +1,146 @@
+{
+ "topic": "Static routing",
+ "video_title": "Static routing",
+ "aliases": [
+  "static route",
+  "static routing",
+  "ip route command",
+  "default route",
+  "next hop",
+  "serial cable",
+  "clock rate",
+  "dce",
+  "NES413 lab 3",
+  "networks lab 3"
+ ],
+ "chapter": 2,
+ "course": "Computer Networks Lab",
+ "map_id": "packet_tracer_static",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "The problem with two routers",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Each router knows only its own networks",
+    "The rest it throws away"
+   ],
+   "narration": "Now there are two routers with a cable between them, and a network behind each one. Router R1 knows the networks at its own ports, and nothing else. A packet for the network behind R2 arrives, R1 finds no line in its table, and throws the packet away. So we have to tell it the way. In this lab you write it by hand. In the next one, the routers find it out themselves."
+  },
+  {
+   "title": "Connect the routers with a serial cable",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The router needs the module HWIC-2T",
+    "One side is DCE: it gives the clock",
+    "A /30 is enough for two routers"
+   ],
+   "narration": "A 1941 has no serial port at first. Click on the router, open the tab Physical, turn it off, drag the module HWIC-2T into a free place, and turn it on again. Then connect both routers with the cable \"Serial DCE\". The side on which you click first is the DCE side, the one with the small clock. It has to set the speed with clock rate. The link itself is a small network with only two hosts, so a mask of /30 is enough.",
+   "code": [
+    "$ R1(config)# interface s0/0/0",
+    "$ R1(config-if)# ip address 10.0.0.1 255.255.255.252",
+    "$ R1(config-if)# clock rate 64000",
+    "$ R1(config-if)# no shutdown"
+   ]
+  },
+  {
+   "title": "Write the route yourself",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Which network, which mask, which neighbour",
+    "Don't forget the way back"
+   ],
+   "narration": "A static route has three parts: the network that you want to reach, its mask, and the address of the next router. Instead of this address, you can also name your own port, for example s0/0/0. R1 gets a route to the right network, and R2 gets one to the left network. Students often forget the second one. Then the ping reaches the other PC, but the answer never comes home.",
+   "code": [
+    "$ R1(config)# ip route 192.168.2.0 255.255.255.0 10.0.0.2",
+    "$ R2(config)# ip route 192.168.1.0 255.255.255.0 10.0.0.1"
+   ]
+  },
+  {
+   "title": "One route for everything else",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "0.0.0.0 0.0.0.0 fits every address",
+    "Good for a router with only one way out"
+   ],
+   "narration": "A small company has one router, and one cable to its provider. It makes no sense to write a route for every network in the world. One line is enough: the default route. The network 0.0.0.0 with the mask 0.0.0.0 fits every address. The router only uses it when nothing better fits, because the longest match always wins.",
+   "code": [
+    "$ R1(config)# ip route 0.0.0.0 0.0.0.0 10.0.0.2"
+   ]
+  },
+  {
+   "title": "Read the routing table",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "C: connected, L: the port itself, S: static",
+    "No line, no way"
+   ],
+   "narration": "The command show ip route is the most important one. The letter in front says how the router knows this route. C means that the network is at its own port, L is the address of the port itself, and S means that you wrote it. S with a star is the default route. If a network is missing here, no packet will ever get there. So look here first when a ping fails, and look on both routers.",
+   "code": [
+    "$ R1# show ip route",
+    "| C  10.0.0.0/30 is directly connected, Serial0/0/0",
+    "| C  192.168.1.0/24 is directly connected, GigabitEthernet0/0",
+    "| S  192.168.2.0/24 [1/0] via 10.0.0.2"
+   ]
+  },
+  {
+   "title": "In the lab, step by step",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Two routers, two routes"
+   ],
+   "narration": "What you should see: in step 3, the ping arrives at PC2, but the answer doesn't find its way back. In the simulation mode, you can watch it. This is the question that every teacher asks: why do you need two routes? For the report, put show ip route of both routers next to each other.",
+   "steps": [
+    "Make the table with all addresses. The cable between the routers is a network, too.",
+    "Configure all ports, and ping from R1 to R2. Only then go on.",
+    "Write the route on R1, and ping from PC1 to PC2. Why does it still fail?",
+    "Write the route back on R2, and ping again.",
+    "Remove both, and write a default route on each side. Compare the tables."
+   ]
+  },
+  {
+   "title": "Summary: static routes",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "A router throws away what is not in its table.",
+    "ip route NETWORK MASK NEIGHBOUR writes a static route.",
+    "You need a route in both directions.",
+    "The default route is for everything else."
+   ],
+   "narration": "A static route is a sign that you put up yourself. It is simple, and it never changes by itself."
+  }
+ ],
+ "pause_question": {
+  "question": "From PC1, the ping to PC2 fails. On R1, show ip route shows the right static route. Where do you look next?",
+  "answer": "On R2. The packet arrives, but R2 also needs a route back to the network of PC1. Without it, the answer is thrown away."
+ }
+}

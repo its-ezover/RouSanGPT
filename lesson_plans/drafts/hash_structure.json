@@ -1,0 +1,104 @@
+{
+ "topic": "How a hash function is built: the SHA family",
+ "video_title": "How a hash function is built: the SHA family",
+ "aliases": [
+  "iterated hash function",
+  "compression function",
+  "Merkle-Damgard",
+  "chaining variable",
+  "secure hash algorithm",
+  "SHA-1",
+  "SHA-2",
+  "SHA-3",
+  "SHA parameters",
+  "SHA family"
+ ],
+ "chapter": 11,
+ "course": "Cryptography",
+ "map_id": "hash_structure",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "One step, again and again",
+   "slides": [
+    "Ch11-Cryptographic Hash Functions.pdf#20"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "CV0 = IV",
+    "CVi = f(CVi−1, Yi−1)",
+    "H(M) = CVL"
+   ],
+   "narration": "Almost all hash functions are built in the same way. The message is cut into L blocks of b bits: Y0, Y1, and so on. One function f does all the work. It takes two things: the n bits from the step before, and the next block. Out come n bits again. These n bits are the chaining variable CV. It starts with a fixed value, the IV. What comes out after the last block is the hash. The function f gets n + b bits, and gives only n. That is why it is called a compression function."
+  },
+  {
+   "title": "A good f is enough",
+   "slides": [
+    "Ch11-Cryptographic Hash Functions.pdf#21"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Nobody finds a collision in f",
+    "The length is part of the message",
+    "Then nobody finds one in H"
+   ],
+   "narration": "Why is everybody building it like this? Because there is a proof. If nobody can find a collision in f, and if the length of the message is part of the input, then nobody can find a collision in the whole hash function. So you don't have to worry about messages of every length. You only have to build one good function f for one fixed size. The attackers know that, too. They look for a collision in one single step of f."
+  },
+  {
+   "title": "The family tree of SHA",
+   "slides": [
+    "Ch11-Cryptographic Hash Functions.pdf#22"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "1993: SHA. 1995: SHA-1, 160 bits",
+    "2002: SHA-2, with 256, 384 and 512 bits"
+   ],
+   "narration": "SHA means Secure Hash Algorithm. It comes from NIST, the office for standards in the USA. The first one came out in 1993. In 1995, it was improved, and since then it is called SHA-1. It is built like an older function, MD4, and gives 160 bits. In 2002, NIST added three longer ones: SHA-256, SHA-384 and SHA-512. Together, they are called SHA-2. Two things are not on your slides. In 2017, researchers published two different files with the same SHA-1 hash. And since 2015, there is SHA-3, which is built in a completely different way."
+  },
+  {
+   "title": "The numbers to remember",
+   "slides": [
+    "Ch11-Cryptographic Hash Functions.pdf#23"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "SHA-256: blocks of 512 bits, words of 32 bits",
+    "SHA-512: blocks of 1024 bits, words of 64 bits"
+   ],
+   "narration": "The name tells you the length of the hash: SHA-256 gives 256 bits. Only SHA-1 is different: it gives 160. There is a small family and a big one. In the small family are SHA-1, SHA-224 and SHA-256. Their blocks have 512 bits, their words have 32 bits, and a message must be shorter than 2^64 bits. In the big family are SHA-384 and SHA-512. There, everything is doubled: blocks of 1024 bits, words of 64 bits, and messages shorter than 2^128 bits."
+  },
+  {
+   "title": "Summary: How a hash function is built",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "One compression function f works through all blocks.",
+    "It starts with the IV, and the last chaining variable is the hash.",
+    "If f is collision resistant and the length is included, the whole hash is, too.",
+    "Small family: 512-bit blocks. Big family: 1024-bit blocks."
+   ],
+   "narration": "A hash function is one good step, repeated for every block."
+  }
+ ],
+ "pause_question": {
+  "question": "What are the two inputs of the compression function f?",
+  "answer": "The chaining variable from the step before, with n bits, and the next block of the message, with b bits. Out comes the new chaining variable with n bits."
+ }
+}

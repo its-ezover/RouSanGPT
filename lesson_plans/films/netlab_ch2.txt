@@ -1,0 +1,668 @@
+# packet_tracer_static/1 board | A router without a plug
+box a .16 .06 440 110 | 1. click on R1 | the tab Physical {"kind":"accent"}
+box b .5 .06 440 110 | 2. turn it off | the switch at the back {"hidden":true,"kind":"bad"}
+box c .84 .06 440 110 | 3. HWIC-2T | drag it into a free place {"hidden":true}
+box d .84 .42 440 110 | 4. turn it on again {"hidden":true,"kind":"good"}
+box e .4 .42 760 110 | 5. the cable Serial DCE | first R1, then R2 {"hidden":true}
+> The two routers stand far apart, so we connect them with a serial cable. But look at the back of the 1941: there's no serial port!
+light a @routers
+note a "a serial cable" "warn" @serial
+note a "no serial port" "bad" @no
+> So we build one in. Click on the router, and open the tab Physical. First, turn the router off. You wouldn't open a toaster while it's on, either.
+note a "" @build
+light a @Physical
+show b @off
+arrow a b "" @off
+light b @toaster
+> Then drag the module HWIC-2T into a free place, and turn the router on again.
+show c @module
+arrow b c "" @module
+light c @free
+show d @on
+arrow c d "" @on
+> Now take the cable with the name Serial DCE, and connect both routers.
+show e @cable
+arrow d e "" @cable
+light e @both
+## network | Who has the clock?
+node r1 router .15 .5 | R1
+node r2 router .85 .5 | R2
+link r1 r2 "10.0.0.0/30"
+> The side on which you click first is the DCE side. You see a small clock there. This router sets the speed for both.
+light r1 @first
+note r1 "DCE: the clock" "warn" @clock
+send r1 r2 "tick … tick …" @speed
+> The cable is a small network of its own, with only two hosts. So a /30 is enough: two addresses, and none is wasted.
+light r1-r2 @cable
+note r1 "10.0.0.1" "good" @two
+note r2 "10.0.0.2" "good" @addresses
+## terminal | Four lines on the DCE side
+set {"title":"Router R1","prompt":"R1(config-if)#"}
+> In the command line, that's four lines. The port, and its address with the mask of a /30.
+type "interface s0/0/0" "R1(config)#" @port
+type "ip address 10.0.0.1 255.255.255.252" @address
+note 2 "/30" @mask
+> Then the clock rate, 64000. It's only written on the side with the clock. And of course: no shutdown.
+type "clock rate 64000" @clock
+note 3 "only on the DCE side" "warn" @only
+type "no shutdown" @course
+
+# packet_tracer_static/3 network | One route for everything else
+node a laptop .04 .35 | small company
+node r router .36 .35 | R1
+node p router .68 .35 | provider
+node i cloud .95 .35 | Internet
+link a r
+link r p "one cable"
+link p i
+> Think of a small company. It has one router, and one cable to its provider. There's no other way out.
+light a r @company
+light r-p @cable
+note r "one way out" "accent" @other
+> Must you write a route for every network in the world? Your keyboard would melt. One line is enough: the default route.
+note r "1,000,000 routes?" "bad" @every
+note r "1 line!" "good" @One
+> All zeros for the network, and all zeros for the mask. That fits every address.
+note r "" @zeros
+table r "R1" ["network","next router"] [["192.168.2.0/24","10.0.0.2"],["0.0.0.0/0","10.0.0.2"]] @zeros+0.3
+mark r 1 @every
+> But the router only takes it if nothing better fits. The longest match always wins, so the default route is the very last choice.
+mark r 0 @better
+send a r "to 192.168.2.10" @better
+mark r 1 @last
+send a p "to 8.8.8.8" "warn" @last
+## terminal | Only one line
+set {"title":"Router R1","prompt":"R1(config)#"}
+> So write zeros, zeros, and then the address of the next router.
+type "ip route 0.0.0.0 0.0.0.0 10.0.0.2" @write
+note 1 "network, mask, next router" "good" @next
+
+# packet_tracer_static/4 terminal | Read the routing table
+set {"title":"Router R1","prompt":"R1#"}
+> This is the most important command of the whole lab. If you only remember one, take this one: show ip route.
+type "show ip route" @important
+light 1 @remember
+> Every line is one network that the router knows.
+out "C  10.0.0.0/30 is directly connected, Serial0/0/0" @line
+out "C  192.168.1.0/24 is directly connected, GigabitEthernet0/0" @network
+out "S  192.168.2.0/24 [1/0] via 10.0.0.2" @knows
+> C means connected. This network hangs at one of its own ports, so it needs no help.
+note 2 "at my own port" "good" @connected
+light 3 @own
+> And S means static. A person wrote this one, and that person was you.
+note 4 "you wrote it" "warn" @static
+mark 4 good @person
+## table | The letters in front
+columns letter | how does the router know it?
+cells C | the network is at its own port
+cells L | the address of the port itself
+cells S | you wrote it
+cells S* | the default route
+> There are two more signs. L is the address of the port itself, only this one address.
+row 1 @two
+row 2 @L
+row 3 @only
+> And S with a star is the default route, for everything else.
+row 4 @star
+mark 4 1 good @default
+> If a network isn't in this table, no packet will ever get there. So when a ping fails, look here first. And look on both routers, because the answer has to come back, too.
+calc "not in the table = not reachable" "bad" @ever
+light 1 @first
+calc "ping fails? show ip route, on BOTH" "good" @both
+
+# packet_tracer_static/5 table | In the lab, step by step
+columns step | what you do | what you should see
+cells 1 | a table with all addresses | 3 networks
+cells 2 | all ports, ping R1 to R2 | replies
+cells 3 | route on R1, ping PC1 to PC2 | it still fails!
+cells 4 | route back on R2, ping again | now it works
+cells 5 | remove both, 2 default routes | S* in both tables
+> Start on paper again. Make a table with all addresses. The cable between the routers is a network, too, so there are three.
+cell 1 1
+cell 1 2 @table
+cell 1 3 @three
+> Now configure all ports, and ping from R1 to R2. Only if that works, go on.
+cell 2 1 @configure
+cell 2 2 @ping
+cell 2 3 @works
+> Write the route on R1, and ping from PC1 to PC2. It still fails. Strange, isn't it?
+cell 3 1 @route
+cell 3 2 @ping
+cell 3 3 @fails
+mark 3 3 bad @Strange
+> Then write the route back on R2, and ping again. Now the replies come home.
+cell 4 1 @back
+cell 4 2 @again
+cell 4 3 @home
+mark 4 3 good @home
+> At the end, remove both, and write one default route on each side. Then compare the tables.
+cell 5 1 @remove
+cell 5 2 @default
+cell 5 3 @compare
+calc "report: both tables, side by side" "good" @tables
+## network | What happened in step 3?
+node a laptop 0 .5 | PC1
+node r1 router .33 .5 | R1
+node r2 router .67 .5 | R2
+node b laptop 1 .5 | PC2
+link a r1
+link r1 r2
+link r2 b
+> Every teacher asks this: why do you need two routes? Watch step three in the simulation mode. The ping arrives. PC2 has got it!
+light r1 @routes
+send a b "ping" @Watch
+note b "got it!" "good" @got
+> PC2 answers. But R2 has no line for the left side. So the answer dies there, and PC1 waits for nothing.
+send b r2 "reply" "ack" @answers
+note r2 "no way back" "bad" @no
+drop r2 "reply" @dies
+note a "…" "warn" @waits
+
+# packet_tracer_dynamic/0 network | Too much work for one person
+node a router .08 .3 | R1
+node b router .5 .3 | R2
+node c router .92 .3 | R3
+link a b
+link b c
+> Take three routers in a row, with a network behind each one. Every router must know the two networks that aren't its own.
+light a b c @three
+note a "2 routes" "warn" @two
+note b "2 routes" "warn" @two+0.3
+note c "2 routes" "warn" @two+0.6
+> So you write two lines on each router, six in all. That's fine.
+light a @two
+light b @each
+light c @six
+> With thirty routers, it would be 870 lines. Do you still have weekend plans?
+note a "29 routes" "bad" @thirty
+note b "29 routes" "bad" @thirty+0.3
+note c "29 routes" "bad" @thirty+0.6
+light a b c @weekend
+> And then a cable breaks, at three o'clock in the night. Somebody has to get up, and change them all.
+note a "" @cable
+note b "" @cable
+note c "" @cable
+cut b c @breaks
+note b "who fixes it?" "bad" @Somebody
+> With dynamic routing, the routers talk to each other, and tell what they know. The routes come by themselves.
+note b "" @dynamic
+send a b "I know .1.0" @talk
+send b a "I know .2.0" "ack" @tell
+note a "I learned it" "good" @themselves
+> You have only two jobs. Switch it on, and say which of your own networks take part.
+note a "1. switch it on" "accent" @Switch
+note b "2. my networks" "accent" @own
+
+# packet_tracer_dynamic/2 network | OSPF: everybody has the same map
+node a router .1 .2 | R1
+node b router .9 .2 | R2
+node c router .5 .95 | R3
+link a b
+link b c
+link a c
+> You know Dijkstra from the lecture? OSPF is Dijkstra at work, inside of your routers.
+light a b c @Dijkstra
+light a-b b-c a-c @work
+> Every router tells all others about its links. Not its whole table, like RIP, but only: these are my cables.
+send a b "my links" @tells
+send a c "my links" @tells
+send b c "my links" "second" @cables
+send c a "my links" "ack" @cables
+> So in the end, everybody has the same map. And each router calculates the best ways by itself.
+note a "the map" "good" @map
+note b "the map" "good" @map+0.2
+note c "the map" "good" @map+0.4
+light a-b a-c @calculates
+## terminal | Turn it on
+set {"title":"Router R1","prompt":"R1(config-router)#"}
+> You turn it on with router ospf, and a number. This number is only a name, and only on this router. The others don't have to have the same one.
+type "router ospf 1" "R1(config)#" @turn
+note 1 "1 = only a name" @name
+light 1 @others
+> Then you name your networks. But look at the mask: it's written the other way round. This is a wildcard mask.
+type "network 192.168.1.0 0.0.0.255 area 0" @networks
+note 2 "not 255.255.255.0" "warn" @round
+> For the cable with a /30, it's 0.0.0.3.
+type "network 10.0.0.0 0.0.0.3 area 0" @cable
+note 3 "/30" "warn" @0.0.0.3
+> At the end stands the area. All routers must be in the same one, and usually, that's area 0.
+light 2 @area
+light 3 @same
+> And no router lives behind the port to the PCs. So make it passive, and nobody shouts into an empty room.
+light 2 @port
+type "passive-interface g0/0" @passive
+note 4 "only PCs here" "good" @empty
+
+# packet_tracer_dynamic/5 table | In the lab, step by step
+columns step | what you do | what you should see
+cells 1 | last week's network, 3 routers | no static routes left
+cells 2 | RIP, only the own networks | lines with R
+cells 3 | look into the brackets | [120/1]
+cells 4 | turn on OSPF as well | R goes, O comes
+cells 5 | long ping, delete a cable | a short break
+> Take the network of last week, with three routers. Remove all static routes first, or they win against everything.
+cell 1 1
+cell 1 2 @network
+cell 1 3 @Remove
+> Turn on RIP on every router. Only name its own networks, not the ones that you want to reach.
+cell 2 1 @Turn
+cell 2 2 @own
+cell 2 3 @reach
+> Now look at the table. How many lines have an R? And what stands in the brackets? For RIP, the first number is 120.
+cell 3 1 @look
+light 2 @R
+cell 3 2 @brackets
+cell 3 3 @120
+> Turn on OSPF as well. The lines with R disappear, and lines with O come. RIP is still running! But the router trusts OSPF more, with 110 against 120.
+cell 4 1 @OSPF
+cell 4 2 @well
+cell 4 3 @disappear
+calc "RIP is still running" "warn" @running
+calc "110 beats 120: smaller is better" "good" @trusts
+> Last, start a long ping, and delete a cable. Measure how long the change takes.
+calc "" @Last
+cell 5 1 @Last
+cell 5 2 @delete
+cell 5 3 @Measure
+> For your report, compare both. How many lines did you write? How long did the change take? And what does the second number in the brackets mean?
+calc "report: how many lines to write?" @lines
+calc "report: how long is the change?" @long
+calc "report: what is the 2nd number?" @second
+
+# packet_tracer_bgp/2 terminal | Say what you have
+set {"title":"Routers R1 and R2","prompt":"R1(config-router)#"}
+> The two routers know each other now, but it's like the first minute at a party. Nobody says anything.
+light @party
+type "" @party
+note 1 "…" "warn" @Nobody
+> So R1 begins, with the command network. It means: this network is with me. Come to me, if you want to go there.
+type "network 192.168.1.0 mask 255.255.255.0" @network
+note 2 "this one is with me" "good" @me
+> And R2 does the same, with its own network.
+type "network 192.168.2.0 mask 255.255.255.0" "R2(config-router)#" @same
+note 3 "and this one with me" "good" @own
+> Be careful with this word. In OSPF, network turns on a port. In BGP, it's an announcement, like a sign at your door.
+light 2 @careful
+note 2 "OSPF: turns on a port" "warn" @port
+note 2 "BGP: an announcement" "good" @announcement
+## network | One wrong digit, and silence
+node r router .2 .3 | R1
+node q router .8 .3 | R2
+link r q
+> It only works if exactly this network, with exactly this mask, stands in the routing table of R1.
+table r "R1" ["network"] [["192.168.1.0/24"]] +0.3
+mark r 0 @exactly
+note r "/24 = /24" "good" @mask
+send r q "I have .1.0/24" @stands
+> Write one wrong digit in the mask, and R1 can't find such a line. So it stays silent.
+note r "/25? not here" "bad" @wrong
+note q "I hear nothing" "warn" @silent
+> And the bad part: you get no error message. So if R2 hears nothing, compare your mask with the table.
+light r @error
+mark r 0 @compare
+note r "same mask?" "warn" @mask
+
+# packet_tracer_bgp/3 terminal | Did it work?
+set {"title":"Router R1","prompt":"R1#"}
+> Look at your neighbours first. The command is show ip bgp summary.
+type "show ip bgp summary" @neighbours
+out "Neighbor       V    AS  MsgRcvd  MsgSent  Up/Down   State/PfxRcd" @summary
+out "203.0.113.2    4 65002       14       14  00:05:12             1" @summary+0.4
+> Your eyes go to the last column. You want to see a number there. Here, it's a 1: this neighbour has told me one network.
+light 2 @last
+mark 3 good @number
+note 3 "1 network" "good" @one
+> Then look at the routing table. There's a new route, and it has a B in front of it. B is for BGP.
+type "show ip route" @table
+out "B    192.168.2.0/24 [20/0] via 203.0.113.2, 00:04:51" @new
+mark 5 good @BGP
+## table | A word is bad news
+columns last column | what it means
+cells 1, 2, 3 … | connected: so many networks
+cells Idle | no connection
+cells Active | no connection, still trying
+cells the path | the list of the AS on the way
+> But what if there's a word in the last column? Then you have no connection yet.
+row 1 @what
+row 2 @no
+mark 2 2 bad @yet
+cell 2 1 @word
+light 1 @connection
+> Active sounds good, doesn't it? Like somebody who does sport. But it only means: I'm still trying.
+cell 3 1 @Active
+cell 3 2 @trying
+mark 3 2 bad @trying
+> And the way to a network is called the path. It's a list of all autonomous systems between you and it.
+row 4 @path
+light 4 @list
+
+# packet_tracer_bgp/4 network | If they don't talk
+node r router .15 .4 | R1
+node q router .85 .4 | R2
+link r q
+> The neighbours don't talk? Then remember what's below. BGP runs over TCP, on port 179. So a normal connection must work first.
+note r "Active …" "bad" @talk
+light r-q @below
+send r q "TCP, port 179" @TCP
+note r "" @first
+> Ping the neighbour. If that fails, forget BGP for a moment. Repair the cable, and check the addresses.
+send r q "ping" @Ping
+cut r q @fails
+note q "cable? address?" "warn" @Repair
+## board | The ping works? Compare the numbers
+box a .25 .1 700 120 | on R1 | neighbor … remote-as 65002 {"hidden":true}
+box b .75 .1 700 120 | on R2 | router bgp 65002 {"hidden":true}
+box c .25 .46 700 120 | on R2 | neighbor … remote-as 65001 {"hidden":true}
+box d .75 .46 700 120 | on R1 | router bgp 65001 {"hidden":true}
+box e .5 .8 1100 90 | the most common mistake: they aren't the same {"hidden":true,"kind":"bad"}
+> If the ping works, compare the numbers. R1 says: my neighbour has the number 65002.
+show a @compare
+light a @65002
+> So R2 must have exactly this number behind router bgp.
+show b @R2
+arrow a b "=" @exactly
+light a b @exactly
+> And the other way round: what R2 writes about R1 must also be true.
+show c @writes
+show d @R1
+arrow c d "=" @true
+light c d @true
+> One number is wrong, and they never become friends. This is the most common mistake in this lab.
+show e @wrong
+light e @common
+
+# packet_tracer_bgp/5 table | In the lab, step by step
+columns step | what you do | what you should see
+cells 1 | 2 routers, 2 networks, 2 numbers | two companies
+cells 2 | ping over the cable | replies
+cells 3 | neighbour + network, on both | first: nothing
+cells 4 | show ip bgp summary, wait | Idle … Active … 1
+cells 5 | remove a "network" line | the route is gone
+> Build two routers, with a network behind each one. Give each company its own number.
+cell 1 1
+cell 1 2 @network
+cell 1 3 @company
+> Ping the neighbour over the cable. Only if that works, go on.
+cell 2 1 @Ping
+cell 2 2 @cable
+cell 2 3 @works
+> Then name the neighbour on both sides, and say which network you have.
+cell 3 1 @name
+cell 3 2 @both
+cell 3 3 @have
+> Now look with show ip bgp summary, and be patient. In the first minute, there may be Idle or Active. Then the number appears.
+cell 4 1 @look
+cell 4 2 @summary
+cell 4 3 @Idle
+mark 4 3 good @number
+> And the best part: on one side, take away the line with network. The cable is fine, but on the other side, the route disappears.
+cell 5 1 @best
+cell 5 2 @take
+cell 5 3 @disappears
+mark 5 3 bad @disappears
+> So BGP only knows what its neighbour tells it. That's the main sentence for your report.
+calc "BGP knows only what the neighbour says" "good" @neighbour
+light 5 @report
+
+# packet_tracer_dhcp_ftp/1 timeline | Watch the four messages
+host laptop | PC1
+host router | R1
+> Change to the simulation mode, and leave only DHCP in the filters. Then click on DHCP at the PC again. Now go step by step.
+note 0 "only DHCP" @filters
+note 0 "click!" @click
+> The PC shouts Discover: is there anybody who gives out addresses? This goes to every device in the network.
+gap 30
+send "Discover: anybody there?" @Discover
+note 1 "to everybody" "warn" @every
+> The router answers with an Offer: you can have this one.
+gap 30
+ack "Offer: 192.168.1.10?" @Offer
+> The PC asks for exactly this address. That's the Request. It sounds polite, and it is.
+gap 30
+send "Request: yes, please" @asks
+> And the router confirms it. Now the address belongs to the PC, for some time.
+gap 30
+ack "ACK: it's yours" @confirms
+note 0 "I am .10" "good" @belongs
+## terminal | Who got which one?
+set {"title":"Router R1","prompt":"R1#"}
+> Later, you can ask the router: who got which address? It keeps a list of all of them.
+type "show ip dhcp binding" @ask
+out "192.168.1.10    0060.7036.2849    Automatic" @list
+> On the left is the address, and next to it is the PC.
+note 2 "address, then the PC" "good" @next
+
+# packet_tracer_dhcp_ftp/2 network | The server lives next door
+node a laptop .06 .4 | new PC
+node r router .5 .4 | R1
+node s server .94 .4 | 192.168.2.10
+link a r "g0/0"
+link r s
+> In a big company, one server gives out the addresses for all networks. But often, it stands in another network than you.
+light s @server
+note s "DHCP for all" "good" @all
+light a @another
+> The new PC shouts Discover to everybody. And the router? It never passes on a broadcast. The question dies here.
+send a r "Discover!" @shouts
+note r "no broadcasts" "bad" @never
+drop r "Discover!" @passes
+> So this PC would never get an address. It shouts and shouts, and nobody hears it.
+note a "hello??" "bad" @never
+send a r "Discover!" @shouts#2
+drop r "Discover!" @nobody
+> One command solves it: ip helper-address. Now the router takes the question, and carries it directly to the server.
+note r "I help" "good" @helper-address
+note a "" @takes
+send a s "Discover" "good" @carries
+> And the Offer comes back the same way.
+send s a "Offer" "ack" @Offer
+## terminal | Two lines
+set {"title":"Router R1","prompt":"R1(config)#"}
+> Look where it stands. Not at the server, but at the port on the side of the PCs.
+type "interface g0/0" @stands
+note 1 "the side of the PCs" "warn" @side
+> And behind it, you write the address of the server.
+type "ip helper-address 192.168.2.10" "R1(config-if)#" @write
+note 2 "the server" "good" @server
+
+# packet_tracer_dhcp_ftp/4 board | A web page with a name
+box s .17 .06 460 110 | the server | the tab Services {"kind":"accent"}
+box h .5 .06 460 110 | HTTP | it's on already {"kind":"good","hidden":true}
+box d .83 .06 460 110 | DNS | turn it on {"hidden":true}
+box n .3 .42 620 110 | shop.example | the name {"hidden":true}
+box i .72 .42 620 110 | 192.168.2.10 | the address {"hidden":true}
+box w .5 .78 1000 110 | Web Browser on the PC: shop.example {"hidden":true,"kind":"good"}
+> The same server can do much more. Open Services. HTTP is on already, so you have a web page.
+light s @Services
+show h @HTTP
+arrow s h "" @HTTP
+light h @page
+> Now choose DNS, and turn it on. Write the name shop.example, and the address 192.168.2.10. Then click on Add.
+show d @DNS
+light d @on
+show n @name
+show i @address
+arrow n i "A" @Add
+light n i @Add
+> Go to a PC, open the Web Browser, and write shop.example. There's the page!
+show w @Browser
+light w @page
+## network | Four things have worked
+node p laptop .06 .4 | PC
+node r router .5 .4 | R1
+node s server .94 .4 | server
+link p r
+link r s
+> It looks so easy. But a whole chain has worked. First, DHCP gave the PC its address.
+light p @chain
+note p "1. DHCP: my address" "good" @DHCP
+> DNS found the server behind the name. And the router found the way.
+send p s "shop.example?" @DNS
+note s "2. DNS: .2.10" "good" @found
+note r "3. the way" "good" @router
+> And at the end, HTTP brought the page.
+send s p "4. HTTP: the page" "ack" @HTTP
+> So if something fails, you know where to look. If the address works in the browser, but the name doesn't, look at DNS.
+note r "" @fails
+note p "192.168.2.10: works" "good" @address
+note p "shop.example: no" "bad" @name
+note s "look at DNS" "warn" @DNS
+
+# packet_tracer_dhcp_ftp/5 table | In the lab, step by step
+columns step | what you do | what you should see
+cells 1 | exclude 10 addresses, make a pool | the pool on R1
+cells 2 | all PCs: DHCP | from .11 on
+cells 3 | simulation: the 4 messages | which ones go to all?
+cells 4 | FTP on, a user: read + write | name + password
+cells 5 | a file up, a file down | port 21, + a second one
+> On the router, exclude the first ten addresses, and make the pool.
+cell 1 1
+cell 1 2 @exclude
+cell 1 3 @pool
+> Set all PCs to DHCP, and look which addresses they get. The first ten are taken out, so it begins at eleven.
+cell 2 1 @Set
+cell 2 2 @DHCP
+light 1 @first
+cell 2 3 @eleven
+> Does it begin with 169.254? Then no DHCP server has answered. Look at the pool, and at the port of the router.
+mark 2 3 warn @begin
+calc "169.254… = nobody answered" "bad" @169.254
+light 1 @pool
+> Watch the four messages in the simulation mode. Which of them go to everybody?
+calc "" @Watch
+cell 3 1 @four
+cell 3 2 @simulation
+cell 3 3 @everybody
+> Turn on FTP, and make a user who may read and write. Then log in from a PC, and load a file up and down.
+cell 4 1 @Turn
+cell 4 2 @user
+cell 4 3 @log
+cell 5 1 @load
+cell 5 2 @up
+> You see two connections. The commands go over port 21, and every file needs a second one.
+cell 5 3 @two
+mark 5 3 good @second
+> And a question for the report: why does the first DHCP message come from 0.0.0.0? Think: what doesn't the PC have yet?
+light 3 @first
+calc "from 0.0.0.0. Why?" "warn" @0.0.0.0
+calc "it has no address yet" "good" @yet
+
+# packet_tracer_nat/0 network | Which side is inside?
+node a laptop .05 .4 | 192.168.1.10
+node r router .48 .4 | R1
+node i cloud .92 .4 | Internet
+link a r "g0/0"
+link r i "s0/0/0"
+> Inside, your PCs have private addresses. Millions of homes use the same ones. So on the Internet, nobody can answer to them.
+light a @private
+send a i "from 192.168.1.10" @Internet
+note i "to whom??" "bad" @nobody
+> That's why the router replaces them at the border, like a stamp in a passport.
+note i "" @replaces
+light r @border
+note r "new address here" "good" @stamp
+> But the router doesn't know where the border is. You must tell it. The port to your network is inside, and the port to the provider is outside.
+note r "where?" "warn" @where
+note a "inside" "good" @inside
+note i "outside" "warn" @outside
+light a-r r-i @outside
+## terminal | Tell it to the router
+set {"title":"Router R1","prompt":"R1(config)#"}
+> Two ports, and one short line for each. This one is inside.
+type "interface g0/0" @ports
+type "ip nat inside" "R1(config-if)#" @inside
+note 2 "to my PCs" "good" @inside+0.8
+> And this one is outside.
+type "interface s0/0/0" @one
+type "ip nat outside" "R1(config-if)#" @outside
+note 4 "to the provider" "warn" @outside+0.8
+> If you forget them, nothing happens. And there's no error message, either. So check these two lines first, always.
+mark 2 bad @forget
+mark 4 bad @nothing
+light 2 @check
+light 4 @lines
+
+# packet_tracer_nat/1 network | Static NAT: one for one
+node s server .05 .4 | 192.168.1.10
+node r router .48 .4 | R1
+node c person .92 .4 | a customer
+link s r
+link r c
+> You have a web server inside. Every customer must find it, so it always needs the same address. A shop that moves every night has no customers.
+light s @server
+note s "always the same" "warn" @always
+light c @customers
+> So you tie one inside address to one public address, forever. That's static NAT.
+note s "" @tie
+table r "NAT table" ["inside","public"] [["192.168.1.10","203.0.113.10"]] @public
+mark r 0 @forever
+> The pair stands in the table from the beginning. So somebody from outside can start the conversation.
+mark r 0 @pair
+send c r "to 203.0.113.10" @outside
+send r s "to 192.168.1.10" @conversation
+send s c "the page" "ack" @conversation+1.3
+> The price: every server needs a public address of its own. Three servers, three addresses.
+note r "1 server = 1 address" "warn" @every
+light s r @Three
+## terminal | One line
+set {"title":"Router R1","prompt":"R1(config)#"}
+> In the router, it's one line. First the address inside, then the public one.
+type "ip nat inside source static 192.168.1.10 203.0.113.10" @line
+note 1 "inside, public" "good" @public
+
+# packet_tracer_nat/4 terminal | Look into the table
+set {"title":"Router R1","prompt":"R1#"}
+> Ping or open a server outside, from two PCs. Then look at the table quickly, because the lines disappear after a while.
+light @two
+type "show ip nat translations" @table
+light 1 @disappear
+> Each line is one conversation.
+out "Pro  Inside global      Inside local       Outside global" @Each
+out "tcp  203.0.113.1:1025   192.168.1.10:1025  198.51.100.7:80" @line
+out "tcp  203.0.113.1:1026   192.168.1.11:1025  198.51.100.7:80" @conversation
+> Inside local is the private address, as your PC knows it. Inside global is the public one, that's how the world sees it.
+light 2 @local
+note 2 "local: private" "warn" @private
+note 2 "global: public" "good" @global
+> Now compare the two lines. Both PCs have the same public address. Only the number behind the colon is different: 1025 and 1026.
+light 3 @compare
+light 4 @same
+note 3 ":1025" "good" @1025
+note 4 ":1026" "good" @1026
+> That's PAT at work. And if you want to start again with an empty table, clear it.
+light 4 @PAT
+type "clear ip nat translation *" @empty
+note 5 "empty again" @clear
+
+# packet_tracer_nat/5 table | In the lab, step by step
+columns step | what you do | what you should see
+cells 1 | mark inside and outside | nothing yet
+cells 2 | static NAT, ping from outside | it works
+cells 3 | pool of 2 addresses, 3 PCs ping | the 3rd one fails
+cells 4 | PAT: the word overload, 3 PCs | all three work
+cells 5 | after each step: the table | show ip nat translations
+> Mark the inside port and the outside port. Without that, nothing works.
+cell 1 1
+cell 1 2 @inside
+cell 1 3 @nothing
+> Make static NAT for the server, and ping it from outside.
+cell 2 1 @static
+cell 2 2 @ping
+cell 2 3 @outside
+> Now a pool with two public addresses, and three PCs that ping at the same time. Two are lucky. The third one gets nothing, because the pool is empty.
+cell 3 1 @pool
+cell 3 2 @three
+cell 3 3 @third
+mark 3 3 bad @empty
+> So change to PAT, with the word overload, and try again with all three. Now everybody comes out with the same address, and only the port is different.
+cell 4 1 @PAT
+cell 4 2 @overload
+cell 4 3 @everybody
+mark 4 3 good @port
+> And after each step, look at the table.
+cell 5 1 @after
+cell 5 2 @step
+cell 5 3 @table
+> For your report, write down one line of each table. Mark in it the inside local address, and the inside global one.
+calc "report: 1 line of each table" @line
+calc "mark: inside local, inside global" "good" @local

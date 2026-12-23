@@ -1,0 +1,93 @@
+{
+ "topic": "tcp_congestion_control",
+ "title": "TCP congestion control",
+ "source": "Textbook, section 3.7",
+ "slides": [],
+ "data": {"cwnd": ["tcp_cwnd", 8, 15, "8:3dup", "reno"], "tahoe": ["tcp_cwnd", 8, 15, "8:timeout", "reno"], "saw": ["tcp_cwnd", 8, 24, "8:3dup,14:3dup,19:3dup", "reno"]},
+ "scenes": [
+  {"title": "How fast may I send?", "stage": "network",
+   "setup": {"nodes": [{"id": "sender", "icon": "laptop", "x": 0.06, "y": 0.5}, {"id": "router", "icon": "router", "x": 0.5, "y": 0.5, "queue": 6, "size": 150}, {"id": "receiver", "icon": "server", "x": 0.94, "y": 0.5}], "links": [["sender", "router", "100 Mbps", 14], ["router", "receiver", "10 Mbps", 6]]},
+   "beats": [
+    {"say": "You want to send a big file, as fast as you can. But somewhere on the way, there is a slower link.",
+     "do": [["wave", "@You"], ["send", "sender", "router", "", {"count": 3, "gap": 0.35}, "@send"], ["light", "router-receiver", "@slower"], ["point", [1290, 525], "@slower"]]},
+    {"say": "If you send too fast, packets pile up in the queue of the router. And when the queue is full, packets get dropped.",
+     "do": [["light", "router", "@pile"], ["send", "sender", "router", "", {"count": 9, "gap": 0.28, "time": 0.7}, "@fast"], ["send", "router", "receiver", "", {"count": 3, "gap": 1.3}, "@pile"], ["queue", "router", 2, "@pile"], ["queue", "router", 4, "@queue"], ["queue", "router", 5, "@router"], ["queue", "router", 6, "@full"], ["drop", "router", "@dropped"], ["mood", "worried", "@dropped"]]},
+    {"say": "And the worst part: nobody tells you how fast you may send. TCP has to find it out by itself.",
+     "do": [["ask", "How fast may I send?", "@nobody"], ["think", "@TCP"], ["queue", "router", 3, "@TCP"]]}
+   ]},
+  {"title": "Slow start", "stage": "network",
+   "setup": {"pipe": true, "window": 1, "nodes": [{"id": "sender", "icon": "laptop", "x": 0.03, "y": 0.52}, {"id": "receiver", "icon": "server", "x": 0.97, "y": 0.52}], "links": [["sender", "receiver"]], "chart": {"values": [1, 2, 4, 8], "bars": true, "wide": 760, "top": 9}},
+   "beats": [
+    {"say": "TCP has a number for this: the congestion window, or cwnd. It says how many segments may be on the way without an ACK.",
+     "do": [["point", "window", 2.4, "@number"], ["window", 4, "@how"], ["slots", 4, "@many"], ["rule", "cwnd = segments on the way", "@way"]]},
+    {"say": "It starts very small, with cwnd = 1 MSS. That is one full segment.",
+     "do": [["window", 1, "@small"], ["slots", 1, "@small"], ["chart", 1, "@cwnd"], ["mood", "thinking", "@small"], ["point", "slot", 2, "@That"]]},
+    {"say": "The segment goes out, and its ACK comes back. And now the rule: every ACK makes cwnd one bigger. So now it is 2.",
+     "do": [["slots", 0, "@segment"], ["mood", "calm", "@The"], ["round", 1, 1, {"time": 1.3}, "@segment"], ["rule", "every ACK: cwnd + 1", "@rule"], ["chart", 2, "@2"], ["point", "window", 1.6, "@2"]]},
+    {"say": "Two segments go out, two ACKs come back, and cwnd is 4. Then four go out, and it is 8.",
+     "do": [["round", 2, 2, {"time": 0.95}, "@Two"], ["chart", 3, "@4"], ["round", 4, 4, {"time": 0.8, "gap": 0.12}, "@four"], ["chart", 4, "@8"], ["mood", "surprised", "@8"]]},
+    {"say": "Do you see it? cwnd doubles every RTT. This phase is called slow start, but it is only slow at the very beginning.",
+     "do": [["compare", "×2", "every round trip", "@doubles"], ["mood", "happy", "@doubles"], ["round", 8, 8, {"time": 1.1, "gap": 0.13, "acks": false}, "@slow"], ["point", "chart", 2.4, "@only"]]}
+   ]},
+  {"title": "Careful from here", "stage": "network",
+   "setup": {"nodes": [], "chart": {"values": "$cwnd", "threshold": 8, "top": 16, "wide": 1180}},
+   "beats": [
+    {"say": "If cwnd doubled forever, it would soon flood the network. So TCP has a limit for slow start: the threshold, ssthresh. Here it is 8.",
+     "do": [["chart", 4, 2.2, "@doubled"], ["point", "threshold", 3, "@threshold"], ["phase", 1, 4, "slow start", "@limit"]]},
+    {"say": "From there on, cwnd grows by only one MSS every RTT: 9, 10, 11, 12.",
+     "do": [["chart", 5, "@9"], ["event", 5, "+1", "good", 1.3, "@9"], ["chart", 6, "@10"], ["event", 6, "+1", "good", 1.3, "@10"], ["chart", 7, "@11"], ["event", 7, "+1", "good", 1.3, "@11"], ["chart", 8, "@12"], ["event", 8, "+1", "good", 1.3, "@12"], ["compare", "+1", "every round trip", "@one"]]},
+    {"say": "This is congestion avoidance. TCP carefully feels how much the network can take.",
+     "do": [["phase", 4, 8, "congestion avoidance", "@avoidance"], ["think", "@carefully"], ["point", "round 8", "@how"]]}
+   ]},
+  {"title": "Then a segment is lost", "stage": "network", "continues": true,
+   "beats": [
+    {"say": "And then it happens: a segment gets lost. That is the signal. TCP was a little too fast.",
+     "do": [["event", 8, "loss", "bad", "@lost"], ["rule", "a loss: that was too fast", "@signal"], ["point", "round 8", 2, "@signal"], ["mood", "surprised", "@lost"], ["mood", "calm", "@TCP"]]},
+    {"say": "The sender can notice it in two ways. Three duplicate ACKs mean that one segment is missing, but the later ones still arrive. So it is not too bad.",
+     "do": [["inset", "dup", "@Three"], ["rule", "3 duplicate ACKs: a little too fast", "@Three"], ["mood", "thinking", "@missing"], ["mood", "calm", "@not"]]},
+    {"say": "A timeout is worse. Then nothing comes back at all.",
+     "do": [["inset", "timeout", "@timeout"], ["rule", "timeout: much too fast", "@timeout"], ["mood", "worried", "@nothing"]]},
+    {"say": "Now cwnd is 12, and three duplicate ACKs arrive. What does TCP Reno do?",
+     "do": [["inset", "", "@12"], ["think", "@What"], ["rule", "cwnd = 12, 3 duplicate ACKs", "@12"], ["ask", "What does TCP Reno do?", "@What"]],
+     "question": {"answer": 1, "choices": [
+       {"text": "It starts again from 1", "why": "That is the answer to a timeout. Here the later segments still arrive, so Reno is not that strict."},
+       {"text": "It cuts the window in half", "why": "Yes! Half of 12 is 6. That is the new threshold, and Reno goes on from there."},
+       {"text": "It just goes on", "why": "Then the queue would stay full, and more and more segments would be lost."}]}},
+    {"say": "It cuts it in half: ssthresh becomes 6. And cwnd goes on at 9, because three segments have already left the network. From there, it is plus one again.",
+     "do": [["answered", "@It"], ["mood", "happy", "@half"], ["threshold", 6, "@6"], ["chart", 9, "@9"], ["rule", "cwnd = 6 + 3 = 9", "@9"], ["chart", 15, 3.2, "@there"], ["compare", "÷2", "after 3 duplicate ACKs", "@half"]]}
+   ]},
+  {"title": "After a timeout", "stage": "network",
+   "setup": {"nodes": [], "chart": {"values": "$tahoe", "threshold": 8, "top": 16, "wide": 1180}},
+   "beats": [
+    {"say": "And after a timeout? Then TCP is strict. ssthresh is halved too, but cwnd falls all the way back to 1.",
+     "do": [["chart", 8, "+0"], ["event", 8, "timeout", "bad", "@timeout"], ["threshold", 6, "@halved"], ["chart", 9, "@1"], ["mood", "worried", "@falls"], ["compare", "1", "back to slow start", "@1"]]},
+    {"say": "Slow start begins again, up to the new threshold, and then one by one.",
+     "do": [["phase", 9, 12, "slow start", "good", "@begins"], ["chart", 15, 3.4, "@Slow"], ["mood", "calm", "@one"], ["point", "threshold", 2, "@threshold"], ["phase", 12, 15, "one by one", "violet", "@one"]]}, {"say": "By the way, the oldest TCP was called Tahoe. It always went back to 1, even after three duplicates. Reno learned to be more relaxed.", "do": [["rule", "Tahoe: always back to 1", "@Tahoe"], ["point", "round 9", 1.6, "@always"], ["rule", "Reno: half after 3 duplicates", "@Reno"], ["mood", "happy", "@relaxed"]]}
+   ]},
+  {"title": "The saw tooth", "stage": "network",
+   "setup": {"nodes": [], "chart": {"values": "$saw", "top": 16, "wide": 1240}},
+   "beats": [
+    {"say": "Over a longer time, it looks like this: slowly up, quickly down, slowly up again. Like the teeth of a saw.",
+     "do": [["chart", 24, 6.5, "@longer"], ["point", "chart", 3, "@teeth"]]},
+    {"say": "This has a name: additive increase, multiplicative decrease. Plus one each round trip, and half after a loss.",
+     "do": [["rule", "AIMD: + 1, then ÷ 2", "@name"], ["mood", "proud", "@name"], ["event", 11, "+ 1", "good", "@additive"], ["event", 15, "÷ 2", "warn", "@multiplicative"], ["point", "round 12", 1.6, "@Plus"], ["point", "round 15", 1.8, "@half"]]}
+   ]},
+  {"title": "A fair share", "stage": "network", "setup": {"nodes": [], "chart": {"values": [70, 75, 37.5, 42.5, 47.5, 52.5, 57.5, 62.5, 31.2, 36.2, 41.2, 46.2, 51.2, 56.2, 28.1, 33.1, 38.1, 43.1, 48.1, 53.1, 26.6, 31.6, 36.6, 41.6, 46.6, 51.6], "title": "two connections on a link with 100 Mbps", "unit": "round trips", "top": 104, "wide": 1240, "name": "connection 1", "also": {"name": "connection 2", "values": [20, 25, 12.5, 17.5, 22.5, 27.5, 32.5, 37.5, 18.8, 23.8, 28.8, 33.8, 38.8, 43.8, 21.9, 26.9, 31.9, 36.9, 41.9, 46.9, 23.4, 28.4, 33.4, 38.4, 43.4, 48.4]}}}, "beats": [{"say": "And it is fair. Two connections share a link with 100 megabits. One begins with 70, and the other one with only 20.", "do": [["chart", 1, "@begins"], ["mood", "thinking", "@only"], ["rule", "the goal: 50 and 50", "@only+0.6"]]}, {"say": "Both add the same. And when the link is full, both lose half. But half of 75 is much more than half of 25!", "do": [["chart", 2, "@add"], ["event", 2, "full: ÷ 2", "warn", "@full"], ["chart", 3, "@lose"], ["point", "round 3", 1.6, "@75"], ["mood", "surprised", "@25"]]}, {"say": "So the fast one loses more each time, and they come closer and closer. In the end, everybody gets about the same share: 4 connections on this link would get 25 each.", "do": [["chart", 15, 4.2, "@loses"], ["chart", 26, 3.6, "@end"], ["rule", "K connections: R ÷ K", "@share"], ["cheer", "@share"]]}, {"say": "In real life, it isn't perfect. With a short round trip, you grow faster. UDP doesn't follow these rules at all. And a program that opens several connections gets several shares.", "do": [["mood", "worried", "@perfect"], ["rule", "a short RTT grows faster", "@short"], ["rule", "UDP does what it likes", "@UDP"], ["rule", "5 connections, 5 shares", "@several"], ["shrug", "@shares"]]}]},
+  {"title": "Remember", "stage": "network", "continues": true, "tail": 1.6,
+   "beats": [
+    {"say": "Let's keep three things. Slow start: cwnd doubles every RTT, until it reaches the threshold.",
+     "do": [["keep", "Slow start: × 2 every round trip, up to ssthresh", "@Slow"]]},
+    {"say": "Congestion avoidance: plus one every RTT.",
+     "do": [["keep", "Congestion avoidance: + 1 every round trip", "@avoidance"]]},
+    {"say": "And after a loss: half, or all the way back to 1 after a timeout.",
+     "do": [["keep", "Loss: half. Timeout: back to 1", "@half"], ["cheer", "@timeout"]]}
+   ]}
+ ],
+ "remember": [
+  "In slow start cwnd doubles every round trip, until it reaches ssthresh.",
+  "In congestion avoidance cwnd grows by 1 MSS every round trip.",
+  "After 3 duplicate ACKs TCP Reno halves; after a timeout cwnd goes back to 1 MSS."
+ ],
+ "mistake": "Thinking that slow start is slow. cwnd doubles every round trip; it is only slow at the very beginning.",
+ "check": {"question": "TCP Reno is in slow start with cwnd = 4 MSS and ssthresh = 16 MSS. Every ACK arrives. What is cwnd after two more round trips?", "answer": "16 MSS: 4 doubles to 8, and 8 doubles to 16."}
+}

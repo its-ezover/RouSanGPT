@@ -17,6 +17,7 @@ converted/
 transcripts/
 
 # generated outputs (small examples go in samples/)
+site/out/
 videos/
 animations/
 diagrams/
@@ -49,3 +50,6 @@ dist/
 
 # Groq's model list (read again every day)
 groq_models.json
+
+studio/align.so
+studio/__pycache__/

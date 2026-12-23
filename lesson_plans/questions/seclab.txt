@@ -1,0 +1,96 @@
+# wifi_security
+? Somebody recorded the four messages of your WPA2 network. What can he do now?
++ test guesses for the password on his own computer | Every guess gives a key, and the recorded proof shows if it is right.
+- read the password in message 2 | The password is never sent, not even encrypted.
+- nothing, because AES can't be broken | He doesn't attack AES. He guesses the password.
+- log in with the recorded messages | The random numbers are new every time, so old messages don't help.
+! What does he need to check a guess? Is it in the recording?
+? What is sent in the four messages?
++ random numbers and proofs | From them and the master key, both sides calculate the session key.
+- the password, encrypted with AES | There is no common key yet, and the password never travels.
+- the master key | Both sides calculate it themselves from the password and the name of the network.
+! Both know the password already. What is still missing for a fresh key?
+? Why does WPA2 repeat its calculation 4,096 times?
++ so that every guess takes longer | For you it's a blink. For somebody with a billion guesses, it is a lot.
+- so that the key gets longer | It always has 256 bits.
+- so that the name of the network stays secret | The name is not a secret. It is sent all the time.
+! Who has to do this calculation very often?
+? What does WPA3 do better than WPA2 at home?
++ a recording doesn't help to guess the password | For every guess, the attacker has to ask the access point.
+- it hides that there is a network | Everybody can still see the network.
+- it needs no password any more | At home, it still uses one.
+- it sends on a frequency that nobody can hear | Everybody can still listen. He only understands nothing.
+! Think of guessing at home, without asking anybody.
+? You hide the name of your Wi-Fi. How much safer is it?
++ not at all | Every connected laptop says the name when it connects.
+- much safer, because nobody finds it | With a simple program, everybody sees it at once.
+- as safe as with WPA3 | Hiding a name encrypts nothing.
+! Do your own laptops keep the secret?
+
+# network_access_control
+? Who decides if your laptop may come in?
++ the authentication server | It has the names, and it says accept or reject.
+- the switch | It only carries the messages, and opens the port when the server says yes.
+- your laptop | It only asks, and proves who you are.
+- the DHCP server | It gives out addresses, but only after the port is open.
+! The guard at the door doesn't know anybody.
+? What gets through the port before the login?
++ only the messages of the login | Everything else is thrown away.
+- everything, but slower | Then the login would be useless.
+- only web pages | Not even those. First you have to be in.
+! The door is closed. One small window is open.
+? You join eduroam, and a warning says that the certificate is unknown. What do you do?
++ stop, and compare it with the page of your university | It could be a false access point that collects passwords.
+- accept it, because the name is eduroam | Everybody can give his access point this name.
+- accept it, because the tunnel is encrypted | Encrypted, yes, but perhaps to the attacker.
+! Who is at the other end of the tunnel?
+? Why is one password for the whole university a bad idea?
++ you can't lock out one single person | You would have to change it for everybody.
+- the password would be too short | It could be long. The problem is that 5,000 people know it.
+- WPA2 allows only 100 people | There is no such limit.
+! Somebody leaves the university. And now?
+
+# pfsense_vpn
+? The office uses 192.168.1.0/24, and so does your home. The VPN is connected. Why can't you reach 192.168.1.10?
++ your laptop looks for it at home | It belongs to your own network, so the packet never goes into the tunnel.
+- the certificate is wrong | Then the VPN wouldn't be connected at all.
+- the tunnel can't carry private addresses | It can. That's what it is for.
+! Which network does your laptop think of first?
+? You listen on the Internet side while a ping goes through the VPN. What do you see?
++ UDP packets to port 1194 | The ping is inside, and it is encrypted.
+- the ping, with both addresses of the office | Then the tunnel would be useless.
+- nothing at all | The encrypted packets still have to travel.
+! The packets travel. But what stands on the outside?
+? Which network is a good one for the tunnel?
++ 10.0.8.0/24 | Neither the office nor most homes use it.
+- 192.168.1.0/24, the same as the office | Two networks with the same numbers: nobody knows the way.
+- 8.8.8.0/24 | These are public addresses, and they belong to somebody.
+! It must be private, and nobody else may use it.
+? Connected, but the ping doesn't come back. Where do you look first?
++ at the firewall rule for the tunnel | The tunnel is a door of its own, and it needs a rule of its own.
+- at the certificate | It was accepted, otherwise you wouldn't be connected.
+- at the password | It was right, too.
+! What was already right, when it says connected?
+
+# security_policy
+? Which rule can be checked?
++ Every laptop must lock its screen after 5 minutes | You can count the minutes.
+- Users should be careful with their laptops | How careful is careful enough?
+- Laptops should be reasonably safe | Two people will not agree on "reasonably".
+! Could two people come to the same answer?
+? "Open Settings, then Accounts, then press Lock." In which paper does this belong?
++ in the procedure | It says how, one step after the other.
+- in the policy | It would be out of date with the next version.
+- in the standard | A standard has exact numbers, but no clicks.
+- in the guideline | That is only advice.
+! Is it what, how much, or how?
+? What does the scope of a policy say?
++ for whom it is, and for which machines | For example: all 12 people, their laptops and their phones.
+- why it exists | That is the purpose.
+- what happens if somebody breaks it | That is the part about compliance.
+! Who has to follow it?
+? People in the office send files to their private mail, because USB sticks are forbidden. What was wrong with the rule?
++ it offered no other way | If work becomes impossible, people go around the rule.
+- it wasn't strict enough | A stricter rule makes the detour even longer.
+- it had no number in it | It can be checked very well. That isn't the problem.
+! How are they supposed to share files now?

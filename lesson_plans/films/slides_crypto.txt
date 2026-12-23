@@ -1,0 +1,705 @@
+Silent animations for the parts of cryptography chapters 1 to 5 that follow the lecture slides. The format: docs/lessons.md.
+
+# security_services_mechanisms/4 table | Which tool gives which service?
+columns service | tools that help
+cells who is at the other end? | encipherment, signature, authentication exchange
+cells who made this message? | encipherment, signature
+cells confidentiality | encipherment, routing control
+cells hide the traffic | encipherment, traffic padding, routing control
+cells integrity | encipherment, signature, data integrity
+cells nonrepudiation | signature, data integrity, notarization
+cells access control | access control
+> To know who is at the other end, you can use encipherment, a signature, or an authentication exchange.
+cell 1 1
+cell 1 2 @use
+cell 2 1 @signature
+cell 2 2 @signature+0.4
+> For confidentiality, you encrypt. And if even the pattern of the traffic is a secret, you add traffic padding.
+cell 3 1
+cell 3 2 @encrypt
+cell 4 1 @pattern
+cell 4 2 @padding
+> For integrity, a signature helps, too. And only a signature can prove that somebody really sent it.
+cell 5 1
+cell 5 2 @signature
+cell 6 1 @prove
+cell 6 2 @prove+0.4
+mark 6 2 good @sent
+> For access control, there's only one tool: access control itself.
+cell 7 1
+cell 7 2 @one
+
+# cryptography_basics/1 board | From plaintext to ciphertext and back
+set {"area":[150,220,1620,480]}
+box p .08 .2 240 130 | plaintext | see you at 5
+box e .36 .2 280 130 | encryption | public {"kind":"accent"}
+box c .64 .2 240 130 | ciphertext | x7k2 q9 {"hidden":true}
+box d .92 .2 280 130 | decryption | public {"kind":"accent"}
+box k .36 .85 240 110 | key | secret {"kind":"warn"}
+box k2 .92 .85 240 110 | key | secret {"kind":"warn"}
+box r .64 .85 240 110 | plaintext {"hidden":true,"kind":"good"}
+> The plaintext is what you want to hide. It goes into the encryption, together with a key.
+light p @plaintext
+arrow p e @goes
+light k @key
+arrow k e @key
+> Out comes the ciphertext. Whoever sees it understands nothing.
+arrow e c @Out
+show c @ciphertext
+light c @nothing
+> The decryption takes the ciphertext and the key, and gives the plaintext back.
+arrow c d @takes
+arrow k2 d @key
+arrow d r @gives
+show r @back
+> Everybody may know how it works. Only the key must stay secret.
+light e d @works
+light k k2 @key
+> And if you send something without any encryption, it's called cleartext.
+light p @without
+note p "cleartext" "bad" @cleartext
+
+# cryptography_basics/3 table | How many keys does it need?
+columns no key | one key | two keys
+cells hash function | block cipher | encryption
+cells random numbers | stream cipher | digital signature
+cells – | MAC | key exchange
+> Without a key: a hash function makes a fingerprint, and a generator makes numbers that look random.
+cell 1 1 @hash
+cell 2 1 @generator
+> With one secret key, there are block ciphers and stream ciphers. And the MAC, which shows that nobody has changed a message.
+cell 1 2 @block
+cell 2 2 @stream
+cell 3 2 @MAC
+mark 3 2 good @changed
+> With two keys, one locks, and only the other one opens. That gives us encryption, digital signatures, and a way to share a key with a stranger.
+cell 1 3 @encryption
+cell 2 3 @signatures
+cell 3 3 @share
+> So for every new algorithm, ask first: how many keys does it need?
+mark 1 1 accent @many
+mark 1 2 warn @many+0.4
+mark 1 3 good @many+0.8
+
+# divisibility_gcd/4 table | What divides both, also divides the mix
+columns number | divided by 7
+cells 14 | 2, nothing left over
+cells 63 | 9, nothing left over
+cells 3 · 14 + 2 · 63 = 168 | 24, nothing left over
+> 7 divides 14, and 7 divides 63. Nothing is left over.
+cell 1 1
+cell 1 2 @14
+cell 2 1 @63
+cell 2 2 @Nothing
+> Now mix the two: 3 times 14, plus 2 times 63. That's 168.
+cell 3 1 @mix
+> 7 divides this number, too. It works for every mix.
+cell 3 2 @divides
+mark 3 2 good @every
+> The remainder in Euclid's algorithm is such a mix. That's why the algorithm works.
+calc "remainder = a − q · b: a mix of a and b" "good" @remainder
+
+# modular_arithmetic/3 table | Is the difference a multiple of n?
+columns a | b | n | a − b | congruent?
+cells 23 | 8 | 5 | 15 = 3 · 5 | yes
+cells −11 | 5 | 8 | −16 = −2 · 8 | yes
+cells 14 | 3 | 5 | 11 = 2 · 5 + 1 | no
+> 23 and 8, modulo 5. The difference is 15, and that's a multiple of 5. So they are congruent.
+cell 1 1
+cell 1 2 +0.3
+cell 1 3 @modulo
+cell 1 4 @15
+cell 1 5 @congruent
+mark 1 5 good @congruent+0.3
+> It also works with a minus. Minus 11 minus 5 is minus 16, and that's a multiple of 8.
+cell 2 1 @Minus
+cell 2 2 @5
+cell 2 3 @5+0.4
+cell 2 4 @16
+cell 2 5 @multiple
+mark 2 5 good @8
+> 14 and 3, modulo 5: the difference is 11. That's no multiple of 5, so they are not congruent.
+cell 3 1
+cell 3 2 +0.3
+cell 3 3 @modulo
+cell 3 4 @11
+cell 3 5 @not
+mark 3 5 bad @not+0.3
+
+## board | All numbers with the same remainder
+grid n .1 .2 .16 0 200 100 | -13 -5 3 11 19 27 {"kind":"accent"}
+box c .5 .62 820 110 | the residue class [3], modulo 8 {"kind":"good","hidden":true}
+> Take 3, and go up by 8, or down by 8. All these numbers have the same remainder, modulo 8.
+light n3 @3
+light n3 n4 n5 n6 @up
+light n1 n2 n3 @down
+> Together, they are a residue class. The smallest one that isn't negative gives the name: 3.
+show c @class
+light c n3 @name
+> The quick test: subtract two of them. 19 minus 11 is 8, and 8 divides that. So they are congruent.
+light n4 n5 @19
+note n5 "19 - 11 = 8" "good" @8
+
+# modular_arithmetic/4 table | Who has a partner modulo 8?
+columns x | partner for adding | partner for multiplying
+cells 1 | 7 | 1
+cells 2 | 6 | –
+cells 3 | 5 | 3
+cells 4 | 4 | –
+cells 5 | 3 | 5
+cells 6 | 2 | –
+cells 7 | 1 | 7
+> For adding, everybody has a partner: together, they make 8, and that's 0.
+cell 1 1
+cell 1 2 @partner
+cell 2 1 @together
+cell 2 2 @together+0.2
+cell 3 1 @together+0.4
+cell 3 2 @together+0.6
+cell 4 1 @8
+cell 4 2 @8+0.2
+cell 5 1 @8+0.4
+cell 5 2 @8+0.6
+cell 6 1 @0
+cell 6 2 @0+0.2
+cell 7 1 @0+0.4
+cell 7 2 @0+0.6
+> For multiplying, the partner must give a 1. 3 times 3 is 9, and that's 1.
+cell 1 3 @partner
+cell 3 3 @9
+mark 3 3 good @1#2
+> 5 times 5 is 25, and 7 times 7 is 49. Both are 1, too.
+cell 5 3 @25
+mark 5 3 good @25+0.3
+cell 7 3 @49
+mark 7 3 good @49+0.3
+> But 2, 4 and 6 have no partner. They share a factor with 8.
+cell 2 3 @2
+mark 2 3 bad @2+0.3
+cell 4 3 @4
+mark 4 3 bad @4+0.3
+cell 6 3 @6
+mark 6 3 bad @6+0.3
+
+# extended_euclid_inverse/3 table | The inverse of 11 modulo 26
+columns q | r1 | r2 | r | y1 | y2 | y
+cells 2 | 26 | 11 | 4 | 0 | 1 | −2
+cells 2 | 11 | 4 | 3 | 1 | −2 | 5
+cells 1 | 4 | 3 | 1 | −2 | 5 | −7
+cells 3 | 3 | 1 | 0 | 5 | −7 | 26
+> We write 26 and 11, and next to them 0 and 1. 11 fits 2 times into 26, and 4 is left over.
+cell 1 2
+cell 1 3 @11
+cell 1 5 @0
+cell 1 6 @1
+cell 1 1 @fits
+cell 1 4 @left
+> The new y is the first one, minus q times the second one: 0 minus 2 times 1 is minus 2.
+cell 1 7 @minus
+mark 1 7 accent @2#2
+> Everything moves one place to the left, and we do the same again. Now y is 5.
+fly 1 3 2 2 @moves
+fly 1 4 2 3 @moves+0.3
+fly 1 6 2 5 @left
+fly 1 7 2 6 @left+0.3
+cell 2 1 @same
+cell 2 4 @same+0.4
+cell 2 7 @5
+> Once more. The remainder is 1, and y is minus 7.
+cell 3 2
+cell 3 3 +0.2
+cell 3 5 +0.4
+cell 3 6 +0.6
+cell 3 1 +0.8
+cell 3 4 @remainder
+mark 3 4 good @1
+cell 3 7 @minus
+> Minus 7 plus 26 is 19. That's the inverse. Check it: 11 times 19 is 209, and that's 1 modulo 26.
+mark 3 7 good @19
+calc "−7 + 26 = 19, and 11 · 19 = 209 = 8 · 26 + 1" "good" @inverse
+
+# fermat_euler/4 table | The inverse of 8 modulo 17
+columns power of 8 | square of the one before | modulo 17
+cells 8^1 | – | 8
+cells 8^2 | 64 | 13
+cells 8^4 | 169 | 16
+cells 8^8 | 256 | 1
+> Fermat says: the inverse of 8 is 8 to the power of p minus 2. That's 8 to the 15. We only square.
+cell 1 1 @8
+cell 1 2 @15
+cell 1 3 @square
+> 8 times 8 is 64, and that's 13 modulo 17. 13 times 13 is 169, and that's 16.
+cell 2 1
+cell 2 2 @64
+cell 2 3 @13
+cell 3 1 @13#2
+cell 3 2 @169
+cell 3 3 @16
+> One more time, and we are at 1.
+cell 4 1
+cell 4 2 @time
+cell 4 3 @1
+> 15 is 8 plus 4 plus 2 plus 1. So we multiply all four results.
+mark 4 3 accent @8
+mark 3 3 accent @4
+mark 2 3 accent @2
+mark 1 3 accent @1
+calc "1 · 16 · 13 · 8 = 1664 = 15 (mod 17)" "good" @multiply
+> The inverse is 15. Check it: 8 times 15 is 120, and that's 7 times 17, plus 1.
+calc "8 · 15 = 120 = 7 · 17 + 1" "good" @Check
+
+# fermat_euler/5 table | Throw away the full rounds
+columns question | one round | what is left | answer
+cells 3^12 mod 11 | 10 | 3^2 | 9
+cells 6^24 mod 35 | 4 · 6 = 24 | 6^0 | 1
+cells 20^62 mod 77 | 6 · 10 = 60 | 20^2 = 400 | 15
+> 11 is a prime, so one round is 10. From the exponent 12, only 2 is left. The answer is 9.
+cell 1 1
+cell 1 2 @round
+cell 1 3 @left
+cell 1 4 @9
+mark 1 4 good @9
+> 35 is 5 times 7, so one round is 4 times 6, that's 24. Nothing is left, and the answer is 1.
+cell 2 1
+cell 2 2 @round
+cell 2 3 @Nothing
+cell 2 4 @1
+mark 2 4 good @1
+> 77 is 7 times 11, so one round is 60. 2 is left, and 20 times 20 is 400.
+cell 3 1
+cell 3 2 @round
+cell 3 3 @left
+> Modulo 77, that's 15.
+cell 3 4 @15
+mark 3 4 good @15
+
+# miller_rabin/4 table | Two numbers, two answers
+columns n | first number of the list | the squares | answer
+cells 1729 | 1084 | 1065, 1 | composite, for sure
+cells 2047 = 23 · 89 | 1 | – | maybe prime
+> Take 1729, with a = 671. The list starts with 1084, then come 1065 and 1.
+cell 1 1
+cell 1 2 @starts
+cell 1 3 @1065
+> It doesn't start with 1, and 1728 isn't in it. So 1729 is composite, for sure.
+mark 1 2 bad @start
+cell 1 4 @composite
+mark 1 4 good @sure
+> Now 2047, with a = 2. The list starts with 1. That's a good sign, so the test says: maybe.
+cell 2 1
+cell 2 2 @starts
+mark 2 2 good @good
+cell 2 3 @good
+cell 2 4 @maybe
+> But 2047 is 23 times 89! The test was fooled. So always repeat it with another a.
+mark 2 1 bad @23
+mark 2 4 bad @fooled
+note 2 "try another a" "warn" @repeat
+
+# symmetric_cipher_model/5 table | What does the attacker already have?
+columns attack | he has, besides the algorithm
+cells ciphertext only | ciphertext
+cells known plaintext | some pairs of plaintext and ciphertext
+cells chosen plaintext | the ciphertext of his own plaintext
+cells chosen ciphertext | the plaintext of his own ciphertext
+cells chosen text | both of them
+> The attacker always knows the algorithm. In the worst case for him, he only has ciphertext.
+cell 1 1 @worst
+cell 1 2 @ciphertext
+> Often, he also knows some plaintext. For example, every letter starts with "Dear Sir".
+cell 2 1 @knows
+cell 2 2 @plaintext
+> It gets better for him when he may choose the plaintext, and he sees what comes out.
+cell 3 1 @choose
+cell 3 2 @sees
+> Or he may choose the ciphertext. Or even both.
+cell 4 1 @choose
+cell 4 2 @ciphertext
+cell 5 1 @both
+cell 5 2 @both+0.4
+> A good cipher must survive all five. And he doesn't want one message. He wants the key.
+mark 1 1 good @five
+mark 2 1 good @five+0.1
+mark 3 1 good @five+0.2
+mark 4 1 good @five+0.3
+mark 5 1 good @five+0.4
+
+# symmetric_cipher_model/6 table | 10,000,000,000,000 tries in a second
+columns key | cipher | time for half of the keys
+cells 56 bits | DES | 1 hour
+cells 128 bits | AES | 5.3 · 10^17 years
+cells 168 bits | triple DES | 5.8 · 10^29 years
+cells 26! ≈ 2^88 | mixed alphabet | 6.3 · 10^6 years
+> A fast machine makes 10 million million tries in a second. The key of DES has only 56 bits, so it takes one hour.
+cell 1 1 @56
+cell 1 2 @56+0.3
+cell 1 3 @hour
+mark 1 3 bad @hour
+> With 128 bits, it takes many million times the age of the universe.
+cell 2 1
+cell 2 2 @bits
+cell 2 3 @many
+mark 2 3 good @universe
+> Triple DES is still slower to break. But look at the last one: a simple mixed alphabet.
+cell 3 1
+cell 3 2 @DES
+cell 3 3 @slower
+cell 4 1 @last
+cell 4 2 @mixed
+> Brute force needs 6 million years for it. But if you count the letters, you need some minutes.
+cell 4 3 @years
+mark 4 3 bad @count
+note 4 "count the letters!" "bad" @minutes
+
+# transposition_ciphers/3 board | HLOEL, two rails, backwards
+set {"area":[150,190,1620,590]}
+grid c .3 .06 .1 0 120 100 | H L O E L {"kind":"accent"}
+box l .1 .06 260 100 | ciphertext
+box t .1 .42 260 100 | top rail
+box b .1 .68 260 100 | bottom rail
+box p1 .3 .42 120 100 | ?
+box p2 .4 .68 120 100 | ?
+box p3 .5 .42 120 100 | ?
+box p4 .6 .68 120 100 | ?
+box p5 .7 .42 120 100 | ?
+box a1 .3 .42 120 100 | H {"hidden":true,"kind":"good"}
+box a3 .5 .42 120 100 | L {"hidden":true,"kind":"good"}
+box a5 .7 .42 120 100 | O {"hidden":true,"kind":"good"}
+box a2 .4 .68 120 100 | E {"hidden":true,"kind":"good"}
+box a4 .6 .68 120 100 | L {"hidden":true,"kind":"good"}
+box r .5 .98 420 100 | HELLO {"hidden":true,"kind":"good"}
+> The ciphertext has five letters, and there are two rails. First draw the zigzag, and only mark the places.
+light l c1..c5
+light p1 p2 p3 p4 p5 @zigzag
+> The top rail has three places. So the first three letters go there: H, L, O.
+light t c1 c2 c3
+hide p1 @H
+show a1 @H
+hide p3 @L
+show a3 @L
+hide p5 @O
+show a5 @O
+> The other two go to the bottom rail: E and L.
+light b c4 c5
+hide p2 @E
+show a2 @E
+hide p4 @L
+show a4 @L
+> Now read along the zigzag, down and up.
+light a1 @zigzag
+light a2 @zigzag+0.4
+light a3 @zigzag+0.8
+light a4 @zigzag+1.2
+light a5 @zigzag+1.6
+show r @up
+
+# feistel_structure/4 board | One bit, two rounds
+set {"area":[150,150,1620,680]}
+grid a .22 .02 .095 0 110 76 | 1 2 3 4 5 6 7 8 {"kind":""}
+box la .05 .02 220 76 | plaintext
+box s4 .8375 .26 240 80 | S-box 4 {"kind":"accent"}
+grid m .22 .5 .095 0 110 76 | 1 2 3 4 5 6 7 8 {"kind":""}
+box lm .05 .5 220 76 | after round 1
+box s1 .2675 .74 240 80 | S-box 1 {"kind":"accent"}
+box s2 .4575 .74 240 80 | S-box 2 {"kind":"accent"}
+grid z .22 .98 .095 0 110 76 | 1 2 3 4 5 6 7 8 {"kind":""}
+box lz .05 .98 220 76 | after round 2
+> Bit 8 of the plaintext goes through an S-box, together with its neighbour.
+light la a8
+arrow a8 s4 @S-box
+light s4 @S-box+0.3
+> Two bits come out. The P-box sends them to two different places, 2 and 4.
+arrow s4 m2 @sends
+arrow s4 m4 @sends+0.4
+light m2 m4 @places
+> In the second round, they are in two different S-boxes.
+arrow m2 s1 @second
+arrow m4 s2 @second+0.4
+light s1 s2 @S-boxes
+> Now four bits come out, and the P-box spreads them again: 1, 3, 6 and 7.
+arrow s1 z1 @spreads
+arrow s1 z6 @spreads+0.2
+arrow s2 z3 @spreads+0.4
+arrow s2 z7 @spreads+0.6
+light z1 z3 z6 z7 @again
+> After two rounds, half of the ciphertext depends on this one bit. That's diffusion.
+light a8 z1 z3 z6 z7 lz @half
+
+# groups_rings_fields/3 table | Twelve rules, like a staircase
+columns name | new rules | rules in all
+cells group | closed, associative, 0, inverse for + | 4
+cells abelian group | the order of + doesn't count | 5
+cells ring | · is closed, associative, distributive | 8
+cells commutative ring | the order of · doesn't count | 9
+cells integral domain | a 1, and no zero divisors | 11
+cells field | inverse for · | 12
+> We start with adding. Four rules make a group, and with the fifth one, it's an abelian group.
+cell 1 1 @group
+cell 1 2 @group+0.3
+cell 1 3 @group+0.6
+cell 2 1 @fifth
+cell 2 2 @fifth+0.3
+cell 2 3 @abelian
+> Then multiplying comes in, with three more rules. That's a ring.
+cell 3 1 @multiplying
+cell 3 2 @three
+cell 3 3 @ring
+> If the order doesn't count there either, the ring is commutative. With a 1 and without zero divisors, it's an integral domain.
+cell 4 1 @order
+cell 4 2 @order+0.3
+cell 4 3 @commutative
+cell 5 1 @1
+cell 5 2 @divisors
+cell 5 3 @integral
+> And if everybody except 0 has an inverse, we can divide. This is a field.
+cell 6 1 @field
+cell 6 2 @inverse
+cell 6 3 @divide
+mark 6 1 good @field
+## table | In short: what can you calculate?
+columns | you can do | for example
+cells a group | + and −, or × and ÷ | modulo n
+cells a ring | + and −, and also × | the whole numbers
+cells a field | + and −, and also × and ÷ | modulo a prime
+> Here's the summary. A group has one operation, and the way back: plus and minus, or times and divided. For example, the numbers modulo n.
+cell 1 1 @group
+cell 1 2 @operation
+cell 1 3 @modulo
+> With times, we only take the numbers that have an inverse. The slides write Z with a small n and a star.
+light 1 @times
+calc "with times: only the numbers with an inverse, Zn*" "warn" @inverse
+> A ring has plus, minus and times, like the whole numbers.
+row 2 @ring
+calc "" @ring
+> And a field has all four, like the numbers modulo a prime. Ciphers often need all four. So they need a field.
+row 3 @field
+mark 3 2 good @four
+light 3 @Ciphers
+
+# polynomial_arithmetic/4 table | f = x^3 + x^2 + 2 and g = x^2 − x + 1
+columns what | step | result
+cells f + g | equal powers together | x^3 + 2x^2 − x + 3
+cells f · g | each part with each part | x^5 + 3x^2 − 2x + 2
+cells f / g | x^2 fits into x^3: x times | x + 2, remainder x
+> To add, we put equal powers together. One x squared and one x squared make two. To take away, we do the same with minus.
+cell 1 1
+cell 1 2 @equal
+cell 1 3 @make
+calc "f − g = x^3 + x + 1" "good" @minus
+> To multiply, each part of f meets each part of g. Many powers cancel out.
+cell 2 1
+cell 2 2 @each
+cell 2 3 @cancel
+> To divide, we ask how often x squared fits into x to the 3. It's x times. We take that away, and go on.
+cell 3 1
+cell 3 2 @fits
+> The answer is x plus 2, and x is left over.
+cell 3 3 @answer
+mark 3 3 good @left
+> Check it: x plus 2, times g, plus x. That gives f again.
+calc "(x + 2) · g + x = f" "good" @times
+> One more thing. With whole numbers, 5x^2 divided by 3x doesn't work.
+light 3 @thing
+mark 3 2 warn @whole
+calc "5x^2 / 3x = ?" "warn" @divided
+> Because 5/3 isn't a whole number.
+calc "5x^2 / 3x: not with whole numbers" "bad" @whole
+light 3 @whole+0.6
+> But modulo 7, the partner of 3 is 5. 5 times 5 is 25, so 4. And the answer is 4x.
+calc "modulo 7: 5 · 5 = 25 = 4, so 4x" "good" @25
+
+# polynomial_arithmetic/5 table | Euclid with polynomials
+columns divide | by | quotient | remainder
+cells x^6 + x^5 + x^4 + x^3 + x^2 + x + 1 | x^4 + x^2 + x + 1 | x^2 + x | x^3 + x^2 + 1
+cells x^4 + x^2 + x + 1 | x^3 + x^2 + 1 | x + 1 | 0
+> The gcd is the polynomial with the biggest degree that divides both.
+light 1 @gcd
+cell 1 1 @degree
+cell 1 2 @both
+> It's the same algorithm as for numbers. Divide the first one by the second one, and keep the remainder.
+cell 1 1 @Divide
+cell 1 2 @second
+cell 1 3 @keep
+cell 1 4 @remainder
+> Everything moves one place to the left, and we divide again.
+fly 1 2 2 1 @moves
+fly 1 4 2 2 @left
+cell 2 3 @divide
+> Now nothing is left. So the last remainder is the gcd.
+cell 2 4 @nothing
+mark 1 4 good @last
+calc "gcd = x^3 + x^2 + 1" "good" @gcd
+
+# finite_fields_gf_2n/4 table | Too long for a byte: divide by m(x)
+columns step | what we have
+cells the product | x^12 + x^7 + x^2
+cells take away x^4 · m(x) | x^12 + x^8 + x^7 + x^5 + x^4
+cells what is left | x^8 + x^5 + x^4 + x^2
+cells take away m(x) | x^8 + x^4 + x^3 + x + 1
+cells the remainder | x^5 + x^3 + x^2 + x + 1
+> Take the two polynomials from before: x^5 + x^2 + x, times x^7 + x^4 + x^3 + x^2 + x. This time, we first multiply everything. Powers are added: x^5 times x^7 is x^12.
+calc "(x^5 + x^2 + x)" "accent" @polynomials
+calc "(x^5 + x^2 + x) · (x^7 + x^4 + x^3 + x^2 + x)" "accent" @times
+calc "x^5 · ( … )  +  x^2 · ( … )  +  x · ( … )" "accent" @multiply
+calc "x^5 · x^7 = x^12" "good" @added
+calc "all together, equal ones cancel: x^12 + x^7 + x^2" "good" @added+2.4
+> And there's a fixed polynomial for this field. It's called m, it's irreducible, and AES uses the same one.
+calc "m(x) = x^8 + x^4 + x^3 + x + 1" "warn" @fixed
+calc "m(x) = x^8 + x^4 + x^3 + x + 1:  irreducible" "good" @irreducible
+> The product has a power of 12, and a byte only goes up to 7.
+calc "" @power
+cell 1 1
+cell 1 2 @power
+mark 1 2 warn @byte
+> So we divide by m, and keep the remainder.
+note 1 "too long" "warn" @divide
+> m starts with x to the 8. To reach 12, we take x to the 4 times m, and take it away.
+cell 2 1 @4
+cell 2 2 @away
+> Equal powers cancel out. What's left still has an x to the 8.
+cell 3 1 @left
+cell 3 2 @left+0.3
+mark 3 2 warn @8
+> So we take m away once more. Now it fits into a byte: 2F in hex.
+cell 4 1 @take
+cell 4 2 @away
+cell 5 1 @fits
+cell 5 2 @fits+0.3
+mark 5 2 good @2F
+
+# finite_fields_gf_2n/5 table | The inverse of x^2 + 1 in GF(2^4)
+columns q | r1 | r2 | r | t1 | t2 | t
+cells x^2 + 1 | x^4 + x + 1 | x^2 + 1 | x | 0 | 1 | x^2 + 1
+cells x | x^2 + 1 | x | 1 | 1 | x^2 + 1 | x^3 + x + 1
+> It's the same table as for numbers. On the left are the two polynomials, and on the right 0 and 1.
+cell 1 2 @left
+cell 1 3 @left+0.4
+cell 1 5 @0
+cell 1 6 @1
+> Divide, and write down the quotient and the remainder. The remainder is x.
+cell 1 1 @quotient
+cell 1 4 @remainder
+> The new t is t1 plus q times t2. A minus is the same as a plus here.
+cell 1 7 @t2
+> Everything moves to the left. This time, the remainder is 1.
+fly 1 3 2 2 @moves
+fly 1 4 2 3 @moves+0.3
+fly 1 6 2 5 @left
+fly 1 7 2 6 @left+0.3
+cell 2 1 @time
+cell 2 4 @1
+mark 2 4 good @1
+> And this t is the inverse: x to the 3, plus x, plus 1.
+cell 2 7 @inverse
+mark 2 7 good @inverse+0.3
+calc "(x^2 + 1) · (x^3 + x + 1) = 1" "good" @plus
+> Why does that work? The last remainder is the gcd, and it's 1. Only then is there an inverse. And with an irreducible polynomial, it's always 1.
+light 1 @work
+light 2 @remainder
+calc "gcd = 1, so there is an inverse" "good" @Only
+light 1 @irreducible
+light 2 @always
+## table | Now a longer one: x^5 in the field of AES
+columns q | r1 | r2 | r | t
+cells x^3 | x^8 + x^4 + x^3 + x + 1 | x^5 | x^4 + x^3 + x + 1 | x^3
+cells x + 1 | x^5 | x^4 + x^3 + x + 1 | x^3 + x^2 + 1 | x^4 + x^3 + 1
+cells x | x^4 + x^3 + x + 1 | x^3 + x^2 + 1 | 1 | x^5 + x^4 + x^3 + x
+> Now a longer one, in the field of AES. We look for the partner of x^5. So we divide the big polynomial by it.
+cell 1 2 @big
+cell 1 3 @big+0.4
+> It fits x to the 3 times, and four parts are left over. The first t is x to the 3, too.
+cell 1 1 @fits
+cell 1 4 @left
+cell 1 5 @t
+> Move to the left, and divide again. x plus 1 times. The new t is the t before, plus the quotient times the last t.
+fly 1 3 2 2 @Move
+fly 1 4 2 3 @Move+0.3
+cell 2 1 @plus
+cell 2 4 @times
+cell 2 5 @t
+> Once more. Now the remainder is 1, so we're done.
+fly 2 3 3 2 @Once
+fly 2 4 3 3 @Once+0.3
+cell 3 1 @remainder
+cell 3 4 @1
+mark 3 4 good @1
+> The last t is the inverse: x^5 + x^4 + x^3 + x.
+cell 3 5 @last
+mark 3 5 good @inverse
+calc "20 · 3A = 1 in hex" "good" @inverse+1
+## table | And one more: x^7 + x + 1
+columns quotient | remainder | t
+cells x | x^4 + x^3 + x^2 + 1 | x
+cells x^3 + x^2 + 1 | x | x^4 + x^3 + x + 1
+cells x^3 + x^2 + x | 1 | x^7
+> One more from the slides, in the same field: x^7 + x + 1. We only write down what's new in each step.
+calc "looking for the partner of x^7 + x + 1" "accent" @slides
+cell 1 1 @only
+cell 1 2 @new
+cell 1 3 @step
+> The second quotient is longer, and only x is left over.
+cell 2 1 @quotient
+cell 2 2 @x
+cell 2 3 @left
+> In the third step, the remainder is 1. So the partner is x^7.
+cell 3 1 @third
+cell 3 2 @remainder
+mark 3 2 good @1
+cell 3 3 @partner
+mark 3 3 good @partner+0.5
+calc "83 · 80 = 1 in hex" "good" @partner+1
+> The idea behind it: a times v, plus b times w, gives the gcd. If that's 1, then w is the inverse of b.
+calc "a · v + b · w = gcd" "accent" @a
+light 3 @gcd
+calc "a · v + b · w = 1:  w is the inverse of b" "good" @1
+
+# finite_fields_gf_2n/6 table | 011 times 101 in GF(2^3)
+columns step | bits
+cells 101 for the last 1 | 0101
+cells 101 for the next 1, one place to the left | 1010
+cells XOR | 1111
+cells XOR with 1011 | 0100
+> We multiply 011 by 101. The number 011 has two ones. For the last one, write down 101.
+cell 1 1 @last
+cell 1 2 @101#2
+> For the next one, write it again, one place to the left.
+cell 2 1 @next
+cell 2 2 @left
+> XOR both: 1111. That's four bits, and we only have three.
+cell 3 1
+cell 3 2 @1111
+mark 3 2 warn @four
+> So XOR with the polynomial of this field, 1011. What's left is 100.
+cell 4 1 @1011
+cell 4 2 @left
+mark 4 2 good @100
+> Adding is even easier. 101 plus 111 is just XOR: 010. As polynomials: x^2 + 1, plus x^2 + x + 1, is x.
+light 3 @easier
+calc "101 XOR 111 = 010" "good" @010
+calc "(x^2 + 1) + (x^2 + x + 1) = x" "good" @polynomials
+
+# rsa/5 table | 88 to the power of 7, modulo 187
+columns power | the square | modulo 187
+cells 88^1 | – | 88
+cells 88^2 | 88 · 88 = 7744 | 77
+cells 88^4 | 77 · 77 = 5929 | 132
+> The public key is e = 7 and n = 187, and the message is 88.
+cell 1 1 @message
+cell 1 3 @88
+> 7 is 4 plus 2 plus 1, so we need three powers.
+mark 1 3 good @three
+> 88 squared is 7744, and modulo 187, that's 77.
+cell 2 1
+cell 2 2 @7744
+cell 2 3 @77
+> Square it once more: 132.
+cell 3 1
+cell 3 2 @more
+cell 3 3 @132
+> Now multiply the three results, and keep only the remainder. The ciphertext is 11.
+mark 1 3 accent @multiply
+mark 2 3 accent @multiply+0.3
+mark 3 3 accent @multiply+0.6
+calc "88 · 77 · 132 mod 187 = 11" "good" @ciphertext
+> With the private key, 23, the way back is the same: 11 to the 23 gives 88 again.
+calc "11^23 mod 187 = 88" "good" @gives

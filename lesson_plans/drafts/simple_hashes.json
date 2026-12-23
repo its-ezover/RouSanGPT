@@ -1,0 +1,101 @@
+{
+ "topic": "Two simple hash functions",
+ "video_title": "Two simple hash functions",
+ "aliases": [
+  "xor hash",
+  "longitudinal redundancy check",
+  "rotated xor",
+  "simple hash functions",
+  "insecure hash functions",
+  "one-bit rotation"
+ ],
+ "chapter": 11,
+ "course": "Cryptography",
+ "map_id": "simple_hashes",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "XOR all blocks",
+   "slides": [
+    "Ch11-Cryptographic Hash Functions.pdf#9"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Cut the message into blocks of n bits",
+    "C = B1 ⊕ B2 ⊕ … ⊕ Bm"
+   ],
+   "narration": "How would you build a hash function yourself? The simplest idea is this one: cut the message into blocks of n bits, and XOR all of them. So the first bit of the hash is the XOR of all first bits, and so on. Your slides write it as Ci = bi1 ⊕ bi2 ⊕ … ⊕ bim. Take the word CAT, with one letter in each block of 8 bits. In hex, C is 43, A is 41 and T is 54. 43 ⊕ 41 = 02, and 02 ⊕ 54 = 56. So the hash is 56. Every column gets its own parity bit. This is called a longitudinal redundancy check, and for random data, it finds mistakes quite well."
+  },
+  {
+   "title": "The order doesn't count",
+   "slides": [
+    "Ch11-Cryptographic Hash Functions.pdf#9",
+    "Ch11-Cryptographic Hash Functions.pdf#10"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "CAT and ACT: both 56",
+    "AMMAN: equal letters cancel out"
+   ],
+   "narration": "Now look at ACT. It has the same letters, so it has the same hash: 56. For XOR, the order doesn't count. And two equal blocks cancel each other out. In AMMAN, the two As disappear, and the two Ms disappear. Only the N is left: 4E. Real data is full of such patterns. In a normal English text, for example, the first bit of every byte is 0, so this bit of the hash is always 0, too."
+  },
+  {
+   "title": "Better: turn it after every block",
+   "slides": [
+    "Ch11-Cryptographic Hash Functions.pdf#9",
+    "Ch11-Cryptographic Hash Functions.pdf#10"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "After each block: move all bits one place",
+    "The bit that falls out comes in again on the other side",
+    "CAT gives 12, and ACT gives D2"
+   ],
+   "narration": "The improvement is small. After each block, all bits of the hash move one place to the side, and the bit that falls out comes in again on the other side. This is a circular shift, or a rotation. Now it counts where a block stands. Let's do it with CAT, to the right. 43 turns into A1. A1 ⊕ 41 = E0, and that turns into 70. 70 ⊕ 54 = 24, and that turns into 12. For ACT, the same steps give D2. The two words have different hashes, and patterns in the data don't show any more."
+  },
+  {
+   "title": "Useless against an attacker",
+   "slides": [
+    "Ch11-Cryptographic Hash Functions.pdf#10"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Write any message",
+    "Add one block that repairs the hash"
+   ],
+   "narration": "Both functions find mistakes. Against an attacker, they are useless. The XOR hash of \"100 JD\" is 1F. Trudy writes \"900 JD\", and the hash of that is 17. So she adds one more block: 1F ⊕ 17 = 08. The hash of her message with this block is 17 ⊕ 08 = 1F. That is exactly the hash of the real message, and she did it with a pencil. The same trick works with the rotation. So a real hash function has to mix the bits much better."
+  },
+  {
+   "title": "Summary: Two simple hash functions",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "XOR of all blocks: one parity bit for each column.",
+    "The order doesn't count, and equal blocks cancel out.",
+    "With a rotation after each block, the order counts.",
+    "One extra block gives any hash you want: not secure."
+   ],
+   "narration": "These two functions find mistakes, but not attacks."
+  }
+ ],
+ "pause_question": {
+  "question": "The hash is the XOR of all blocks. The real message has the hash 1F, and the fake one has 17. Which block does the attacker add?",
+  "answer": "1F ⊕ 17 = 08. With this block, the hash of the fake is 17 ⊕ 08 = 1F."
+ }
+}

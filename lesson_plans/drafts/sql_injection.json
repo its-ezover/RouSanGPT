@@ -1,0 +1,133 @@
+{
+ "topic": "SQL injection: when a name becomes a command",
+ "video_title": "SQL injection: when a name becomes a command",
+ "aliases": [
+  "sql injection",
+  "sqli",
+  "prepared statement",
+  "parameterized query",
+  "database attack",
+  "input validation",
+  "web form attack"
+ ],
+ "chapter": 4,
+ "course": "Information Security Lab",
+ "map_id": "sql_injection",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "A website asks its database",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The form sends a name",
+    "The program builds a sentence with it"
+   ],
+   "narration": "Behind most websites stands a database. You type a name into a form. The program puts it into a sentence in the language SQL, and sends it to the database. The simplest way is to glue the pieces together: the beginning of the sentence, then your name, then the end. It works, until somebody types something that isn't a name.",
+   "code": [
+    "| \"SELECT name FROM users WHERE name = '\" + name + \"'\""
+   ]
+  },
+  {
+   "title": "One small sign",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The quotation mark ends the text",
+    "What follows is a command"
+   ],
+   "narration": "In SQL, a text stands between two quotation marks. What happens when there is a quotation mark in the name itself? For the database, the text ends there. Everything after it is no longer a name. It is a part of the command. So a visitor writes into the form, and suddenly he is writing in the language of the database."
+  },
+  {
+   "title": "What it can do",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The condition is always true",
+    "So the answer has everybody in it"
+   ],
+   "narration": "Look at this example. The name goes on with: or 1 equals 1. That is always true. So the condition fits every line, and the database gives back all users. At a login, somebody could get in without a password. And if the program has the right for it, he can also change or delete data. The database has done nothing wrong. It got a correct sentence.",
+   "code": [
+    "| SELECT name FROM users WHERE name = 'nobody' OR '1'='1'",
+    "| sara, omar, admin"
+   ]
+  },
+  {
+   "title": "The repair: never glue",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "A prepared statement has a gap",
+    "What goes into the gap is only data"
+   ],
+   "narration": "The repair is easy, and it always works. Don't glue. First you give the database the finished sentence, with a gap in it, a question mark. Then you give it the name, on its own. The database has already understood the sentence. So whatever is in the name, it stays a name. The same trick now finds nobody, because no user has such a strange name.",
+   "code": [
+    "$ db.execute(\"SELECT name FROM users WHERE name = ?\", (name,))",
+    "| []"
+   ]
+  },
+  {
+   "title": "More walls",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The website needs only few rights",
+    "No error messages for strangers"
+   ],
+   "narration": "Some more things help. The user of the website in the database gets only the rights it needs, so it can't delete tables. An error message goes into a log, not to the visitor, because it would tell him a lot. Only looking for bad words doesn't help much: there are too many ways to write the same thing. And some people really are called O'Brien."
+  },
+  {
+   "title": "In the lab, step by step",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "First with the database, then with the page"
+   ],
+   "narration": "O'Brien is a real name, and it is the best test, because it is completely harmless. What you should see: before the repair, you get an error in the SQL syntax. After it, the page simply finds nobody, or it finds Mister O'Brien. For the report, put both versions of the line next to each other, and say what the database gets in each case.",
+   "steps": [
+    "Log in to the database of the exercise, and read the table of the employees with a normal SELECT.",
+    "Find the line in the source of the page that builds the sentence. Copy it on paper.",
+    "Put a normal name into the gap, and then a name with a quotation mark, for example O'Brien. What does the database say?",
+    "Explain the error message: where does the text end for the database?",
+    "Change the page, so that it uses a prepared statement, and try O'Brien again."
+   ]
+  },
+  {
+   "title": "Summary: SQL injection",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Glued text can turn into a command.",
+    "Prepared statements keep the command and the data apart.",
+    "Few rights in the database, and no error messages outside."
+   ],
+   "narration": "It is the same mistake as in Shellshock and XSS: data are read as a command."
+  }
+ ],
+ "pause_question": {
+  "question": "Why does a prepared statement stop SQL injection?",
+  "answer": "The database gets the sentence first, with a gap. What comes into the gap later is always only data, even if there is a quotation mark in it."
+ }
+}

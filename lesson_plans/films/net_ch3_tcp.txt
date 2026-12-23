@@ -1,0 +1,627 @@
+# tcp_rtt_timeout/0 timeline | The timer rings too early
+host laptop | Host A
+host server | Host B
+set {"slope":80,"gap":34}
+> Let's try a very short timer first. A sends a segment, and the clock starts.
+send "seq = 92" @segment
+timer 0 @clock
+> It rings before the ACK is back! That is a premature timeout. A sends the segment again, and nobody needed it.
+ack "ACK = 100" {"time":3.4} @rings
+timeout "too early!" @premature
+send "seq = 92 again" {"kind":"warn"} @again
+note 1 "I have that already" "warn" @nobody
+## timeline | The timer rings too late
+host laptop | Host A
+host server | Host B
+set {"slope":80,"gap":34}
+> And a very long one? Now the segment is really lost.
+send "seq = 92" {"lose":true} @segment
+timer 0 "waiting …" @segment+0.5
+> A waits, and waits. It could have sent it again long ago, but it reacts very slowly.
+gap 150 @waits#2
+timeout "too late!" @long
+send "seq = 92 again" @slowly
+> So the timer must be a little longer than the round trip time, the RTT. But this time changes from moment to moment.
+ack "ACK = 100" @must
+note 0 "longer than the RTT" "good" @round
+note 1 "it changes a lot" "warn" @changes
+## timeline | How TCP measures the RTT
+host laptop | Host A
+host server | Host B
+set {"slope":80,"gap":34}
+> So TCP measures it. The clock runs from the moment a segment leaves until its ACK comes back. This is one SampleRTT.
+send "seq = 92" @leaves
+timer 0 @clock
+ack "ACK = 100" @ACK
+stop @back
+note 0 "SampleRTT = 106 ms" "good" @SampleRTT
+> But if a segment was sent twice, TCP doesn't measure it. Is this ACK for the first copy or for the second one? Nobody knows.
+send "seq = 100" @segment
+send "seq = 100 again" {"kind":"warn"} @twice
+ack "ACK = 120" @ACK
+note 0 "for which one?" "warn" @copy
+> The samples jump up and down. So TCP doesn't trust a single one. It takes an average of the last ones, and that is much smoother.
+note 1 "106, 120, 140, 90 …" "warn" @jump
+note 0 "take an average" "good" @average
+
+# tcp_rtt_timeout/1 board | One eighth from the new one
+box o .2 .12 440 120 | the old estimate | 100 ms
+box s .8 .12 440 120 | the new sample | 180 ms {"kind":"warn"}
+box a .2 .45 440 110 | 0.875 x 100 = 87.5
+box b .8 .45 440 110 | 0.125 x 180 = 22.5
+box e .5 .78 640 120 | the new EstimatedRTT | 110 ms {"kind":"accent","hidden":true}
+> A sample came that is much larger than the estimate. Should TCP believe it?
+light s @sample
+note s "180, not 100" "warn" @larger
+light o @believe
+> Only a little. The weight of the new sample is called alpha, and it's 0.125: one eighth. The old estimate keeps the other 7 eighths.
+note s "" @weight
+light b @alpha
+arrow s b "alpha" @0.125
+light a @old
+arrow o a "1 - alpha" @7
+> So the estimate goes up a little, from 100 to 110. One bad sample does not change much.
+light e @estimate
+show e @estimate
+arrow a e @little
+arrow b e @little
+> That is the whole formula: one minus alpha, times the old estimate, plus alpha times the sample.
+light a o @minus
+light b s @plus
+light e @sample
+## network | Old samples count less and less
+set {"chart":{"values":[12.5,10.9,9.6,8.4,7.3,6.4,5.6,4.9,4.3,3.8],"labels":["newest","2nd","3rd","4th","5th","6th","7th","8th","9th","10th"],"title":"how much each sample still counts, in percent","unit":"","bars":true,"wide":1500,"top":15}}
+> What happens to the old samples? The newest one counts 12.5 percent. The one before it counts a little less.
+chart 1 @newest
+chart 2 @before
+> And so it goes on. With every new sample, the old ones lose one eighth of their weight. They fade away quickly.
+chart 3 .8 @goes
+chart 6 1.6 @new
+chart 10 2.2 @lose
+> This is called an exponential weighted moving average. A long name for: listen mostly to the recent ones.
+rule "EWMA" @exponential
+rule "newer counts more" @listen
+## network | Calm, even when the samples jump
+set {"chart":{"values":[191,193,194,195,195,196,205,206,208,208,209,210,208,218,221,221,218,215,214,228,226,224,223,221,231,234,231,230,229,228],"title":"round trip time, in milliseconds","unit":"samples","wide":1400,"top":350,"name":"EstimatedRTT","also":{"name":"SampleRTT","values":[198,206,200,201,196,204,269,212,219,213,216,214,197,290,242,216,197,196,204,326,215,212,217,206,300,256,206,227,217,223]}}}
+> Your slides show a real measurement, from America to France. Here is one like it. The samples are around 200 milliseconds.
+chart 6 3 @samples
+> Suddenly, one needs almost 300, and later, one more than 320. But the estimate stays calm. It only moves slowly in that direction.
+chart 15 3.2 @Suddenly
+chart 21 2 @later
+> That is what TCP wants: a smooth line that follows the network, and not every little jump.
+chart 30 3.4 @wants
+
+# tcp_rtt_timeout/2 board | How much do the samples jump?
+box o .2 .12 460 120 | the old DevRTT | 5 ms
+box s .8 .12 460 120 | sample 106, estimate 100 | 6 ms away {"kind":"warn"}
+box a .2 .45 460 110 | 0.75 x 5 = 3.75
+box b .8 .45 460 110 | 0.25 x 6 = 1.5
+box e .5 .78 640 120 | the new DevRTT | 5.25 ms {"kind":"accent","hidden":true}
+> Is the estimate itself a good timeout? No! Every small delay would be a false alarm. So TCP also measures how much the samples jump.
+light o @Is
+note o "every small delay: alarm" "bad" @alarm
+light s @measures
+> The sample was 106, and the estimate 100. So it was 6 away. It doesn't matter if it was more or less: only the distance counts.
+light s @106
+note o "" @106
+light o @100
+light s @6
+note s "always positive" "good" @distance
+> This time, the weight is called beta, and it's 0.25. So 3 quarters of the old value, plus one quarter of the new distance.
+note s "" @beta
+arrow o a "1 - beta" @3
+arrow s b "beta" @quarter
+light a b @new
+> Together, that is 5.25. This number is the DevRTT, the deviation: it says how nervous the network is.
+show e @5.25
+light e @5.25
+arrow a e @5.25
+arrow b e @5.25
+## board | The timeout has a safety margin
+box a .27 .12 640 120 | the estimate | EstimatedRTT = 100.75 ms
+box b .73 .12 640 120 | how much it jumps | DevRTT = 5.25 ms
+box c .5 .45 760 110 | 100.75 + 4 x 5.25 {"kind":"warn"}
+box d .5 .78 760 120 | TimeoutInterval | 121.75 ms {"kind":"accent","hidden":true}
+> Now we can set the timer. It's the estimate, plus 4 times the deviation.
+light a @estimate
+arrow a c @estimate
+light b @deviation
+arrow b c "x 4" @deviation
+> That is about 122 milliseconds. This is the TimeoutInterval.
+show d @122
+light d @122
+arrow c d @122
+> The second part is the safety margin. In a calm network, it's small. When the samples jump a lot, it grows by itself.
+light b @safety
+note b "calm: small" "good" @calm
+note b "nervous: large" "warn" @jump
+
+# tcp_reliable_transfer/0 board | Reliable, on top of an unreliable network
+box p .18 .14 440 120 | pipelined segments | many on the way {"hidden":true}
+box c .5 .14 440 120 | cumulative ACKs | everything up to here {"hidden":true}
+box o .82 .14 440 120 | one single timer | not one for each {"hidden":true}
+box t .5 .46 700 110 | TCP: reliable {"kind":"accent"}
+box i .5 .78 700 110 | IP: packets can get lost {"kind":"bad"}
+> IP promises nothing. A packet can get lost on the way. And still, TCP on top of it is reliable. How?
+light i @lost
+light t @reliable
+arrow i t @How
+> With the ideas that you know already. It sends many segments without waiting, in a pipeline. Its ACKs are cumulative: they mean "everything up to here".
+show p @many
+arrow p t @pipeline
+show c @cumulative
+arrow c t @everything
+> And it has only one timer, not one for each segment. That is less work for the computer.
+show o @one
+arrow o t @timer
+light o @less
+## board | When does it send again?
+box w1 .27 .16 620 120 | the timer runs out | timeout {"kind":"warn"}
+box w2 .73 .16 620 120 | the same ACK again and again | duplicate ACKs {"kind":"warn"}
+box r .5 .52 560 110 | send it again {"kind":"accent"}
+box s .5 .82 900 100 | first, a simple sender: only the timeout {"hidden":true}
+> There are two signs that something got lost. The first one is the timer: it runs out.
+light w1 @first
+arrow w1 r @runs
+> The second one: the same ACK comes again and again. We call these duplicate ACKs.
+light w2 @second
+arrow w2 r @again
+> Let's begin with a simple sender, that knows only the timer. The duplicates, flow control and congestion control come later.
+show s @simple
+light w1 s @timer
+
+# tcp_reliable_transfer/1 table | Three things can happen to the sender
+columns what happens | the sender | the timer
+cells data from the app | sends a segment | starts, if it isn't on
+cells timeout | sends the oldest again | starts again
+cells a new ACK | moves SendBase | starts again, if needed
+> The simple sender sleeps most of the time. Only three things wake it up. The first: the app has data.
+cell 1 1 @app
+> It puts the data into a segment. The sequence number is the number of the first byte in it. And if the timer isn't running yet, it starts it.
+cell 1 2 @segment
+calc "seq = the number of the first byte" "good" @sequence
+cell 1 3 @timer
+> Think of this timer as the clock of the oldest segment without an ACK. It runs for one TimeoutInterval.
+light 1 @clock
+calc "the timer belongs to the oldest open segment" "good" @oldest
+> The second thing is a timeout. Then the sender sends only one segment again: the one that caused it. And the timer starts from the beginning.
+cell 2 1 @timeout
+cell 2 2 @one
+cell 2 3 @starts
+> The third thing: an ACK comes, for data that had none before. The sender remembers the new border. We call it SendBase.
+cell 3 1 @ACK
+cell 3 2 @border
+calc "SendBase: the oldest byte without an ACK" "good" @SendBase
+> Is something still on the way? Then the timer starts again. If not, it stops, and the sender can sleep.
+cell 3 3 @timer
+light 3 @stops
+
+# tcp_reliable_transfer/2 timeline | A lost ACK
+host laptop | Host A
+host server | Host B
+set {"slope":70,"gap":34}
+> A sends 8 bytes, with sequence number 92.
+send "Seq=92, 8 bytes" @8
+timer 0 @number
+> They arrive. B wants byte 100 next, because 92 plus 8 is 100. But this ACK gets lost.
+ack "ACK=100" {"lose":true} @wants
+note 1 "92 + 8 = 100" "good" @plus
+> A knows nothing about that. After the timeout, it sends the same bytes again.
+timeout "timeout" @timeout
+send "Seq=92, 8 bytes" @same
+> B has them already. It throws them away, and says again: I want byte 100.
+note 1 "I have them" "warn" @already
+ack "ACK=100" @says
+## timeline | A timeout that is too short
+host laptop | Host A
+host server | Host B
+set {"slope":120,"gap":34}
+> Now A sends two segments, and nothing gets lost. SendBase is 92: that is the oldest byte without an ACK.
+send "Seq=92, 8 bytes" @two
+timer 0 "SendBase 92" @two+0.2
+send "Seq=100, 20 bytes" @nothing
+light 0 @SendBase
+> Both ACKs are on their way back. But the timer is too short, and rings before they arrive.
+ack "ACK=100" {"time":4.6} @ACKs
+ack "ACK=120" {"time":4.9} @ACKs+0.4
+timeout "too early" @rings
+> So A sends the segment with 92 again. Then the first ACK comes, and SendBase goes to 100. Then the second one: 120.
+gap 34 @So
+send "Seq=92, 8 bytes" {"kind":"warn"} @again
+note 0 "SendBase = 100" "good" @goes
+note 0 "SendBase = 120" "good" @120
+> What does B say to the old segment? Not ACK 100! It has everything up to 119, so it says ACK 120.
+note 1 "I have up to 119" "good" @everything
+ack "ACK=120" @says
+> Look what did not happen: the second segment was never sent again. Its ACK came in time.
+note 0 "Seq=100: only once" "good" @never
+
+# tcp_reliable_transfer/3 timeline | A cumulative ACK
+host laptop | Host A
+host server | Host B
+set {"slope":70,"gap":34}
+> A sends two segments: 8 bytes from 92, and 20 bytes from 100.
+send "Seq=92, 8 bytes" @8
+timer 0 @8+0.3
+send "Seq=100, 20 bytes" @20
+> Both arrive. The first ACK gets lost. Is that a problem?
+ack "ACK=100" {"lose":true} @first
+> No! Before the timer rings, ACK 120 comes. It says: I have everything before byte 120. So the lost one doesn't matter.
+ack "ACK=120" @comes
+stop @everything
+note 0 "all is there" "good" @everything
+> And A simply goes on, with byte 120.
+send "Seq=120, 15 bytes" @goes
+
+# tcp_reliable_transfer/4 timeline | An exercise from your slides
+host laptop | Host A
+host server | Host B
+set {"slope":78,"gap":62}
+> Here, four numbers are missing: a, b, c and d. A sends 10 bytes from number 10. Then 20 bytes from number a.
+send "Seq=10, 10 bytes" @10
+timer 0 @10+0.4
+send "Seq=a, 20 bytes" @20
+> Stop for a moment. What is a? The first segment has the bytes 10 to 19. So the next one begins at 20.
+note 0 "a = 10 + 10 = 20" "good" @20
+> B gets the first segment, and answers. It says which byte it wants next: 20 again. So b is 20, too. But this ACK is lost.
+ack "ACK=b" {"lose":true} @answers
+note 1 "b = 20" "good" @b
+> The second segment has the bytes 20 to 39. So the next ACK says 40. That is c.
+gap 24 @20
+ack "ACK=c" @ACK
+note 1 "c = 20 + 20 = 40" "good" @40
+> It comes before the timeout, and it counts for both. So A sends nothing again. It goes on with d, and d is 40. This time with 15 bytes.
+stop @before
+note 0 "d = 40" "good" @d
+send "Seq=40, 15 bytes" @15
+
+# tcp_reliable_transfer/5 table | When does the receiver say ACK?
+columns what arrives | what the receiver does
+cells the right segment, all quiet | wait up to 500 ms, then ACK
+cells the right one, and one ACK waits | one ACK for both, at once
+cells a higher number: a gap | a duplicate ACK, at once
+cells the piece for the gap | an ACK, at once
+> Does the receiver answer every segment at once? No. There are four rules for it, and they stand in RFC 1122 and RFC 2581.
+light 1 @four
+> One: the right segment comes, and everything before it has its ACK. Then the receiver waits up to 500 milliseconds. Maybe another one comes, and it can save an ACK.
+cell 1 1 @right
+cell 1 2 @waits
+calc "a delayed ACK" "good" @save
+> Two: another segment comes while it waits. Now it sends one cumulative ACK at once, and it counts for both.
+cell 2 1 @another
+cell 2 2 @cumulative
+> Three: a segment comes with a number that is too high. So there is a gap! The receiver says at once which byte it still wants. That is a duplicate ACK.
+cell 3 1 @high
+mark 3 1 bad @gap
+cell 3 2 @wants
+calc "the same number as before" "warn" @duplicate
+> Four: the missing piece comes, and it starts where the gap starts. That's good news, so the ACK goes out at once.
+calc "" @Four
+cell 4 1 @missing
+cell 4 2 @ACK
+mark 4 2 good @once
+
+# tcp_reliable_transfer/6 board | Don't wait for the timer
+box t .22 .14 540 120 | the timeout | often much too long {"kind":"warn"}
+box m .78 .14 540 120 | many segments, back to back | one of them is lost
+box d .78 .48 540 110 | many duplicate ACKs {"hidden":true}
+box r .5 .8 1000 110 | 3 duplicates: send the oldest one again, now! {"kind":"accent","hidden":true}
+> The timer is safe, but slow. When a segment gets lost, it takes a long time until anybody does something.
+light t @timer
+note t "waiting …" "warn" @long
+> But a sender usually sends many segments, one directly after the other. If one is lost, the later ones still arrive.
+note t "" @sender
+light m @many
+note m "1 2 3 4 5" @directly
+note m "1 ✗ 3 4 5" "bad" @lost
+> And for each of them, the receiver says the same thing: I still want this byte. So a lost segment brings many duplicate ACKs.
+note m "" @each
+show d @receiver
+arrow m d @same
+light d @many
+> The rule is called fast retransmit. When 3 duplicates come, the sender doesn't wait for the timer. It sends the open segment with the smallest number again.
+show r @3
+arrow d r @3
+light r @smallest
+> Why 3, and not 1? Because sometimes, packets only overtake each other. After 3, it's very likely that the segment is really lost.
+light d @overtake
+light r @likely
+
+# tcp_reliable_transfer/7 timeline | Fast retransmit
+host laptop | Host A
+host server | Host B
+set {"slope":64,"gap":30}
+> A sends five segments. The second one gets lost.
+send "Seq=92" @five
+send "Seq=100" {"lose":true} @second
+send "Seq=120" @second+0.35
+send "Seq=135" @second+0.7
+send "Seq=141" @second+1.05
+> The first one is fine, so B says ACK 100. For the next three, B can only repeat: I still want byte 100.
+ack "ACK=100" @fine
+ack "ACK=100" {"kind":"warn"} @three
+ack "ACK=100" {"kind":"warn"} @three+0.45
+ack "ACK=100" {"kind":"warn"} @three+0.9
+> Count carefully: one normal ACK, and then three duplicates. That is a clear sign. A sends it again at once, without waiting for the timer.
+note 0 "1 + 3 duplicates!" "bad" @three
+send "Seq=100" @again
+
+# tcp_reliable_transfer/8 table | Check the numbers of this picture
+columns segment | bytes | the next one starts at
+cells Seq = 92 | 8 | 100
+cells Seq = 100 (lost) | 20 | 120
+cells Seq = 120 | 15 | 135
+cells Seq = 135 | 6 | 141
+cells Seq = 141 | 16 | 157
+> The book has the same picture, with all sizes. Let's check it. 92 plus 8 bytes: the next segment starts at 100.
+row 1 @92
+> That one has 20 bytes, and it's lost. The next one starts at 120, and it has 15.
+row 2 @20
+mark 2 1 bad @lost
+row 3 @15
+> 120 plus 15 is 135. And 135 plus 6 is 141.
+light 3 @135
+row 4 @6
+row 5 @141
+> And after the repair? B has everything then. So its next ACK is not 120. It's 157: 141 plus 16.
+light 5 @everything
+calc "ACK = 141 + 16 = 157" "good" @157
+> All this happens before the timer rings. That is the whole idea of fast retransmit.
+calc "faster than the timeout" "good" @idea
+
+# tcp_reliable_transfer/9 timeline | One repair, and the ACK jumps
+host laptop | Sender
+host server | Receiver
+set {"slope":64,"gap":30}
+> The same story, with whole blocks of 1000 bytes. The block from 2001 to 3000 gets lost.
+send "1001 to 2000" @story
+send "2001 to 3000" {"lose":true} @2001
+send "3001 to 4000" @2001+0.4
+send "4001 to 5000" @2001+0.8
+send "5001 to 6000" @2001+1.2
+> The receiver keeps saying: ACK 2001. That is the first byte that it doesn't have.
+ack "ACK 2001" @saying
+ack "ACK 2001" {"kind":"warn"} @first
+ack "ACK 2001" {"kind":"warn"} @first+0.4
+ack "ACK 2001" {"kind":"warn"} @first+0.8
+> With the third duplicate, the sender repairs the hole.
+note 0 "3rd duplicate" "bad" @third
+send "2001 to 3000" @repairs
+> And what does the next ACK say? 3001? No! The receiver has kept all the later blocks. So it jumps directly to 6001.
+note 1 "I kept the others" "good" @kept
+ack "ACK 6001" @jumps
+
+# tcp_reliable_transfer/10 board | What waits in the receiver's buffer
+box n1 .09 .5 236 110 | 101 – 200 {"kind":"good","hidden":true}
+box n2 .254 .5 236 110 | 201 – 300 {"kind":"good","hidden":true}
+box h .418 .5 236 110 | a hole {"kind":"bad","hidden":true}
+box n3 .418 .5 236 110 | 301 – 400 {"kind":"good","hidden":true}
+box n4 .582 .5 236 110 | 401 – 500 {"kind":"warn","hidden":true}
+box n5 .746 .5 236 110 | 501 – 600 {"kind":"warn","hidden":true}
+box n6 .91 .5 236 110 | 601 – 700 {"kind":"warn","hidden":true}
+box g4 .582 .5 236 110 | 401 – 500 {"kind":"good","hidden":true}
+box g5 .746 .5 236 110 | 501 – 600 {"kind":"good","hidden":true}
+box g6 .91 .5 236 110 | 601 – 700 {"kind":"good","hidden":true}
+box k .418 .12 420 100 | Ack 301 {"kind":"accent","hidden":true}
+box z .8 .12 420 100 | Ack 701 {"kind":"accent","hidden":true}
+box p .5 .85 560 90 | the program reads in order
+> Let's look into the buffer of the receiver. The bytes 101 to 200 arrive, then 201 to 300. So it says: Ack 301.
+show n1 @101
+show n2 @201
+show k @Ack
+arrow n2 k @301
+> The next segment, 301 to 400, gets lost. Now there is a hole.
+show h @lost
+light h @hole
+> 401, 501 and 601 arrive. But the program can't have them yet, because it reads everything in order. So they wait behind the hole.
+show n4 @401
+show n5 @501
+show n6 @601
+light p @program
+light n4 n5 n6 @wait
+> And each of them brings one more Ack 301. After three of them, the sender sends the missing piece again.
+light k @301
+note k "3 times again" "warn" @three
+> The hole is closed, and everything is in order. Now the receiver can say Ack 701, and the program gets it all.
+hide h @closed
+show n3 @closed
+hide n4 n5 n6 @order
+show g4 g5 g6 @order
+show z @701
+arrow g6 z @701
+light n1 n2 n3 g4 g5 g6 p @program
+
+# tcp_flow_control/0 network | Faster than the program can read
+node a laptop .05 .5 | sender
+node b server .55 .5 | receiver {"queue":6}
+node p phone .95 .5 | the program
+link a b | 10 packets
+link b p | 2 packets
+> Look: the network brings 10 packets, but in the same time, the program reads only 2 of them.
+send a b "" {"count":4,"gap":0.4} @brings
+send b p "" @reads
+queue b 2 @reads
+> The bytes that arrive wait in the receive buffer. The program takes them out when it has time, and sometimes it is slow.
+send a b "" {"count":3,"gap":0.4} @arrive
+queue b 4 @wait
+send b p "" @takes
+note p "I'm busy" "warn" @slow
+> If the sender goes on at full speed, the buffer gets full. The next bytes have no place, and they are thrown away. They crossed the whole Internet for nothing!
+send a b "" {"count":4,"gap":0.35} @sender
+queue b 6 @full
+drop b "no room" @thrown
+note b "full" "bad" @nothing
+> Flow control stops this. The sender never sends more than the receiver can hold. So it's about the other computer, and not about the network in between.
+note a "not too fast" "good" @never
+note b "" @hold
+queue b 3 @hold
+send b p "" {"count":2,"gap":0.5} @computer
+
+# tcp_3_way_handshake/2 timeline | The state on each side
+host laptop | Client
+host server | Server
+set {"slope":96,"gap":40}
+> Each side remembers where it is. That is its state. The server is in the state LISTEN: it waits for anybody who knocks.
+note 1 "LISTEN" @LISTEN
+note 0 "CLOSED" @anybody
+> The client picks its first number, x, and sends a segment with the SYN bit set to 1. Now it is in SYNSENT, and waits.
+send "SYNbit=1, Seq=x" @SYN
+note 0 "SYNSENT" "warn" @SYNSENT
+> The server picks its own number, y. It answers with a SYN and an ACK in one segment. Its state is now SYN RCVD: a SYN was received.
+send "SYNbit=1, Seq=y, ACKnum=x+1" {"from":1,"to":0,"kind":"ack"} @answers
+note 1 "SYN RCVD" "warn" @RCVD
+> The client gets it, and knows: the server is alive! So for the client, the connection is established. It sends the last ACK, and data may already be in it.
+note 0 "ESTAB" "good" @established
+send "ACKbit=1, ACKnum=y+1" @last
+> When this ACK arrives, the server knows that the client is alive, too. Now both are in the state ESTAB.
+note 1 "ESTAB" "good" @alive
+> A small thing about your slides: they write LISTEN on both sides. But only the server listens. The client has no connection before its SYN, so its state is CLOSED.
+note 0 "CLOSED, then SYNSENT" @client
+
+# tcp_3_way_handshake/3 timeline | The same with real numbers
+host laptop | Client
+host server | Server
+set {"slope":96,"gap":54}
+> Now with the numbers from your slides. The client picks 10.
+note 0 "x = 10" @picks
+send "SYNbit=1, Seq=10" @10
+> The server picks 33. And it wants number 11 next, because a SYN counts like one byte.
+note 1 "y = 33" @picks
+send "SYNbit=1, Seq=33, ACKnum=11" {"from":1,"to":0,"kind":"ack"} @11
+note 1 "10 + 1 = 11" "good" @counts
+> So the client goes on with sequence number 11. And it wants 34 next: 33 plus 1.
+send "Seq=11, ACKnum=34" @11
+note 0 "33 + 1 = 34" "good" @plus
+> In the exam, check two things. Every ACK number is the other side's number plus one. And the ACK bit is 1 in all segments but the very first.
+note 0 "ACK = other + 1" "good" @plus
+note 1 "first SYN: ACK bit 0" "warn" @first
+
+# tcp_closing/0 network | Two directions, two goodbyes
+node a laptop .1 .5 | client
+node b server .9 .5 | server
+link a b
+> A TCP connection has two directions: from the client to the server, and back.
+send a b "data" @client
+send b a "data" @back
+> Each side closes only its own direction. It sends a segment with the FIN bit set to 1. That means: I have nothing more to say.
+send a b "FIN" {"kind":"warn"} @FIN
+note a "I'm finished" "warn" @nothing
+> The other side answers with an ACK. But it may go on talking! The way back is still open.
+send b a "ACK" {"kind":"ack"} @ACK
+send b a "data" {"count":3,"gap":0.5} @talking
+> Later, it closes its direction, too: another FIN, another ACK. So that's four segments in all.
+send b a "FIN" {"kind":"warn"} @FIN
+note b "me too" "warn" @closes
+send a b "ACK" {"kind":"ack"} @ACK
+note a "closed" "good" @four
+note b "closed" "good" @four+0.4
+> It's like a phone call. Both say goodbye, and only then you hang up.
+light a b @Both
+
+# tcp_closing/2 table | What each state still allows
+columns state | who | what it can do
+cells FIN WAIT 1 | client | not send, but still receive
+cells CLOSE WAIT | server | still send data
+cells FIN WAIT 2 | client | waits for the server's FIN
+cells LAST ACK | server | not send, waits for the ACK
+cells TIMED WAIT | client | waits, then closes
+> Let's look at the states again, because exams love them. The client calls close, and its FIN goes out. In FIN WAIT 1, it can't send any more data. But it can still receive.
+cell 1 1 @states
+cell 1 2 @client
+calc "client: close( )" "warn" @close
+cell 1 3 @send
+light 1 @receive
+> The server is in CLOSE WAIT. It has seen the FIN, and it can still send.
+calc "" @server
+cell 2 1 @CLOSE
+cell 2 2 @seen
+cell 2 3 @still
+mark 2 3 good @still+0.8
+> When the client has the ACK, it's in FIN WAIT 2. Now it only waits for the server.
+row 3 @FIN
+> The server sends its own FIN, and is in LAST ACK. Now it can't send any more either.
+row 4 @LAST
+> The client confirms this, and goes to TIMED WAIT. It doesn't close at once.
+row 5 @TIMED
+mark 5 3 warn @doesn't
+## timeline | Why does the client wait?
+host laptop | Client
+host server | Server
+set {"slope":78,"gap":38}
+> Why does it wait? Look what happens when the last ACK gets lost.
+send "FINbit=1, seq = y" {"from":1,"to":0,"kind":"warn"} @last
+send "ACKnum = y + 1" {"lose":true} @lost
+> The server has no answer, so it sends its FIN again. And somebody must still be there to answer it!
+note 1 "no ACK?" "bad" @answer
+gap 30 @no
+send "FINbit=1, seq = y" {"from":1,"to":0,"kind":"warn"} @again
+note 0 "still here" "good" @somebody
+send "ACKnum = y + 1" @there
+note 1 "CLOSED" "good" @there+1.2
+> So the client stays for 2 times the maximum segment lifetime. That's the longest time that a segment can live in the network. Then it closes, too.
+timer 0 @stays
+note 0 "2 x max. lifetime" "warn" @maximum
+stop @Then
+note 0 "CLOSED" "good" @closes
+
+# congestion_principles/1 network | The first cost: waiting
+node a laptop 0 .22 | A
+node b laptop 0 .9 | B
+node r router .5 .5 | router {"queue":8}
+node d server 1 .5 | servers
+link a r
+link b r
+link r d | 10 Mbps
+> Is a busy link not a good thing? Take the smallest case: two senders share a link with 10 Mbps. So each of them gets at most 5.
+send a r "" {"count":2,"gap":0.7} @two
+send b r "" {"count":2,"gap":0.7,"kind":"second"} @two
+send r d "" {"count":4,"gap":0.5} @share
+note a "at most 5" @most
+note b "at most 5" @most+0.3
+> At half speed, the queue is empty. But both want the full 5. And packets don't come one by one, they come in groups.
+send a r "" {"count":4,"gap":0.2} @full
+send b r "" {"count":4,"gap":0.2,"kind":"second"} @full
+queue r 5 @groups
+> The link is busy all the time, so it never gets a free moment to empty the queue. The line only grows.
+send r d "" {"count":4,"gap":0.45} @busy
+queue r 8 @grows
+note r "a long line" "bad" @grows
+## network | The delay goes through the roof
+set {"chart":{"values":[1.1,1.3,1.4,1.7,2,2.5,3.3,5,10,20],"labels":["0.5","1","1.5","2","2.5","3","3.5","4","4.5","4.75"],"title":"delay, compared with an empty link","unit":"Mbps for each","wide":1300,"top":21}}
+> The delay looks like this. As long as each one sends up to 2 or 3 megabits, nobody waits long.
+chart 4 1.6 @delay
+chart 6 1 @3
+> But close to 5, the curve goes up like a wall. At 4.5, you wait 10 times as long. So this is the first cost: a full link means very long waits.
+chart 8 1 @close
+chart 9 1 @10
+chart 10 1 @wall
+
+# congestion_principles/3 network | Two ways to know it
+node a laptop .05 .5 | sender
+node r router .5 .5 | router {"queue":6}
+node b server .95 .5 | receiver
+link a r
+link r b
+> The senders should slow down before it gets really bad. But how does a sender know that the network is full? There are two ways.
+send a r "" {"count":3,"gap":0.35} @senders
+queue r 6 @full
+> In the first one, end-to-end, the router says nothing. The sender has to guess. ACKs that come late, or packets that get lost: these are the signs.
+send r b "" @router
+send b a "late" {"kind":"warn"} @late
+drop r "lost" @lost
+note a "hm, too fast?" "warn" @signs
+> In the second one, the router helps. It sets one bit in the packet, or it even says a number: this is your rate.
+note a "" @second
+note r "I'm full!" "warn" @helps
+send r b "bit = 1" {"kind":"warn"} @bit
+send b a "slow down" {"kind":"warn"} @number
+note a "5 Mbps, please" "good" @rate
+> TCP uses the first way, because IP was built to be simple, and its routers don't tell anything. ATM networks used the second one. And so does ECN, a newer addition to TCP and IP.
+note r "I only forward" @routers
+note a "TCP: I guess" "warn" @routers+0.5
+send a r "" {"count":2,"gap":0.6} @networks
+note r "ATM, ECN: I tell you" "good" @newer
+
+# tcp_congestion_control/3 live 5
+
+# tcp_congestion_control/4 live 6

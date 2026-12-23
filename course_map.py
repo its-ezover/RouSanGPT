@@ -16,11 +16,18 @@ import re
 import threading
 
 import app_paths
+import courses
 
 MAP_FILE = app_paths.CODE_DIR / "course_map.json"
 OVERLAY_FILE = app_paths.DATA_DIR / "course_map_overlay.json"   # topics added at runtime; the shipped map stays as shipped
 _overlay_lock = threading.Lock()
-COURSES = {"networks": "Computer Networks", "crypto": "Cryptography"}
+COURSES = {"networks": "Computer Networks", "netlab": "Computer Networks Lab", "crypto": "Cryptography", "security": "Network Security",
+           "infolab": "Information Security Lab", "seclab": "Network Security Lab"}      # in the order of the study plan
+CODES = {"networks": "NES 312", "netlab": "NES 413", "crypto": "NES 352", "security": "NES 453", "infolab": "NES 455", "seclab": "NES 456"}
+COURSES.update({c["id"]: c["title"] for c in courses.new()})             # the courses that students added (courses.py)
+CODES.update({c["id"]: c["code"] or c["title"] for c in courses.new()})
+LABS = {"netlab", "infolab", "seclab", *(c["id"] for c in courses.new() if c["kind"] == "lab")}    # a lab is a course of its own: weeks in place of sections of a book, and number 0 means the whole lab
+SECRETS = {"crypto", "security", "infolab", "seclab"}          # the courses whose pictures and tools are those of cryptography
 _STOP = set("""a an the and or of to in on for with by from at as is are be it its this that these those how what why
 when which who does do did can could will would should explain explaining explained show me make
 video videos about please teach tell walk through lesson simple quick short long full detailed
@@ -30,11 +37,12 @@ work works working into using use used i you we my our your give us part""".spli
 def load():
     """The shipped map plus the topics added at runtime (the DATA_DIR overlay), in course order."""
     data = json.loads(MAP_FILE.read_text(encoding="utf-8"))
-    for entry in _added():
-        same = [k for k, t in enumerate(data["topics"]) if t["course"] == entry["course"] and
-                t["chapter"] == entry["chapter"]]
-        at = (same[-1] + 1) if same else len(data["topics"])
-        data["topics"].insert(at, entry)
+    for entry in [*courses.entries({t["id"] for t in data["topics"]}), *_added()]:
+        before = [k for k, t in enumerate(data["topics"]) if t["course"] == entry["course"] and t["chapter"] <= entry["chapter"]]
+        same = next((t for k in reversed(before) if (t := data["topics"][k])["chapter"] == entry["chapter"]), None)
+        if same:
+            entry = {**entry, "chapter_title": same["chapter_title"]}
+        data["topics"].insert(before[-1] + 1 if before else len(data["topics"]), entry)
     for k, t in enumerate(data["topics"]):
         t["order"] = k + 1
     return data
@@ -53,6 +61,29 @@ def _added():
 
 def topics():
     return load()["topics"]
+
+
+HANDS_ON = 40   # from 40 on, a chapter is not from the book or the slides: practical work with a tool
+
+
+def from_book(course, chapter):
+    """Do the sections of this chapter stand in the textbook?"""
+    return course not in LABS and int(chapter) < HANDS_ON
+
+
+def chapter_name(entry):
+    """"Chapter 4: The Network Layer", or only its title for the practical parts ("Hands-on: ...")."""
+    return entry["chapter_title"] if int(entry["chapter"]) >= HANDS_ON else f"Chapter {entry['chapter']}: {entry['chapter_title']}"
+
+
+def place(entry):
+    """Where to read about a topic: "Textbook section 4.3", "Week 8 of the Information Security Lab", or ""."""
+    section = entry.get("section") or ""
+    if entry["course"] in LABS:
+        return f"{section} of the {COURSES[entry['course']]}" if re.match(r"Weeks?\b|Lab\b", section) else COURSES[entry["course"]]
+    if not from_book(entry["course"], entry["chapter"]):
+        return section
+    return f"Textbook section {section}" if section else ""
 
 
 def by_id(topic_id):
@@ -153,30 +184,45 @@ def matches(text):
 
 
 _CHAPTER = re.compile(r"\b(?:chapter|ch\.?)\s*(\d{1,2})\b", re.I)
-_CRYPTO = re.compile(r"\bcrypt\w*|\bcipher|\bsecurity\b|\bencrypt", re.I)
-_NETWORKS = re.compile(r"\bnetwork\w*|\blayer\b|\binternet\b", re.I)
+_NAMED = [*courses.named(),
+          ("infolab", re.compile(r"\binfo(?:rmation)?[- ]?sec(?:urity)? lab|\bnes ?455\b|(?:لاب|مختبر) أمن المعلومات", re.I)),
+          ("seclab", re.compile(r"\b(?<!information )security lab|\bnes ?456\b|(?:لاب|مختبر) (?:ال)?(?:سكيوريتي|سكيورتي|أمن)", re.I)),
+          ("netlab", re.compile(r"\bnetwork(?:s|ing)? lab|\bnes ?413\b|(?:لاب|مختبر) (?:ال)?(?:نتورك|نت ورك|شبكات)", re.I)),
+          ("security", re.compile(r"\bnetwork security\b|\bsecurity course|\bnes ?453\b", re.I)),
+          ("crypto", re.compile(r"\bcrypt\w*|\bcipher|\bsecurity\b|\bencrypt|\bnes ?352\b", re.I)),
+          ("networks", re.compile(r"\bnetwork\w*|\blayer\b|\binternet\b|\bnes ?312\b", re.I))]
+
+
+def named(text):
+    """The courses that a text names, the most exact one first: "network security" is the course Network Security."""
+    return [course for course, words in _NAMED if words.search(text or "")]
 
 
 def chapter_asked(text):
-    """(course, chapter) for "explain chapter 4" (the course from the words around it:
-    Cryptography for "crypto chapter 6", else Networks), or None."""
+    """(course, chapter) for "explain chapter 4" (the course from the words around it: Cryptography for "crypto
+    chapter 6"), "ask" when it could be Networks or Cryptography, or None."""
     m = _CHAPTER.search(str(text or ""))
     if not m:
         return None
     ch = int(m.group(1))
     has = {c for c in COURSES if any(t["course"] == c and t["chapter"] == ch for t in topics())}
-    crypto, networks = bool(_CRYPTO.search(text)), bool(_NETWORKS.search(text))
-    if crypto and not networks and "crypto" in has:
-        return "crypto", ch
-    if networks and "networks" in has:
-        return "networks", ch
-    if len(has) == 2:
+    said = [c for c in named(text) if c in has]
+    if said:
+        return ("networks", ch) if set(said) == {"crypto", "networks"} else (said[0], ch)
+    has -= LABS                            # (a lab counts only when the words name it)
+    first = [c for c in COURSES if c in has]
+    if {"networks", "crypto"} <= has:
         return "ask"                       # chapter 4 of which course?
-    return (has.pop(), ch) if has else None
+    return (first[0], ch) if first else None
+
+
+def inside(entry, course, chapter):
+    """Does a topic belong to this chapter? Chapter 0 of a lab is the whole lab."""
+    return entry["course"] == course and (entry["chapter"] == chapter or chapter == 0 and course in LABS)
 
 
 def chapter_topics(course, chapter):
-    return [t for t in topics() if t["course"] == course and t["chapter"] == chapter]
+    return [t for t in topics() if inside(t, course, chapter)]
 
 
 def closest(text, most=3):

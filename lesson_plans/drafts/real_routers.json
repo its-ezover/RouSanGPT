@@ -1,0 +1,161 @@
+{
+ "topic": "On real routers",
+ "video_title": "On real routers",
+ "aliases": [
+  "real routers",
+  "console cable",
+  "putty",
+  "rollover cable",
+  "erase startup-config",
+  "dce cable",
+  "show controllers",
+  "configure a real cisco router",
+  "com port"
+ ],
+ "chapter": 5,
+ "course": "Computer Networks Lab",
+ "map_id": "real_routers",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "What is different",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The commands are the same",
+    "Cables, power, and what the last group has left behind"
+   ],
+   "narration": "In week 6, you leave Packet Tracer, and work with real routers. Don't be afraid: every command that you know works here, too. But some things are new. A real router needs a few minutes to start. It is loud. The ports have other names, so look before you type. And the biggest difference: you aren't the first one. The last group has left its configuration in there."
+  },
+  {
+   "title": "The blue cable",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Console port: a cable only for talking",
+    "PuTTY: Serial, 9600"
+   ],
+   "narration": "How do you talk to a router that has no address yet? With the console cable. It is flat, and often light blue. One end goes into the port with the name Console. The other end goes into your computer, today mostly over USB. No network traffic goes over this cable, only your keys and the answers. On the computer, you need a terminal program, for example PuTTY.",
+   "steps": [
+    "Put the console cable into the port Console, and into your PC.",
+    "Open the Device Manager in Windows, and look under Ports for the number, for example COM3.",
+    "In PuTTY, choose Serial, write COM3, and the speed 9600.",
+    "Press Open, and then Enter. If the window stays black, press Enter once more."
+   ]
+  },
+  {
+   "title": "First, empty it",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "erase startup-config, then reload",
+    "Say no to the questions at the start"
+   ],
+   "narration": "An old configuration makes the strangest mistakes. So empty the router first. Delete the saved configuration, and start again. After the start, the router asks if you want a dialogue with many questions. Say no. Then you see the word Router, and everything is fresh. If it asks you to save something before the restart, say no there, too. Otherwise, the old configuration is back.",
+   "code": [
+    "$ Router# erase startup-config",
+    "$ Router# reload",
+    "| System configuration has been modified. Save? [yes/no]: no",
+    "| ...",
+    "| Would you like to enter the initial configuration dialog? [yes/no]: no"
+   ]
+  },
+  {
+   "title": "The cable between two routers",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "One end gives the clock: DCE",
+    "show controllers tells you which one"
+   ],
+   "narration": "In the lab, two routers are often connected with a serial cable. It has two different ends. The side with the name DCE gives the clock, and the other one follows. In Packet Tracer, you see a small clock at this end. In reality, you read it on the plug, or you ask the router. Only on the DCE side, you write clock rate. Without a clock, the port is up, but the line behind it is down.",
+   "code": [
+    "$ R1# show controllers serial 0/0/0",
+    "| ... DCE V.35, clock rate 64000 ...",
+    "$ R1(config)# interface serial 0/0/0",
+    "$ R1(config-if)# clock rate 64000"
+   ]
+  },
+  {
+   "title": "Build it up step by step",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Lights, ports, neighbour, routes, far away",
+    "The firewall of Windows doesn't answer to ping"
+   ],
+   "narration": "Don't type everything and then test. Go one step, and test it. First look at the lights. Then check the ports with show ip interface brief: both words must be up. Then ping the neighbour. Only then write the routes, static ones or OSPF. At the end, ping from one PC to the other one. If only this last ping fails, think of something that doesn't exist in Packet Tracer: the firewall of Windows. It often throws ping questions away. Ping the router port next to the PC. If this works, your routers are fine."
+  },
+  {
+   "title": "Leave it clean",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Save your work as a text on your PC",
+    "Then empty the router for the next group"
+   ],
+   "narration": "Before you go, show your configuration on the screen, and copy it from PuTTY into a text file. You need it for your report, and next time, you can paste it back. Then empty the router again, turn it off, and put the cables back. The next group will thank you.",
+   "code": [
+    "$ R1# terminal length 0",
+    "$ R1# show running-config"
+   ]
+  },
+  {
+   "title": "In the lab, step by step",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Week 6 of the lab: with real devices"
+   ],
+   "narration": "What you should see: a real router needs some minutes to start, and it writes a lot while it does. If you see strange signs, the speed of the terminal is wrong. On the serial cable, only one side has the clock, and you find it with show controllers. Take photos of the cables for your report, before you take them out.",
+   "steps": [
+    "Look at the back of the router, and find the ports, the module, and the console.",
+    "Connect the console cable, open the terminal program with 9600 baud, and press Enter.",
+    "Delete the old configuration, and restart, before you begin.",
+    "Type everything as in Packet Tracer: ports, addresses, and first the static routes.",
+    "Remove the static routes, turn on RIP or OSPF, and test again."
+   ]
+  },
+  {
+   "title": "Summary: on real routers",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The console cable and PuTTY with 9600: that's how you get in.",
+    "erase startup-config and reload, before you begin.",
+    "On a serial cable, the DCE side gives the clock.",
+    "Test after every step, and think of the firewall of the PC."
+   ],
+   "narration": "The router is real, but everything you have learned stays the same."
+  }
+ ],
+ "pause_question": {
+  "question": "Everything works, and all routers can ping each other. Only the ping from PC1 to PC2 fails. What do you check first?",
+  "answer": "The firewall of Windows on PC2. It often throws ping questions away, although the network is fine. If PC1 can ping the router port next to PC2, the routers do their work."
+ }
+}

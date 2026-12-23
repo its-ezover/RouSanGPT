@@ -1,0 +1,2164 @@
+Networks, chapter 4: the network layer, data plane. The films for all sections that had none.
+
+# network_layer_overview/0 board | In every host, and in every router
+grid a .14 .06 0 .19 330 84 | application | transport | network | link | physical
+box rt .5 .14 420 100 | a router | in the middle {"kind":"accent"}
+grid r .5 .44 0 .19 330 84 | network | link | physical
+grid b .86 .06 0 .19 330 84 | application | transport | network | link | physical
+> The transport layer has a segment ready. But who carries it to the other computer? That's the job of the network layer.
+light a2 @transport
+light a3 r1 b3 @network
+> The sender puts the segment into a datagram. The receiver takes it out again, and gives it to the transport layer.
+send a2 a3 "segment" @segment
+light a2 a3 @datagram
+light b2 b3 @takes
+send b3 b2 "segment" @gives
+> Here is the big difference. Transport lives only in the two hosts. But IP runs in every host, and in every router on the way.
+light a2 b2 @hosts
+light a3 r1 b3 @IP
+> A router has no transport layer. It reads the IP header of every datagram that passes, and it never looks at the segment inside.
+light rt r1 r2 r3 @router
+send a3 r1 "datagram" @reads
+send r1 b3 "datagram" @never
+> In this chapter, we ask three questions. What can the network promise? What happens inside a router? And how does IP do all that on the Internet?
+light a3 b3 @promise
+light rt r1 r2 r3 @inside
+light a3 r1 b3 @IP
+
+# network_layer_overview/2 network | One crossing, or the whole trip
+node a person .04 .55 | Irbid
+node x router .34 .55 | crossing 1
+node y router .66 .28 | crossing 2
+node z router .66 .95 | crossing 3
+node b cloud 1 .55 | Aqaba
+link a x
+link x y
+link x z
+link y b
+link z b
+> The network layer has two jobs, and people mix them up all the time. So think of a trip by car, from Irbid to Aqaba.
+light a b @trip
+> Before you leave, you plan the whole way. That's routing: which roads do I take, from the start to the end?
+light a a-x x x-y y y-b b @whole
+note a "routing" warn @routing
+> Now you're on the road, and you come to a crossing. You only ask: which exit? That's forwarding: from the input of one router to the right output.
+send a x "car" @road
+note x "forwarding" good @forwarding
+send x y "car" @output
+> Routing takes seconds, and it isn't done often. Routing algorithms do it, and you'll meet them in chapter 5.
+light a @Routing
+note a "seconds" warn @seconds
+light a a-x x x-y y y-b b @algorithms
+> Forwarding takes nanoseconds, and it's done again for every single packet.
+note x "nanoseconds" good @nanoseconds
+send a b "" {"count":5,"gap":0.3,"time":0.6} @every
+
+# network_layer_overview/4 network | Every router thinks for itself
+node p laptop .02 .95 | packets
+node r1 router .1 .2 | router 1
+node r2 router .5 .2 | router 2
+node r3 router .9 .2 | router 3
+link p r1
+link r1 r2
+link r2 r3
+> Who fills the tables of the routers? There are two ways. In the first one, a routing algorithm runs inside every router.
+light r1 r2 r3 @algorithm
+note r1 "RIP" @inside
+note r2 "RIP" @inside+0.3
+note r3 "RIP" @inside+0.6
+> The routers talk to each other. With a protocol like RIP, each one tells its neighbors: I can reach these networks.
+send r1 r2 "my networks" @talk
+send r3 r2 "my networks" {"kind":"second"} @RIP
+broadcast r2 "my networks" {"kind":"warn"} @reach
+> From what it hears, each router works out its own table. That was the control plane.
+light r2 @hears
+table r2 "Table of router 2" ["header","output"] [["0100","3"],["0110","2"],["0111","2"],["1001","1"]] @table
+> Now the data plane. A packet comes, with 0111 in its header. The router looks it up, and sends it out on output 2.
+send p r2 "0111" {"time":0.8} @packet
+mark r2 2 @looks
+send r2 r3 "0111" @output
+> This way is called traditional routing. There's no boss, and it still works. Most of the time.
+light r1 r2 r3 @traditional
+
+# network_layer_overview/5 network | One brain for all routers
+node c server .5 .1 | controller
+node r1 router .08 .82 | router 1
+node r2 router .5 .82 | router 2
+node r3 router .92 .82 | router 3
+link c r1
+link c r2
+link c r3
+link r1 r2
+link r2 r3
+> The second way is newer. The routers don't think about routes any more. One controller does it for all of them.
+light r1 r2 r3 @routers
+light c @controller
+> Usually, it's a server far away. It can even be many servers that act like one. That's why we call it logically centralized.
+light c @server
+note c "acts like one" @one
+> In every router sits a little helper, the control agent, or CA. It tells the controller what it sees.
+note r1 "CA" @helper
+note r2 "CA" @helper+0.3
+note r3 "CA" @helper+0.6
+send r1 c "what I see" {"kind":"second"} @tells
+send r3 c "what I see" {"kind":"second"} @tells+0.4
+> The controller sees the whole network at once. It works out all the tables, and sends them down.
+light c @sees
+broadcast c "your table" @sends
+> This design is called SDN, software-defined networking. A new idea needs new software in only one place.
+note c "SDN" good @SDN
+light c @idea
+> And the data plane? It stays the same. A header comes in with 0111, the router looks it up, and off it goes.
+note r1 "" @data
+light r1 r2 r3 @same
+send r1 r3 "0111" @header
+
+# network_service_model/0 table | What could a network promise?
+columns the promise | it's about | who loves it
+cells every datagram arrives | one datagram | an email
+cells it arrives in 40 ms | one datagram | a phone call
+cells the right order | a whole flow | a big file
+cells always a minimum speed | a whole flow | a film
+cells steady gaps, no jitter | a whole flow | live voice
+> The network layer carries your datagrams from the sender to the receiver. What does it promise you? That's called the service model.
+light 1 @carries
+calc "service model = the promise" "good" @service
+> For one datagram, it could promise that it arrives. Or even that it arrives in less than 40 milliseconds. A phone call would love that.
+row 1 @arrives
+row 2 @40
+mark 2 1 good @phone
+> For a whole flow of datagrams, there are other promises. First, they come out in the order in which they went in.
+light 3 @flow
+light 4 @promises
+light 5 @promises+0.5
+row 3 @order
+mark 3 1 good @in
+> Then a minimum speed, so that your film doesn't stop in the best moment.
+row 4 @minimum
+> And little jitter. That means: the gaps between the packets stay the same. For a voice, steady is as important as fast.
+row 5 @jitter
+mark 5 1 warn @gaps
+mark 5 3 good @voice
+> A nice list of wishes. Now let's see what you really get.
+calc "and what do you get?" "warn" @really
+
+# network_service_model/1 table | What you really get
+columns the network | speed | no loss | order | timing | tells you it's full
+cells Internet: best effort | no | no | no | no | no, you guess
+cells ATM CBR | constant | yes | yes | yes | it never is
+cells ATM VBR | guaranteed | yes | yes | yes | it never is
+cells ATM ABR | a minimum | no | yes | no | yes
+cells ATM UBR | no | no | yes | no | no
+> The Internet has one service, and it's called best effort. In plain words: I'll try. It promises no speed, no order, and no timing.
+row 1 @one
+mark 1 2 bad @speed
+mark 1 4 bad @order
+mark 1 5 bad @timing
+> It doesn't even tell you when it's full. You have to guess that from the lost packets.
+mark 1 6 bad @guess
+> Another network, called ATM, promised a lot more. CBR means constant bit rate: always the same speed, no loss, in order and in time.
+row 2 @CBR
+mark 2 2 good @speed
+mark 2 5 good @time
+> VBR is the same with a variable rate. ABR gives you a minimum speed, keeps the order, and tells you when there's congestion.
+row 3 @VBR
+row 4 @ABR
+mark 4 2 good @minimum
+mark 4 6 good @tells
+> And UBR promises nothing but the order. That's still more than the Internet does.
+row 5 @UBR
+mark 5 4 good @order
+light 1 @Internet
+> So the Internet is the last in this table. And still, it's the one that everybody uses today. How can that be?
+light 1 @last
+calc "ATM: Asynchronous Transfer Mode" "accent" @today
+
+# router_architecture/0 board | We take the cover off
+box c .5 .42 340 250 | CPU | it's a small computer {"kind":"accent"}
+box l1 .15 .08 480 100 | RAM | tables and packets {"hidden":true}
+box l2 .15 .31 480 100 | boot ROM | starts the machine {"hidden":true}
+box l3 .15 .54 480 100 | Flash | the operating system {"hidden":true}
+box l4 .15 .77 480 100 | NVRAM | your settings {"hidden":true}
+box p1 .85 .08 480 100 | Ethernet: LAN | the network at home {"hidden":true}
+box p2 .85 .31 480 100 | serial: WAN | far away {"hidden":true}
+box p3 .85 .54 480 100 | BRI: ISDN | an old telephone line {"hidden":true}
+box p4 .85 .77 480 100 | console, auxiliary | for the administrator {"hidden":true}
+> What's inside a router? Your slides take the cover off a real one, a Cisco 2503. And surprise: it's a small computer.
+light l1 @cover
+light c @computer
+note c "Cisco 2503" @2503
+> It has a CPU, and RAM for its tables and packets. The boot ROM starts the machine.
+note c ""
+light c @CPU
+show l1 @RAM
+arrow c l1 "" @tables
+show l2 @boot
+arrow c l2 "" @starts
+> Flash memory keeps the operating system. And NVRAM keeps your settings, also when somebody pulls the plug.
+show l3 @Flash
+arrow c l3 "" @operating
+show l4 @NVRAM
+arrow c l4 "" @settings
+light l4 @plug
+> Around it are the ports. Ethernet for the local network, and serial for the lines to far away places.
+light c @Around
+show p1 @Ethernet
+arrow c p1 "" @local
+show p2 @serial
+arrow c p2 "" @lines
+> The BRI port is for ISDN, an old digital telephone line. And through the console and the auxiliary port, the administrator tells the router what to do.
+show p3 @BRI
+arrow c p3 "" @ISDN
+show p4 @console
+arrow c p4 "" @administrator
+
+# router_architecture/1 network | Every socket is another network
+node r router .5 .5 | router
+node a switch .1 .2 | 10.1.1.0/24
+node b switch .9 .2 | 10.1.2.0/24
+node c switch .5 1 | 10.1.3.0/24
+link r a | 10.1.1.1
+link r b | 10.1.2.1
+link r c | 10.1.3.1
+> Now from the outside. A router interface is a socket on the back of the router. You put a cable in, and packets go in and out.
+light r @interface
+light r r-a r-b r-c @cable
+send a r "packet" @packets
+> Here's the important rule: every interface belongs to a different network.
+light r-a a @every
+light r-b b @different
+light r-c c @network
+> So every interface has its own IP address and its own mask, from exactly that network.
+light r r-a @address
+light r r-b @mask
+light r r-c @exactly
+> A router with three interfaces stands in three networks at the same time. One foot in each. Yes, it has three feet.
+light a b c @networks
+send a b "packet" @foot
+send b c "packet" {"kind":"second"} @three#3
+## board | Many kinds of sockets
+grid k .2 .2 .3 .34 420 120 | Ethernet FastEthernet serial | DSL ISDN fiber {"hidden":true}
+> There are many types: Ethernet, FastEthernet, and serial. And DSL, ISDN, and fiber. For the router, they're all the same: an interface with an address.
+show k1 @Ethernet
+show k2 @FastEthernet
+show k3 @serial
+show k4 @DSL
+show k5 @ISDN
+show k6 @fiber
+light k1..k6 @same
+
+# router_architecture/2 terminal | Talk to a router
+set {"title":"R3 (console)"}
+> How do you tell a router what to do? You type commands. First enable, or just en. Now you're allowed to change things. Then config t.
+type "en" "R3>" @en
+type "config t" "R3#" @config
+out "Enter configuration commands, one per line."
+> Choose an interface, here the serial port 0, and give it an address and a mask.
+type "int serial 0" "R3(config)#" @serial
+type "ip address 192.168.4.2 255.255.255.252" "R3(config-if)#" @address
+> Oh. Bad mask. This old router doesn't like the very first subnet of a network. So we take the next one: 192.168.4.5. And it's quiet. That means: yes.
+out "Bad mask /30 for address 192.168.4.2" @Bad
+mark 6 bad @mask
+type "ip address 192.168.4.5 255.255.255.252" "R3(config-if)#" @next
+mark 7 good @quiet
+## terminal | A name that never sleeps, and RIP
+set {"title":"R3 (console)"}
+> A loopback is an interface that doesn't really exist. No cable, so nobody can pull it out. It's always up, and that makes it a good name for the router.
+type "int loopback 0" "R3(config)#" @loopback
+out "Line protocol on Interface Loopback0, changed state to up" @up
+mark 2 good @good
+> It gets the address 3.3.3.3, and a mask with all ones: a network with only one address.
+type "ip address 3.3.3.3 255.255.255.255" "R3(config-if)#" @address
+type "exit" "R3(config-if)#" @only
+> Now we start the routing protocol RIP, version 2. No auto-summary means: tell the others my networks exactly as they are.
+type "router rip" "R3(config)#" @RIP
+type "version 2" "R3(config-router)#" @version
+type "no auto-summary" "R3(config-router)#" @tell
+> And with network, you say which networks RIP should tell the neighbors. Then end, and you're done.
+type "network 192.168.4.0" "R3(config-router)#" @network
+type "network 3.3.3.3" "R3(config-router)#" @neighbors
+type "end" "R3(config-router)#" @end
+
+# router_architecture/4 network | One datagram walks through
+node cp server .5 .02 | routing processor
+node a laptop 0 .75 | sender
+node i switch .25 .75 | input port
+node f router .5 .75 | fabric
+node o switch .75 .75 | output port {"queue":4}
+node n cloud 1 .75 | next link
+link a i
+link i f
+link f o
+link o n
+link cp i
+> Let's walk with one datagram. Long before it comes, the routing processor has made the table. Every input port gets a copy.
+light cp @processor
+light cp cp-i i @made
+note i "a copy" @copy
+> Now the datagram arrives. The port reads the bits, and takes the datagram out of its frame.
+send a i "datagram" @arrives
+note i "" @port
+light i @bits
+note i "frame off" @frame
+> It looks into its own copy of the table. This one must go to output 3. So the decision is already made here, at the input.
+note i "to output 3" @output
+light i @decision
+> The fabric carries it over to the right output port. That's all the fabric does: bring me there.
+note i "" @fabric
+send i o "datagram" @carries
+light f @fabric#2
+> There it may have to wait, because others are in front. It's like at the bakery on a Friday.
+queue o 1 @wait
+queue o 3 @others
+light o @bakery
+> And then it's sent out on the link. The whole walk took some nanoseconds.
+queue o 0 @sent
+send o n "datagram" @link
+
+# router_architecture/6 network | Only the address, or everything
+node a laptop 0 .2 | web page
+node p phone 0 .9 | video
+node r router .42 .55 | router
+node x cloud .92 .15 | normal link
+node y cloud .92 .95 | fast link
+link a r
+link p r
+link r x
+link r y
+> How does a router choose the output? There are two ways. The traditional one is destination-based forwarding.
+light r @choose
+note r "destination?" @forwarding
+> Only the destination address counts, like at the post office. These two go to the same server, so they take the same link.
+send a x "to 10.2.0.3" @address
+send p x "to 10.2.0.3" {"kind":"second"} @same
+> The other way is generalized forwarding. The router may look at any field in the header: the sender, the port, whatever it wants.
+note r "any field?" good @generalized
+light r @sender
+light a p r @port
+> So now it can treat them differently. The web page takes the normal link, and the video goes over the fast one. Same address, two ways.
+send a x "port 80" @page
+send p y "video" {"kind":"second"} @video
+light x y @two
+> That's the idea behind SDN. We come back to it at the end of this chapter.
+light r @SDN
+
+# longest_prefix_matching/2 table | Two packets, four lines
+columns what | the first three bytes | link
+cells 200.23.24.170 | 11001000 00010111 00011000 | ?
+cells /21 | 11001000 00010111 00010___ | 0
+cells /24 | 11001000 00010111 00011000 | 1
+cells /21 | 11001000 00010111 00011___ | 2
+cells otherwise | everything | 3
+cells 200.23.22.161 | 11001000 00010111 00010110 | ?
+> Let's practise with two packets. This is the whole table, and the last line is for everything else: otherwise, link 3.
+row 2 @whole
+row 3 @whole+0.3
+row 4 @whole+0.6
+row 5 @last
+> The first packet goes to 200.23.24.170. Compare it with every line. The first line needs a 0 where we have a 1. No.
+row 1 @200.23.24.170
+light 2 @first#2
+mark 2 2 bad @No
+> The next two lines both fit. And otherwise always fits. So we have three matches, and the longest one wins: 24 bits, link 1.
+mark 3 2 good @fit
+mark 4 2 warn @both
+light 5 @always
+mark 3 3 good @wins
+> The second packet goes to 200.23.22.161. Now the third byte starts with 00010.
+row 6 @200.23.22.161
+light 2 @starts
+> So the line for link 0 fits, all 21 bits. The other two don't. Out it goes on link 0.
+light 2 @fits
+mark 2 3 good @21
+light 6 @Out
+> Two steps in every exam question: find all lines that fit, then take the longest.
+calc "1. which lines fit?   2. the longest" "good" @steps
+
+# longest_prefix_matching/3 board | A memory that finds things by itself
+box n .22 .08 640 110 | normal memory | one line after the other {"kind":"warn"}
+grid a .22 .32 0 .18 460 84 | 200.23.00010*** | 200.23.00011000 | 200.23.00011***
+box t .78 .08 640 110 | TCAM | all lines at once {"kind":"good"}
+grid b .78 .32 0 .18 460 84 | 200.23.00010*** | 200.23.00011000 | 200.23.00011***
+> A router has thousands of prefixes, and very little time. If it reads them one after the other, the packets pile up.
+light n @thousands
+light n a1 @one
+light n a2 @after
+light n a3 @pile
+> So fast routers have a special memory, called TCAM: ternary content addressable memory. A long name, but it's easy.
+light t @TCAM
+> Ternary means three values. Each bit can be 0, 1, or I don't care. That's the star at the end of a prefix.
+light t b1 @three
+light t b3 @star
+> Content addressable means: you don't say where to look. You show it an address, and it finds the line itself.
+light t @look
+light t b1 b2 b3 @address
+light t b2 @finds
+> It compares all lines at the same time. So it always needs one clock cycle, for ten lines or for a million.
+light t b1 b2 b3 @all
+note b3 "one clock cycle" good @clock
+light t b2 @million
+> A Cisco Catalyst switch holds about 1 million lines in its TCAM.
+note b3 "about 1 million lines" good @1
+
+# switching_fabrics/0 network | N times as fast
+node a switch 0 .2 | input 1 {"queue":4}
+node b switch 0 .95 | input 2 {"queue":4}
+node f router .5 .6 | fabric
+node x switch 1 .25 | output 1
+node y switch 1 .95 | output 2
+link a f | 10 Gbps
+link b f | 10 Gbps
+link f x
+link f y
+> The input port knows the right output. Now the datagram must get there. The switching fabric carries it, from the input buffer to the output buffer.
+light a @input
+light f @fabric
+send a y "datagram" @carries
+> How fast must it be? We measure the switching rate: how much it moves from the inputs to the outputs. And we compare it with the speed of one line.
+light f @fast
+send a x "" {"count":3,"gap":0.3} @moves
+light a a-f @compare
+> Two inputs, 10 gigabits each. If both are full, the fabric needs 20. So with N inputs, it's N times the line rate.
+send a x "" {"count":4,"gap":0.3} @Two
+send b y "" {"count":4,"gap":0.3,"kind":"second"} @both
+note f "N x line rate" good @times
+> And if it's slower? Then the datagrams wait at the inputs, and the queues grow.
+queue a 2 @wait
+queue b 2 @wait
+queue a 4 @grow
+queue b 3 @grow
+## board | Three ways to build it
+box m .18 .3 460 140 | memory | the oldest {"hidden":true,"kind":"warn"}
+box b .5 .3 460 140 | bus | one shared road {"hidden":true}
+box c .82 .3 460 140 | crossbar | many roads {"hidden":true,"kind":"good"}
+> There are three ways to build a fabric: over the memory, over a bus, or with a crossbar. Let's look at them, one by one.
+show m @memory
+show b @bus
+show c @crossbar
+light m @look
+light b @one
+light c @one#2
+
+# switching_fabrics/2 network | One road for everybody
+node a switch 0 .2 | input 1
+node b switch 0 .95 | input 2
+node g switch .5 .55 | the bus
+node x switch 1 .2 | output 1
+node y switch 1 .95 | output 2
+link a g
+link b g
+link g x
+link g y
+> The second kind of fabric leaves the memory out. The datagram goes directly from the input to the output, over a shared bus.
+light g @bus
+send a y "datagram" @directly
+> So it crosses the bus only once, and not twice. That's already better.
+note g "1 crossing" good @once
+> But there's one road for everybody, and only one datagram can be on it. The others have to wait. This is called bus contention.
+note g "" @But
+send a x "1" @one
+note b "waits" warn @wait
+note g "bus contention" bad @contention
+> So the bus sets the speed for the whole router. Ten fast inputs don't help you if the road between them is slow.
+note b "" @sets
+send b y "2" {"kind":"second"} @whole
+light g @road
+> Is that enough? The Cisco 5600 has a bus with 32 gigabits per second. For a company, or for the edge of the network, that's fine. For the core of the Internet, it isn't.
+note g "32 Gbps" good @32
+light a b x y @company
+note g "too slow for the core" bad @core
+
+# switching_fabrics/4 table | The three side by side
+columns the fabric | the way | at the same time | for example
+cells memory | bus, memory, bus | 1 datagram | the first routers
+cells bus | once over the bus | 1 datagram | Cisco 5600: 32 Gbps
+cells crossbar | its own path | many | Cisco 12000: 60 Gbps
+> Now all three side by side. The question is always the same: how many datagrams can move at the same time?
+light 1 @three
+light 3 @many
+> Over the memory: into it, and out again. That's two trips over the bus for each datagram, and nobody else can move.
+row 1 @memory
+mark 1 2 bad @two
+mark 1 3 bad @nobody
+> Over the bus: only one trip. Twice as good, but still one at a time.
+row 2 @bus
+mark 2 2 good @one
+mark 2 3 bad @time
+> The crossbar gives each datagram its own path. So many can move together, if they want different outputs.
+row 3 @crossbar
+mark 3 3 good @many
+light 3 @different
+> 32 gigabits for the bus, and 60 for the crossbar. Remember the order: memory, bus, crossbar. That's from slow to fast, and from old to new.
+light 2 @32
+light 3 @60
+calc "memory  <  bus  <  crossbar" "good" @order
+
+# router_queueing/1 board | Three moments at the inputs
+box i1 .06 .22 190 100 | input 1
+box i2 .06 .68 190 100 | input 2
+box f .55 .45 240 440 | fabric | one per output {"kind":"accent"}
+box o1 .94 .22 190 100 | red output {"kind":"bad"}
+box o2 .94 .68 190 100 | green output {"kind":"good"}
+box p1 .38 .22 130 84 | 1 {"kind":"bad"}
+box p2 .38 .68 130 84 | 2 {"kind":"bad"}
+box p3 .24 .68 130 84 | 3 {"kind":"good"}
+> Let's watch this blocking in slow motion. Two datagrams want to go to the red output, and one wants to go to the green one.
+light p1 p2 @red
+light p3 @green
+> If the fabric is slower than all inputs together, they have to stand in a queue. And if the queue is full, datagrams get lost here, too.
+light f @slower
+light p2 p3 @queue
+light i1 i2 @lost
+> First moment. Numbers 1 and 2 both want the red output, but only one can go. We call that output port contention. Number 1 wins.
+light p1 p2 @red
+light p1 @contention
+move p1 .8 .22 @wins
+> Number 2 waits. And behind it stands number 3. Its output is free, and nobody is there. But it can't jump over number 2.
+hide p1 @waits
+light p2 @waits
+light p3 o2 @free
+note p3 "blocked!" bad @jump
+> Second moment: number 2 goes, and number 3 only moves to the front.
+note p3 "" @Second
+move p2 .8 .22 @goes
+move p3 .38 .68 @front
+> Only in the third moment, it's the turn of number 3. It has lost time for nothing. That's head-of-the-line blocking, HOL for short.
+hide p2 @third
+move p3 .8 .68 @turn
+light p3 o2 @lost
+
+# router_queueing/2 board | The last stop in the router
+box f .1 .14 300 110 | fabric {"kind":"accent"}
+box b .37 .14 360 110 | buffer | the queue {"kind":"warn"}
+box l .64 .14 340 110 | link layer | into a frame
+box t .9 .14 320 110 | the line | bits go out
+box x .22 .52 620 110 | buffer full? | datagrams get lost {"hidden":true,"kind":"bad"}
+box s .78 .52 620 110 | many are waiting? | somebody must choose {"hidden":true}
+box n .78 .8 620 90 | is that fair? net neutrality {"hidden":true,"kind":"warn"}
+> Now the other end of the router, the output port. Your slide says in red letters that this one is hugely important. So wake up your neighbor.
+light f b l t @output
+light b @important
+> A datagram comes from the fabric into a buffer. Then the link layer packs it into a frame, and the bits go out on the line.
+arrow f b "" @buffer
+light b @buffer
+arrow b l "" @link
+light l @frame
+arrow l t "" @bits
+light t @line
+> Why do we need the buffer? Because datagrams can come out of the fabric faster than the line can send them.
+light f b @fabric
+light t @line
+> Two things follow from that. One: if there's no room in the buffer, datagrams get lost. That's congestion.
+show x @One
+light b x @lost
+> Two: when many are waiting, a scheduling discipline chooses who goes first. With priorities, some people get better service than others.
+show s @scheduling
+light b s @first
+light s @priorities
+> And may an internet provider make its own films faster than the others? That question is called network neutrality, and people still fight about it.
+light s b @provider
+show n @faster
+light n @neutrality
+
+# router_queueing/4 table | How many bits must fit in?
+columns what | for example
+cells round trip time, RTT | 250 ms = 0.25 s
+cells speed of the link, C | 10 Gbps
+cells the old rule: RTT x C | 2.5 Gbit
+cells number of connections, N | 10,000
+cells the square root of N | 100
+cells the new rule: RTT x C / 100 | 25 Mbit
+> How large should such a buffer be? Too small, and datagrams get lost. Too large, and they wait forever, and your game lags.
+calc "too small: lost     too large: slow" "warn" @lost
+light 1 @lags
+> There's an old rule of thumb, in RFC 3439. Take a typical round trip time, about 250 milliseconds, and multiply it by the speed of the link.
+row 1 @250
+row 2 @speed
+calc "RFC 3439: buffer = RTT x C" "accent" @link
+> For 10 gigabits per second, that's 10 times 0.25. So the buffer needs 2.5 gigabits.
+light 2 @10
+row 3 @buffer
+mark 3 2 warn @2.5
+> But today, thousands of TCP connections share the link, and they don't all send at the same moment. So a newer rule divides it by the square root of N, the number of connections.
+light 1 @today
+row 4 @thousands
+light 2 @moment
+row 5 @square
+calc "new: buffer = RTT x C / √N" "good" @number
+> With 10,000 connections, we divide by 100. Then 25 megabits are enough. That's a big difference in the price of a router.
+light 5 @divide
+row 6 @25
+mark 6 2 good @enough
+
+# packet_scheduling/0 network | First in, first out
+node a laptop 0 .3 | phone call
+node b laptop 0 .95 | download
+node q router .5 .65 | output port {"queue":5}
+node n cloud 1 .65 | next link
+link a q
+link b q
+link q n
+> Many packets wait at one output, and only one can go. Choosing the next one is called scheduling.
+send b q "" {"count":3,"gap":0.3,"kind":"second"} @wait
+queue q 3 @only
+light q @scheduling
+> The simplest rule is FIFO: first in, first out. Whoever came first, goes first. Like the line in a supermarket.
+note q "FIFO" @FIFO
+send q n "1" {"kind":"second"} @goes
+queue q 2 @goes
+send q n "2" {"kind":"second"} @supermarket
+queue q 1 @supermarket
+> It's fair, but it's also a bit stupid. Your phone call stands behind a huge download, and nobody lets it pass.
+note q "" @stupid
+queue q 4 @huge
+send a q "call" @phone
+queue q 5 @pass
+## board | The queue is full. Who has to leave?
+box t .18 .3 520 140 | tail drop | the new one {"hidden":true,"kind":"accent"}
+box p .5 .3 520 140 | priority | the least important {"hidden":true}
+box r .82 .3 520 140 | random | bad luck {"hidden":true}
+> And if a packet comes, and the queue is full? Then somebody has to leave. The discard policy says who.
+light @full
+show t @leave
+show p @leave+0.3
+show r @leave+0.6
+> Tail drop: the new packet at the door is thrown away. Priority: the least important one has to go. Random: it can be anybody.
+light t @Tail
+note t "no more room" bad @door
+light p @Priority
+light r @Random
+
+# packet_scheduling/4 network | Three classes over the air
+node v phone 0 0 | voice: 50
+node h laptop 0 .5 | high: 30
+node l laptop 0 1 | low: 20
+node s switch .42 .5 | scheduler
+node a router 1 .5 | access point
+link v s
+link h s
+link l s
+link s a | wireless link
+> Here's this weighted queuing in a real product: a wireless antenna on a roof, that talks to an access point far away.
+light s @antenna
+light a @access
+> It sorts the packets into three classes: low priority, high priority, and voice. Each class has a weight: 20, 30, and 50.
+light l @low
+light h @high
+light v @voice
+light v h l @weight
+> Together, that's 100, so the weights are simply percent. Of 10 packets, 5 are voice, 3 are high, and 2 are low.
+light v h l s @100
+send v a "" {"count":5,"gap":0.25,"kind":"ack","time":0.8} @5
+send h a "" {"count":3,"gap":0.25,"kind":"warn","time":0.8} @3
+send l a "" {"count":2,"gap":0.25,"time":0.8} @2
+> So your voice always sounds good. But the low class still gets its 20 percent, and never starves.
+light v @voice
+light l @low
+note l "always 20 %" good @20
+> And it works in both directions, on the uplink and on the downlink.
+send s a "uplink" {"time":0.9} @works
+send a s "downlink" {"kind":"ack","time":0.9} @both
+
+# packet_scheduling/5 table | The same five packets, four rules
+columns the rule | 1st | 2nd | 3rd | 4th | 5th
+cells they arrive | 1 A | 2 B | 3 A | 4 A | 5 B
+cells FIFO | 1 | 2 | 3 | 4 | 5
+cells priority | 1 | 3 | 4 | 2 | 5
+cells round robin | 1 | 2 | 3 | 5 | 4
+cells WFQ, A has weight 2 | 1 | 3 | 2 | 4 | 5
+> Now a fair test: the same five packets, and all four rules. 1, 3, and 4 belong to class A. 2 and 5 belong to class B.
+row 1 @five
+mark 1 2 warn @1
+mark 1 4 warn @3
+mark 1 5 warn @4
+> FIFO doesn't care about classes. 1, 2, 3, 4, 5. Done.
+row 2 @FIFO
+> With priority, class A is more important. So 1, 3, and 4 go first, and the two B packets wait until the end.
+row 3 @priority
+mark 3 2 good @1
+mark 3 3 good @3
+mark 3 4 good @4
+mark 3 5 bad @wait
+mark 3 6 bad @end
+> Round robin takes one from A, one from B, and so on. Look at the end: 5 goes before 4, because it's B's turn.
+row 4 @Round
+light 4 @one
+mark 4 5 warn @5
+> And with WFQ, A has the weight 2, so it may send two for each one of B. 1, 3, then 2, then 4, then 5.
+row 5 @WFQ
+mark 5 2 good @two
+mark 5 3 good @3
+mark 5 4 warn @2#2
+> One small exercise for you: cover the table, and write the four orders yourself. It's a favorite in exams.
+calc "now you: 1A  2B  3A  4A  5B" "good" @yourself
+
+# ipv4_datagram/0 board | Three parts make the network layer
+box t .5 .05 1500 84 | transport layer: TCP and UDP
+box r .17 .33 480 120 | routing protocols | RIP, OSPF, BGP {"kind":"warn"}
+box i .5 .33 480 120 | IP | the format and the rules {"kind":"accent"}
+box c .83 .33 480 120 | ICMP | errors and signals {"kind":"bad"}
+box f .17 .6 480 90 | forwarding table
+box l .5 .82 1500 80 | link layer, and below it the physical layer
+> So far, we talked about any network. Now we look at the real one: the network layer of the Internet. It has three parts, in every host and router.
+light t l @any
+light r i c @three
+> The first part is IP. It says how an address looks, how a datagram looks, and how everybody must handle it.
+light i @IP
+note i "addresses, datagrams, handling" @handle
+> The second part is the routing protocols: RIP, OSPF, and BGP. They choose the paths, and write them into the forwarding table.
+note i "" @second
+light r @routing
+arrow r f "" @write
+light r f @table
+> The third part is ICMP. It brings bad news: this host can't be reached. And routers use it for small signals to each other.
+light c @ICMP
+note c "host unreachable" bad @news
+light c r @signals
+> Above them is transport, and below them is the link. We begin with IP, and with its datagram.
+note c "" @Above
+light t @transport
+light l @link
+light i @IP
+
+# ipv4_datagram/2 table | 40 bytes before you say a word
+columns what is in it | web page | a small voice packet
+cells TCP header | 20 bytes | 20 bytes
+cells IP header | 20 bytes | 20 bytes
+cells your data | 1460 bytes | 20 bytes
+cells all together | 1500 bytes | 60 bytes
+cells part of the headers | 3 % | 67 %
+> Every datagram carries some paper around the present. How much is that? TCP needs 20 bytes for its header, and IP needs 20 more.
+row 1 @TCP
+row 2 @IP
+> So 40 bytes are gone, before your data even begins. And the application puts its own header on top.
+calc "20 + 20 = 40 bytes, and the app's own header" "warn" @40
+> For a web page, that's nothing. 40 of 1500 bytes: about 3 percent.
+cell 3 1 @web
+cell 3 2 @web
+cell 4 1 @1500
+cell 4 2 @1500
+cell 5 1 @3
+cell 5 2 @3
+mark 5 2 good @percent
+> But a voice call sends many tiny packets. With only 20 bytes of voice, 40 of 60 bytes are headers. That's 67 percent: more paper than present.
+cell 3 3 @tiny
+cell 4 3 @60
+cell 5 3 @67
+mark 5 3 bad @paper
+> So remember 20 plus 20. You'll need it again in a minute, when we cut a datagram into pieces.
+light 1 @20
+light 2 @20#2
+calc "remember: 20 + 20 = 40" "good" @remember
+
+# ip_fragmentation/1 network | Too big for the next link
+node a laptop 0 .55 | your laptop
+node r router .5 .55 | router
+node s server 1 .55 | server
+link a r | WiFi: MTU 2312
+link r s | Ethernet: MTU 1500
+> Two numbers for your memory. MTU means maximum transfer size: the most that one frame of a link can carry.
+light a-r @one
+light r-s @link
+> For Ethernet, the MTU is 1500 bytes. For WiFi, that's 802.11, it's 2312 bytes.
+light r-s @Ethernet
+light a-r @WiFi
+> Now your laptop sends a datagram of 2000 bytes over WiFi. It fits, no problem.
+note a "2000 bytes" @2000
+send a r "2000 bytes" @fits
+> But the next link is Ethernet. 2000 is more than 1500, so the router must cut it.
+note a "" @But
+light r-s @Ethernet
+note r "2000 > 1500" bad @1500
+> Two fragments go out: one with 1500 bytes, and one with 520. Together that's 20 more than before, because the second one needs a header, too.
+note r "" @Two
+send r s "1500" @1500
+send r s "520" {"kind":"second"} @520
+note s "1500 + 520 = 2020" @20
+note s "one more header" warn @second
+
+# ip_fragmentation/3 table | The recipe, step by step
+columns fragment | still to send | data in it | length | offset | more?
+cells 1 | 3980 | 1480 | 1500 | 0 | 1
+cells 2 | 2500 | 1480 | 1500 | 185 | 1
+cells 3 | 1020 | 1020 | 1040 | 370 | 0
+> Now you do it yourself, with a recipe. A datagram of 4000 bytes with the ID 777, and an MTU of 1500. First take the header off: 3980 bytes of data.
+calc "ID 777: 4000 bytes, MTU 1500" "accent" @777
+calc "4000 - 20 = 3980" "accent" @header
+cell 1 1 @3980
+cell 1 2 @3980
+> One fragment has room for 1500 minus 20. That's 1480 bytes of data. The length is 1500, the offset is 0, and more pieces follow.
+calc "1500 - 20 = 1480" "accent" @minus
+cell 1 3 @1480
+cell 1 4 @length
+cell 1 5 @offset
+cell 1 6 @follow
+> 2500 are left. Again 1480 go in. The offset is 1480 divided by 8, so 185.
+calc "3980 - 1480 = 2500" "accent" @left
+cell 2 1 @left
+cell 2 2 @left
+cell 2 3 @Again
+cell 2 4 @Again+0.4
+calc "1480 / 8 = 185" "good" @divided
+cell 2 5 @185
+cell 2 6 @185+0.4
+> Now 1020 are left, and they all fit. With the header, the length is 1040. The offset is 2960 divided by 8, that's 370. And no more pieces.
+calc "2500 - 1480 = 1020" "accent" @left
+cell 3 1 @left
+cell 3 2 @left
+cell 3 3 @fit
+cell 3 4 @1040
+calc "2960 / 8 = 370" "good" @divided
+cell 3 5 @370
+cell 3 6 @no
+mark 3 6 good @pieces
+> All three keep the ID 777. That's how the receiver knows that they belong together. And with the offset, it puts them in the right order: 185 times 8 is 1480 again.
+calc "ID 777, ID 777, ID 777" "good" @777
+light 1 @belong
+light 2 @order
+calc "185 x 8 = 1480" "good" @185
+## table | The trap with the 8
+columns what | bytes
+cells MTU 1000, minus the header | 980
+cells 980 / 8 | 122.5
+cells so take 122 x 8 | 976
+cells the lengths for 2400 bytes | 996, 996, 448
+cells the offsets | 0, 122, 244
+> One trap is left. The offset counts in steps of 8 bytes. So all pieces, except the last one, need a number of data bytes that you can divide by 8.
+light 1 @trap
+light 5 @counts
+light 3 @8
+calc "data of a piece: 8, 16, 24 …" "warn" @last
+> Take an MTU of 1000. Minus the header, there's room for 980. But 980 divided by 8 is 122 and a half. No good.
+light 1 @Take
+row 1 @980
+row 2 @divided
+mark 2 2 bad @half
+> So we go down to 976. A datagram of 2400 bytes becomes 996, 996, and 448. And the offsets are 0, 122, and 244.
+row 3 @976
+mark 3 2 good @datagram
+row 4 @996
+row 5 @offsets
+
+# ip_subnetting/1 board | The street, and the number of the house
+header {"high":120,"y":270}
+row | subnet part: 24 | host part: 8
+> An IP address has 32 bits. We write every byte as a number, because nobody can remember 32 zeros and ones. So 223 is 11011111, and 1 is 00000001.
+field "subnet part" "223.1.1.1" @32
+field "subnet part" "one number for each byte" @number
+light "subnet part" "host part" @nobody
+field "host part" "easy to remember" @remember
+field "host part" "" @223
+field "subnet part" "11011111 00000001 00000001 00000001" @223
+> The high bits, on the left, are the subnet part. It's like the name of a street: all houses there share it.
+light "subnet part" @high
+field "subnet part" "the high bits" @high
+field "subnet part" "223.1.1: the street" @street
+> The low bits, on the right, are the host part. That's the number of the house.
+field "host part" ".1: the house" @right
+> And where is the border? The subnet mask tells you. It has ones for the subnet part: 255.255.255.0 means 24 bits. So 192.168.1.34 is host 34 in the network 192.168.1.
+light "subnet part" "host part" @border
+field "subnet part" "mask 255.255.255.0 = /24" @mask
+field "subnet part" "255.255.255.0 = 24 ones, then 8 zeros" @255.255.255.0
+field "host part" "192.168.1.34: host 34" @34
+field "subnet part" "192.168.1.34: network 192.168.1" @network
+## table | Who lives in the same street?
+columns interface | subnet part | host part
+cells 223.1.1.1 | 223.1.1 | 1
+cells 223.1.1.4 | 223.1.1 | 4
+cells 223.1.2.9 | 223.1.2 | 9
+cells 223.1.3.27 | 223.1.3 | 27
+> A subnet is all interfaces with the same subnet part. They can reach each other without a router. Like 1 and 4 here.
+row 1 @same
+row 2 @reach
+mark 1 2 good @router
+mark 2 2 good @router
+> 223.1.2.9 lives in another street, and 223.1.3.27 in a third one. To them, a datagram must go through a router.
+row 3 @223.1.2.9
+mark 3 2 warn @another
+row 4 @third
+mark 4 2 warn @datagram
+> So this network has 3 subnets. And seen from far away, all of them together are 223.1.0.0/16.
+light 1 @3
+calc "223.1.0.0/16, with 3 subnets" "good" @together
+
+# ip_subnetting/3 network | Don't forget the wires in the middle
+node r1 router .5 .1 | R1
+node r2 router .27 .75 | R2
+node r3 router .73 .75 | R3
+node a switch .88 .1 | 223.1.1.0
+node b switch 0 .75 | 223.1.2.0
+node c switch 1 .75 | 223.1.3.0
+link r1 a
+link r2 b
+link r3 c
+link r1 r2 | 223.1.7.0
+link r1 r3 | 223.1.8.0
+link r2 r3 | 223.1.9.0
+> A bigger network, with three routers. How many subnets does it have? Take a guess before we count. Most people say three.
+light r1 r2 r3 @three
+light a b c @guess
+note r1 "3 ?" warn @say
+> Our recipe: take every interface off its router, and count the islands.
+note r1 "" @recipe
+cut r1 a @interface
+cut r2 b @interface+0.3
+cut r3 c @interface+0.6
+cut r1 r2 @router
+cut r1 r3 @router+0.3
+cut r2 r3 @router+0.6
+> Three islands have hosts in them. That's the easy half.
+light a b c @islands
+note a "1" good @hosts
+note b "2" good @hosts+0.3
+note c "3" good @hosts+0.6
+> But the wires between the routers are islands, too. No host lives there, only two interfaces. But they reach each other without another router, and that's all a subnet needs.
+light r1-r2 r1-r3 r2-r3 @wires
+light r1 r1-r2 r2 @interfaces
+light r1-r2 r1-r3 r2-r3 @subnet
+> So the answer is 6: three with hosts, and three between the routers.
+note r1 "3 + 3 = 6" good @6
+light a b c @hosts
+light r1-r2 r1-r3 r2-r3 @between
+
+# dhcp/0 board | By hand, or by magic
+box h .25 .1 640 110 | by hand | the administrator types it {"kind":"warn"}
+box w .25 .4 640 110 | Windows: control panel | network, TCP/IP, properties {"hidden":true}
+box u .25 .7 640 110 | UNIX: a file | /etc/rc.config {"hidden":true}
+box d .75 .1 640 110 | DHCP | the network gives you one {"kind":"good"}
+box p .75 .4 640 110 | plug and play | no typing at all {"hidden":true}
+> You sit down in a café, open your laptop, and you're online. But to talk on the Internet, it needs an IP address from this network. Where did it come from?
+light h @laptop
+light h d @address
+> There are two ways. The first one is by hand: an administrator writes the address into the computer.
+light h @hand
+> On Windows, you find that in the control panel, under network and TCP/IP. On UNIX, it's in a file, for example /etc/rc.config.
+show w @Windows
+light h w @panel
+show u @UNIX
+light h u @file
+> That's fine for a server that never moves. But imagine it for every guest in the café. The coffee would be cold.
+light h @server
+note u "for every guest?" bad @imagine
+> The second way is DHCP, the dynamic host configuration protocol. The computer asks, and a server gives it an address. You don't do anything. That's why people call it plug and play.
+note u "" @second
+light d @DHCP
+light d @asks
+show p @anything
+light d p @plug
+
+# dhcp/1 network | Lent, not given
+node a laptop 0 .75 | your laptop
+node s server .5 .12 | DHCP server
+node b phone 1 .75 | Sara's phone
+link a s
+link b s
+> The goal of DHCP is simple. When you join a network, you get an address from its server, right at that moment.
+send a s "hello, I'm new" @join
+send s a "223.1.2.4" {"kind":"ack"} @address
+table s "Lent addresses" ["address","who"] [["223.1.2.4","your laptop"]] @moment
+> But it isn't a present. It's lent to you, for some time, like a book from the library. We call that a lease.
+note a "223.1.2.4" good @present
+light s @lent
+note a "223.1.2.4, for 1 hour" good @lease
+> You're still there when the time is almost over? Then you renew the lease, and you keep your address.
+send a s "one more hour?" @renew
+send s a "OK" {"kind":"ack"} @keep
+> And when you leave, somebody else can have it. You only hold an address while you're connected.
+note a "gone" bad @leave
+send b s "hello" {"kind":"second"} @somebody
+row s ["223.1.2.4","Sara's phone"] @hold
+note b "223.1.2.4" good @connected
+> So a café with 50 addresses can serve 500 guests in one day, but not all at once. And it's perfect for people on the move, who join a new network everywhere.
+light s @50
+light a b @guests
+light b @move
+
+# dhcp/2 network | A new laptop in the wrong silence
+node r router .5 .42 | router
+node s1 switch .22 .42 | 223.1.1.0/24
+node s2 switch .78 .42 | 223.1.2.0/24
+node s3 switch .5 1 | 223.1.3.0/24
+node a laptop 0 .1 | 223.1.1.1
+node b laptop 0 1 | 223.1.1.2
+node d server 1 .1 | DHCP server
+node c laptop 1 1 | new laptop {"hidden":true}
+link r s1
+link r s2
+link r s3
+link s1 a
+link s1 b
+link s2 d
+link s2 c
+> Here's the network from your slides. One router, and three subnets around it. In one of them lives a DHCP server, with the address 223.1.2.5.
+light r @router
+light s1 s2 s3 @three
+light d @server
+note d "223.1.2.5" @223.1.2.5
+> Now a new laptop arrives, and it needs an address from exactly this subnet.
+show c @new
+light c s2 @subnet
+note c "I need an address!" warn @subnet
+> But it has a problem. It has no address, and it doesn't know the server. So how can it ask?
+note c "who are you all?" bad @problem
+light c d @server
+> It does what a lost child does in a market: it shouts. A message to everybody is called a broadcast.
+note c "" @lost
+send c s2 "HELP!" {"kind":"warn","time":0.6} @shouts
+send s2 d "HELP!" {"kind":"warn","time":0.6} @everybody
+light s2 c d @broadcast
+> Then four messages follow: discover, offer, request, and ACK. The first two are optional. If the laptop still remembers its old address, it can begin with the request.
+send c d "1 discover" {"time":0.6} @discover
+send d c "2 offer" {"kind":"ack","time":0.6} @offer
+send c d "3 request" {"time":0.6} @request
+send d c "4 ACK" {"kind":"ack","time":0.6} @first
+note c "223.1.2.4" good @remembers
+
+# dhcp/4 table | What stands in the four messages
+columns field | discover | offer | request | ACK
+cells from | 0.0.0.0 | 223.1.2.5 | 0.0.0.0 | 223.1.2.5
+cells ports | 68 to 67 | 67 to 68 | 68 to 67 | 67 to 68
+cells to | everybody | everybody | everybody | everybody
+cells your address | 0.0.0.0 | 223.1.2.4 | 223.1.2.4 | 223.1.2.4
+cells transaction ID | 654 | 654 | 655 | 655
+cells lifetime | - | 3600 s | 3600 s | 3600 s
+> Now we open these four messages. The discover comes from 0.0.0.0, and that means: I have no address yet. It goes from port 68, the client, to port 67, the server.
+cell 1 1 @discover
+cell 1 2 @0.0.0.0
+cell 2 1 @68
+cell 2 2 @68
+light 2 @server
+> And it goes to 255.255.255.255. That's not a computer. It's the address for everybody.
+row 3 @255.255.255.255
+calc "everybody = 255.255.255.255" "accent" @everybody
+> The server answers with an offer. In a field called yiaddr, your IP address, it writes 223.1.2.4. And you may have it for 3600 seconds, that's one hour.
+cell 1 3 @server
+cell 2 3 @server+0.3
+cell 4 1 @yiaddr
+cell 4 2 @yiaddr
+cell 4 3 @223.1.2.4
+mark 4 3 good @223.1.2.4
+cell 6 1 @3600
+cell 6 3 @3600
+> The laptop shouts again: OK, I take this one! And the ACK says: you've got it.
+cell 1 4 @shouts
+cell 2 4 @shouts+0.3
+cell 4 4 @take
+cell 6 4 @take
+cell 1 5 @ACK
+cell 2 5 @ACK+0.3
+cell 4 5 @got
+cell 6 5 @got
+mark 4 5 good @got
+> Everybody hears these broadcasts. So how do you know that an answer is for you? By the transaction ID. 654 is one question with its answer, and 655 is the next one.
+light 3 @broadcasts
+cell 5 1 @transaction
+cell 5 2 @654
+cell 5 3 @654+0.4
+cell 5 4 @655
+cell 5 5 @655+0.4
+mark 5 2 warn @next
+mark 5 3 warn @next
+
+# dhcp/5 board | The form that every message uses
+header {"high":54,"y":172}
+row | operation code: 8 | hardware type: 8 | hardware length: 8 | hops: 8
+row | transaction ID: 32
+row | seconds: 16 | flags: 16
+row | client IP address (ciaddr): 32
+row | your IP address (yiaddr): 32
+row | server IP address (siaddr): 32
+row | gateway IP address (giaddr): 32
+row | client hardware address (chaddr), 16 bytes: 32
+row | server name, 64 bytes: 32
+row | boot file name, 128 bytes: 32
+row | options, as many as you need: 32
+> All DHCP messages use the same form. The operation code is 1 for a request, and 2 for a reply.
+light "operation code" "transaction ID" @form
+light "operation code" @operation
+> The hardware type says which kind of network this is: 1 for Ethernet, 6 for the IEEE 802 networks, and 20 for a serial line. The length is 6, because a MAC address has 6 bytes. And hops counts helpers on the way.
+light "hardware type" @hardware
+light "hardware type" "operation code" @Ethernet
+light "hardware type" @serial
+light "hardware length" @length
+light hops @hops
+> Then the transaction ID that you know already, the seconds since the client began, and some flags.
+light "transaction ID" @transaction
+light seconds @seconds
+light flags @flags
+> Four IP addresses follow. ciaddr is the one that the client already has. yiaddr is the new one: your address. siaddr is the server, and giaddr is the gateway.
+light "client IP address (ciaddr)" @ciaddr
+light "your IP address (yiaddr)" @yiaddr
+light "server IP address (siaddr)" @siaddr
+light "gateway IP address (giaddr)" @giaddr
+> Then comes the hardware address of the client, its MAC address. Without an IP address, that's the only way to say who it is.
+light "client hardware address (chaddr), 16 bytes" @hardware
+light "client IP address (ciaddr)" "client hardware address (chaddr), 16 bytes" @only
+> The server name and the boot file are often empty. But the options at the end are full of good things. We look at them next.
+light "server name, 64 bytes" @name
+light "boot file name, 128 bytes" @boot
+light "options, as many as you need" @options
+
+# dhcp/6 network | The welcome package
+node c laptop .08 .72 | your laptop
+node s server .92 .72 | DHCP server
+link c s
+> An IP address alone doesn't help you much. It's like a hotel room without a key, a map, or a phone book.
+note c "223.1.2.4, and now?" warn @alone
+light c @hotel
+> So the server sends more. First, the address of the first-hop router. That's your door to all the other networks.
+note c "" @server
+send s c "router: 223.1.2.9" {"kind":"ack"} @router
+table c "Your settings" ["what","value"] [["address","223.1.2.4"]] @door
+row c ["router","223.1.2.9"] @networks
+> Second, the name and the address of a DNS server. Now you can type a name, and don't need numbers.
+send s c "DNS server" {"kind":"ack"} @DNS
+row c ["DNS server","name + address"] @type
+> And third, the network mask. It shows which part of the address is the network, and which part is the host.
+send s c "mask" {"kind":"ack"} @mask
+row c ["mask","255.255.255.0"] @part
+> Do you want to see your own? On Windows, type ipconfig /all. There you find all four, and also when your lease ends.
+mark c 0 @own
+mark c 1 @Windows
+mark c 2 @find
+mark c 3 @lease
+
+# dhcp/7 board | Down the stack, and up again
+grid a .14 .06 0 .19 330 84 | DHCP | UDP | IP | Ethernet | physical
+box m .5 .06 440 84 | the laptop asks {"kind":"accent"}
+box n .5 .63 440 100 | to FF FF FF FF FF FF | that means everybody {"kind":"warn","hidden":true}
+grid b .86 .06 0 .19 330 84 | DHCP | UDP | IP | Ethernet | physical
+> How does this question really travel? On the left is your laptop. On the right is a router, and the DHCP server is built into it. At home, it's exactly like that.
+light a1 a2 a3 a4 a5 @left
+light b1 b2 b3 b4 b5 @right
+light b1 @server
+> The laptop needs three things: its address, the first router, and a DNS server. So DHCP writes a request, and hands it down to UDP.
+light a1 m @three
+send a1 a2 "request" @request
+light a2 @UDP
+> UDP puts it into a segment, IP puts that into a datagram, and Ethernet puts everything into a frame. Like a present in three boxes.
+send a2 a3 "segment" @segment
+send a3 a4 "datagram" @datagram
+send a4 a5 "frame" @frame
+light a2 a3 a4 @three
+> The frame goes to the address FF FF FF FF FF FF: 48 ones. Everybody in this local network gets it, and the router is one of them.
+show n @FF
+light n @ones
+send a5 b5 "frame" @Everybody
+light b5 @router
+> Now all boxes are opened again. Ethernet gives the datagram to IP, IP gives the segment to UDP, and UDP gives the request to DHCP. That's called demultiplexing.
+send b4 b3 "datagram" @Ethernet
+send b3 b2 "segment" @segment
+send b2 b1 "request" @request
+light b1 @demultiplexing
+
+# dhcp/8 timeline | The ACK comes back
+host laptop | Your laptop
+host router | Router, DHCP
+> The server has the request, and it writes an answer: the DHCP ACK. Three things are in it.
+note 1 "a new ACK" "good" @answer
+> Your new address, the address of the first-hop router, and the name and the address of the DNS server.
+note 1 "address, router, DNS" "good" @router
+> The ACK is packed in the same way: into UDP, into IP, and into an Ethernet frame. And then the frame crosses the local network.
+gap 40
+note 1 "UDP, IP, Ethernet" @UDP
+send "frame [ IP [ UDP [ ACK ]]]" {"from":1,"to":0,"kind":"ack"} @crosses
+> Your laptop opens box after box: Ethernet, IP, UDP, and at last DHCP. This time, the answer is in its hands.
+note 0 "unpack …" @opens
+gap 30
+note 0 "I am 223.1.2.4" "good" @last
+> Now it knows who it is, where the door is, and whom it can ask for names. Four short messages, and you can watch your first film.
+gap 40
+send "hello, DNS server!" {"from":0,"to":1} @ask
+
+# dhcp/9 table | One offer, layer by layer
+columns layer | field | value
+cells Ethernet | to | FF:FF:FF:FF:FF:FF
+cells Ethernet | from | the MAC of the server
+cells IP | from, to | 1.1.1.254, 255.255.255.255
+cells IP | protocol | 17 = UDP
+cells UDP | ports | 67 bootps, 68 bootpc
+cells DHCP | your address | 1.1.1.10
+> Let's take one real offer apart, from the outside to the inside. The outer layer is Ethernet: to everybody, from the MAC address of the server.
+row 1 @Ethernet
+row 2 @MAC
+> Next is IP. It comes from the server, 1.1.1.254, and it goes to everybody again. The protocol is 17. Do you remember? That's UDP.
+row 3 @server
+row 4 @17
+mark 4 3 warn @UDP
+> Then UDP, with the ports 67 and 68. They also have names: bootps for the server, and bootpc for the client. BOOTP was the grandfather of DHCP.
+row 5 @67
+light 5 @names
+mark 5 3 warn @grandfather
+> And inside is the DHCP message. Your address will be 1.1.1.10.
+row 6 @DHCP
+mark 6 3 good @1.1.1.10
+## table | The options have numbers
+columns number | what it means | here
+cells 53 | type of the message | 2 = offer
+cells 1 | subnet mask | 255.255.255.0
+cells 3 | router | 1.1.1.1
+cells 6 | DNS servers | 10.1.1.1, 10.1.1.2
+cells 51 | lease time | 3600 s = 1 hour
+cells 54 | who is the server | 1.1.1.254
+> All the rest are options, and each one has a number. 53 says what kind of message this is: 2 is an offer.
+row 1 @53
+mark 1 3 good @offer
+> 1 is the mask, 3 is the router, and 6 is for the DNS servers. Here, you even get two of them.
+row 2 @mask
+row 3 @router
+row 4 @DNS
+mark 4 3 good @two
+> 51 is the lease time, one hour. And 54 says which server it was. If two servers answer, everybody knows whose offer you take.
+row 5 @51
+row 6 @54
+light 6 @whose
+
+# dhcp/10 table | Caught in a real network
+columns field | request | ACK
+cells type | Boot Request (1) | Boot Reply (2)
+cells transaction ID | 0x6b3a11b7 | 0x6b3a11b7
+cells address | 192.168.1.101, please | 192.168.1.101
+cells mask | please | 255.255.255.0
+cells router | please | 192.168.1.1
+cells DNS servers | please | 3 addresses
+cells domain name | please | hsd1.ma.comcast.net.
+> This is real. Somebody recorded it with Wireshark in a home network. A laptop with the name nomad sends a request, and the MAC address of its Ethernet card is in there, too.
+light 1 @real
+light 3 @Wireshark
+light 7 @home
+calc "a real recording" "warn" @recorded
+calc "nomad, 00:16:d3:23:68:8a" "accent" @nomad
+cell 1 1 @request
+cell 1 2 @request
+light 1 @MAC
+light 2 @card
+> nomad was here before. So it asks for its old address: 192.168.1.101, please.
+cell 3 1 @old
+cell 3 2 @192.168.1.101
+> Then it has a wish list. The mask, the router, the DNS servers, and the domain name. In the message, the list is only numbers: 1, 3, 6, and 15.
+cell 4 1 @mask
+cell 4 2 @mask
+cell 5 1 @router
+cell 5 2 @router
+cell 6 1 @DNS
+cell 6 2 @DNS
+cell 7 1 @domain
+cell 7 2 @domain
+calc "the wish list: 1, 3, 6, 15 …" "accent" @numbers
+> Here's the ACK. It has the same transaction ID, so it belongs to this request.
+cell 1 3 @ACK
+cell 2 1 @transaction
+cell 2 2 @transaction
+cell 2 3 @same
+mark 2 3 good @belongs
+> And every wish comes true. The address, the mask, the router with 192.168.1.1, and even three DNS servers. If one is asleep, you ask the next.
+cell 3 3 @address
+cell 4 3 @mask
+cell 5 3 @router
+cell 6 3 @three
+mark 6 3 good @three
+cell 7 3 @asleep
+calc "68.87.71.226, 68.87.73.242, 68.87.64.146" "good" @asleep
+
+# dhcp/11 table | All four in a third of a second
+columns time | from | to | message
+cells 1687.34 | 0.0.0.0 | 255.255.255.255 | discover
+cells 1687.65 | 192.168.1.200 | 255.255.255.255 | offer
+cells 1687.65 | 0.0.0.0 | 255.255.255.255 | request
+cells 1687.65 | 192.168.1.200 | 255.255.255.255 | ACK
+> Another recording. Here, the filter of Wireshark shows only DHCP. Its name is still bootp, after the grandfather. And you see all four messages, one below the other.
+calc "filter: bootp" "accent" @filter
+row 1 @four
+row 2 @four+0.4
+row 3 @four+0.8
+row 4 @four+1.2
+> Look at the senders. The discover and the request come from 0.0.0.0, because the laptop still has no address.
+mark 1 2 warn @discover
+mark 3 2 warn @request
+> The offer and the ACK come from the server, 192.168.1.200. And all four go to everybody.
+mark 2 2 good @offer
+mark 4 2 good @ACK
+light 2 @everybody
+> The whole thing takes 0.3 seconds. You can't even say DHCP so fast.
+calc "1687.65 - 1687.34 = 0.31 s" "good" @0.3
+light 4 @say
+> And in the ACK is the package: 192.168.1.158 for 6 hours, the domain classdemo.local, and 192.168.1.1. That one is the router and the DNS server at the same time.
+light 4 @ACK
+calc "192.168.1.158, for 6 hours" "good" @6
+calc "domain: classdemo.local" "good" @domain
+calc "192.168.1.1: router and DNS server" "good" @192.168.1.1
+
+# dhcp/12 timeline | When the server says no
+host laptop | Your laptop
+host server | 192.168.2.1
+set {"slope":70}
+> You were at the university, and now you're at home. Your laptop is an optimist. It first asks for its old address, from the other network.
+send "request: my old address" {"from":0,"to":1} @asks
+> The server answers with a NAK. That means: no, this address isn't good here.
+send "NAK" {"from":1,"to":0,"kind":"bad"} @NAK
+note 0 "oh." "bad" @good
+> So the laptop starts again from the beginning, with a new transaction ID. Discover, and offer.
+gap 30
+send "discover (new ID)" {"from":0,"to":1} @new
+send "offer" {"from":1,"to":0,"kind":"ack"} @offer
+> Request, and ACK. Now everything is fine.
+send "request" {"from":0,"to":1} @Request
+send "ACK" {"from":1,"to":0,"kind":"ack"} @ACK
+> This time, the lease is 1 day. The domain name is mshome.net, and the same box is the router, the DNS server, and the DHCP server. Your router at home does all these jobs, too.
+note 0 "1 day" "good" @day
+note 1 "mshome.net" @domain
+gap 60
+note 1 "3 jobs, 1 box" "good" @router
+
+# address_allocation/0 table | One big block, eight companies
+columns who | the third byte | the block
+cells the ISP | 0001____ | 200.23.16.0/20
+cells company 0 | 0001000_ | 200.23.16.0/23
+cells company 1 | 0001001_ | 200.23.18.0/23
+cells company 2 | 0001010_ | 200.23.20.0/23
+cells company 7 | 0001111_ | 200.23.30.0/23
+> A laptop gets one address from DHCP. But a whole company needs a whole block. It gets that from its internet provider, the ISP.
+light 2 @company
+light 1 @provider
+> This ISP owns 200.23.16.0/20. The first 20 bits are fixed, and the rest is free. In the third byte, that leaves 4 bits.
+row 1 @200.23.16.0/20
+mark 1 2 warn @third
+> Now it has 8 customers. How many bits does it need to number them? 3 bits, because 2 times 2 times 2 is 8. So it borrows 3 bits, and from /20 we go to /23.
+light 2 @customers
+calc "2 x 2 x 2 = 8, so 3 bits" "good" @3
+light 1 @borrows
+calc "/20 + 3 = /23" "good" @/23
+> 000 is company 0, 001 is company 1, 010 is company 2, and so on, until 111.
+row 2 @000
+row 3 @001
+row 4 @010
+row 5 @111
+> And why do the blocks go 16, 18, 20? Because the last bit of this byte belongs to the hosts. Each company has 9 host bits, and that makes 512 addresses.
+mark 2 3 warn @16
+mark 3 3 warn @18
+mark 4 3 warn @20
+light 5 @last
+calc "2^9 = 512 addresses for each" "good" @512
+
+# address_allocation/3 network | Who gives the blocks to the ISP?
+node i server .08 .5 | ICANN
+node a cloud .46 .15 | ISP 1
+node b cloud .46 .9 | ISP 2
+node c laptop .95 .15 | a company
+node d phone .95 .9 | you
+link i a
+link i b
+link a c
+link b d
+> One question is left. You get your address from the ISP. But where does the ISP get its block?
+send b d "1 address" {"kind":"ack"} @address
+light a b @ISP#2
+> From ICANN, the Internet Corporation for Assigned Names and Numbers. It's the top of the family.
+light i @ICANN
+note i "names + numbers" @Names
+send i a "a block" {"kind":"warn"} @top
+send i b "a block" {"kind":"warn"} @top+0.4
+> ICANN gives out the addresses, so that no block is given away twice.
+note i "" @gives
+light i a b @addresses
+send i a "200.23.16.0/20" {"kind":"warn"} @block
+> It also takes care of DNS and of the domain names. And if two companies fight about one name, it settles the fight.
+note i "DNS + domain names" good @DNS
+light c @companies
+note i "it's mine! no, mine!" bad @fight
+> So addresses come down like water: from ICANN to the providers, from the providers to the companies, and at the end, one little drop for you.
+note i "" @down
+send i a "" {"count":3,"gap":0.2} @ICANN
+send i b "" {"count":3,"gap":0.2} @ICANN
+send a c "" {"count":3,"gap":0.2} @companies
+send b d "" @drop
+
+# subnet_examples/1 table | More networks, or more hosts?
+columns prefix | mask | networks | hosts in each
+cells /17 | 255.255.128.0 | 2 | 32,766
+cells /20 | 255.255.240.0 | 16 | 4094
+cells /24 | 255.255.255.0 | 256 | 254
+cells /26 | 255.255.255.192 | 1024 | 62
+cells /28 | 255.255.255.240 | 4096 | 14
+cells /30 | 255.255.255.252 | 16,384 | 2
+> What's the best size for a subnet? There isn't one, it's a trade. Take a /16 network: 65,536 addresses, like one big cake.
+calc "a /16 = 65,536 addresses" "accent" @65,536
+> Borrow one bit, and you have two networks with 32,766 hosts each. Two of the addresses are never for hosts: the network itself, and the broadcast.
+row 1 @two
+mark 1 4 good @32,766
+calc "2 addresses are never for hosts" "warn" @Two
+calc "hosts = 2^(host bits) - 2" "accent" @itself
+> With every bit more, you have twice as many networks, but only half as many addresses in each. A /20 gives 16 networks, and a /24 gives 256.
+light 1 @twice
+calc "one bit more: 2 × the networks, half the hosts" "accent" @half
+row 2 @/20
+row 3 @/24
+> A /26 has 62 hosts, and a /28 has only 14. In a /30, there's room for exactly 2. That's perfect for a wire between two routers.
+row 4 @/26
+row 5 @/28
+row 6 @/30
+mark 6 4 good @2
+> Careful with the last lines of the big table on your slide. For /30, the mask ends with 252, and 2 to the 14 is 16,384. There's a small typing mistake there.
+light 5 @Careful
+mark 6 2 warn @252
+mark 6 3 warn @16,384
+> So always ask first: how many hosts are in my largest subnet? Then take the smallest size that fits.
+light 3 @hosts
+calc "first the hosts, then the size" "good" @smallest
+
+# subnet_examples/3 table | Jump by 64
+columns network | first address | last address
+cells Net-0 | 192.168.100.0 | 192.168.100.63
+cells Net-1 | 192.168.100.64 | 192.168.100.127
+cells Net-2 | 192.168.100.128 | 192.168.100.191
+cells Net-3 | 192.168.100.192 | 192.168.100.255
+> Here's a fast trick for the exam. We cut 192.168.100.0 into four networks. The mask is 255.255.255.192, a /26.
+calc "mask: 255.255.255.192" "accent" @mask
+light 1 @/26
+> Look at the last byte of the mask: 11 and then six zeros. The lowest network bit has the value 64. That's our increment, and it only means: the size of the jump.
+calc "1 1 0 0 0 0 0 0" "accent" @11
+calc "128  64 | 32  16  8  4  2  1" "accent" @lowest
+calc "increment = 64" "good" @increment
+> Now it's a children's game. Start at 0, and always jump 64: 0, 64, 128, 192.
+cell 1 1 @0
+cell 1 2 @0
+cell 2 1 @64#2
+cell 2 2 @64#2
+cell 3 1 @128
+cell 3 2 @128
+cell 4 1 @192
+cell 4 2 @192
+> And the last address? It's always one before the next network. 63, 127, 191, and at the end 255.
+cell 1 3 @63
+cell 2 3 @127
+cell 3 3 @191
+cell 4 3 @255
+> Each network has 64 addresses. The first is the network itself, and the last is the broadcast. So 62 are left for your hosts.
+calc "64 - 2 = 62 hosts" "good" @62
+mark 2 2 bad @first
+mark 2 3 bad @last
+
+# subnet_examples/4 table | Net-1 under the microscope
+columns what | the last byte | as a number
+cells mask | 11000000 | 192
+cells network | 01000000 | 64
+cells first host | 01000001 | 65
+cells last host | 01111110 | 126
+cells broadcast | 01111111 | 127
+> Why does the trick work? Let's look at Net-1 in bits. The first three bytes never change, so only the last one is interesting.
+calc "192.168.100.64/26" "accent" @Net-1
+light 2 @last
+> The mask has two ones here. So the first two bits belong to the network, and the other six belong to the hosts.
+row 1 @mask
+mark 1 2 warn @two#2
+> Net-1 begins with 01. If all six host bits are 0, you get the network address: 64.
+row 2 @01
+mark 2 3 warn @64
+> If they're all 1, you get the broadcast address: 127. A message to it reaches everybody in Net-1.
+row 5 @1
+mark 5 3 warn @127
+light 5 @everybody
+> Everything in between is for hosts: from 65 to 126. That's 62, the same as with our jump. Two ways, one answer: that's how you know that you're right.
+row 3 @65
+row 4 @126
+calc "126 - 65 + 1 = 62" "good" @62
+light 3 @answer
+
+# subnet_examples/5 table | Four subnets with 100 hosts
+columns host bits | addresses | usable hosts | 100 fit in?
+cells 6 | 64 | 62 | no
+cells 7 | 128 | 126 | yes
+cells 8 | 256 | 254 | yes, easily
+> The last exercise on your slides. Take 128.42.0.0/21, and make four subnets of the same size. Each one needs room for at least 100 hosts.
+calc "128.42.0.0/21, 4 subnets, 100 hosts" "accent" @128.42.0.0/21
+light 3 @100
+> First ask for the host bits. 6 bits give 64 addresses. That's not enough for 100.
+row 1 @6
+mark 1 4 bad @enough
+> 7 bits give 128 addresses, and 126 of them are usable. That's enough. And 8 bits are even more comfortable.
+row 2 @7
+mark 2 4 good @enough
+row 3 @8
+mark 3 4 good @comfortable
+## board | The answer on your slide
+header {"high":110,"y":200}
+row | network: 21 | subnet: 3 | host: 8
+> The answer on the slide takes 8 host bits, so it uses /24 subnets. Between the 21 network bits and the 8 host bits, there are 3 bits for the number of the subnet.
+field host "8 bits: 254 hosts" @host
+field network "128.42.0.0/21" @21
+field subnet "3 bits: the number of the subnet" @3
+> The first four are 128.42.0.0/24, 128.42.1.0, 128.42.2.0, and 128.42.3.0. Each one has 254 usable addresses. Done!
+field subnet "000: 128.42.0.0/24" @128.42.0.0/24
+field subnet "001: 128.42.1.0/24" @128.42.1.0
+field subnet "010: 128.42.2.0/24" @128.42.2.0
+field subnet "011: 128.42.3.0/24" @128.42.3.0
+field host "254 is more than 100" @254
+
+# subnet_examples/6 table | Three right answers
+columns the answer | borrowed bits | hosts in each | left over
+cells four /24 | 3 | 254 | 1024 addresses
+cells four /23 | 2 | 510 | nothing
+cells four /25 | 4 | 126 | 1536 addresses
+> Is that the only right answer? No! A /21 has 2048 addresses, and four /24s use only half of them. 128.42.4.0 and everything behind it is still free.
+calc "a /21 = 2048 addresses" "accent" @2048
+row 1 @four
+mark 1 4 warn @free
+> Do you want to share out everything? Then borrow only 2 bits, and make four /23s. Each one has 510 usable hosts, and nothing is left.
+row 2 @everything
+light 2 @borrow
+mark 2 4 good @nothing
+> Do you want to save as much as you can? Then take /25s. 7 host bits, 126 usable hosts, and three quarters of the block stay free.
+row 3 @/25s
+mark 3 3 good @126
+mark 3 4 good @quarters
+> All three are right, because 100 hosts fit in every time. They only leave different amounts for later. In an exam, say which one you take, and why.
+light 1 @100
+light 2 @different
+light 3 @later
+calc "all three: right!" "good" @exam
+
+# subnet_examples/7 terminal | Let a program check it
+> You don't have to believe me, or yourself. There are subnet calculators. This one is ipcalc, and we give it the block of our ISP, and the mask for the 8 companies.
+type "ipcalc 200.23.16.0/20 255.255.254.0" @ipcalc
+> It prints the mask of the /20. The wildcard is the same thing upside down: a one where the mask has a zero.
+out "Netmask:   255.255.240.0 = 20" @mask
+out "Wildcard:  0.0.15.255" @wildcard
+light 3 @wildcard+0.6
+mark 3 warn @zero
+> Then the network and the broadcast address. The first host is one after the network, and the last one is one before the broadcast. In total, 4094 hosts.
+out "Network:   200.23.16.0/20" @network
+out "Broadcast: 200.23.31.255" @broadcast
+out "HostMin:   200.23.16.1" @first
+out "HostMax:   200.23.31.254" @last
+out "Hosts/Net: 4094" @total
+mark 8 good @4094
+## terminal | And now in eight pieces
+> Below that, it lists the subnets, with the mask 255.255.254.0. Each one has 510 hosts.
+out "Netmask:   255.255.254.0 = 23" @mask
+out "Network:   200.23.16.0/23   Hosts/Net: 510" @one
+out "Network:   200.23.18.0/23   Hosts/Net: 510" @one+0.4
+out "Network:   200.23.20.0/23   Hosts/Net: 510" @one+0.8
+out "…" @hosts
+out "Network:   200.23.30.0/23   Hosts/Net: 510" @hosts+0.3
+> And at the end: 8 subnets, and 4080 hosts together. But before, there were 4094! Did we lose somebody?
+out "Subnets:   8" @8
+out "Hosts:     4080" @4080
+mark 8 warn @lose
+> Yes, 14 addresses. Every subnet needs its own network address and its own broadcast address. So more subnets always cost you some hosts.
+light 2 @subnet
+light 3 @own
+note 8 "8 x 510 = 4080" good @cost
+
+# nat/0 network | One address for the whole family
+node a laptop 0 0 | 10.0.0.1
+node b phone 0 .5 | 10.0.0.2
+node c phone 0 1 | 10.0.0.3
+node r router .48 .5 | NAT router
+node n cloud 1 .5 | Internet
+link a r
+link b r
+link c r
+link r n
+> At home, you have a laptop, two phones, and maybe a TV that wants the Internet, too. But your provider gave you only one address. What now?
+light a b c @laptop
+light r @provider
+> The answer is NAT, network address translation. Inside, your devices use private addresses, here from 10.0.0/24.
+note r "NAT" good @NAT
+light a b c @private
+> At home, everything is normal. The laptop sends to the phone, and both use their 10-addresses, as usual.
+note r "" @normal
+send a b "10.0.0.1 to 10.0.0.2" @sends
+light a b @usual
+> But when a datagram goes out into the world, it gets a new sender: 138.76.29.7. It's the same address for all of you.
+note r "138.76.29.7" warn @138.76.29.7
+send a n "from 138.76.29.7" @new
+send b n "from 138.76.29.7" {"kind":"second"} @same
+> So for the Internet, your whole family is one computer. Only the port numbers are different, and that's how the router keeps you apart.
+light n @Internet
+send a r "" @family
+send r n "port 5001" @port
+send b r "" {"kind":"second"} @port
+send r n "port 5002" {"kind":"second"} @different
+
+# nat/1 board | Four good reasons
+box a .25 .14 700 120 | one address is enough | for all your devices {"hidden":true,"kind":"good"}
+box b .75 .14 700 120 | change inside | and the world doesn't notice {"hidden":true}
+box c .25 .54 700 120 | change the provider | and nothing changes inside {"hidden":true}
+box d .75 .54 700 120 | nobody sees your devices | a plus for security {"hidden":true,"kind":"accent"}
+> Why does almost every home use NAT? There are four good reasons.
+light @four
+> One: you don't need a range of addresses from your provider. One is enough for everybody, and it's cheaper.
+show a @range
+light a @enough
+note a "cheaper, too" "good" @cheaper
+> Two: you can give your devices other addresses, whenever you like. Nobody outside must know about it.
+show b @devices
+light b @Nobody
+> Three: you can change the provider. You get a new address outside, but your printer still has the old one inside.
+show c @provider
+light c @printer
+> Four: your devices can't be reached directly from outside. A stranger can't simply send something to your laptop. That's a plus for your security.
+show d @reached
+light d @stranger
+note d "a small wall for free" good @security
+
+# nat/2 table | The three jobs of the NAT router
+columns the job | in the datagram | in the table
+cells on the way out | 10.0.0.1, 3345 | -
+cells it becomes | 138.76.29.7, 5001 | -
+cells remember it | - | 5001 = 10.0.0.1, 3345
+cells on the way back | 138.76.29.7, 5001 | look for 5001
+cells it becomes | 10.0.0.1, 3345 | found!
+> How does the router do it? It has three jobs. Let's take a laptop with the address 10.0.0.1 and the port 3345.
+light 1 @three
+row 1 @10.0.0.1
+> Job one: every datagram that goes out gets a new source. Not only a new address, also a new port. Here: 138.76.29.7, and 5001.
+light 1 @out
+cell 2 1 @new
+cell 2 2 @address
+mark 2 2 warn @5001
+> The server on the other side only sees this pair, so it sends its answer there.
+light 2 @pair
+calc "the server answers to 138.76.29.7, 5001" "accent" @answer
+> Job two: remember it. The router writes every pair into its NAT translation table. Without it, it would forget who asked.
+cell 3 1 @remember
+cell 3 3 @writes
+mark 3 3 good @table
+> Job three: when a datagram comes back, the router looks up the port in this table. Then it puts the old address and port back in, as the destination.
+row 4 @back
+light 3 @looks
+row 5 @old
+mark 5 2 good @destination
+> A new coat on the way out, and the old one again on the way in. The laptop never notices a thing.
+light 2 @coat
+light 5 @old
+calc "out: change the source.   in: change the destination." "good" @never
+
+# nat/4 timeline | Two devices with the same port
+host laptop | laptop, phone
+host router | NAT router
+host server | web server
+set {"left":330}
+> Here's a nice problem. The laptop and the phone both open the same website. And by chance, both take the port 3345.
+send "10.0.0.1, 3345" {"from":0,"to":1} @laptop
+send "10.0.0.2, 3345" {"from":0,"to":1,"kind":"second"} @chance
+> With the address alone, the router couldn't tell them apart later. That's why it also changes the port. The laptop becomes 5001, and the phone becomes 5002.
+note 1 "5001 = laptop" "good" @laptop
+send "138.76.29.7, 5001" {"from":1,"to":2} @5001
+gap 50
+note 1 "5002 = phone" "warn" @phone
+send "138.76.29.7, 5002" {"from":1,"to":2,"kind":"second"} @5002
+> The server thinks: two connections from one computer. It answers both, and it has no idea that there's a family behind it.
+gap 40
+send "to port 5001" {"from":2,"to":1,"kind":"ack"} @answers
+send "to port 5002" {"from":2,"to":1,"kind":"warn"} @idea
+> The router looks for the port in its table. 5001 goes to 10.0.0.1, and 5002 goes to 10.0.0.2. And both get port 3345 back.
+gap 30
+send "to 10.0.0.1, 3345" {"from":1,"to":0,"kind":"ack"} @10.0.0.1
+send "to 10.0.0.2, 3345" {"from":1,"to":0,"kind":"warn"} @10.0.0.2
+
+# nat/5 board | Not everybody loves it
+box p .5 .06 1000 100 | 16 bits for the port | about 60,000 connections {"kind":"good"}
+box a .25 .34 700 110 | layer 3 only! | ports belong to layer 4 {"hidden":true,"kind":"bad"}
+box b .75 .34 700 110 | IPv6 is the real solution | NAT is only a plaster {"hidden":true,"kind":"bad"}
+box c .25 .62 700 110 | end to end is broken | ask any P2P programmer {"hidden":true,"kind":"bad"}
+box d .75 .62 700 110 | who comes from outside? | NAT traversal {"hidden":true,"kind":"bad"}
+> How many connections fit behind one address? A port number has 16 bits. So about 60,000 at the same time. That's enough even for a very large family.
+light p @16
+note p "one address, 60,000 connections" good @60,000
+> But engineers love to fight about NAT. First, they say, a router should only work up to layer 3. Ports are layer 4, and they're none of its business.
+note p "" @fight
+show a @layer
+light a @Ports
+> Second, there aren't enough addresses. The right medicine for that is IPv6, and not a plaster.
+show b @addresses
+light b @IPv6
+> Third, NAT breaks the end-to-end idea: two computers should talk to each other directly. So whoever writes a P2P program must always think of NAT.
+show c @breaks
+light c @P2P
+> And fourth: what if somebody outside wants to begin? That's called NAT traversal. Let's look at it.
+show d @outside
+light d @traversal
+## network | A visitor without a name
+node a server 0 .5 | 10.0.0.1
+node r router .5 .5 | NAT router
+node c laptop 1 .5 | a client
+link a r
+link r c
+> Imagine that your own web server runs at home. A client outside wants to visit it. But it only sees one address: 138.76.29.7.
+light a @server
+note a "come in!" @home
+light c @client
+send c r "to 138.76.29.7" @sees
+> The router looks into its table, and there's no line for this port. Nobody from inside has asked for it.
+table r "NAT table" ["outside","inside"] [["-","-"]] @table
+mark r 0 @line
+note r "for whom?" warn @Nobody
+> So it doesn't know who should get the packet, and throws it away. You have to help it, for example with a fixed line in the table.
+send c r "hello?" {"kind":"warn","time":0.8} @know
+drop r "hello?" @throws
+row r ["138.76.29.7:80","10.0.0.1:80"] @fixed
+note r "" @fixed
+note a "now I know" good @table
+
+# ipv6/0 table | Why a new IP?
+columns what | IPv4 | IPv6
+cells address | 32 bits | 128 bits
+cells how many | about 4 billion | 340 trillion trillion trillion
+cells header | 20 bytes or more | always 40 bytes
+cells cut on the way? | yes | never
+cells quality of service | a small field | easier
+> IPv4 has 32 bits for an address. That makes about 4 billion addresses. In 1981, that looked like enough for ever.
+cell 1 1 @32
+cell 1 2 @32
+cell 2 1 @billion
+cell 2 2 @billion
+> But there are 8 billion people, and many of them have a phone, a laptop, and a TV. Soon, all addresses would be given away. That was the first reason for IPv6.
+mark 2 2 bad @people
+light 1 @given
+cell 1 3 @IPv6
+cell 2 3 @IPv6+0.5
+mark 1 3 good @IPv6+0.5
+> When you build a new house, you also repair the old mistakes. So the new header is made for speed. It always has 40 bytes, and a router doesn't have to search where it ends.
+light 2 @house
+cell 3 1 @header
+cell 3 2 @header
+cell 3 3 @40
+mark 3 3 good @router
+> And no router may cut a datagram any more. If it's too big, bad luck for the sender. That saves the routers a lot of work.
+cell 4 1 @cut
+cell 4 2 @cut
+cell 4 3 @cut+0.5
+mark 4 3 good @work
+> The new header also makes quality of service easier. That means: some packets, like voice, can be treated better than others.
+row 5 @quality
+light 5 @voice
+
+# ipv6/2 board | What else is different?
+box a .18 .12 500 120 | the checksum | removed {"hidden":true,"kind":"bad"}
+box b .5 .12 500 120 | the options | outside the header {"hidden":true,"kind":"warn"}
+box c .82 .12 500 120 | ICMPv6 | the new messenger {"hidden":true,"kind":"good"}
+box a1 .18 .54 500 110 | one job less | at every single router {"hidden":true}
+box b1 .5 .54 500 110 | Next Header | shows where they are {"hidden":true}
+box c1 .82 .54 500 110 | new messages | and groups: multicast {"hidden":true}
+> Three more things are different in IPv6. First, the checksum is gone. Completely.
+show a @checksum
+light a @gone
+> Why? Every router changes the hop limit. So with a checksum, every router would have to calculate it again. The layers above and below check for errors anyway.
+show a1 @router
+arrow a a1 "" @calculate
+light a a1 @above
+> Second, options are still allowed, but not inside the header. They come after it, and the field Next Header points to them.
+show b @options
+light b @inside
+show b1 @Next
+arrow b b1 "" @points
+light b b1 @points
+> Third, there's a new ICMP: ICMPv6. It has new messages, for example: packet too big. And it also looks after the multicast groups.
+show c @ICMPv6
+show c1 @messages
+arrow c c1 "" @messages
+light c c1 @groups
+## network | Packet too big
+node a laptop 0 .55 | sender
+node r router .5 .55 | router
+node b server 1 .55 | receiver
+link a r | MTU 1500
+link r b | MTU 1280
+> Here's this message at work. A packet of 1500 bytes comes to a link that can only carry 1280. An old router would cut it.
+send a r "1500 bytes" @1500
+note r "only 1280!" warn @1280
+light r-b @old
+> The new one throws it away, and tells the sender. Then the sender makes smaller packets. The work is at the edge now, and not in the middle.
+note r "" @new
+drop r "too big" @throws
+send r a "packet too big" {"kind":"bad"} @tells
+send a b "1280" {"kind":"ack"} @smaller
+
+# ipv6/4 network | What it looks like, and what it is
+node a router 0 .55 | A (IPv6)
+node b router .33 .55 | B (IPv6)
+node e router .67 .55 | E (IPv6)
+node f router 1 .55 | F (IPv6)
+link a b
+link b e | IPv4 tunnel
+link e f
+> There are two ways to look at such a tunnel. In the logical view, there are only four routers, and all of them speak IPv6.
+light a b e f @four
+> Between B and E is the tunnel. For them, it's like one single wire. A datagram goes in on one side, and comes out on the other.
+light b b-e e @tunnel
+send a f "IPv6" {"time":0.8} @datagram
+## network | The physical view
+node a router 0 .55 | A (IPv6)
+node b router .2 .55 | B (both)
+node c router .4 .55 | C (IPv4)
+node d router .6 .55 | D (IPv4)
+node e router .8 .55 | E (both)
+node f router 1 .55 | F (IPv6)
+link a b
+link b c
+link c d
+link d e
+link e f
+> And this is the physical view, the truth. Between B and E are real routers, C and D. They're old, and they only know IPv4.
+light c d @real
+note c "IPv4 only" warn @old
+note d "IPv4 only" warn @old+0.3
+> They don't know that they're a tunnel. They see normal IPv4 datagrams, and forward them, like all others.
+light b-c c c-d d d-e @tunnel
+send b e "IPv4" {"kind":"second","time":0.7} @normal
+> B and E must speak both languages, because one foot stands in each world. That's the price of the tunnel.
+note c "" @both
+note d "" @both
+note b "IPv6 + IPv4" good @both
+note e "IPv6 + IPv4" good @languages
+light b e @foot
+> Your slides show these two pictures one above the other. Logical is what it looks like. Physical is what it is.
+light a b e f @pictures
+light a b b-c c-d d-e e f @Logical
+light a b c d e f @Physical
+
+# ipv6/5 table | Which header is where?
+columns on the way | outer header (IPv4) | inner header (IPv6)
+cells A to B | - | from A to F, flow X
+cells B to C | from B to E | from A to F, flow X
+cells C to D | from B to E | from A to F, flow X
+cells D to E | from B to E | from A to F, flow X
+cells E to F | - | from A to F, flow X
+> Let's follow the headers on their way. From A to B, everything is plain IPv6. The source is A, the destination is F, and the flow is X.
+cell 1 1 @A
+cell 1 3 @source
+mark 1 3 good @flow
+> At B, the tunnel begins. B takes the whole datagram, with its header, and puts it into an IPv4 datagram. The outer header says: from B to E.
+cell 2 1 @tunnel
+cell 2 3 @whole
+cell 2 2 @outer
+mark 2 2 warn @E
+> C and D only read the outer header. For them, the rest is just data.
+row 3 @C
+row 4 @D
+light 3 @rest
+> At E, the tunnel ends. E takes the outer header off, and plain IPv6 goes on to F.
+light 4 @ends
+row 5 @F
+> Now read the last column from top to bottom. A, F, and X never change. Only the outer header comes and goes.
+light 1 @top
+light 3 @change
+light 5 @goes
+calc "inside: never changed" "good" @goes
+> One tip: at the end of the tunnel, your slide says IPv4 inside IPv6. It's the other way round, as everywhere else: IPv6 inside IPv4.
+light 4 @tunnel
+mark 4 2 warn @round
+calc "IPv6 inside IPv4" "good" @everywhere
+
+# ipv6/6 board | A letter in an envelope
+box a .06 .1 160 100 | A | IPv6
+box b .23 .1 160 100 | B | both {"kind":"good"}
+box c .41 .1 160 100 | C | IPv4 {"kind":"warn"}
+box d .59 .1 160 100 | D | IPv4 {"kind":"warn"}
+box e .77 .1 160 100 | E | both {"kind":"good"}
+box f .94 .1 160 100 | F | IPv6
+box v .23 .5 560 150 | {"kind":"warn","hidden":true}
+box h .15 .5 230 90 | IPv4: B to E {"hidden":true}
+box l .06 .5 220 90 | IPv6: A to F {"kind":"accent"}
+> Think of it as a letter. A writes a letter to F, in the language IPv6. The first stop is B, and B can read it.
+light a l @letter
+light l f @F
+move l .31 .5 @first
+light b l @read
+> But the next post office is C, and it only knows IPv4. So B takes a bigger envelope, writes its own address on it, and as the destination: E.
+light c l @C
+show v @envelope
+show h @address
+light b e v h l @destination
+> The envelope travels to C. C reads what's written on the outside, and passes it on. It has no idea that there's a letter inside.
+move v .41 .5 @travels
+move h .33 .5 @travels
+move l .49 .5 @travels
+light c h v @reads
+light l @letter
+> D does the same. And so the envelope comes to E.
+move v .59 .5 @same
+move h .51 .5 @same
+move l .67 .5 @same
+light d h v l @same
+move v .77 .5 @E
+move h .69 .5 @E
+move l .85 .5 @E
+light e h v l @E
+> E opens it, and there's the letter again, just like A wrote it. The envelope goes into the bin, and the letter goes to F.
+hide v h @opens
+light e l @letter
+move l .9 .5 @bin
+light f l @F
+
+# ipv6/7 table | Still on the way
+columns who | when | how far?
+cells users of Google | March 2023 | 39 to 43 %
+cells US government domains | 2015 | 1 of 3
+cells mobile multimedia in Europe | - | IPv6 is the standard
+cells IPv6 itself | 20 years and more | still not finished
+cells the web, Facebook, films, Skype | in the same 20 years | everywhere
+> So where is IPv6 today? Slowly on its way. In March 2023, about 39 to 43 percent of the people who use Google could use IPv6.
+row 1 @2023
+mark 1 3 warn @percent
+> The NIST in America counted the websites of the US government in 2015: one third was ready. And in Europe, IPv6 is the standard for mobile multimedia.
+row 2 @NIST
+row 3 @Europe
+> That's a long, long time for a new version: 20 years, and counting.
+light 1 @long
+row 4 @20
+mark 4 3 bad @counting
+> Now compare. In the same 20 years came the web, Facebook, films over the Internet, and Skype. The whole world got them in a moment.
+row 5 @web
+light 5 @Facebook
+mark 5 3 good @world
+> Why the difference? A new app only needs new software on your phone. But for a new network layer, you must change every router in the world. It's like changing the foundation of a house, while people live in it.
+light 5 @app
+calc "an app: easy" "good" @software
+light 4 @layer
+calc "every router in the world" "bad" @router
+calc "an app: easy.   the foundation: hard." "good" @foundation
+light 4 @live
+
+# generalized_forwarding/0 network | A table for everything
+node c server .5 .05 | controller
+node a laptop 0 .62 | packets
+node r router .3 .62 | router 1
+node q router .72 .62 | router 2
+node b server 1 .62 | server
+link c r
+link c q
+link a r
+link r q
+link q b
+> Until now, a router looked at one thing: the destination address. Generalized forwarding looks at more, at any part of the header.
+send a r "to?" @destination
+send a r "from? to? port?" {"kind":"second"} @any
+light r @header
+> For this, every router has a flow table. And it doesn't write that table itself. A central controller works it out, and sends it down.
+light r q @flow
+light c @controller
+send c r "flow table" {"kind":"warn"} @sends
+send c q "flow table" {"kind":"warn"} @sends
+> We say logically centralized. That means: it acts like one controller, even if many computers do the work.
+light c @centralized
+note c "acts like one" @one
+## table | Three parts in every line
+columns the header | counter | action
+cells to 5.6.7.8 | 300 | send it to port 2
+cells port 25 | 892 | throw it away
+> Each line in the flow table has three parts. First, the headers: what must the packet look like?
+cell 1 1 @headers
+cell 2 1 @packet
+> Then the counters: how many times did that happen? And the action: what shall I do with it?
+cell 1 2 @counters
+cell 2 2 @counters+0.4
+cell 1 3 @action
+cell 2 3 @action+0.4
+> So when a packet comes, the router searches the line that fits, does what stands there, and counts one more.
+light 1 @searches
+mark 1 1 good @fits
+mark 1 3 good @does
+mark 1 2 warn @counts
+
+# generalized_forwarding/1 board | OpenFlow: if this, then do that
+box o .5 .06 900 100 | OpenFlow 1.0 | the standard from 2009 {"kind":"accent"}
+box p .13 .4 400 130 | pattern | what does it look like? {"hidden":true}
+box a .38 .4 400 130 | action | what do I do? {"hidden":true,"kind":"good"}
+box r .63 .4 400 130 | priority | who wins? {"hidden":true,"kind":"warn"}
+box c .88 .4 390 130 | counters | how often? {"hidden":true}
+box i .5 .78 1100 90 | IF it looks like this, THEN do that {"hidden":true}
+> The standard for these tables is called OpenFlow. Version 1.0 came out in 2009.
+light o @OpenFlow
+note o "for forwarding packets" @2009
+> A flow is a group of packets that look the same in some header fields: the same IP address, the same MAC address, or the same port.
+note o "" @flow
+light o @group
+note o "flow: same IP, MAC or port" good @same#2
+> Every rule has a pattern. That's what the header must look like. And it has an action: drop the packet, forward it, change it, or send it to the controller.
+note o "" @rule
+show p @pattern
+light p @header
+show a @action
+note a "drop, forward, change" @drop
+note a "or: ask the controller" warn @controller
+> What if two patterns fit at once? Then the priority decides. And the counters keep the number of packets and bytes.
+note a "" @two
+show r @priority
+light r p @decides
+show c @counters
+light c @bytes
+> If you can program, you know this already. If it looks like this, then do that. The whole network becomes a little program.
+show i @program
+light i @this
+light i p a @that
+
+# generalized_forwarding/3 table | The table of a real switch
+columns if the packet has | do this | count
+cells MAC destination 10:20… | port 1 | 250
+cells IP destination 5.6.7.8 | port 2 | 300
+cells TCP destination port 25 | drop | 892
+cells IP destination 192.* | local | 120
+cells anything else | controller | 11
+> This is the table of a modern SDN switch. It uses OpenFlow 1.3, and it's fast: up to 100 gigabits per second at one port. Let's read it like a story.
+light 1 @table
+light 3 @100
+light 5 @story
+> A frame to a MAC address that begins with 10:20 goes to port 1. So here, the switch works like a switch.
+row 1 @MAC
+mark 1 2 good @port
+> To 5.6.7.8? Port 2. Now it works like a router.
+row 2 @5.6.7.8
+mark 2 2 good @router
+> TCP port 25 is email. Drop it! Now it's a firewall, and a busy one: 892 times.
+row 3 @25
+mark 3 2 bad @Drop
+mark 3 3 warn @892
+> Addresses that begin with 192 are handled right here. And everything that nobody knows goes to the controller: please help me. That happened 11 times.
+row 4 @192
+row 5 @controller
+mark 5 3 warn @11
+> With the count column, the controller sees how busy each line is. So it learns about the traffic, just by counting.
+light 1 @count
+light 3 @busy
+calc "250 + 300 + 892 + 120 + 11 = 1573 packets" "good" @counting
+
+# generalized_forwarding/4 board | What can a rule look at?
+box l .18 .08 520 120 | link layer | port, VLAN, MAC, type {"hidden":true,"kind":"accent"}
+box n .5 .08 520 120 | network layer | IP from, IP to, protocol {"hidden":true,"kind":"good"}
+box t .82 .08 520 120 | transport layer | port from, port to {"hidden":true,"kind":"warn"}
+grid a .1 .44 .2 0 300 110 | forward to~controller drop normal~way change~fields {"hidden":true}
+box s .5 .8 1000 100 | the counters | how many packets, how many bytes {"hidden":true}
+> What stands in a line of OpenFlow 1.0? Three things: a rule, an action, and the statistics. We begin with the rule.
+show l @rule
+show n @rule+0.3
+show t @rule+0.6
+> It can look at three layers at once. In the link layer: the port of the switch, the VLAN, the two MAC addresses, and the type of the frame.
+light l @link
+note l "from where, to whom" @MAC
+> In the network layer: the source, the destination, and the protocol. In the transport layer: the two port numbers of TCP. A normal router would never look so deep.
+note l "" @network
+light n @network
+light t @transport
+light l n t @deep
+> Then the action. There are five: forward the packet, pack it up and send it to the controller, drop it, treat it in the normal way, or change some fields.
+light @action
+show a1 @forward
+show a2 @controller
+show a3 @drop
+show a4 @normal
+show a5 @change
+> And the statistics count the packets and the bytes. So each line is a question, an answer, and a counter.
+show s @statistics
+light l n t @question
+light a1 a2 a3 a4 a5 @answer
+light s @counter
+
+# generalized_forwarding/5 table | Three rules, three jobs
+columns the only field that counts | action | what is it now?
+cells IP destination 51.6.0.8 | port 6 | a router
+cells TCP destination port 22 | drop | a firewall
+cells IP source 128.119.1.1 | drop | a firewall
+> A line has room for many fields, but these examples use only one each. All other fields are stars. They mean: I don't care.
+calc "* = I don't care" "accent" @stars
+> The first one: datagrams to 51.6.0.8 go out on port 6. That's what every normal router does.
+row 1 @51.6.0.8
+mark 1 2 good @6
+mark 1 3 good @router
+> The second one: everything to TCP port 22 is dropped. Port 22 is SSH. So nobody can log in from far away.
+row 2 @22
+mark 2 2 bad @dropped
+calc "port 22 = SSH, logging in from far away" "warn" @SSH
+> The third one: everything from the host 128.119.1.1 is dropped. This computer has behaved badly, and now nobody listens to it any more.
+row 3 @128.119.1.1
+mark 3 2 bad @dropped
+calc "nobody listens to this computer" "bad" @badly
+light 3 @listens
+> Look at the difference. The second rule blocks a service, for everybody. The third one blocks a person, for every service.
+light 2 @service
+light 3 @person
+calc "block a service, or block a sender" "good" @every
+
+# generalized_forwarding/6 network | Now it's a switch
+node a laptop 0 .4 | sender
+node s switch .45 .4 | OpenFlow switch
+node b laptop 1 .1 | 22:A7:23:11:E1:02
+node d laptop 1 .85 | somebody else
+link a s
+link s b | port 3
+link s d | port 4
+> A rule can also look only at the MAC address. Then our box is a normal layer 2 switch.
+light s @box
+table s "Flow table" ["MAC destination","IP","action"] [["22:A7:23:11:E1:02","*","port 3"]] @switch
+> A frame comes for the address 22:A7:23:11:E1:02. That's the only thing that the switch reads.
+send a s "to 22:A7…" @frame
+light s @reads
+> The line fits, and its action is port 3. Out it goes.
+mark s 0 @fits
+send s b "to 22:A7…" @Out
+> And the IP addresses? They're stars, because a switch never looks at them. It would work for any protocol above it.
+light s a @stars
+note s "IP? I don't care" warn @never
+> One tip for your slides: the text there says port 6, but the table says port 3. The 6 belongs to the example before. Believe the table.
+note s "" @tip
+light s-b b @3
+note b "port 3" good @Believe
+
+# generalized_forwarding/7 network | One box, three jobs
+node a laptop 0 .15 | sender
+node s switch .42 .15 | one switch
+node b server 1 .15 | 51.6.0.8
+node d laptop 1 .9 | 22:A7…
+link a s
+link s b | port 6
+link s d | port 3
+> Now put all these rules into one single box. What is it then: a router, a firewall, or a switch?
+light s @box
+table s "Flow table" ["match","action"] [["IP to 51.6.0.8","port 6"],["TCP port 22","drop"],["MAC to 22:A7…","port 3"]] @rules
+> Watch which field decides. The first packet goes to 51.6.0.8. The IP address decides, so the box is a router.
+send a s "to 51.6.0.8" @packet
+mark s 0 @decides#2
+send s b "to 51.6.0.8" @router
+note s "a router" good @router
+> The next one goes to port 22. Now the port decides, and it's the end of the trip. The box is a firewall.
+send a s "port 22" {"kind":"warn"} @next
+mark s 1 @port#2
+drop s "port 22" @end
+note s "a firewall" bad @firewall
+> And a frame to 22:A7. Now the MAC address decides, and the box is a switch.
+send a s "to 22:A7…" {"kind":"second"} @frame
+mark s 2 @MAC
+send s d "to 22:A7…" {"kind":"second"} @switch
+note s "a switch" @switch
+> So the box has no job of its own. Its rules make the job. New rules, new job, and you didn't have to buy anything.
+note s "" @own
+light s @rules
+note s "what do you need?" good @anything
+
+# generalized_forwarding/8 table | Four boxes become one
+columns the device | it matches | its action
+cells router | the longest IP prefix | send it out on a link
+cells switch | the MAC destination | forward, or flood
+cells firewall | IP addresses and ports | allow, or deny
+cells NAT | IP address and port | write new ones
+> In a normal network, you buy four different boxes. But look what they really do. All of them match something, and then act.
+light 1 @boxes
+calc "match + action" "accent" @match
+> A router matches the longest IP prefix, and sends the packet out on a link.
+row 1 @router
+> A switch matches the MAC address of the destination. Then it forwards the frame, or floods it to everybody.
+row 2 @switch
+mark 2 3 good @floods
+> A firewall matches IP addresses and the ports of TCP and UDP. It allows, or it denies. It's like the man at the door of a club.
+row 3 @firewall
+mark 3 3 bad @denies
+light 3 @club
+> And NAT matches an address and a port, and writes new ones.
+row 4 @NAT
+mark 4 3 good @new
+> So with OpenFlow, one kind of box can do all four jobs. Your slide calls it a packet switching device. What it does tomorrow, the controller decides.
+light 1 @one
+light 3 @four
+calc "one packet switching device" "good" @device
+light 4 @controller

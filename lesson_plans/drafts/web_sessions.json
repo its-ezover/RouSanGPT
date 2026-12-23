@@ -1,0 +1,106 @@
+{
+ "topic": "Cookies, sessions and foreign scripts",
+ "video_title": "Cookies, sessions and foreign scripts",
+ "aliases": [
+  "session cookie",
+  "session hijacking",
+  "same-origin policy",
+  "httponly",
+  "web security basics"
+ ],
+ "chapter": 17,
+ "course": "Network Security",
+ "map_id": "web_sessions",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "The cookie is the key to your account",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "HTTP forgets you after every page",
+    "Whoever has the session cookie is you"
+   ],
+   "narration": "HTTP forgets you after every request. So after the login, the server gives you a long random number, the session cookie. Your browser shows it with every request, and the server knows: that's Sara. So this number is as valuable as your password. Whoever has a copy of it is logged in as you, and doesn't need a password at all."
+  },
+  {
+   "title": "Three words that protect it",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Secure: only over HTTPS",
+    "HttpOnly: no script can read it",
+    "SameSite: not when another page asks"
+   ],
+   "narration": "The server can protect the cookie with three words. Secure means: send it only over HTTPS, so nobody in the Wi-Fi can read it. HttpOnly means: no script on the page may read it. And SameSite means: don't send it along when a request comes from another website.",
+   "code": [
+    "| Set-Cookie: session=8f3a91c7...; Secure; HttpOnly; SameSite=Lax"
+   ]
+  },
+  {
+   "title": "The wall between two websites",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Same origin: scheme, name and port",
+    "A script may not read the other page"
+   ],
+   "narration": "You have your bank open in one tab, and a game in the other. Why can't the game read your bank account? Because the browser builds a wall between them. A script may only read pages of its own origin. That is the scheme, the name and the port together. This is the same-origin policy, and it is the most important rule of web security."
+  },
+  {
+   "title": "How attacks get around the wall",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "XSS: the script is inside the right page",
+    "CSRF: it only sends, it doesn't read"
+   ],
+   "narration": "There are two ways around it. With XSS, a foreign script gets into the page of the bank itself. For the browser, it comes from the right origin, so it may do everything. With CSRF, a foreign page makes your browser send a request to the bank, and your cookie goes along by itself. The page can't read the answer, but the money is gone."
+  },
+  {
+   "title": "What helps",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Show foreign text only as text",
+    "A secret number in every form"
+   ],
+   "narration": "Against XSS, the website must show everything that comes from users only as text. Against CSRF, it puts a secret random number into every form. A foreign page doesn't know this number. Today, SameSite stops most of these attacks as well. And for important things, the bank asks you once more."
+  },
+  {
+   "title": "Summary: Sessions",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The session cookie is as valuable as the password.",
+    "Secure, HttpOnly and SameSite protect it.",
+    "The same-origin policy keeps websites apart.",
+    "XSS comes from inside the page, CSRF from outside."
+   ],
+   "narration": "The browser protects you, as long as the page doesn't let a stranger in."
+  }
+ ],
+ "pause_question": {
+  "question": "A foreign script runs inside the page of your bank. Why doesn't the same-origin policy stop it?",
+  "answer": "For the browser, the script belongs to the page of the bank, so it has the same origin. The mistake is that the bank let the script into its page."
+ }
+}

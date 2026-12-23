@@ -17,7 +17,8 @@
     {
       "title": "Is this large number prime?",
       "slides": [
-        "Ch02-Number Theory.pdf#37"
+        "Ch02-Number Theory.pdf#37",
+        "Ch02-Number Theory.pdf#38"
       ],
       "picture": "course_slide",
       "inputs": [],
@@ -40,7 +41,8 @@
     {
       "title": "The test",
       "slides": [
-        "Ch02-Number Theory.pdf#40"
+        "Ch02-Number Theory.pdf#40",
+        "Ch02-Number Theory.pdf#39"
       ],
       "picture": "course_slide",
       "inputs": [],
@@ -63,7 +65,9 @@
     },
     {
       "title": "Miller-Rabin for n = {n}, a = {a}",
-      "slides": [],
+      "slides": [
+        "Ch02-Number Theory.pdf#41"
+      ],
       "picture": "anim_explainer:miller_rabin",
       "inputs": [
         "{n}",
@@ -107,6 +111,37 @@
         "Then we accept n as prime"
       ],
       "narration": "What is an inconclusive answer worth? A composite number can be lucky with one value of a. But mathematicians proved that this happens with probability less than 1 over 4. So we repeat the test with a new random a. To pass twice, the number must be lucky twice, so the probability is less than 1 over 16. After t tests it is less than 4^(minus t). For t = 10 that is less than one in a million. After enough tests we accept n as prime. It is not a proof, but the chance of a mistake becomes smaller than the chance that the computer itself makes an error."
+    },
+    {
+      "title": "A number that fools the test",
+      "slides": [
+        "Ch02-Number Theory.pdf#39"
+      ],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [
+        "2047 = 23 · 89 is not a prime",
+        "With a = 2, the test says: maybe"
+      ],
+      "narration": "An answer \"maybe\" is really only a maybe. Take n = 2047. It is 23 · 89, so it is not a prime. n − 1 = 2046 = 2 · 1023, so q is 1023. Choose a = 2. Then 2^1023 mod 2047 = 1. The list starts with 1, and that is one of the two good signs. So the test says \"inconclusive\", although 2047 has two factors. Such a pair of n and a is rare, less than one in four. With another a, 2047 is caught at once. That is why the test is always repeated with new numbers."
+    },
+    {
+      "title": "Why not simply divide?",
+      "slides": [
+        "Ch02-Number Theory.pdf#43",
+        "Ch02-Number Theory.pdf#44"
+      ],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [
+        "Dividing by everything: 2^100 steps for 200 bits",
+        "AKS (2002): sure and efficient, but slower"
+      ],
+      "narration": "We could try all possible divisors up to the square root of n. That gives a sure answer. But look at the price. For a number with 200 bits, that takes about 2^(200/2) = 2^100 steps. A computer that makes 2^30 steps in a second needs 2^70 seconds. That is more than 37 million million years. For a long time, nobody knew a method that is sure and also fast. In 2002, Agrawal, Kayal and Saxena found one, the AKS algorithm. But for the numbers that we use, Miller-Rabin is still faster. And after enough rounds, it is safe enough."
     },
     {
       "title": "Summary: Miller-Rabin",

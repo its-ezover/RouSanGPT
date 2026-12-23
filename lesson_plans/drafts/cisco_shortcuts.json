@@ -1,0 +1,128 @@
+{
+ "topic": "The command line of a router, faster",
+ "video_title": "The command line of a router, faster",
+ "aliases": [
+  "cisco ios shortcuts",
+  "question mark help",
+  "tab completion",
+  "do show",
+  "no command",
+  "ip domain-lookup",
+  "copy running-config",
+  "show run section",
+  "abbreviations",
+  "cli tips"
+ ],
+ "chapter": 1,
+ "course": "Computer Networks Lab",
+ "map_id": "cisco_shortcuts",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "You don't have to know everything by heart",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "? shows what is possible",
+    "Tab writes the word to its end"
+   ],
+   "narration": "Nobody knows all the commands of a router. You don't have to, because it helps you. Write a question mark, and it shows every word that fits at this place. Write two letters and a question mark, and it shows only the words that begin with them. And with Tab, it writes a word to its end. If nothing happens, you are in the wrong mode.",
+   "code": [
+    "| R1(config-if)#ip a?",
+    "| access-group  address",
+    "| R1(config-if)#ip address ?",
+    "|   A.B.C.D  IP address",
+    "|   dhcp     IP Address negotiated via DHCP"
+   ]
+  },
+  {
+   "title": "Write less",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "A word may be short, as long as it is clear",
+    "conf t, int g0/0, no shut, sh ip int br"
+   ],
+   "narration": "You may shorten every word, as long as only one command fits. So configure terminal becomes conf t, interface gigabitEthernet 0/0 becomes int g0/0, and show ip interface brief becomes sh ip int br. If it is too short, the router says: ambiguous command. In a report, write the long form, because there somebody wants to read it."
+  },
+  {
+   "title": "Where am I?",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "> look, # change, (config) the whole router, (config-if) one port",
+    "do brings a show command into every mode"
+   ],
+   "narration": "The signs in front of the line tell you where you are. Most errors in the first weeks are correct commands in the wrong mode. With exit, you go one step back, and with end or Ctrl and Z, all the way. And there is a trick that saves a lot of time: with the word do in front, a show command also works while you configure.",
+   "code": [
+    "| R1>enable",
+    "| R1#conf t",
+    "| R1(config)#int g0/0",
+    "| R1(config-if)#do sh ip int br"
+   ]
+  },
+  {
+   "title": "Take it back",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "no in front of the same line",
+    "Look first, then remove"
+   ],
+   "narration": "You made a mistake? Write the same line again, with the word no in front. That is the whole rule. If you gave a wrong address to a port, just write the right one, because a port has only one. But with static routes, the old one stays, so you must remove it. Look with show run which lines are really there.",
+   "code": [
+    "| R1(config)#no ip route 10.0.2.0 255.255.255.0 10.0.12.3"
+   ]
+  },
+  {
+   "title": "Stop that!",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "A typing mistake becomes a name, and the router searches for it",
+    "Ctrl, Shift and 6 stop it"
+   ],
+   "narration": "You type a wrong word, and for half a minute, nothing works any more. The router thinks that your word is the name of a computer, and it asks for its address. Stop it with Ctrl, Shift and 6. Better, turn this off at the beginning, with no ip domain-lookup. And if messages appear in the middle of your line, write logging synchronous for the console. Then your line comes back.",
+   "code": [
+    "| R1(config)#no ip domain-lookup",
+    "| R1(config)#line console 0",
+    "| R1(config-line)#logging synchronous"
+   ]
+  },
+  {
+   "title": "Summary: the command line",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "? and Tab help you at every place.",
+    "Short words are allowed, as long as they are clear.",
+    "do for show commands, and no to take something back.",
+    "no ip domain-lookup, before the first typing mistake."
+   ],
+   "narration": "The first five minutes with these keys save you hours in the semester."
+  }
+ ],
+ "pause_question": {
+  "question": "You are at R1(config-if)# and want to see the routing table without leaving. What do you type?",
+  "answer": "do show ip route, or short: do sh ip ro."
+ }
+}

@@ -1,0 +1,146 @@
+{
+ "topic": "IPv6 in Packet Tracer",
+ "video_title": "IPv6 in Packet Tracer",
+ "aliases": [
+  "ipv6 configuration",
+  "ipv6 unicast-routing",
+  "ipv6 address command",
+  "link-local address",
+  "slaac",
+  "eui-64",
+  "ipv6 route",
+  "NES413 lab 6",
+  "networks lab 6"
+ ],
+ "chapter": 3,
+ "course": "Computer Networks Lab",
+ "map_id": "packet_tracer_ipv6",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "Two addresses on every port",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "One for the world: 2001:db8:1::1/64",
+    "One for the cable: fe80::1"
+   ],
+   "narration": "With IPv6, it is normal that a port has several addresses. The global address works everywhere, like a public address in IPv4. For exercises, everybody uses addresses that begin with 2001:db8. The link-local address begins with fe80, and it only works on this one cable. Every device makes it by itself. Two rules make the long numbers shorter: leave out the zeros at the front of each group, and write two colons for one long row of zeros, but only once.",
+   "code": [
+    "| 2001:0db8:0001:0000:0000:0000:0000:0001",
+    "| 2001:db8:1::1"
+   ]
+  },
+  {
+   "title": "Turn it on",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "ipv6 unicast-routing: the router forwards IPv6",
+    "Then an address for every port"
+   ],
+   "narration": "A Cisco router has IPv6, but it does not forward the packets of others until you write \"ipv6 unicast-routing\". People often forget this line. Then every port gets its address. There is no mask any more, only the length of the network, and that is almost always /64. You can also give the router a short link-local address, so you recognise it later. On all its ports, it may be the same one.",
+   "code": [
+    "$ R1(config)# ipv6 unicast-routing",
+    "$ R1(config)# interface g0/0",
+    "$ R1(config-if)# ipv6 address 2001:db8:1::1/64",
+    "$ R1(config-if)# ipv6 address fe80::1 link-local",
+    "$ R1(config-if)# no shutdown"
+   ]
+  },
+  {
+   "title": "The PC makes its own address",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Auto Config instead of DHCP",
+    "The router tells the first half",
+    "The gateway is the router's fe80 address"
+   ],
+   "narration": "Click on the PC, open IP Configuration, and choose Auto Config in the part for IPv6. The PC asks: is there a router here? The router answers with the first half of the address, 2001:db8:1::/64. The PC makes the second half itself, often from its MAC address: it puts FF:FE into the middle and flips one bit. That is called EUI-64. As the gateway, it takes the link-local address of the router. No server was needed, and nobody has to remember who got which address."
+  },
+  {
+   "title": "Routes in IPv6",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "ipv6 route instead of ip route",
+    "The default route is ::/0"
+   ],
+   "narration": "Routing works as before, only the command begins with ipv6. You write the network with its length, and then the next router. For everything else, there is the default route, written as two colons, slash, zero. And as before, both routers need a route, or the answer doesn't come back.",
+   "code": [
+    "$ R1(config)# ipv6 route 2001:db8:2::/64 2001:db8:a::2",
+    "$ R1(config)# ipv6 route ::/0 2001:db8:a::2"
+   ]
+  },
+  {
+   "title": "Check it",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "show ipv6 interface brief",
+    "ping works with the long address too"
+   ],
+   "narration": "The commands to look at everything have the same names as before, with ipv6 in front. In the list of the ports, every port has two lines: fe80 and the global address. Then ping from the PC. There is no ARP in IPv6. In simulation mode, you see messages of ICMPv6 instead, called NDP. They ask a small group, and not everybody.",
+   "code": [
+    "$ R1# show ipv6 interface brief",
+    "$ R1# show ipv6 route",
+    "$ C:\\> ping 2001:db8:2::10"
+   ]
+  },
+  {
+   "title": "In the lab, step by step",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The same network, now with IPv6"
+   ],
+   "narration": "What you should see: each PC has two addresses. One begins with fe80, and it works only on its own cable. The gateway of the PC is also an address with fe80, and that is right. If the PC only has fe80, then ipv6 unicast-routing is missing on the router. IPv4 still works next to it, and that belongs into your report.",
+   "steps": [
+    "Take the network with two routers, and write ipv6 unicast-routing on both.",
+    "Give every port a global address, for example 2001:db8:1::1/64.",
+    "Set the PCs to Auto Config, and look what they get.",
+    "Write the routes in both directions, and ping from PC to PC.",
+    "Compare show ip route with show ipv6 route."
+   ]
+  },
+  {
+   "title": "Summary: IPv6 in Packet Tracer",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Every port has a global address and a link-local one.",
+    "ipv6 unicast-routing lets the router forward IPv6.",
+    "With Auto Config, a PC makes its own address.",
+    "A route begins with ipv6 route."
+   ],
+   "narration": "IPv6 looks longer, but the steps are the same: address, turn it on, gateway, route."
+  }
+ ],
+ "pause_question": {
+  "question": "Which of these is a correct short form of 2001:0db8:0000:0000:0005:0000:0000:0001: 2001:db8::5:0:0:1 or 2001:db8::5::1?",
+  "answer": "2001:db8::5:0:0:1. The two colons may stand only once, or nobody knows how many zeros belong to each place."
+ }
+}

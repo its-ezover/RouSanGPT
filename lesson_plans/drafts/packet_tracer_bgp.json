@@ -1,0 +1,140 @@
+{
+ "topic": "BGP: two companies connect their networks",
+ "video_title": "BGP: two companies connect their networks",
+ "aliases": [
+  "bgp in packet tracer",
+  "bgp configuration",
+  "router bgp",
+  "neighbor remote-as",
+  "show ip bgp",
+  "show ip bgp summary",
+  "ebgp"
+ ],
+ "chapter": 2,
+ "course": "Computer Networks Lab",
+ "map_id": "packet_tracer_bgp",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "When OSPF isn't enough",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Inside one company: OSPF",
+    "Between two companies: BGP"
+   ],
+   "narration": "OSPF works inside one network, where one team is responsible for everything. But between two companies, nobody wants to show the other one how his network looks inside. For that, there is BGP. Each company is an autonomous system, and has a number. For exercises, there are private numbers, from 64512 to 65534. Packet Tracer knows only the simple part of BGP, between two different autonomous systems. That's exactly what we need here."
+  },
+  {
+   "title": "Introduce the neighbours",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "router bgp and your own number",
+    "neighbor, his address, remote-as, his number"
+   ],
+   "narration": "With OSPF, routers find each other by themselves. With BGP, they don't. You have to write who your neighbour is, on both sides. First comes your own number. Then the address of the neighbour, on the cable between you, and his number. Both routers must do it. If only one side knows the other one, nothing happens.",
+   "code": [
+    "$ R1(config)# router bgp 65001",
+    "$ R1(config-router)# neighbor 203.0.113.2 remote-as 65002",
+    "$ R2(config)# router bgp 65002",
+    "$ R2(config-router)# neighbor 203.0.113.1 remote-as 65001"
+   ]
+  },
+  {
+   "title": "Say what you have",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "network: tell the others about this network",
+    "The mask must be exactly the one in your routing table"
+   ],
+   "narration": "Now the two routers talk, but they say nothing yet. With the command network, R1 tells the others: this network is with me. Be careful, because in OSPF, the same word turns on a port. In BGP, it is an announcement. And it only works if exactly this network, with exactly this mask, stands in the routing table of R1. One wrong digit in the mask, and R1 stays silent, without any error.",
+   "code": [
+    "$ R1(config-router)# network 192.168.1.0 mask 255.255.255.0",
+    "$ R2(config-router)# network 192.168.2.0 mask 255.255.255.0"
+   ]
+  },
+  {
+   "title": "Check it",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "show ip bgp summary: a number is good, a word is bad",
+    "show ip route: B stands for BGP"
+   ],
+   "narration": "Look at the neighbours first. In the last column, you want to see a number: so many networks has he told me. If there is a word, for example Active or Idle, there is no connection yet. Active sounds good, but it only means: I'm still trying. Then look at the routing table. The new route has a B in front of it. The path to it is the list of the autonomous systems on the way.",
+   "code": [
+    "$ R1# show ip bgp summary",
+    "| Neighbor       V    AS  MsgRcvd  MsgSent  Up/Down   State/PfxRcd",
+    "| 203.0.113.2    4 65002       14       14  00:05:12             1",
+    "$ R1# show ip route",
+    "| B    192.168.2.0/24 [20/0] via 203.0.113.2, 00:04:51"
+   ]
+  },
+  {
+   "title": "If they don't talk",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Can you ping the neighbour?",
+    "Is his number right, on both sides?"
+   ],
+   "narration": "BGP runs over TCP, port 179. So a normal connection between the two routers must work first. Ping the neighbour. If that fails, repair the cable and the addresses, and forget BGP for a moment. If the ping works, compare the numbers. What R1 writes behind remote-as must be the number that R2 has written behind router bgp. This is the most common mistake."
+  },
+  {
+   "title": "In the lab, step by step",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Two companies, one cable"
+   ],
+   "narration": "What you should see: for the first minute, Idle or Active may stand there. Then the number of the networks appears. In step 5, the route on the other side disappears, although the cable is fine. So BGP only knows what the neighbour tells it. That is the main sentence for your report.",
+   "steps": [
+    "Build two routers with a network behind each one, and give each company its own number.",
+    "Ping the neighbour over the cable. Only if that works, go on.",
+    "Name the neighbour on both sides, and say which network you have.",
+    "Look with show ip bgp summary, and wait for a number in the last column.",
+    "Take the line network away on one side, and look at the other table."
+   ]
+  },
+  {
+   "title": "Summary: BGP in Packet Tracer",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Each company has its own number: router bgp 65001.",
+    "You write down every neighbour: neighbor, address, remote-as, his number.",
+    "network means: tell the others about it. The mask must be exact.",
+    "A number in the summary is good. Active means: still trying."
+   ],
+   "narration": "OSPF finds the best way inside. BGP connects whole networks, and the Internet is made of it."
+  }
+ ],
+ "pause_question": {
+  "question": "The summary shows the word Active behind your neighbour. Is the connection up?",
+  "answer": "No. Active means that the router is still trying. When the connection is up, a number stands there: how many networks the neighbour has told you."
+ }
+}

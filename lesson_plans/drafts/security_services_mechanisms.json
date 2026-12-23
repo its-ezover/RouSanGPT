@@ -16,7 +16,8 @@
     {
       "title": "Services say what, mechanisms say how",
       "slides": [
-        "Ch01-Introduction.pdf#13"
+        "Ch01-Introduction.pdf#13",
+        "Ch01-Introduction.pdf#8"
       ],
       "picture": "course_slide",
       "inputs": [],
@@ -39,7 +40,9 @@
     {
       "title": "Authentication and access control",
       "slides": [
-        "Ch01-Introduction.pdf#16"
+        "Ch01-Introduction.pdf#16",
+        "Ch01-Introduction.pdf#14",
+        "Ch01-Introduction.pdf#15"
       ],
       "picture": "course_slide",
       "inputs": [],
@@ -63,7 +66,10 @@
     {
       "title": "Confidentiality, integrity and nonrepudiation",
       "slides": [
-        "Ch01-Introduction.pdf#19"
+        "Ch01-Introduction.pdf#19",
+        "Ch01-Introduction.pdf#17",
+        "Ch01-Introduction.pdf#18",
+        "Ch01-Introduction.pdf#20"
       ],
       "picture": "course_slide",
       "inputs": [],
@@ -86,7 +92,12 @@
     },
     {
       "title": "The tools: security mechanisms",
-      "slides": [],
+      "slides": [
+        "Ch01-Introduction.pdf#21",
+        "Ch01-Introduction.pdf#22",
+        "Ch01-Introduction.pdf#23",
+        "Ch01-Introduction.pdf#24"
+      ],
       "picture": "explainer:hierarchy",
       "inputs": [
         "X.800: security mechanisms",
@@ -115,7 +126,23 @@
         "Pervasive: not tied to a layer or service",
         "Encipherment, signature, padding"
       ],
-      "narration": "Which tools give us these services? X.800 sorts the security mechanisms into two groups: specific and pervasive. Specific mechanisms are built into one protocol layer, such as encipherment, digital signature and traffic padding. Pervasive mechanisms are useful everywhere, such as event detection and a security audit trail. Encipherment is another word for encryption, and it gives confidentiality. A digital signature proves who made a message, and that it was not changed. Traffic padding sends extra meaningless bits, so that a listener cannot see when you are really talking. Pervasive mechanisms do not give one single service. An audit trail, for example, is a log: it does not stop an attack, but it lets us find out later what happened."
+      "narration": "Which tools give us these services? X.800 sorts the security mechanisms into two groups: specific and pervasive. Specific mechanisms are built into one protocol layer, such as encipherment, digital signature and traffic padding. Pervasive mechanisms are useful everywhere, such as event detection and a security audit trail. Encipherment is another word for encryption, and it gives confidentiality. A digital signature proves who made a message, and that it was not changed. Traffic padding sends extra meaningless bits, so that a listener cannot see when you are really talking. Pervasive mechanisms do not give one single service. An audit trail, for example, is a log: it does not stop an attack, but it lets us find out later what happened. Your slides also sort the cryptographic mechanisms in another way. Reversible ones, such as encryption, can be undone with the key. Irreversible ones, such as a message digest, can't be undone by anybody. And a few more tools are on the list. Authentication exchange: two sides prove who they are by exchanging some information. Notarization: a third person whom both trust confirms something. Timestamping: the right date and time stand in the message."
+    },
+    {
+      "title": "Which tool for which service?",
+      "slides": [
+        "Ch01-Introduction.pdf#25"
+      ],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [
+        "Encipherment helps almost everywhere",
+        "A signature: who sent it, unchanged, can't deny it",
+        "Only access control gives access control"
+      ],
+      "narration": "Your slides have a big table for this, and it is easier to learn with a reason for each line. Who is at the other end? For that, you take encipherment, a digital signature or an authentication exchange. Confidentiality needs encipherment, or a safe route through the network. To hide even the pattern of the traffic, you also need traffic padding. Data integrity comes from encipherment, a signature or a checksum. Nobody can deny a message when there is a digital signature, a check of the integrity or a notary. And for access control, there is only one tool: access control itself."
     },
     {
       "title": "Summary: security services and mechanisms",

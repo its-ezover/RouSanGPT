@@ -1,0 +1,127 @@
+{
+ "topic": "Cryptography: the words and the three families",
+ "video_title": "Cryptography: the words and the three families",
+ "aliases": [
+  "cryptography",
+  "cryptanalysis",
+  "cryptology",
+  "keyless algorithms",
+  "single-key algorithms",
+  "two-key algorithms",
+  "cryptographic algorithms",
+  "cryptography terminology",
+  "cleartext",
+  "standards organizations"
+ ],
+ "chapter": 1,
+ "course": "Cryptography",
+ "map_id": "cryptography_basics",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "Hiding it, and breaking it",
+   "slides": [
+    "Ch01-Introduction.pdf#26",
+    "Ch01-Introduction.pdf#27",
+    "Ch01-Introduction.pdf#28"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Cryptography: make a message unreadable",
+    "Cryptanalysis: read it without the key",
+    "Cryptology: both together"
+   ],
+   "narration": "Julius Caesar sent letters to his generals, and he moved every letter three places in the alphabet. Whoever caught the messenger saw only nonsense. That is cryptography: it scrambles information, so that it is unreadable for attackers. Today, it is a part of mathematics. On the other side stand the people who try to read such messages without knowing the secret. Their work is called cryptanalysis. Both together are cryptology. The two need each other: we only trust a cipher when many experts have tried to break it, and failed."
+  },
+  {
+   "title": "The words you need",
+   "slides": [
+    "Ch01-Introduction.pdf#29",
+    "Ch01-Introduction.pdf#30"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Plaintext goes in, ciphertext comes out",
+    "Encryption with a key, decryption with a key",
+    "The algorithm is public, the key is secret"
+   ],
+   "narration": "You need seven words for the whole course. The plaintext is the data that you want to encrypt. If data is stored or sent without any encryption, it is called cleartext. Encryption turns the plaintext into ciphertext, and decryption turns it back. The method is the encryption algorithm, also called a cipher. And the key is a value that goes into the algorithm. With another key, the same plaintext gives another ciphertext. Modern algorithms are published, and everybody can read them. Only the key has to be protected."
+  },
+  {
+   "title": "Three families",
+   "slides": [
+    "Ch01-Introduction.pdf#31"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "No key",
+    "One key for both sides",
+    "Two keys: one public, one private"
+   ],
+   "narration": "There are hundreds of algorithms, but they belong to three families. The question is simple: how many keys does it need? Keyless algorithms use no key at all. Single-key algorithms use one secret key, and both sides have it. Two-key algorithms use two different keys that belong together. Every algorithm of this course has its place in one of these families."
+  },
+  {
+   "title": "What each family can do",
+   "slides": [
+    "Ch01-Introduction.pdf#32",
+    "Ch01-Introduction.pdf#33",
+    "Ch01-Introduction.pdf#34"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "No key: hash functions, random numbers",
+    "One key: block and stream ciphers, MAC",
+    "Two keys: signatures, key exchange, login"
+   ],
+   "narration": "Without a key, there are hash functions, which make a short fingerprint of a message, and generators for pseudorandom numbers. With one key, there are the symmetric ciphers. A block cipher works on whole blocks, and a stream cipher works on a stream of bits. The message authentication code, MAC, also belongs here: it shows that nobody has changed a message. With two keys, there is asymmetric encryption. What one key has locked, only the other key can open. That makes three more things possible: digital signatures, the exchange of a key between strangers, and proving who you are."
+  },
+  {
+   "title": "Who makes the standards?",
+   "slides": [
+    "Ch01-Introduction.pdf#35"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "NIST: FIPS, like AES",
+    "Internet Society and IETF: RFCs",
+    "ITU: Recommendations. ISO: International Standards"
+   ],
+   "narration": "All computers must do exactly the same, so somebody has to write it down. Four organizations are important. NIST is an office of the USA, but the whole world uses its standards, which are called FIPS. AES is one of them. The Internet Society is responsible for the Internet. Its group IETF writes the RFCs. The ITU belongs to the United Nations, and publishes Recommendations, such as X.800. And ISO, a non-governmental organization, publishes International Standards for almost everything."
+  },
+  {
+   "title": "Summary: Cryptography",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Cryptography hides, cryptanalysis breaks, and cryptology is both.",
+    "Plaintext in, ciphertext out. Only the key is secret.",
+    "Three families: no key, one key, two keys.",
+    "NIST writes FIPS, the IETF writes RFCs."
+   ],
+   "narration": "Ask one question about every algorithm: how many keys does it need?"
+  }
+ ],
+ "pause_question": {
+  "question": "Is a hash function a keyless, a single-key or a two-key algorithm? And a digital signature?",
+  "answer": "A hash function is keyless: everybody gets the same result. A digital signature needs two keys: the private one signs, and the public one checks."
+ }
+}

@@ -1,0 +1,124 @@
+{
+ "topic": "GPG: encrypt and sign a message",
+ "video_title": "GPG: encrypt and sign a message",
+ "aliases": [
+  "gpg",
+  "gnupg",
+  "pgp",
+  "openpgp",
+  "public key ring",
+  "encrypt an email",
+  "sign a message",
+  "fingerprint of a key"
+ ],
+ "chapter": 40,
+ "course": "Cryptography",
+ "map_id": "gpg_practice",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "What GPG is",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Free, and on every Linux",
+    "Encrypts and signs files and e-mails"
+   ],
+   "narration": "GPG is the free version of PGP. It puts all the pieces from the lecture together: RSA or elliptic curves for the keys, AES for the message, and a hash for the signature. On Linux it is almost always installed. For Windows there is Gpg4win, and for macOS there is GPG Suite. In this exercise, Sara and Omar write to each other. Do it with a friend, or play both yourself."
+  },
+  {
+   "title": "Your own keys",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "gpg asks for your name and e-mail",
+    "A password protects the private key"
+   ],
+   "narration": "The first command asks a few questions: which kind of key, how long it is valid, your name and your e-mail address. The normal answers are good. Then you choose a password. It protects your private key if somebody steals your computer. The second command shows your keys.",
+   "code": [
+    "$ gpg --full-generate-key",
+    "$ gpg --list-keys"
+   ]
+  },
+  {
+   "title": "Exchange the public keys",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Export yours, import the other one",
+    "Compare the fingerprint"
+   ],
+   "narration": "Sara writes her public key into a file, and sends it to Omar. He imports it. With --armor, the key is normal text, so it fits into an e-mail. But is it really Sara's key? Somebody could have changed it on the way. So Omar calls Sara, and they compare the fingerprint, a hash of the key. If it is the same on both sides, everything is fine.",
+   "code": [
+    "$ gpg --armor --export sara@example.com > sara.asc",
+    "$ gpg --import sara.asc",
+    "$ gpg --fingerprint sara@example.com"
+   ]
+  },
+  {
+   "title": "Encrypt a message for Sara",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "With Sara's public key",
+    "Only Sara can open it"
+   ],
+   "narration": "Now Omar encrypts a letter for Sara. The option -r means recipient, the person who will read it. GPG makes a random key, encrypts the letter with AES, and locks this key with Sara's public key. Even Omar can't open the file any more, unless he also names himself as a recipient. Sara opens it with her private key and her password.",
+   "code": [
+    "$ gpg --encrypt --armor -r sara@example.com letter.txt",
+    "$ gpg --decrypt letter.txt.asc",
+    "| Meet me at the library at 5."
+   ]
+  },
+  {
+   "title": "Sign, so nobody can change it",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "clear-sign: readable text with a signature",
+    "verify: is it real?"
+   ],
+   "narration": "Encryption hides the letter, but it does not say who wrote it. For that, Sara signs it. With --clear-sign, everybody can still read the text, and below it stands the signature. Omar checks it. Then change one letter in the file and check again. The answer is \"BAD signature\".",
+   "code": [
+    "$ gpg --clear-sign letter.txt",
+    "$ gpg --verify letter.txt.asc",
+    "| gpg: Good signature from \"Sara <sara@example.com>\""
+   ]
+  },
+  {
+   "title": "Summary: GPG",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "First make your own two keys.",
+    "Exchange the public keys, and compare the fingerprint.",
+    "Encrypt with the key of the person who will read it.",
+    "Sign with your own private key."
+   ],
+   "narration": "GPG is the lecture as a tool: public keys, AES, a hash and a signature, all in a few commands."
+  }
+ ],
+ "pause_question": {
+  "question": "Omar wants to send Sara a file that only she can read, and she must be sure that it is from him. Which keys does he use?",
+  "answer": "Two. He signs with his own private key, and he encrypts with Sara's public key. In GPG: gpg --sign --encrypt -r sara@example.com file."
+ }
+}

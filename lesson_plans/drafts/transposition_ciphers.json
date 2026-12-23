@@ -39,7 +39,9 @@
     },
     {
       "title": "Rail fence with {rails} rails",
-      "slides": [],
+      "slides": [
+        "Ch03-Classical Cryptosystems.pptx#41"
+      ],
       "picture": "anim_explainer:rail_fence",
       "inputs": [
         "{text}",
@@ -89,6 +91,39 @@
         "Twice: much harder to break"
       ],
       "narration": "A stronger scheme writes the message into a rectangle, row by row. Then it reads the message column by column, but in a mixed order of the columns. That order is the key. Take the key 4 3 1 2 5 6 7, and the message attack postponed until two am. Write it in rows of 7 letters, and fill the last row with x, y and z. Now read the column marked 1 first, from top to bottom: T T N A. Then the column marked 2, then 3, and so on. The ciphertext is TTNAAPTMTSUOAODWCOIXKNLYPETZ. An attacker can still try to rebuild the columns, by looking for letter pairs that fit. Applying the transposition a second time mixes the letters much more, and makes that far harder."
+    },
+    {
+      "title": "Rail fence backwards",
+      "slides": [
+        "Ch03-Classical Cryptosystems.pptx#42"
+      ],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [
+        "Draw the zigzag with empty places",
+        "Fill the rails row by row",
+        "Read along the zigzag"
+      ],
+      "narration": "How do you decrypt a rail fence? Many students get stuck here, but there is a safe way. You know the number of rails, and the number of letters. So first draw the zigzag, and only mark the places. Then fill the ciphertext into the marked places, row by row: first the top rail, then the next one. Now read along the zigzag, down and up. Let's do it with HLOEL and 2 rails. The zigzag has 3 places on the top rail and 2 on the bottom one. The first three letters, H L O, go to the top. E and L go to the bottom. Along the zigzag, you read H E L L O."
+    },
+    {
+      "title": "Both together: product ciphers",
+      "slides": [
+        "Ch03-Classical Cryptosystems.pptx#43",
+        "Ch03-Classical Cryptosystems.pptx#45"
+      ],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [
+        "Two substitutions: only another substitution",
+        "Two transpositions: only another transposition",
+        "Substitution and transposition: much stronger"
+      ],
+      "narration": "Neither replacing nor moving is safe alone, because the language always shows through. So why not use several ciphers, one after the other? Two substitutions don't help much. They are like one more complicated substitution. Two transpositions are only one bigger transposition. But a substitution followed by a transposition is something new, and it is much harder to break. The first one hides which letter it was, and the second one hides where it stood. This is called a product cipher. It is the bridge to the modern ciphers: DES and AES do exactly that, again and again."
     },
     {
       "title": "Summary: transposition ciphers",

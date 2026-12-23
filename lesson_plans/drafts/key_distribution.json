@@ -1,0 +1,104 @@
+{
+ "topic": "How a key gets to the right people",
+ "video_title": "How a key gets to the right people",
+ "aliases": [
+  "key distribution",
+  "key distribution center",
+  "KDC",
+  "session key",
+  "master key",
+  "key hierarchy",
+  "key management"
+ ],
+ "chapter": 15,
+ "course": "Network Security",
+ "map_id": "key_distribution",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "The number of keys grows fast",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "10 people: 45 keys",
+    "1000 people: 499,500 keys"
+   ],
+   "narration": "With symmetric cryptography, every two people need a key of their own. For 10 people, that is 45 keys. For 1000 people, it is almost half a million. Each of them has to be made, brought to two people, kept safe and changed from time to time. Nobody can manage that by hand."
+  },
+  {
+   "title": "One centre that everybody trusts",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Everybody shares one key with the centre",
+    "The centre makes keys for two"
+   ],
+   "narration": "A key distribution centre solves this, in short KDC. Every user has only one long-term key, and he shares it with the centre. If Sara wants to talk to Omar, she asks the centre. It makes a new key, and sends it to her twice: once encrypted for her, and once encrypted for Omar. She passes his part on to him. Now 1000 people need only 1000 long-term keys. The price: everybody must trust the centre, and it must always be there. Kerberos works like this."
+  },
+  {
+   "title": "Master keys and session keys",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The master key only protects other keys",
+    "The session key lives for one conversation"
+   ],
+   "narration": "There are two kinds of keys. The master key lives long, and it only encrypts other keys. A session key is made for one conversation, and is thrown away afterwards. That has two advantages. An attacker gets only a little text under each key. And if he finds a session key, he can read only this one conversation."
+  },
+  {
+   "title": "And public keys?",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "A public key isn't secret",
+    "But is it really hers?"
+   ],
+   "narration": "With public keys, it gets easier, because nobody has to hide them. But a new question comes up: is this really the key of Sara? Trudy can also publish a key and write Sara on it. There were several ideas: a public list, a directory, somebody who answers questions. The best one is a letter of proof that everybody can carry with him: the certificate."
+  },
+  {
+   "title": "The life of a key",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Make, share, use, change, destroy",
+    "Never two jobs for one key"
+   ],
+   "narration": "A key has a life. It must be made with real chance, brought to the right place, used only for one job, changed in time, and really destroyed at the end. In practice, most problems come from here, not from the cipher: a key in a public program, a key that was never changed, or a backup that somebody forgot."
+  },
+  {
+   "title": "Summary: Key distribution",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "n people need n times (n minus 1), divided by 2, keys.",
+    "A KDC needs only one key for each user.",
+    "Master keys protect session keys.",
+    "With public keys, the question is: whose key is it?"
+   ],
+   "narration": "The cipher is the easy part. The keys are the work."
+  }
+ ],
+ "pause_question": {
+  "question": "100 people want to talk in pairs with symmetric keys. How many keys do they need without a centre?",
+  "answer": "100 times 99, divided by 2, so 4950. With a KDC, 100 long-term keys are enough."
+ }
+}

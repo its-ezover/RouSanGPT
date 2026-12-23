@@ -1,0 +1,107 @@
+{
+ "topic": "False senders: SPF, DKIM and DMARC",
+ "video_title": "False senders: SPF, DKIM and DMARC",
+ "aliases": [
+  "email spoofing",
+  "phishing",
+  "SPF",
+  "DKIM",
+  "DMARC",
+  "fake sender",
+  "mail authentication"
+ ],
+ "chapter": 19,
+ "course": "Network Security",
+ "map_id": "email_senders",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "Anybody can be the boss",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The sender of a mail is only text",
+    "SMTP doesn't check it"
+   ],
+   "narration": "In a mail, the sender is only a line of text. SMTP was made for friends, and it doesn't check anything. So everybody can write a mail and put boss at company.example on it. That's how many big frauds begin: a mail from the boss says, please pay this bill today."
+  },
+  {
+   "title": "SPF: which servers may send?",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "A list in DNS",
+    "The receiver compares the IP address"
+   ],
+   "narration": "The company writes a list into its DNS: only these servers send our mail. When a mail arrives, the receiver looks at the IP address it comes from, and compares. That is SPF. It has one weakness. When a mail is forwarded, it comes from another server, and then it doesn't fit any more.",
+   "code": [
+    "$ dig +short TXT company.example",
+    "| \"v=spf1 ip4:203.0.113.25 -all\""
+   ]
+  },
+  {
+   "title": "DKIM: a signature on every mail",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The mail server signs text and sender",
+    "The public key stands in DNS"
+   ],
+   "narration": "With DKIM, the mail server signs every mail that goes out. The public key for it stands in the DNS of the company, so every receiver can check it. The signature travels with the mail, also when it is forwarded. If somebody changes the text on the way, it doesn't fit any more."
+  },
+  {
+   "title": "DMARC: and what if it doesn't fit?",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The name must fit the visible sender",
+    "none, quarantine or reject"
+   ],
+   "narration": "SPF and DKIM only give an answer. DMARC says what should happen with it. The company writes its wish into DNS: do nothing, put it into the spam folder, or don't take it at all. And DMARC closes one more gap: the name that was checked must be the name that you see. The company also gets a report about who sends in its name."
+  },
+  {
+   "title": "What it can't do",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "company.example or cornpany.example?",
+    "A real mailbox in the wrong hands"
+   ],
+   "narration": "All three only protect the exact name. An attacker can simply buy a name that looks similar, with r and n in place of an m, and set up everything correctly. Or he has the password of a real mailbox. So the best protection stays the same: for money, call the person on a number that you already know."
+  },
+  {
+   "title": "Summary: False senders",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "SPF: a list of servers. DKIM: a signature. DMARC: what to do.",
+    "All three use DNS.",
+    "They protect the name, but not from similar names."
+   ],
+   "narration": "Don't trust the sender line. Look twice when it's about money."
+  }
+ ],
+ "pause_question": {
+  "question": "A mail passes SPF, DKIM and DMARC. Is it safe to pay the bill in it?",
+  "answer": "Not for sure. The checks only say that the mail really comes from this name. The name may only look similar, or somebody has the password of the mailbox. Ask on another way."
+ }
+}

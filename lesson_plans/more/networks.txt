@@ -1,0 +1,3 @@
+What the voice says about a section that has no animation, when a whole chapter is played (chapter_lessons.py).
+All sections of these courses are drawn now, so nothing stands here at the moment. This is how it looks:
+the topic after a # sign, and below it the number of the section, a colon, and a few sentences.

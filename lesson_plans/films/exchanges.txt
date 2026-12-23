@@ -1,0 +1,513 @@
+The message exchanges of the course, told like a story: who wants what, and why the other one answers like that.
+(Without an entry here, an exchange of video_tools.SEQUENCES gets captions like "Client → Server: SYN".)
+
+# transport_for_apps/5 timeline | TLS: first TCP, then the secret
+host laptop | Client
+host server | Server
+set {"slope":68,"gap":34}
+> Before anything else, the client opens a normal TCP connection: SYN, SYN ACK, and ACK.
+send "SYN"
+send "SYN ACK" {"from":1,"to":0,"kind":"ack"} +1.3
+send "ACK" +2.6
+> So far, everybody on the way can read everything. Now TLS begins. The client says hello, and which ciphers it knows.
+note 0 "TCP is open"
+gap 12
+send "Client Hello" @hello
+> The server chooses one, and sends its certificate. That is like a passport: it proves who the server is.
+send "Server Hello, Certificate" {"from":1,"to":0,"kind":"ack"} @sends
+note 0 "really the server" "good" @proves
+> With the next message, both sides can calculate the same secret key.
+send "Client Key Exchange"
+note 0 "secret key" "good" @calculate
+note 1 "the same key" "good" @same
+> From now on, both encrypt everything. Only now, your password may go through the line.
+gap 12
+send "Cipher Exchange, Finished"
+send "Cipher Exchange, Finished" {"from":1,"to":0,"kind":"ack"} +1.4
+
+# cookies/0 timeline | HTTP is stateless: the server forgets
+host browser | Browser
+host server | Web server
+> You put a book into your cart. The server says: all right.
+send "add this book to my cart"
+send "all right" {"from":1,"to":0,"kind":"ack"} @says
+> But HTTP is stateless. The server has already forgotten you.
+note 1 "who was that?" "bad" @forgotten
+> So when you ask for your cart, it can only say: whose cart?
+send "show my cart" @ask
+send "whose cart?" {"from":1,"to":0,"kind":"bad"} @whose
+
+# cookies/2 timeline | A cookie in action
+host browser | Browser
+host server | Web server
+host database | Database
+set {"slope":66,"gap":32}
+> This is your first visit. The browser asks for a page, and it has no number to show.
+send "request" @asks
+> So the server makes up a number for you, 1678, and opens an entry for it in its database.
+send "new customer: 1678" {"from":1,"to":2} @1678
+> The answer carries the number: set-cookie, 1678. Your browser writes it down in its cookie file.
+send "set-cookie: 1678" {"from":1,"to":0,"kind":"ack"}
+note 0 "keeps 1678" "good" @writes
+> You come back a week later. Now the browser shows the number with every request.
+send "cookie: 1678" @shows
+> The server looks it up, and finds what is in your cart.
+send "who is 1678?" {"from":1,"to":2} @looks
+send "a book in the cart" {"from":2,"to":1,"kind":"ack"} @finds
+> HTTP itself still forgets everything. But your number brings it all back.
+send "your cart: 1 book" {"from":1,"to":0,"kind":"ack"} @brings
+> By the way, your cookie file has a line for each website. For example 8734 for ebay, and now also 1678 for Amazon.
+light 0 @file
+gap 60 @8734
+note 0 "ebay: 8734" @ebay
+gap 60 @also
+note 0 "shop: 1678" "good" @Amazon
+
+# email/0 timeline | The path of an email
+host laptop | Alice's mail program
+host server | Alice's mail server
+host server | Bob's mail server
+> Alice presses send. Her mail program gives the message to her own mail server.
+send "the message" @gives
+> There it waits in a queue, until Bob's mail server can take it.
+note 1 "in the queue" @queue
+> Then her server opens a TCP connection to Bob's server, and hands the message over, with SMTP.
+send "the message, by SMTP" {"from":1,"to":2} @hands
+> Now it lies in Bob's mailbox. His own computer can be switched off all the time.
+note 2 "in Bob's mailbox" "good" @mailbox
+
+# email/2 timeline | SMTP: the greeting and the addresses
+host server | crepes.fr
+host server | hamburger.edu
+set {"slope":60,"gap":28}
+> Two mail servers talk almost like people. The one that receives says first that it is ready.
+send "220 hamburger.edu" {"from":1,"to":0,"kind":"ack"} @says
+> The other one introduces itself: hello, I'm crepes. Pleased to meet you, comes the answer.
+send "HELO crepes.fr" @hello
+send "250 Hello, pleased to meet you" {"from":1,"to":0,"kind":"ack"} @Pleased
+> Who is the mail from? From Alice. That's fine.
+send "MAIL FROM: <alice@crepes.fr>"
+send "250 Sender ok" {"from":1,"to":0,"kind":"ack"} @That's
+> And who gets it? Bob. He has a mailbox here, so that's fine, too.
+send "RCPT TO: <bob@hamburger.edu>"
+send "250 Recipient ok" {"from":1,"to":0,"kind":"ack"} @fine
+
+# email/3 timeline | SMTP: the message, then QUIT
+host server | crepes.fr
+host server | hamburger.edu
+set {"slope":60,"gap":28}
+> Now the sender says: here comes the data. Go on, says the other one, and end it with a single dot.
+send "DATA"
+send "354 Enter mail, end with a dot" {"from":1,"to":0,"kind":"ack"} @Go
+> Then comes the mail itself, line by line.
+send "Do you like ketchup? How about pickles?"
+> A line with nothing but a dot means: that was all. And the mail is accepted.
+send "."
+send "250 Message accepted" {"from":1,"to":0,"kind":"ack"} @accepted
+> There is no more mail to send. So they say goodbye, and hang up.
+send "QUIT"
+send "221 closing connection" {"from":1,"to":0,"kind":"ack"} @goodbye
+
+# email/4 timeline | HTTP pulls, SMTP pushes
+host browser | Browser
+host server | Web server
+host server | Sending mail server
+host server | Receiving mail server
+> On the Web, you pull. The browser wants something, so it asks for it, and gets it.
+light 0
+send "GET" {"from":0,"to":1} @asks
+send "the page" {"from":1,"to":0,"kind":"ack"} @gets
+> With email, it is the other way round. The server that has the message begins, and pushes it to the next one.
+light 2
+send "the message" {"from":2,"to":3} @pushes
+> Nobody has asked for it. It simply arrives.
+note 3 "new mail!" "good" @arrives
+
+# email/5 timeline | The last step of an email is a pull
+host server | Alice's mail server
+host server | Bob's mail server
+host phone | Bob's phone
+> The message has been pushed to Bob's mail server. There it waits in his mailbox.
+send "the message, by SMTP"
+note 1 "mailbox" @mailbox
+> Could the server push it on to Bob's phone? No, because the phone may be switched off.
+note 2 "off" "bad" @off
+> So the last step is a pull. The phone asks when it is ready: any new mail? That goes over HTTP or IMAP.
+send "any new mail?" {"from":2,"to":1} @asks
+> And the server hands over the message.
+send "the message" {"from":1,"to":2,"kind":"ack"}
+> What arrives looks simple: some header lines, From, To and Subject, then an empty line, and then the text. And with IMAP, the mail stays in folders on the server, so you see the same on every device.
+light 2 @simple
+note 2 "From, To, Subject" "good" @From
+light 1 @folders
+
+# dns/2 timeline | DNS: the local server asks its way through
+host laptop | cis.poly.edu
+host server | Local DNS
+host server | Root DNS
+host server | TLD DNS
+host server | Authoritative DNS
+set {"slope":54,"gap":20}
+> A computer wants to know: where is gaia.cs.umass.edu? It asks only its local DNS server.
+send "gaia...?" {"from":0,"to":1} @where
+> That one doesn't know. So it asks a root server. The root doesn't know it either, but it knows who is responsible for all names with edu at the end.
+send "gaia...?" {"from":1,"to":2} @asks
+send "ask .edu" {"from":2,"to":1,"kind":"ack"} @responsible
+> So the next question goes to the server for edu. And the answer is: ask the server of umass.
+send "gaia...?" {"from":1,"to":3} @question
+send "ask dns.umass.edu" {"from":3,"to":1,"kind":"ack"} @answer
+> This one is the authoritative server. It really has the address.
+send "gaia...?" {"from":1,"to":4}
+send "128.119.245.12" {"from":4,"to":1,"kind":"ack"} @address
+> Now the answer goes back. The computer has asked only once, and the local server has done all the work.
+send "128.119.245.12" {"from":1,"to":0,"kind":"ack"}
+light 0 @once
+light 1 @local
+
+# dns/3 timeline | DNS: passed on from server to server
+host laptop | cis.poly.edu
+host server | Local DNS
+host server | Root DNS
+host server | TLD DNS
+host server | Authoritative DNS
+set {"slope":54,"gap":20}
+> There is a second way, the recursive query. Here the local server says to the root: please find it for me.
+send "gaia...?" {"from":0,"to":1}
+send "find it for me" {"from":1,"to":2} @please
+> The root says the same to the server for edu, and that one says it to the server of umass.
+send "find it for me" {"from":2,"to":3} @same
+send "find it for me" {"from":3,"to":4} @umass
+> Then the address goes all the way back, from hand to hand.
+send "128.119.245.12" {"from":4,"to":3,"kind":"ack"}
+send "128.119.245.12" {"from":3,"to":2,"kind":"ack"} +0.9
+send "128.119.245.12" {"from":2,"to":1,"kind":"ack"} +1.8
+send "128.119.245.12" {"from":1,"to":0,"kind":"ack"} +2.7
+> But now the root servers have much more work. So in practice, the first way is the usual one.
+note 2 "a lot of work" "bad" @work
+
+# dns/4 timeline | DNS caching: the second answer comes at once
+host laptop | First student
+host server | Local DNS
+host laptop | Second student
+> A student asks for gaia.cs.umass.edu. The local server has to ask around, and that takes a moment.
+send "gaia.cs.umass.edu?" {"from":0,"to":1} @asks
+note 1 "asking around..." @around
+> Then it gives the answer, and keeps a copy in its cache, for as long as the TTL allows.
+send "128.119.245.12" {"from":1,"to":0,"kind":"ack"} @answer
+note 1 "kept in the cache" "good" @cache
+> A minute later, another student asks for the same name.
+gap 70
+send "gaia.cs.umass.edu?" {"from":2,"to":1} @asks
+> This time, the answer is there at once. Nobody else had to be asked.
+send "128.119.245.12" {"from":1,"to":2,"kind":"ack"}
+
+# p2p_file_distribution/5 timeline | BitTorrent: a new peer joins the torrent
+host laptop | Alice
+host server | Tracker
+host laptop | Peer A
+host laptop | Peer B
+set {"slope":64,"gap":28}
+> Alice wants the file, too. First she tells the tracker: I'm here. And she gets a list of other peers.
+send "I'm here" {"from":0,"to":1} @tells
+send "a list of peers" {"from":1,"to":0,"kind":"ack"} @list
+> She has nothing yet. So she asks peer A for the rarest piece first, because that one could soon be gone.
+send "the rarest chunk, please" {"from":0,"to":2} @asks
+> Here it is. One piece has 256 kilobytes. Now Alice has something to give, too.
+send "the chunk" {"from":2,"to":0,"kind":"ack"}
+> So she gives it to another peer, just like that. Every 30 seconds, she picks one by chance.
+send "a chunk, for free" {"from":0,"to":3} @gives
+> Peer B likes that, and gives something back. Who gives, gets: that is tit for tat.
+send "a chunk, in return" {"from":3,"to":0,"kind":"ack"} @back
+
+# video_streaming_cdn/1 timeline | DASH: the player picks the quality
+host laptop | Player
+host server | Web server
+set {"slope":60,"gap":26}
+> The server has every video in several qualities, and each one is cut into chunks of a few seconds.
+note 1 "low, middle, high" @qualities
+> First, the player loads the manifest. That is the list of all versions, and where to find them.
+send "GET the manifest" @loads
+send "the list of versions" {"from":1,"to":0,"kind":"ack"} @list
+> It doesn't know yet how fast the line is. So it begins with a chunk of low quality.
+send "GET chunk 1, low" @begins
+send "chunk 1" {"from":1,"to":0,"kind":"ack"} @low
+> That came quickly! So the next chunk may look better.
+note 0 "a fast line" "good" @quickly
+send "GET chunk 2, high" @next
+send "chunk 2" {"from":1,"to":0,"kind":"ack"} @better
+> And when the line gets slow, the player goes down again. The picture gets a little worse, but it doesn't stop.
+send "GET chunk 3, low" @down
+send "chunk 3" {"from":1,"to":0,"kind":"ack"} @picture
+
+# video_streaming_cdn/3 timeline | CDN: DNS sends you to a server nearby
+host laptop | Your computer
+host server | Local DNS
+host server | NetCinema DNS
+host server | KingCDN DNS
+host server | KingCDN server
+set {"slope":54,"gap":20}
+> You click on a film of NetCinema. Your computer asks for the address, and the local DNS server passes the question on.
+send "netcinema?" {"from":0,"to":1} @asks
+send "netcinema?" {"from":1,"to":2} @passes
+> NetCinema doesn't store the film itself. It says: ask at KingCDN instead.
+send "ask KingCDN" {"from":2,"to":1,"kind":"ack"} @ask
+> So the DNS server of KingCDN is asked. It looks where the question comes from, and picks a server close to you.
+send "a1105.kingcdn?" {"from":1,"to":3} @asked
+send "a server near you" {"from":3,"to":1,"kind":"ack"} @picks
+> Your computer gets this address,
+send "its IP address" {"from":1,"to":0,"kind":"ack"}
+> and loads the film from there, chunk by chunk. You never notice that it comes from another company.
+send "HTTP GET" {"from":0,"to":4} @loads
+send "the film, in chunks" {"from":4,"to":0,"kind":"ack"} @chunk
+
+# socket_programming/1 timeline | UDP sockets: an address on every packet
+host laptop | Client
+host server | Server
+> With UDP, there is no connection. So the client writes the server's address on every single message.
+send "sendto(message, server's address)" @writes
+> The server sees who has sent it, and uses this address for its answer.
+note 1 "it's from the client" @sees
+send "sendto(answer, client's address)" {"from":1,"to":0,"kind":"ack"} @answer
+> And if a message gets lost, UDP does nothing. The program must notice it by itself.
+send "sendto(message, server's address)" {"lose":true} @lost
+
+# socket_programming/3 timeline | The echo server and its client
+host laptop | Client
+host server | Server
+set {"slope":62,"gap":28}
+> The server is already running. It listens on port 65432, and waits.
+note 1 "listen: port 65432" @listens
+> The client calls connect. That starts the three-way handshake.
+send "SYN" @connect
+send "SYNACK" {"from":1,"to":0,"kind":"ack"} @starts
+send "ACK" @handshake
+> At the server, accept now gives back a new socket, only for this client.
+note 1 "a new socket" "good" @new
+> The client sends what you type, and the server sends the same bytes back. That is why it is called an echo.
+send "sendall: hello" @sends
+send "sendall: hello" {"from":1,"to":0,"kind":"ack"} @same
+> At the end, the client closes the connection.
+send "close" @closes
+
+# socket_programming/4 timeline | One door to knock at, one socket for each client
+host laptop | Client 1
+host laptop | Client 2
+host server | Welcoming socket
+host server | Socket for client 1
+host server | Socket for client 2
+set {"slope":62,"gap":26}
+> A TCP server has one socket that only says welcome. The first client knocks there.
+send "connect" {"from":0,"to":2} @knocks
+> Then the server makes a new socket, only for this client. From now on, its data goes there.
+gap 24
+send "data" {"from":0,"to":3} @data
+> The second client knocks at the same door, while the first one is still talking.
+gap 24
+send "connect" {"from":1,"to":2} @knocks
+gap 24 @talking
+send "data" {"from":0,"to":3} @talking
+> And it gets a socket of its own, too. So the server can talk to many clients at the same time.
+gap 24
+send "data" {"from":1,"to":4} @own
+
+# tcp_flow_control/2 timeline | When the window is 0
+host laptop | Sender
+host server | Receiver
+set {"slope":62,"gap":30}
+> The program at the receiver is busy, and reads nothing. The buffer fills up. So the receiver says: my window is 0.
+note 1 "buffer full" "bad" @fills
+send "ACK, rwnd = 0" {"from":1,"to":0,"kind":"bad"} @says
+> The sender stops. But how will it ever find out that there is room again?
+note 0 "stop!" "bad" @stops
+> It sends one single byte, again and again. Each answer shows the window of that moment.
+send "1 byte" @byte
+send "ACK, rwnd = 0" {"from":1,"to":0,"kind":"bad"} @answer
+> Then the program reads some data. And now the answer says: there is room for 2000 bytes.
+note 1 "data was read" "good" @reads
+send "1 byte" @now
+send "ACK, rwnd = 2000" {"from":1,"to":0,"kind":"ack"} @room
+> So it goes on, as if nothing had happened.
+send "data"
+send "data" +0.7
+
+# tcp_3_way_handshake/1 timeline | Three steps
+host laptop | Client
+host server | Server
+> The client begins with a SYN. In it is a number that it has picked by chance, x. Its bytes will be counted from there.
+send "SYN, seq = x" @SYN
+> The server answers with a SYNACK. It has picked a number, too, y. And ACK x + 1 means: I have got your x.
+send "SYNACK, seq = y, ACK = x + 1" {"from":1,"to":0,"kind":"ack"} @SYNACK
+note 0 "established" "good" @got
+> The third message says: I have got your y. It may already carry data.
+send "ACK = y + 1" @message
+note 1 "established" "good" @already
+> Now both know that the other one is there, that it wants to talk, and where its numbers begin.
+note 0 "knows y" @other
+note 1 "knows x" @numbers
+
+# tcp_3_way_handshake/4 timeline | Why two steps are not enough
+host laptop | Client
+host server | Server
+> Suppose there were only two messages. The client is long gone, but an old SYN was stuck in the network, and arrives now.
+note 0 "gone" "bad" @gone
+send "an old SYN" @arrives
+> The server answers, and thinks that the connection is open. It waits for data that will never come.
+send "SYN ACK" {"from":1,"to":0,"kind":"ack"} @answers
+note 1 "open, for nobody" "bad" @open
+> With a third message, this is no problem. The client doesn't confirm, so the server gives up after a while.
+note 1 "no ACK, so close it" "good" @gives
+
+# tcp_closing/1 timeline | A FIN and an ACK in each direction
+host laptop | Client
+host server | Server
+set {"slope":70,"gap":44}
+> The client has nothing more to send. So it sends a FIN, and waits for the ACK.
+send "FIN, seq = x" @FIN
+note 0 "FIN WAIT 1" @waits
+> The server confirms it. But it may still have data, and it may still send it.
+send "ACK = x + 1" {"from":1,"to":0,"kind":"ack"} @confirms
+note 1 "CLOSE WAIT" @data
+note 0 "FIN WAIT 2" @still#2
+> When the server has finished, too, it sends its own FIN.
+gap 14
+send "FIN, seq = y" {"from":1,"to":0,"kind":"ack"} @own
+note 1 "LAST ACK" @FIN
+> The client confirms that. Then it waits a little longer, because this last ACK could get lost.
+send "ACK = y + 1" @confirms
+note 0 "TIMED WAIT" @waits
+> After this time, both sides are closed.
+note 1 "CLOSED" "good"
+note 0 "CLOSED" "good" @closed
+
+# dhcp/3 timeline | Four messages to an address
+host laptop | Your laptop
+host server | DHCP server
+> Your laptop has no address, and it knows nobody here. So it shouts to everybody: is there a DHCP server?
+send "DHCP discover (to all)" @shouts
+> A server answers: you can have 223.1.2.4.
+send "DHCP offer: 223.1.2.4" {"from":1,"to":0,"kind":"ack"} @answers
+> There could be several offers. So the laptop says which one it takes. It shouts again, so that the other servers hear it, too.
+send "DHCP request: 223.1.2.4" @takes
+> And the server confirms: this address is yours, for one hour.
+send "DHCP ACK: 223.1.2.4" {"from":1,"to":0,"kind":"ack"} @confirms
+note 0 "223.1.2.4" "good" @yours
+> Before the hour is over, the laptop can ask for more time. And when it is gone, somebody else gets the address.
+send "DHCP request: more time?" @ask
+send "DHCP ACK" {"from":1,"to":0,"kind":"ack"} @time
+
+# icmp/2 timeline | Traceroute: every router reports once
+host laptop | Your computer
+host router | Router 1
+host router | Router 2
+host server | Destination
+set {"slope":64,"gap":30}
+> Traceroute uses a trick. It sends a packet that may live for only one router. The first one throws it away, and reports that, with ICMP.
+send "TTL = 1" {"from":0,"to":1} @sends
+send "TTL expired" {"from":1,"to":0,"kind":"ack"} @reports
+> So you know the first router now. With TTL = 2, the next packet dies one step later, and the second router reports.
+send "TTL = 2" {"from":0,"to":2} @next
+send "TTL expired" {"from":2,"to":0,"kind":"ack"} @reports
+> The third one gets all the way to the destination. But it is for a port where nobody listens.
+send "TTL = 3, a strange port" {"from":0,"to":3} @gets
+> So the destination answers: port unreachable. That's how traceroute knows that it has arrived.
+send "port unreachable" {"from":3,"to":0,"kind":"ack"} @answers
+> And at each stop, it measures the time. So you see every router on the way, and how long the answer took.
+gap 40
+note 0 "3 lines" "good" @measures
+
+# network_management/2 timeline | SNMP: ask, or be told
+host laptop | Managing server
+host router | Agent (router)
+> The manager can ask: how many packets have you dropped? The agent looks into its MIB, and answers.
+send "GetRequest: dropped packets?" @how
+send "Response: 17" {"from":1,"to":0,"kind":"ack"} @answers
+> It asks every device like this, every few minutes. That is polling.
+send "GetRequest" @asks
+send "Response" {"from":1,"to":0,"kind":"ack"} @minutes
+> But when a link breaks, nobody wants to wait for the next question.
+note 1 "a link is down!" "bad" @breaks
+> So the agent reports it by itself, at once. That is a trap.
+send "Trap: link down" {"from":1,"to":0,"kind":"bad"} @reports
+> All this is SNMP, the Simple Network Management Protocol. And it can do more than ask: with a SetRequest, the manager changes a value in the device.
+gap 40 @SNMP
+send "SetRequest: port 3 off" {"kind":"warn"} @SetRequest
+send "Response: done" {"from":1,"to":0,"kind":"ack"} @device
+> SNMP uses UDP. The messages are short, and if a question gets lost, the manager simply asks again.
+gap 40 @UDP
+send "GetRequest" {"lose":true} @lost
+send "GetRequest, again" @again
+
+# mac_and_arp/6 timeline | Ask once, then remember
+host laptop | Host A
+host laptop | Host B
+> Look at the addresses. The question goes to a MAC address with only F's in it. That means: everybody, please read this.
+send "ARP: who has 137.196.7.14?" @question
+note 0 "to FF-FF-FF-FF-FF-FF" @F's
+> The answer goes only to A. Nobody else has to read it.
+send "ARP: 58-23-D7-FA-20-B0" {"from":1,"to":0,"kind":"ack"} @answer
+> A keeps the pair in its ARP table, so the next packets can go at once.
+note 0 "in the ARP table" "good" @table
+send "data" @packets
+send "data" @once
+> After some minutes, the entry is deleted. If B ever gets a new card, the old address would be wrong.
+note 0 "deleted" "bad" @deleted
+
+# day_in_the_life/8 timeline | The whole day, part 1: getting connected
+host laptop | Laptop
+host router | Router
+host server | DNS server
+set {"slope":60,"gap":26}
+> Once more, from the beginning. DHCP: the laptop gets an address, and hears who the router and the DNS server are.
+send "DHCP request" @DHCP
+send "DHCP ACK" {"from":1,"to":0,"kind":"ack"} @gets
+> ARP: it finds out the router's MAC address. Without it, not one frame could leave the room.
+send "ARP query" @ARP
+send "ARP reply" {"from":1,"to":0,"kind":"ack"} @MAC
+> DNS: a name becomes an address. This question already travels through other networks.
+send "www.google.com?" {"from":0,"to":2} @DNS
+send "64.233.169.105" {"from":2,"to":0,"kind":"ack"} @address
+
+# day_in_the_life/9 timeline | The whole day, part 2: fetching the page
+host laptop | Laptop
+host server | Web server
+> TCP: three short messages, and the connection is open.
+send "SYN" @TCP
+send "SYNACK" {"from":1,"to":0,"kind":"ack"} @short
+send "ACK" @connection
+> HTTP: one request, and the page comes back.
+send "GET the page" @request
+send "the page" {"from":1,"to":0,"kind":"ack"} @page
+> All of that takes less than a second.
+note 0 "Google is open" "good" @less
+
+# network_security_model/0 timeline | A secret for two
+host server | Trusted third party
+host person | Alice
+host person | Opponent
+host person | Bob
+set {"slope":60,"gap":22}
+> Somebody whom both trust gives the same secret key to Alice and to Bob.
+send "the secret key" {"from":0,"to":1} @Alice
+gap 20 @Bob
+send "the same key" {"from":0,"to":3} @Bob
+> Alice encrypts her message with this key, and sends it over the Internet.
+gap 20
+send "x7#kQ9..." {"from":1,"to":3,"kind":"warn"} @sends
+> The opponent sits on the line, and sees everything. But without the key, it is only nonsense.
+gap 14
+note 2 "x7#kQ9...?" "bad" @sees
+> Bob has the key. So for him, it is a message again.
+note 3 "Hi Bob!" "good" @again
+
+# rsa/0 timeline | An open lock for everybody
+host person | You
+host person | Stranger
+> Your public key is like an open lock. You give it to a stranger, and everybody may see it.
+send "public key (e, n)" @give
+> The stranger locks a message with it. From now on, not even the stranger can open it.
+note 1 "locked" "good" @locks
+send "the locked message" {"from":1,"to":0,"kind":"ack"} @open
+> Only you have the private key, d. So only you can read it.
+note 0 "opened with d" "good" @read
+
+

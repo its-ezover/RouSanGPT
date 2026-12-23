@@ -718,6 +718,7 @@ check("frames: a held frame is the very same picture (its bytes are reused)",
 from PIL import Image  # noqa: E402
 
 import animation_tools  # noqa: E402
+import spoken  # noqa: E402
 import tts  # noqa: E402
 import video_fx  # noqa: E402
 
@@ -790,16 +791,16 @@ for bad in (["5"], ["3", "0", "1"], ["3", "1", "4"]):
         check(f"router picture: {bad} is refused", True)
 
 check("voice: an IP address with its prefix is said in parts",
-      tts.say_in_full("Send it to 200.23.16.0/21.")[0] == "Send it to 200 dot 23 dot 16 dot 0 slash 21.")
+      spoken.speech("Send it to 200.23.16.0/21.") == "Send it to two hundred dot twenty-three dot sixteen dot zero, slash twenty-one.")
 check("voice: bit strings are said digit by digit, in fours",
-      tts.say_in_full("The bits 11001000 00010111.")[0] == "The bits 1 1 0 0, 1 0 0 0, 0 0 0 1, 0 1 1 1.")
+      spoken.speech("The bits 11001000.") == "The bits one one zero zero, one zero zero zero.")
 check("voice: a short bit string after 'generator' is bits; a year and a decimal stay numbers",
-      tts.say_in_full("The generator 1001 in 1970 and 3.14.")[0] == "The generator 1 0 0 1 in 1970 and 3.14.")
+      spoken.speech("The generator 1001 in 1970 and 3.14.") == "The generator one zero zero one in nineteen seventy and three point one four.")
 check("voice: a MAC address is said pair by pair",
-      tts.say_in_full("It is 1A-2F-BB-76-09-AD.")[0] == "It is 1 A, 2 F, B B, 7 6, 0 9, A D.")
+      spoken.speech("Its address is 1A-2F-BB-76-09-AD.") == "Its address is one A, two F, B B, seven six, zero nine, A D.")
 check("voice: the timing comes back under the address as written (captions and pointers still match)",
-      tts._restore([("to", 0, 1), ("10", 1, 2), ("dot", 2, 3), ("0", 3, 4), ("dot", 4, 5), ("0", 5, 6), ("dot", 6, 7),
-                    ("1", 7, 8)], tts.say_in_full("to 10.0.0.1")[1]) == [("to", 0, 1), ("10.0.0.1", 1, 8)])
+      tts.align([("to", 0, 1), ("ten", 1, 2), ("dot", 2, 3), ("zero", 3, 4), ("dot", 4, 5), ("zero", 5, 6), ("dot", 6, 7),
+                 ("one", 7, 8)], spoken.read("to 10.0.0.1")) == [("to", 0, 1), ("10.0.0.1", 1, 8)])
 
 flow = scene(diagram_type="flowchart", topology_dot='digraph { rankdir=LR; node [shape=box]; A [label="Datagram '
              'arrives"]; B [label="Look up"]; A -> B [label="check"]; }')
@@ -1336,8 +1337,8 @@ check("new figure: their headings get them (not the router or HOL drawing)",
       video_tools._pictures_in("Switching fabrics")[0] == "explainer:switching_fabrics"
       and video_tools._pictures_in("Buffer management and packet scheduling")[0] == "explainer:packet_scheduling")
 
-check("length: an address counts as the words the voice says (200 dot 23 dot 16 dot 0 slash 21)",
-      video_beats.spoken_words("Check 200.23.16.0/21 now.") == 11)
+check("length: an address counts as the words the voice says (two hundred dot twenty-three ...)",
+      video_beats.spoken_words("Check 200.23.16.0/21 now.") == 12)
 lpm_s = scene(title="LPM", diagram_type="anim_explainer", explainer_kind="longest_prefix_match")
 wordy_rows = [beat("A router picks the most specific entry for an address.")] + [
     beat(f"Entry 200.23.{16 + k}.0/2{k} for link {k}: 200.23.24.170 is checked against 200.23.{16 + k}.0/2{k}, "

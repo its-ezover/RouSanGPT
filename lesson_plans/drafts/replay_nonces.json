@@ -1,0 +1,104 @@
+{
+ "topic": "Proving who you are without sending the password",
+ "video_title": "Proving who you are without sending the password",
+ "aliases": [
+  "challenge-response",
+  "nonce",
+  "replay attack",
+  "authentication protocol",
+  "mutual authentication",
+  "remote user authentication"
+ ],
+ "chapter": 16,
+ "course": "Network Security",
+ "map_id": "replay_nonces",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "Just say your name?",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "A name proves nothing",
+    "An address can be false",
+    "A password can be heard"
+   ],
+   "narration": "Omar sits at a computer and gets a message: I am Sara. That proves nothing, everybody can write it. Maybe her IP address helps? No, it can be false. Then she should send her password! But somebody could listen. So let us go step by step, until it is safe."
+  },
+  {
+   "title": "Encrypt it, and it is still not enough",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Trudy doesn't understand it",
+    "But she can play it again"
+   ],
+   "narration": "Now Sara encrypts her password. Trudy can't read it any more. But she doesn't have to. She records the encrypted message, and tomorrow she sends exactly the same bytes. The computer decrypts them, finds the right password, and lets her in. This is a replay attack. The message was real, but it was old."
+  },
+  {
+   "title": "A question that is new every time",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Nonce: a number used only once",
+    "The answer proves that she has the key now"
+   ],
+   "narration": "The solution: Omar asks a question that nobody has ever asked. He sends a random number, 7291. Sara encrypts it with their shared key, and sends it back. Only somebody with the key can do that. And an old answer doesn't help Trudy, because tomorrow the number is a different one. Such a number is called a nonce: a number used only once. The key itself was never on the way."
+  },
+  {
+   "title": "Both sides",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Who tells Sara that this is Omar?",
+    "Each side asks its own question"
+   ],
+   "narration": "One direction is not enough. A false server could ask Sara questions, too. So she sends a number of her own, and Omar has to answer. That is mutual authentication. Be careful here: the two answers must look different. Otherwise Trudy opens a second connection, and lets Omar answer his own question."
+  },
+  {
+   "title": "Or with a clock",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "A timestamp makes a message fresh",
+    "Then the clocks must agree"
+   ],
+   "narration": "In place of a random number, you can write the time into the message. Everything older than five minutes is thrown away. That saves one message. But now all computers need the same time, and somebody could set a clock wrong. Kerberos works with timestamps, so there, a wrong clock is a common reason why nobody can log in."
+  },
+  {
+   "title": "Summary: Proving who you are",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "An encrypted password can be played again.",
+    "A nonce makes every login different.",
+    "The key is used, but never sent.",
+    "Both sides have to prove themselves."
+   ],
+   "narration": "A good proof is worth nothing the next day."
+  }
+ ],
+ "pause_question": {
+  "question": "Trudy records a login with challenge and response. Why can't she use it tomorrow?",
+  "answer": "Tomorrow the server sends another random number. The old answer belongs to the old number, so it doesn't fit."
+ }
+}

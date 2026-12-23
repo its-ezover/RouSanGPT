@@ -53,6 +53,21 @@ import mascot  # noqa: E402
 
 assert mascot.available(), "the mascot's pictures (assets/mascot) are missing"
 print("mascot pictures: ok")
+import chapter_lessons  # noqa: E402
+import course_guide  # noqa: E402
+import guide_films  # noqa: E402
+import lesson_player  # noqa: E402
+import natural_voice  # noqa: E402
+import practice  # noqa: E402
+
+assert all(lesson_player.ready(topic)["voice"] for topic in lesson_player.every()), "a live lesson has no voice (lesson_plans/live/voice)"
+assert all(lesson_player.ready(name)["voice"] for name in chapter_lessons.extras()), "a piece of a whole chapter has no voice"
+assert len(course_guide.topics()) >= 245 and guide_films.written() and practice.topics(), "the course guide is not complete"
+import courses  # noqa: E402
+import app_paths  # noqa: E402
+assert courses.read(app_paths.CODE_DIR / "courses" / "_example")["topics"], "the example course is missing"
+assert natural_voice.sounds("packet") == "pˈækət", "the voice's dictionary (assets/voice) is missing"
+print("lessons, course guide and voice dictionary: ok")
 knowledge.count()
 
 # 4. precompile, so the first start is faster

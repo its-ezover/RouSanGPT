@@ -1,0 +1,141 @@
+{
+ "topic": "The stack, byte by byte",
+ "video_title": "The stack, byte by byte",
+ "aliases": [
+  "stack frame",
+  "stack layout",
+  "frame pointer",
+  "rbp ebp",
+  "saved return address",
+  "gdb info frame",
+  "little endian",
+  "call stack",
+  "how a function returns"
+ ],
+ "chapter": 3,
+ "course": "Information Security Lab",
+ "map_id": "stack_frame",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "A pile that grows downwards",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Every call puts a new frame on the pile",
+    "Every return takes it away",
+    "The newest frame has the smallest address"
+   ],
+   "narration": "Every time a program calls a function, it needs a place for it: for its variables, and for the way back. That place is called a frame, and all frames lie on a pile, the stack. The newest one is always on top. There is one thing that confuses everybody at first: this pile grows downwards in memory. So a new frame has a smaller address than the old one."
+  },
+  {
+   "title": "What is in one frame?",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The box and other variables of the function",
+    "The old frame pointer",
+    "The return address"
+   ],
+   "narration": "Look into one frame, from the small address to the large one. First come the variables of the function, for example a box with twelve places. Then comes a note where the frame before begins, the old frame pointer. And after that comes the return address. It says where the program goes on when this function is finished. Remember this order, because the whole exercise depends on it."
+  },
+  {
+   "title": "See it yourself with gdb",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "break stops the program at a line",
+    "info frame shows where everything stands"
+   ],
+   "narration": "You don't have to believe it, you can look. The debugger gdb stops your program in the middle of the function. Then ask it where the box is, and where the return address is. In this example, the box begins at 93f4, and the return address stands at 9408. In hex, that is 14 more, so twenty bytes: twelve for the box, and eight for the frame pointer.",
+   "code": [
+    "$ gdb ./box",
+    "| (gdb) break 7",
+    "| (gdb) run hello",
+    "| (gdb) print &box",
+    "| $1 = (char (*)[12]) 0x7fffffff93f4",
+    "| (gdb) info frame",
+    "| Saved registers:",
+    "|  rbp at 0x7fffffff9400, rip at 0x7fffffff9408"
+   ]
+  },
+  {
+   "title": "Writing goes upwards",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The pile grows down, but a text is written up",
+    "So a text that is too long runs towards the return address"
+   ],
+   "narration": "Now put two things together. The pile grows downwards, but a text is written upwards, letter after letter, to larger addresses. And what stands at the larger addresses? The frame pointer and the return address. So a text that is too long doesn't run into an empty place. It runs straight into the note with the way back. If the pile grew the other way, this mistake would be much less dangerous."
+  },
+  {
+   "title": "The numbers stand backwards",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Little endian: the smallest byte first",
+    "\"hell\" looks like 6c6c6568"
+   ],
+   "narration": "In gdb, you see something strange. The box contains the word hello, but the first number is 6c 6c 65 68. Read it from the back: 68 is h, 65 is e, and 6c is l. Intel processors store the smallest byte of a number first. That is called little endian. So whenever you read an address in memory byte by byte, you read it from the back.",
+   "code": [
+    "| (gdb) x/2xw box",
+    "| 0x7fffffff93f4:\t0x6c6c6568\t0x0000006f"
+   ]
+  },
+  {
+   "title": "In the lab, step by step",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "You find the return address of your own program"
+   ],
+   "narration": "What you should see: the distance grows with the box, but not always by the same number, because the compiler likes to round up. In 32-bit programs, the frame pointer and the return address have four bytes each, and in 64-bit programs, eight. For the report, put your drawing next to the output of gdb.",
+   "steps": [
+    "Compile the program from the exercise with -g, so gdb knows the names.",
+    "Stop inside the function with break, and start the program with a short text.",
+    "Write down the address of the box, and the two addresses from info frame.",
+    "Subtract them. Draw the frame on paper, with all distances.",
+    "Make the box larger in the source, compile again, and look at the distances once more."
+   ]
+  },
+  {
+   "title": "Summary: the stack",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Every call puts a frame on the pile.",
+    "In it: variables, old frame pointer, return address.",
+    "The pile grows down, but a text is written up.",
+    "gdb shows all of it with info frame."
+   ],
+   "narration": "Draw the frame on paper first. Then the exercise is easy."
+  }
+ ],
+ "pause_question": {
+  "question": "The box begins at address 100 and has 12 places. The frame pointer has 8 bytes. At which address does the return address begin?",
+  "answer": "At 120: 100 plus 12 for the box plus 8 for the frame pointer."
+ }
+}

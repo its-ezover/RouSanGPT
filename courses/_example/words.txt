@@ -1,0 +1,12 @@
+// What the voice says about a section without an animation, when a whole chapter is played as one lesson.
+// The number is the section. The first one is 0.
+
+# wn_hidden_terminal
+0: On a cable, everybody hears everybody. Radio is different: it gets weaker with every meter. So when you hear nothing, perhaps somebody is sending, and he's only too far away.
+2: On a cable, the sender notices a collision and stops. On Wi-Fi, it can't, because the collision happens at the receiver. So the receiver sends an answer for every packet.
+3: Draw it on paper: the access point in the middle, one circle around Anna, and one around Ben. The place where both circles meet is the place where the packets destroy each other.
+
+# wn_csma_ca
+0: Ethernet notices a collision and stops. Wi-Fi can't notice it. So it does everything it can to avoid one, and that means: everybody waits a little.
+2: Now add everything up. 1000 of 1320 microseconds are for the packet, that's about three quarters. The rest is waiting and answering.
+3: For a large packet, the laptop can ask first. The answer comes from the access point, and everybody around it hears that. So the hidden terminal keeps quiet, too.

@@ -1,0 +1,137 @@
+{
+ "topic": "Securing old systems with a tunnel",
+ "video_title": "Securing old systems with a tunnel",
+ "aliases": [
+  "securing legacy systems",
+  "ssh tunnel",
+  "port forwarding",
+  "stunnel",
+  "tls wrapper",
+  "telnet is not safe",
+  "NES553 lab 3",
+  "security lab 3"
+ ],
+ "chapter": 1,
+ "course": "Network Security Lab",
+ "map_id": "secure_tunnels",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "The old program that nobody can change",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Telnet, FTP, HTTP: everything in plain text",
+    "The machine is old, but it is still needed"
+   ],
+   "narration": "In many companies, there is a machine that works perfectly and is twenty years old. It only speaks Telnet, FTP or HTTP. Everybody on the way can read the password. Nobody can change the program any more, because the company that wrote it doesn't exist. You can't throw it away, and you can't leave it as it is. So you have to protect it from outside."
+  },
+  {
+   "title": "Put it into a tunnel",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The old program talks only to its neighbour",
+    "The tunnel encrypts the way between"
+   ],
+   "narration": "The idea is simple. You leave the program as it is, but it no longer talks over the network. It talks to a small helper on the same computer. This helper encrypts everything, and sends it to a second helper at the other end. That one decrypts it, and gives it to the old server. Both old programs notice nothing. Between them, there is only encrypted data."
+  },
+  {
+   "title": "With SSH, in one line",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "-L my port : target : its port",
+    "Then use localhost"
+   ],
+   "narration": "SSH can do that. The option -L opens a port on your own computer, here 8080. Everything that goes in there travels through the SSH connection, and comes out on the server, at port 80. So you open http://localhost:8080 in your browser, and you see the old web page, encrypted on the whole way. You need an account on the server, and nothing has to be installed.",
+   "code": [
+    "$ ssh -L 8080:localhost:80 sara@old-server"
+   ]
+  },
+  {
+   "title": "With TLS in front of it: stunnel",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "stunnel listens on a safe port",
+    "It gives everything to the old port"
+   ],
+   "narration": "If many people use the old service, you put the helper on the server itself. The program stunnel listens on a new port and speaks TLS there. Everything it gets, it decrypts and gives to the old program on the same machine. It needs a certificate, like every web server with HTTPS.",
+   "code": [
+    "| [web]",
+    "| accept  = 443",
+    "| connect = 127.0.0.1:80",
+    "| cert    = /etc/stunnel/server.pem"
+   ]
+  },
+  {
+   "title": "Close the old door",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The old port only for localhost",
+    "Or the tunnel is useless"
+   ],
+   "narration": "Now comes the step that many people forget. If port 80 is still open for everybody, nobody is forced to use the tunnel. So the old service must only listen to its own computer, or the firewall blocks its port from outside. Then check it from another machine. In Wireshark, you should see only encrypted data. The old mistakes in the program are still there, but strangers can't reach them any more.",
+   "code": [
+    "$ sudo iptables -A INPUT -p tcp --dport 80 ! -i lo -j DROP"
+   ]
+  },
+  {
+   "title": "In the lab, step by step",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Show it before and after"
+   ],
+   "narration": "What you should see: in the first recording, you can read every word. In the second one, there is only SSH on port 22. If the tunnel says connection refused, the web page isn't running, or it listens on another port. The tunnel ends on the old machine, so localhost in the command means the old machine, not yours.",
+   "steps": [
+    "Start a small web page on the old machine, one without encryption.",
+    "Record the traffic with Wireshark on the second machine, and open the page. Read the text of the page in the recording.",
+    "Build the SSH tunnel.",
+    "Open the page again, but this time through the local end of the tunnel.",
+    "Look at the recording. Which port do you see now, and what can you read?",
+    "Close port 80 for everybody except the machine itself, and show that only the tunnel still works."
+   ]
+  },
+  {
+   "title": "Summary: securing old systems",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Old protocols send everything in plain text.",
+    "A tunnel encrypts the way, and the old program stays as it is.",
+    "ssh -L is quick, and stunnel is for many users.",
+    "Close the old port from outside."
+   ],
+   "narration": "You can't repair the old program, so you change the way to it."
+  }
+ ],
+ "pause_question": {
+  "question": "You built a tunnel with stunnel on port 443. A colleague still logs in on port 80, in plain text. What did you forget?",
+  "answer": "To close the old port for everybody outside. Only the computer itself may reach port 80, then everybody has to use the tunnel."
+ }
+}

@@ -107,6 +107,42 @@ jobs:
       - name: How the app teaches (quick check, pauses, comparisons, no wrong numbers)
         run: python tests/test_teaching.py
 
+      - name: The tutor (short rules, lessons as the source, pictures in answers, check questions)
+        run: python tests/test_tutor.py
+
+      - name: The natural voice, reading rules and live lessons
+        run: python tests/test_overhaul.py
+
+      - name: The course guide, its animations and the practice questions
+        run: python tests/test_guide.py
+
+      - name: Whole chapters as one lesson
+        run: python tests/test_chapters.py
+
+      - name: Lessons that the AI makes about something new (the AI is faked)
+        run: python tests/test_own_lessons.py
+
+      - name: The student's own slides next to every topic
+        run: python tests/test_your_slides.py
+
+      - name: A chapter slide by slide, past exams, animations inside the chat (the AI is faked)
+        run: python tests/test_slide_tour.py
+
+      - name: Marked words, stickers, and choosing a local model
+        run: |
+          python tests/test_marked.py
+          python tests/test_stickers.py
+          python tests/test_local_ai.py
+
+      - name: Adding a course (the example, every kind of mistake, and the app with it)
+        run: python tests/test_add_course.py
+
+      - name: The "Try it yourself" labs (their networks and numbers)
+        run: node tests/test_labs.js && node tests/test_packo.js
+
+      - name: Every drawing of the lessons and animations in a browser (no text cut off or covered)
+        run: python tests/check_pictures.py --shots screenshots
+
       - name: The phone app (with the files it shares with the PC app)
         run: |
           python android/copy_tools.py
@@ -115,6 +151,9 @@ jobs:
 
       - name: Web page scripts parse (one syntax error stops the whole page)
         run: python tests/test_web_page.py
+
+      - name: How the page shows an answer (numbered steps, lists, code)
+        run: python tests/test_page_text.py
 
       - name: The web page in a browser
         run: python tests/ui_test.py --shots screenshots

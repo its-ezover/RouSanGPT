@@ -1,0 +1,124 @@
+Questions about ideas for more topics of the three labs. The format is explained in networks_1_3.txt.
+
+# packet_tracer_simulation
+? You follow a ping from PC1 through a router to PC2. What is new on the second link?
++ both MAC addresses | Every link gets a new frame, so the router writes new MAC addresses.
+- both IP addresses | The packet goes the whole way, so they stay the same.
+- the MAC and the IP addresses | Only the frame is new. The IP addresses belong to the packet.
+- nothing, the router only passes it on | A router throws the old frame away and makes a new one.
+! Which addresses are for the next step only?
+? A switch has just been turned on. PC1 sends one ARP question. What does the switch know after it?
++ the MAC address and port of PC1 | It learns from the sender of every frame.
+- the MAC address and port of PC2 | PC2 hasn't sent anything yet.
+- the addresses of all computers | It only learns from those who send something.
+- the IP address of PC1 | A switch doesn't look at IP addresses.
+? An envelope with an ARP question gets a red cross at PC3. What does that mean?
++ PC3 is not meant, and throws it away | The question goes to everybody, but only one computer answers.
+- the cable to PC3 is broken | Then the envelope would never arrive there.
+- PC3 has a wrong address | It has another address, and that's right.
+- the ping has failed | The ping hasn't even started. First comes ARP.
+
+# packet_tracer_bgp
+? R1 is in AS 65001, and R2 is in AS 65002. What do you write on R1 behind remote-as?
++ 65002 | It is the number of the neighbour.
+- 65001 | That is your own number. It stands behind router bgp.
+- the address of R2 | The address stands behind neighbor.
+- the network of R2 | R2 announces its network itself.
+! Remote means: on the other side.
+? show ip bgp summary shows the word Active behind the neighbour. What does that mean?
++ the router is still trying to connect | A working connection shows a number there.
+- the connection works | It sounds like it, but then a number would stand there.
+- the neighbour has sent no networks | Then a 0 would stand there.
+- BGP is turned off | Then there would be no line for this neighbour.
+? You wrote the command network with the wrong mask. What happens?
++ R1 says nothing about this network | The network with this mask isn't in its routing table.
+- R1 shows an error | It doesn't. That's why this mistake is hard to find.
+- R1 repairs the mask itself | The mask must be exactly the one from the routing table.
+- the connection to the neighbour ends | The connection stays, only the network is missing.
+
+# wireshark_udp
+? The field Length of a UDP packet says 45. How many bytes of data are in it?
++ 37 | 45 minus the 8 bytes of the header.
+- 45 | The length counts the header, too.
+- 53 | The header is already in the 45.
+- 25 | The header of TCP has 20 bytes. The one of UDP has 8.
+! The header of UDP always has the same size.
+? A DNS question goes from port 51514 to port 53. Which ports does the answer have?
++ from 53 to 51514 | The answer goes back, so the ports are swapped.
+- from 51514 to 53 | That is the question again.
+- from 53 to 53 | Your program waits at port 51514.
+- from 53 to a new port | Then your program would never get it.
+? You see the same DNS question three times, with the same Transaction ID. What has happened?
++ no answer came, and your computer asked again | The program repeats it. UDP can't do that.
+- UDP has sent it again | UDP doesn't notice a loss at all.
+- three programs ask for the same name | Then the IDs would be different.
+- it's the handshake of UDP | UDP has no handshake.
+
+# real_routers
+? The router is new and has no IP address. How do you reach it?
++ with the console cable | It goes directly to the port Console, and needs no address.
+- with SSH | For that, the router needs an address and a password first.
+- with ping | Ping needs an address, and it can't configure anything.
+- with a cable to a normal network port | Without an address, nobody answers there.
+? Before the restart, the router asks: Save? You want an empty router. What do you say?
++ no | Otherwise, it saves the old configuration that is still running.
+- yes | Then the old configuration is back after the restart.
+- it doesn't matter | It does: with yes, the old configuration is written again.
+- first yes, then no | One yes is enough to bring it back.
+? The serial port is up, but the line behind it is down. What did you probably forget?
++ clock rate on the DCE side | Without a clock, the two ends can't talk.
+- the default gateway | That's for PCs.
+- clock rate on both sides | Only the DCE side gives the clock.
+- a route | Routes come later. The line is a matter of the cable.
+
+# lab_setup
+? You have broken your virtual machine in an exercise. What is the fastest way out?
++ go back to the snapshot | After a minute, everything is like before.
+- install your own computer again | Your own computer isn't broken. That's the idea of a virtual machine.
+- repair every setting by hand | You can, but it takes hours.
+- download everything again | That works, but you lose all your files.
+? Where may you try out a port scan?
++ on your own virtual machines | They belong to you, and nothing leaves your computer.
+- in the Wi-Fi of the university | It doesn't belong to you, and you have no permission.
+- on the website of a friend, for fun | You need written permission, and the server often belongs to somebody else.
+- anywhere, as long as you break nothing | A scan of a foreign network can already be a crime.
+? An exercise needs four computers. What does it use?
++ containers inside one virtual machine | Small computers that share one Linux.
+- four virtual machines, always | It works, but it needs a lot of memory.
+- four real computers | You don't need them for this lab.
+- four users on one computer | They would all have the same network address.
+
+# linux_permissions
+? What does chmod 640 mean?
++ owner: read and write, group: read, others: nothing | 6 is 4 plus 2, and 4 is read.
+- owner: everything, group: read, others: nothing | Everything would be 7.
+- owner: read and write, group: read, others: read | The last digit is 0, so they have nothing.
+- owner: read, group: write, others: nothing | 6 is read and write together, and 4 is read.
+! Read is 4, write is 2, execute is 1.
+? Omar may not read a file, but he can delete it. Why?
++ he may write in the folder | Deleting changes the folder, not the file.
+- he may write in the file | Writing changes the content. For deleting, the folder counts.
+- he is one of the others | That alone gives him nothing.
+- it's a mistake of Linux | It is meant like that. In /tmp, the sticky bit protects your files.
+? The umask is 022. Which rights does a new file get?
++ 644 | 666, and the group and the others lose the right to write.
+- 755 | That's a new folder: it begins with 777.
+- 022 | The umask says what is taken away, not what is left.
+- 666 | The umask takes the right to write away from group and others.
+
+# dns_attack
+? Why is a false answer in the DNS server of a university so dangerous?
++ the server keeps it, and gives it to everybody | The lie stays in the cache for hours.
+- it breaks the server | The server works well. That's why nobody notices.
+- it changes the real entry of the domain | The real entry stays the same. Only this cache is wrong.
+- everybody must change their password | Nobody has lost a password yet.
+? What does the attacker from far away have to guess today?
++ the number of the question and the port | Both must be right, and he must be fast.
+- only the number of the question | That was enough before 2008.
+- the password of the server | He doesn't log in anywhere.
+- the address of the real server | Everybody knows that one.
+? Kaminsky asked for names that don't exist. What was the advantage?
++ every name is a new chance, without waiting | None of them is in the cache.
+- the server doesn't check such names | It checks them like all others.
+- there is no real answer | There is one: this name doesn't exist. But then he takes the next name.
+- such answers need no number | Every answer needs the right number.

@@ -1,0 +1,390 @@
+Silent animations for chapter 13 of the cryptography course (access control and authentication). The format: docs/lessons.md.
+
+# authentication_factors/0 board | Two questions at the airport
+set {"area":[150,200,1620,560]}
+box p .09 .5 240 130 | Sara
+box a .37 .5 330 150 | who are you? | authentication {"kind":"accent"}
+box b .7 .5 330 150 | what may you do? | authorization {"kind":"warn"}
+box x .95 .1 200 110 | gate 5 {"hidden":true,"kind":"good"}
+box y .95 .9 200 110 | the cockpit {"hidden":true,"kind":"bad"}
+> Sara is at the airport. The first question is: who are you? She shows her passport.
+light p @Sara
+arrow p a @first
+note a "passport" "good" @passport
+light a @passport
+> That is authentication. But it doesn't say yet where she may go.
+light a @authentication
+arrow a b @where
+> Now her boarding pass counts. It says that she may enter gate 5.
+note b "boarding pass" "good" @boarding
+arrow b x @enter
+show x @gate
+> But she may not enter the cockpit. That is authorization: what are you allowed to do?
+arrow b y @enter
+show y @cockpit
+light b @authorization
+
+# authentication_factors/1 table | Know, have, are
+columns proof | example | what can go wrong
+cells you know it | password, PIN | you forget it, or somebody guesses it
+cells you have it | card, phone | you lose it
+cells you are it | fingerprint, face | nobody can give you a new one
+> There are three kinds of proof. The first one is something you know, like a password. But you can forget it.
+cell 1 1 @know
+cell 1 2 @password
+cell 1 3 @forget
+> The second one is something you have, like a bank card. But you can lose it.
+cell 2 1 @have
+cell 2 2 @card
+cell 2 3 @lose
+> The third one is something you are, like your fingerprint. If somebody copies it, you can't get a new one.
+cell 3 1 @are
+cell 3 2 @fingerprint
+cell 3 3 @copies
+mark 3 3 bad @new
+> Best of all are two different kinds together.
+mark 1 1 good @two
+mark 2 1 good @two+0.4
+
+# password_choice/0 table | The same number, but not the same strength
+columns secret | possibilities | what an attacker tries
+cells key with 64 bits | 2^64 | about 2^63
+cells password, 8 characters | 256^8 = 2^64 | a list of popular words
+> A random key with 64 bits: there are 2 to the 64 of them, and an attacker has to try about half.
+cell 1 1
+cell 1 2 @64#2
+cell 1 3 @half
+mark 1 3 good @half+0.3
+> A password with 8 characters could have just as many possibilities. It's exactly the same number.
+cell 2 1
+cell 2 2 @many
+mark 1 2 accent @same
+mark 2 2 accent @same
+> But people don't choose at random. They take names, words and birthdays.
+cell 2 3 @names
+> So the attacker only tries a short list, and he is often lucky.
+mark 2 3 bad @short
+
+# password_choice/2 table | Three groups choose their passwords
+columns group | the rule | cracked | to remember
+cells A | 6 characters, one no letter | 30 % | easy
+cells B | from a sentence | 10 % | easy
+cells C | 8 random characters | 10 % | hard
+> Group A got a simple rule: at least 6 characters, and one of them is no letter. 30 percent were cracked.
+cell 1 1
+cell 1 2 @rule
+cell 1 3 @30
+mark 1 3 bad @cracked
+cell 1 4 @cracked+0.4
+> Group B took the first letters of a sentence. Only 10 percent were cracked, and they are easy to remember.
+cell 2 1
+cell 2 2 @sentence
+cell 2 3 @10
+cell 2 4 @easy
+> Group C had random characters. That's just as strong, but nobody could remember them.
+cell 3 1
+cell 3 2 @random
+cell 3 3 @strong
+cell 3 4 @remember
+mark 3 4 bad @remember
+> So group B is the winner: strong, and easy to remember.
+row 2
+note 2 "winner" "good" @winner
+mark 2 3 good @strong
+mark 2 4 good @easy
+
+# user_authentication/0 network | Locked out by a stranger
+node t person .06 .3 | attacker
+node s server .5 .3 | login server
+node a person .94 .3 | Sara
+link t s
+link s a
+> The rule is: after three wrong passwords, the account is locked for 5 minutes.
+note s "3 wrong: locked" "" @three
+> The attacker doesn't even want to get in. He types three wrong passwords for Sara.
+send t s "wrong" {"kind":"bad"} @types
+send t s "wrong" {"kind":"bad"} @types+0.7
+send t s "wrong" {"kind":"bad"} @types+1.4
+note s "Sara: locked" "bad" @Sara
+> Now Sara comes with the right password, and she can't log in.
+send a s "right password" @right
+send s a "locked!" {"kind":"bad"} @can't
+> He does that every 5 minutes, for every student. That's a denial of service attack.
+send t s "again" {"kind":"bad"} @every
+send t s "again" {"kind":"bad"} @every+0.9
+note a "can't work" "bad" @denial
+
+# user_authentication/1 board | The server keeps only the hash
+set {"area":[150,200,1620,560]}
+box u .1 .14 260 120 | you type | sunshine
+box h .42 .14 260 120 | hash h {"kind":"accent"}
+box y .74 .14 300 120 | a941… | from your login {"hidden":true}
+box f .74 .82 300 130 | password file | Sara: a941… {"kind":"warn"}
+box c .96 .48 140 110 | equal? {"hidden":true}
+box t .24 .82 380 130 | thief | has only hashes {"hidden":true,"kind":"bad"}
+> The server has a file for the logins. But there are no passwords in it, only hashes.
+light f @file
+> You type your password. The server hashes it.
+light u @type
+arrow u h @hashes
+light h @hashes
+arrow h y @hashes+0.4
+show y @hashes+0.7
+> Then it compares the two hashes. If they are equal, you are in.
+arrow y c @compares
+arrow f c @compares+0.3
+show c @compares+0.4
+note c "welcome" "good" @in
+> If a thief steals the file, he has no passwords. He can't calculate backwards. He can only guess.
+arrow f t @steals
+show t @steals+0.3
+note t "guess, hash, compare" "warn" @guess
+
+# user_authentication/2 table | Work once, steal often
+columns popular password | its hash | in the stolen file
+cells 123456 | 8d96… | Omar
+cells password | 5e88… | –
+cells sunshine | a941… | Sara, Lina
+> The thief takes a list of popular passwords, and hashes all of them. He does this only once.
+cell 1 1 @list
+cell 2 1 @list+0.2
+cell 3 1 @list+0.4
+cell 1 2 @hashes
+cell 2 2 @hashes+0.4
+cell 3 2 @hashes+0.8
+> Then he steals a password file, and only has to compare. That takes seconds.
+cell 1 3 @compare
+mark 1 3 bad @compare+0.4
+cell 2 3 @seconds
+> Sara and Lina have the same password. So one line gives him two accounts.
+cell 3 3 @same
+mark 3 3 bad @two
+> And for the next file, he uses the same list again. We have to stop that.
+row 1 @next
+row 2 @next+0.3
+row 3 @next+0.6
+
+# password_cracking/1 table | One certain account
+columns case | she has | expected work
+cells 1 | no dictionary | 2^55 hashes
+cells 2 | a dictionary | about 2^54.6 hashes
+cells 2, in practice | a dictionary, then she stops | 2^20 hashes, 1 of 4 is cracked
+> Trudy wants one certain account. There are 2 to the 56 passwords. On average, she needs half of them: 2 to the 55.
+cell 1 1
+cell 1 2 @certain
+cell 1 3 @half
+> Now she has a dictionary with a million popular words. With a chance of one in four, the password is in it.
+cell 2 1
+cell 2 2 @dictionary
+calc "¼ · 2^19 + ¾ · 2^55 ≈ 2^54.6" "" @four
+> On paper, that's hardly better, because three of four passwords are not in it.
+cell 2 3 @hardly
+> But in practice, she stops when the list is empty. A million hashes, and every fourth account is hers.
+cell 3 1 @practice
+cell 3 2 @stops
+cell 3 3 @million
+mark 3 3 bad @fourth
+
+# password_cracking/2 table | Any one of 1024 accounts
+columns she has | without salt | with salt
+cells no dictionary | 2^45 | 2^55
+cells a dictionary | 2^20 or less | less than 2^22
+> Now any account is good. The file has 1024 of them, that's 2 to the 10.
+calc "2^10 = 1024 accounts" "" @1024
+> Without a salt, one hash can be compared with all of them. That saves a lot: 2 to the 45 are enough.
+cell 1 1
+cell 1 2 @saves
+mark 1 2 warn @enough
+> With a salt, every account needs its own hash. So she is back at 2 to the 55.
+cell 1 3 @own
+mark 1 3 good @back
+> With a dictionary, somebody is always in it. Even with a salt, she needs less than 4 million hashes.
+cell 2 1
+cell 2 2 @always
+cell 2 3 @Even
+mark 2 3 bad @million
+> For a computer, that's nothing. One weak password is enough.
+mark 2 2 bad @nothing
+note 2 "seconds" "bad" @weak
+
+# password_cracking/3 table | 170 billion guesses in a second
+columns random bits | time to crack it
+cells 41 | at once
+cells 60 | 39 days
+cells 80 | 112,000 years
+cells 100 | 118 billion years
+> This computer makes 170 billion guesses in a second. The average password has about 41 bits.
+cell 1 1 @41
+cell 1 2 @bits
+mark 1 2 bad @bits+0.4
+> With 60 random bits, it takes 39 days.
+cell 2 1
+cell 2 2 @39
+mark 2 2 warn @days
+> With 80 bits, it's 112,000 years.
+cell 3 1
+cell 3 2 @112,000
+mark 3 2 good @years
+> Every extra bit doubles the time. With 100 bits, the universe is too young.
+cell 4 1 @100
+cell 4 2 @universe
+mark 4 2 good @young
+
+# biometrics/3 board | One to one, or one to many
+set {"area":[150,190,1620,590]}
+box f .1 .14 260 120 | a finger
+box s .5 .14 340 120 | entry of Sara {"hidden":true,"kind":"accent"}
+box y .88 .14 280 120 | yes or no {"hidden":true,"kind":"good"}
+box g .1 .8 260 120 | a finger
+grid d .42 .62 .14 .19 180 86 | Ali Omar Sara | Lina Noor Zaid | Huda Rami Dana {"kind":""}
+box z .92 .8 240 120 | who is it? {"hidden":true,"kind":"warn"}
+> Authentication: somebody says "I'm Sara". The computer compares the finger with one entry only.
+light f
+show s @Sara
+arrow f s @compares
+arrow s y @one
+show y @one+0.3
+> That's one to one, as on your phone.
+light f s y @one
+> Identification: the police find a finger, and nobody says a name. So it's compared with everybody.
+light g @police
+arrow g d4 @compared
+light d1..d9 @everybody
+> That's one to many, and it is much harder. With millions of people, some will fit by chance.
+light d2 d3 d7 @some
+arrow d6 z @chance
+show z @chance+0.3
+
+# biometrics/4 table | If one goes down, the other one goes up
+columns how strict? | fraud: Trudy gets in | insult: Alice stays out
+cells 99 % must fit | very rare | often
+cells the middle | the same | the same
+cells 30 % is enough | often | very rare
+> The door is very strict: 99 percent must fit. Trudy hardly ever gets in. But Alice often has to stay outside.
+cell 1 1
+cell 1 2 @hardly
+mark 1 2 good @hardly+0.4
+cell 1 3 @often
+mark 1 3 bad @often+0.4
+> Now 30 percent is enough. Alice always gets in, and sadly, Trudy often does, too.
+cell 3 1
+cell 3 3 @always
+mark 3 3 good @always+0.4
+cell 3 2 @sadly
+mark 3 2 bad @Trudy
+> The first mistake is called fraud, and the second one is called insult.
+row 1 @fraud
+row 3 @insult
+> In the middle, both are the same. This is the equal error rate. The smaller it is, the better the system.
+cell 2 1
+cell 2 2 @same
+cell 2 3 @same+0.2
+note 2 "equal error rate" "accent" @equal
+
+# biometric_examples/3 board | Count the different bits
+set {"area":[150,180,1620,610]}
+box a .1 .1 260 120 | enrolment
+box b .1 .4 260 120 | at the door
+box d .1 .86 260 120 | different {"hidden":true,"kind":"warn"}
+grid x .32 .1 .105 0 140 110 | 1 0 1 1 1 1 {"kind":""}
+grid y .32 .4 .105 0 140 110 | 1 0 1 0 0 1 {"kind":""}
+box r .7 .86 420 120 | d = 2/6 = 1/3 {"hidden":true,"kind":"accent"}
+> Two iris codes: the one from the enrolment, and the new one from the door. We compare them bit by bit.
+light a x1..x6
+light b y1..y6 @door
+> The first three bits are the same. The fourth one is different, and the fifth one is, too.
+light x1 y1 x2 y2 x3 y3 @three
+light x4 y4 @fourth
+note y4 "≠" "warn" @fourth
+light x5 y5 @fifth
+note y5 "≠" "warn" @fifth
+> So two of six bits are different. The distance is one third.
+show d @two
+show r @distance
+light x4 y4 x5 y5 r @third
+> A real iris code has 2048 bits. The same eye gives about 0.08, and a stranger gives about 0.5.
+note r "same eye: 0.08" "good" @same
+note r "stranger: 0.5" "bad" @stranger
+
+# biometric_examples/4 table | Where we draw the line
+columns distance d | who is it? | door
+cells 0.08 | the same eye | open
+cells 0.30 | the same eye, bad picture | open
+cells 0.32 | the line | –
+cells 0.50 | somebody else | closed
+> Two pictures of the same eye have a distance of about 0.08. The door opens.
+cell 1 1 @distance
+cell 1 2 @same
+cell 1 3 @opens
+mark 1 3 good @opens
+> Two different people have about 0.5. The door stays closed.
+cell 4 1 @0.5
+cell 4 2 @people
+cell 4 3 @closed
+mark 4 3 bad @closed
+> Somewhere in between, we draw the line: at 0.32. Then one stranger in 26 million gets in.
+cell 3 1 @0.32
+cell 3 2 @line
+note 3 "1 in 26 million" "good" @million
+> If the picture is bad, but the distance is still below the line, the door opens, too.
+cell 2 2 @bad
+cell 2 1 @distance
+cell 2 3 @opens
+mark 2 3 good @opens
+
+# second_factor/0 timeline | Challenge and response
+host phone | device with key K
+host person | Alice
+host server | Bob
+> Alice wants to log in. She says who she is.
+send "I'm Alice" {"from":1,"to":2}
+> Bob sends her a random number, the challenge R.
+send "R = 4711" {"from":2,"to":1} @random
+> She types her PIN and this number into her device.
+send "PIN, 4711" {"from":1,"to":0} @types
+> The device hashes its secret key together with R, and shows the answer.
+send "h(K, 4711)" {"from":0,"to":1} @shows
+> Alice sends the answer to Bob. He knows the key, too, calculates the same, and compares.
+send "h(K, 4711)" {"from":1,"to":2} @sends
+note 2 "it fits" @compares
+> Next time, Bob sends another number. So a recorded answer is worth nothing.
+note 2 "next: R = 8203" @another
+
+# second_factor/2 network | Log in once, use everything
+node a person .04 .5 | Sara
+node i server .45 .5 | university login
+node m server .94 .1 | Moodle
+node l server .94 .9 | library
+link a i
+link i m
+link i l
+> Sara types her password only once, at the login of her university.
+send a i "password" @password
+note i "it's Sara" "good" @once
+> Then she opens Moodle. It doesn't ask her for a password. It asks the university.
+send m i "who is it?" @asks
+send i m "it's Sara" {"kind":"ack"} @university
+note m "hello Sara" "good" @university+1
+> The library does the same. She doesn't notice anything of it.
+send l i "who is it?" @library
+send i l "it's Sara" {"kind":"ack"} @same
+note l "hello Sara" "good" @notice
+> That's single sign-on. But be careful: who steals this one password has everything.
+note i "one key for all" "warn" @steals
+
+# second_factor/3 network | A cookie remembers you
+node b browser .08 .4 | your browser
+node s server .92 .4 | web shop
+link b s
+> You log in, and the shop sends a cookie. It's only a number.
+send b s "login" @log
+send s b "cookie: 1678" {"kind":"ack"} @cookie
+note b "1678" "accent" @number
+> HTTP forgets you after every page. But your browser sends the cookie every time.
+send b s "GET /cart + 1678" @sends
+> The shop looks up the number in its database, and knows who you are.
+note s "1678 = Sara" "good" @database
+send s b "your cart" {"kind":"ack"} @knows
+> But if somebody steals the cookie, he is you. That's why it's a very weak kind of login.
+note b "stolen: 1678" "bad" @steals
+note s "1678 = Sara?" "warn" @weak

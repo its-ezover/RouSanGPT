@@ -1,0 +1,144 @@
+{
+ "topic": "Your own certificate authority",
+ "video_title": "Your own certificate authority",
+ "aliases": [
+  "pki lab",
+  "openssl ca",
+  "create a ca",
+  "self-signed certificate",
+  "certificate signing request",
+  "CSR",
+  "openssl verify",
+  "subjectAltName"
+ ],
+ "chapter": 1,
+ "course": "Network Security Lab",
+ "map_id": "pki_lab",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "You are the authority now",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "First a key and a certificate for the CA",
+    "It signs itself: a root"
+   ],
+   "narration": "In this lab, you play the authority yourself. First you make a key pair for your CA, and a certificate with its name. Nobody stands above you, so it is signed with its own key. That's what every root certificate in your browser looks like, too. Keep the file ca.key safe. Whoever has it can make certificates in your name.",
+   "code": [
+    "$ openssl req -x509 -newkey rsa:2048 -nodes -keyout ca.key -out ca.crt -days 3650 -subj \"/CN=Lab CA\""
+   ]
+  },
+  {
+   "title": "The shop asks for a certificate",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Its own key stays with the shop",
+    "A request: name and public key"
+   ],
+   "narration": "Now you are the shop. You make a key pair of your own, and a request. In this request stand your name and your public key. You send only the request to the CA. The private key never leaves your computer, and the CA must never ask for it.",
+   "code": [
+    "$ openssl req -newkey rsa:2048 -nodes -keyout shop.key -out shop.csr -subj \"/CN=shop.example\""
+   ]
+  },
+  {
+   "title": "The CA signs",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Check first: does the name belong to him?",
+    "Then sign, for a short time"
+   ],
+   "narration": "Back at the CA. In real life, now comes the most important step: is this really the owner of shop.example? Only then do you sign. The certificate is valid for 90 days. The name has to stand in the field subjectAltName. Browsers read only this one, and no longer the old common name.",
+   "code": [
+    "$ echo \"subjectAltName=DNS:shop.example\" > san.txt",
+    "$ openssl x509 -req -in shop.csr -CA ca.crt -CAkey ca.key -CAcreateserial -days 90 -extfile san.txt -out shop.crt",
+    "| Certificate request self-signature ok",
+    "| subject=CN = shop.example"
+   ]
+  },
+  {
+   "title": "Check the chain",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "With your CA: OK",
+    "Without it: unknown issuer"
+   ],
+   "narration": "Now check the certificate. With your CA, OpenSSL says OK. Without it, there is an error: it can't find who signed it. A browser says the same, until you put your CA into its list. So you see: the certificate didn't change. Only the list of those you trust did.",
+   "code": [
+    "$ openssl verify -CAfile ca.crt shop.crt",
+    "| shop.crt: OK",
+    "$ openssl verify shop.crt",
+    "| error 20 at 0 depth lookup: unable to get local issuer certificate"
+   ]
+  },
+  {
+   "title": "Try to cheat",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Use the certificate for another name",
+    "Put a false CA into the list"
+   ],
+   "narration": "Try two things. First, use the certificate of the shop for another website. The browser complains, because the name doesn't fit. Then think about this: what if somebody could put his own CA into the list of your computer? He could make a certificate for every name, and you would never see a warning. So be careful when a program or a Wi-Fi asks you to install a certificate."
+  },
+  {
+   "title": "In the lab, step by step",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "At the end, the lock in the browser is closed"
+   ],
+   "narration": "What you should see: first a warning, because nobody knows your authority. After the import, the lock is closed. With another name, there is a warning again, although the signature is right: the certificate belongs to somebody else. Take your authority out of the browser at the end.",
+   "steps": [
+    "Make the key and the certificate of your authority.",
+    "Make a request for the name of your shop, and sign it. Don't forget the subjectAltName.",
+    "Check the chain with openssl verify.",
+    "Give both files to the web server Apache, switch on SSL, and write the name of the shop into /etc/hosts.",
+    "Open the page. Read the warning completely, and write down what the browser complains about.",
+    "Import the certificate of your authority into the browser, and open the page again.",
+    "Now open the same page with another name. What does it say this time?"
+   ]
+  },
+  {
+   "title": "Summary: Your own CA",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "CA: key and self-signed certificate.",
+    "Shop: key and request. CA: check and sign.",
+    "A certificate is only valid for those who trust the CA.",
+    "Never install a CA that you don't know."
+   ],
+   "narration": "Now you know what stands behind the lock."
+  }
+ ],
+ "pause_question": {
+  "question": "Your CA signed shop.crt. Why does the browser of a friend still show a warning?",
+  "answer": "Your CA isn't in the list of his browser. He has no reason to trust it, so for him the chain has no known root."
+ }
+}

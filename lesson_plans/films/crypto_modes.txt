@@ -1,0 +1,544 @@
+# ecb_cbc/0 board | One block fits, a file doesn't
+grid b .07 .12 .0615 0 88 100 | T h e · e x a m · i s · o n · M {"kind":"good"}
+box aes .5 .44 420 120 | AES | takes exactly 16 bytes {"kind":"accent"}
+box f .5 .8 1100 110 | your file: 2,400,000 bytes = 150,000 blocks {"kind":"warn","hidden":true}
+> AES takes exactly 16 letters, not one more. This short sentence fits.
+light b1..b16 @16
+light aes @fits
+> But a real file has thousands of blocks. And all of them get the same key.
+show f @file
+note f "one key" "warn" @key
+> So we need a rule: how do we use one small cipher for a long message? This rule is called a mode of operation.
+light aes @rule
+note aes "mode = the rule" "good" @mode
+
+# ecb_cbc/2 table | Five modes, five jobs
+columns mode | the idea | good for
+cells ECB | every block alone | one short key
+cells CBC | a chain of blocks | files, normal data
+cells CFB | ciphertext comes back | small pieces, one letter
+cells OFB | output comes back | a line with noise
+cells CTR | encrypt a counter | high speed
+> There are five modes, because there are different jobs. ECB is the simplest, and it is only good for one short value, for example a key.
+cell 1 1
+cell 1 2 @simplest
+cell 1 3 @short
+> CBC makes a chain. It's for normal data in whole blocks.
+row 2
+> CFB and OFB work like a stream. With them, you can send single letters at once.
+row 3 @CFB
+row 4 @OFB
+> And CTR just encrypts a counter. Today, it is the one that you meet most often, because it is so fast.
+row 5 @counter
+mark 5 3 good @fast
+
+# ecb_cbc/3 board | A code book, like a dictionary
+box p1 .14 .14 280 105 | "salary"
+box p2 .14 .5 280 105 | "bonus"
+box p3 .14 .86 280 105 | "salary"
+box e1 .5 .14 200 100 | AES {"kind":"accent"}
+box e2 .5 .5 200 100 | AES {"kind":"accent"}
+box e3 .5 .86 200 100 | AES {"kind":"accent"}
+box c1 .86 .14 280 105 | 7f 3a … {"hidden":true}
+box c2 .86 .5 280 105 | c2 91 … {"hidden":true}
+box c3 .86 .86 280 105 | 7f 3a … {"hidden":true}
+> The first mode is the electronic codebook, ECB. Every block goes into the cipher alone, always with the same key.
+arrow p1 e1 "" @block
+arrow p2 e2 "" @block+0.2
+arrow p3 e3 "" @block+0.4
+> And three results come out.
+arrow e1 c1
+show c1 +0.3
+arrow e2 c2 +0.3
+show c2 +0.6
+arrow e3 c3 +0.6
+show c3 +0.9
+> Look at the first one and the last one. The same word gives the same result, every time, like in a dictionary.
+light p1 p3 c1 c3 @first
+note c1 "the same!" "bad" @same
+note c3 "the same!" "bad" @same+0.3
+> So an attacker can't read the word. But he sees that it comes twice.
+light c1 c3 @sees
+
+# ecb_cbc/9 table | One bit of the IV, and 1 becomes 9
+columns what | the bits | the letter
+cells from the cipher | 0101 1010 | –
+cells the right IV | 0110 1011 | –
+cells XOR | 0011 0001 | 1
+cells a false IV | 0110 0011 | –
+cells XOR | 0011 1001 | 9
+> Why must the IV be protected? Somebody sends a payment, and it begins with the digit 1.
+cell 1 1 @payment
+> The receiver decrypts the first block, and gets these bits.
+row 1 @bits
+> Then he mixes in the IV, and the 1 appears.
+row 2 @IV
+row 3 @appears
+mark 3 3 good @appears
+> Now an attacker changes one single bit of the IV on the way.
+row 4 @bit
+mark 4 2 bad @way
+> The receiver mixes it in, and suddenly, there is a 9. The attacker never saw the key.
+row 5 @mixes
+mark 5 3 bad @9
+> So both sides must know the IV, but nobody else may guess it before.
+light 2 @know
+calc "both sides know it, nobody else can guess it" "good" @guess
+> It can be a fixed value. Or the sender encrypts it with ECB, because it's only one short block.
+calc "a fixed IV, or sent with ECB" "good" @ECB
+
+# ecb_cbc/10 table | CBC with real bits
+table block_modes | CBC | 00000001 00000010 | 10110101 | 01010101 {"names":["block","text","mixed with","into the cipher","result"]}
+> Let's calculate it once, with a toy cipher for 8 bits. The first block is mixed with the IV.
+cell 1 1
+cell 1 2 @first
+cell 1 3 @IV
+> The result goes into the cipher, and out comes the first piece of ciphertext.
+cell 1 4 @cipher
+cell 1 5 @ciphertext
+> Now the second block. It isn't mixed with the IV, but with the result that we just got.
+cell 2 1
+cell 2 2 @second
+fly 1 5 2 3 @result
+> That is the chain. And this result goes into the third block, and so on.
+cell 2 4 @chain
+cell 2 5 @result
+
+# cfb_ofb/0 timeline | One letter must go out at once
+host laptop | laptop
+host server | server
+> You work on a computer far away, and you type two letters. Each one should go out at once.
+note 0 "l" @type
+gap 60 @two
+note 0 "s" @two
+> With CBC, the laptop has to wait for 16 letters, or it fills the block up with 15 bytes of nothing.
+gap 20
+send "l + 15 bytes of nothing" {"kind":"bad"} @fills
+> With a stream mode, one letter is one byte on the line.
+gap 40
+send "l: 1 byte" {"kind":"ack"} @letter
+gap 40 @letter+0.2
+send "s: 1 byte" {"kind":"ack"} @byte
+> How? The cipher doesn't encrypt the letter. It makes bits that look random, and the letter is mixed with them.
+note 0 "l XOR stream" "good" @mixed
+
+# cfb_ofb/8 table | Where does a nonce come from?
+columns the source | good | bad
+cells a counter | never the same twice | can forget, overflow, easy to guess
+cells a clock | needs no memory | two in one moment
+cells a random number | nobody can guess it | must be long and really random
+> A nonce is a number that you use only once. The simplest source is a counter: it never says the same number twice.
+cell 1 1 @counter
+cell 1 2 @never
+> But after a restart, it has to remember where it was. One day it's full, and begins again at 0. And everybody can guess the next number.
+cell 1 3 @remember
+light 1 @full
+mark 1 3 bad @guess
+> A clock remembers by itself. But two messages in the same moment get the same number.
+cell 2 1 @clock
+cell 2 2 @itself
+cell 2 3 @same
+> And a random number? Nobody can guess it. But it must be long, or the same one comes again by chance.
+cell 3 1 @random
+cell 3 2 @guess
+cell 3 3 @long
+mark 3 2 good @chance
+> And be careful: the normal random function of a programming language can be predicted. Use one that was made for keys.
+mark 3 3 bad @predicted
+calc "use a random generator that is made for keys" "good" @keys
+
+# ctr_mode/1 table | The same counter twice
+columns what the attacker has | the bits
+cells first text (he knows it) | 0110
+cells first ciphertext | 1101
+cells XOR: the stream | 1011
+cells second ciphertext | 0010
+cells XOR: the second text | 1001
+> There is one strict rule: never use a counter value twice with the same key. Not in this message, and not in any other one.
+cell 1 1 @twice
+calc "the first counter is a nonce, and no value ever comes twice" "good" @other
+> Let's break it. The attacker knows the first text, for example the word "Hello". And he has its ciphertext.
+row 1 @text
+row 2 @ciphertext
+> He mixes both, and out comes the stream, the secret bits that the cipher has made.
+row 3 @stream
+mark 3 2 warn @secret
+> The second message used the same counter, so it used the same stream. He mixes again, and he reads it.
+row 4 @second
+row 5 @again
+mark 5 2 bad @reads
+
+# ctr_mode/3 table | CTR with real bits
+table block_modes | CTR | 00000001 00000010 | 10110101 | 01010101 {"names":["block","text","counter","out of the cipher","result"]}
+> The same two blocks again, but now with a counter. The counter goes into the cipher, not the text.
+cell 1 1
+cell 1 2 @blocks
+cell 1 3 @counter
+cell 1 4 @cipher
+> The text is only mixed with what comes out.
+cell 1 5 @out
+> For the second block, the counter is one higher. Look: nothing comes from the first line.
+cell 2 1
+cell 2 2 @second
+cell 2 3 @higher
+cell 2 4 @nothing
+cell 2 5 @line
+> So the second block doesn't have to wait for the first one.
+mark 2 5 good @wait
+
+# ctr_mode/4 table | A chain waits, a counter doesn't
+columns time | CBC | CTR
+cells 1 | block 1 | blocks 1, 2, 3, 4
+cells 2 | block 2 | finished
+cells 3 | block 3 | –
+cells 4 | block 4 | –
+> Your processor can do four things at the same time. With CBC, that doesn't help: block 2 needs the result of block 1.
+cell 1 1
+cell 1 2 @CBC
+cell 2 1 @block#1
+cell 2 2 @needs
+> So it takes four steps for four blocks.
+cell 3 1
+cell 3 2
+cell 4 1 @four#2
+cell 4 2 @four#2
+> With CTR, all four go at once. After one step, everything is finished.
+cell 1 3 @once
+mark 1 3 good @once
+cell 2 3 @finished
+> There are two more gifts. You can prepare the stream before the message arrives. And for block 1000 of a film, you only encrypt counter 1000.
+cell 3 3 @prepare
+cell 4 3 @1000
+> It's simple, too: you only need the encryption, also for the way back.
+light 3 @simple
+calc "encrypt with encrypt, decrypt with encrypt" "good" @encryption
+light 4 @way
+> And there's a proof that it is at least as safe as the other modes. So it protects fast networks, for example in IPsec.
+calc "used in ATM networks and in IPsec" "good" @fast
+
+# ctr_mode/5 table | What comes back into the cipher?
+columns mode | what comes back | prepare before?
+cells ECB | nothing | no
+cells CBC | the ciphertext | no
+cells CFB | the ciphertext | no
+cells OFB | the output | yes
+cells CTR | nothing, only a counter | yes
+> Let's put all five next to each other. In ECB, nothing comes back, and that's exactly its problem.
+row 1 @ECB
+mark 1 2 bad @problem
+> In CBC and in CFB, the ciphertext comes back. So you have to wait for the message.
+row 2 @CBC
+row 3 @CFB
+> In OFB, the output of the cipher comes back. And in CTR, there is only a counter.
+row 4 @OFB
+row 5 @CTR
+> These two never look at the message. So you can prepare their stream before it comes.
+mark 4 3 good @prepare
+mark 5 3 good @prepare+0.4
+
+# ecb_cbc/1 board | One rule, any cipher
+box n .5 .08 760 110 | five modes | defined by NIST {"kind":"accent"}
+box d .2 .48 460 130 | triple DES | blocks of 64 bits
+box a .5 .48 460 130 | AES | blocks of 128 bits
+box o .8 .48 460 130 | any block cipher | blocks of b bits
+box e .28 .88 560 110 | the cipher = the engine {"kind":"warn","hidden":true}
+box c .72 .88 560 110 | the mode = the car around it {"kind":"good","hidden":true}
+> A mode isn't a part of the cipher. NIST, the American office for standards, has defined five of them.
+light d a o @cipher
+light n @NIST
+note n "ECB, CBC, CFB, OFB, CTR" "good" @five
+> They work with every block cipher: with triple DES, with AES, and with all the others.
+note n "" @They
+arrow n d "" @triple
+light d @triple
+arrow n a "" @AES
+light a @AES
+arrow n o "" @others
+light o @others
+> Think of the block cipher as an engine, and of the mode as the car built around it.
+show e @engine
+light e @engine
+show c @car
+light e c @car
+> The same engine can drive a truck or a racing car.
+note e "the same engine" "warn" @same
+note c "a truck or a racing car" "good" @truck
+
+# ecb_cbc/4 board | The last block is too short
+grid m .1 .1 .0533 0 82 84 | s e e · y o {"kind":"accent"}
+grid f .42 .1 .0533 0 82 84 | 10 10 10 10 10 10 10 10 10 10 {"kind":"warn","hidden":true}
+box e .5 .46 620 100 | encrypt, with the key {"kind":"accent"}
+box c .5 .8 1360 100 | one full block of ciphertext {"hidden":true}
+> ECB cuts the message into blocks of 16 bytes. But the last one is almost never full. Here, only 6 bytes are left.
+light m1..m6 @last
+note m3 "only 6 bytes" "bad" @6
+> So the rest is filled up. This is called padding. Here, every new byte says how many there are: ten.
+note m3 "" @filled
+show f1..f10 @filled
+light f1..f10 @filled
+note f6 "padding" "warn" @padding
+> Now it's a full block, and the cipher can take it. CBC needs padding, too.
+light e c @full
+show c @full
+> The receiver runs the cipher backwards with the same key, reads the last byte, and throws the ten bytes away.
+light e @backwards
+light f10 @reads
+hide f1..f10 @throws
+light m1..m6 @throws
+note f6 "" @throws
+
+# ecb_cbc/7 board | Equal blocks, different results
+box p1 .12 .12 300 100 | HELLO
+box p2 .12 .62 300 100 | HELLO
+box v .4 .12 260 100 | XOR IV {"kind":"warn"}
+box w .4 .62 260 100 | XOR C1 {"kind":"warn"}
+box a1 .65 .12 200 100 | AES {"kind":"accent"}
+box a2 .65 .62 200 100 | AES {"kind":"accent"}
+box c1 .89 .12 280 100 | C1 = 9d 41 … {"hidden":true}
+box c2 .89 .62 280 100 | C2 = 27 b0 … {"hidden":true}
+> How do we stop equal blocks from looking equal? We mix something different into each of them.
+light p1 p2 @equal
+light v w @mix
+> The first block is mixed with a start value, the IV. The second one is mixed with C1, the result of the first.
+arrow p1 v "" @first
+arrow v a1 "" @IV
+arrow a1 c1 "" @IV+0.4
+show c1 @IV+0.6
+light p1 v a1 c1 @first
+arrow p2 w "" @second
+arrow c1 w "" @C1
+light c1 w p2 @C1
+> So the same word goes into AES in two different ways, and two different results come out. This is cipher block chaining, CBC.
+arrow w a2 "" @goes
+arrow a2 c2 "" @different#2
+show c2 @different#2
+light c1 c2 @results
+note c1 "not the same" "good" @results
+> C1 is inside C2, and C2 is inside C3. So every block depends on all the blocks before it.
+light c1 w c2 @inside
+note c2 "C1 is inside" "warn" @inside
+light p1 p2 c2 @depends
+light p1 p2 c1 c2 @before
+> That's why CBC can do two jobs: it hides big files, and its last block can prove that nobody changed them.
+light c2 @prove
+note c2 "a proof" "good" @prove
+
+# cfb_ofb/1 table | How big is one piece?
+columns the mode | one piece: s bits | AES runs for 16 letters
+cells CFB-1 | 1 bit | 128
+cells CFB-8 | 8 bits, one letter | 16
+cells CFB-64 | 64 bits | 2
+cells CFB-128 | 128 bits, a whole block | 1
+> The first stream mode is cipher feedback, CFB. It cuts the text into small pieces, and one piece has s bits.
+cell 1 1 @CFB
+cell 1 2 @s
+> You may choose s. It can be a single bit. But the usual one is 8 bits, so one letter.
+light 1 @single
+cell 2 1 @usual
+cell 2 2 @8
+mark 2 2 good @letter
+> 64 and 128 are allowed, too. And the number stands in the name of the mode.
+cell 3 1 @64
+cell 3 2 @64
+cell 4 1 @128
+cell 4 2 @128
+mark 3 1 warn @number
+mark 4 1 warn @name
+> Small pieces have a price. AES runs once for every piece: 16 times for 16 letters, and with big pieces, only once.
+cell 1 3 @price
+cell 2 3 @16
+cell 3 3 @big
+cell 4 3 @big+0.4
+mark 4 3 good @once#2
+
+## board | The register shifts by s bits
+grid r .1 .16 .0533 0 82 84 | IV IV IV IV IV IV IV IV IV IV IV IV IV IV IV IV {"kind":"warn"}
+box e .5 .36 760 80 | AES with the key: 128 bits in, 128 bits out {"kind":"accent"}
+grid o .1 .56 .0533 0 82 84 | ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? {"hidden":true}
+box x .1 .76 150 76 | XOR {"kind":"good","hidden":true}
+box p .3 .76 330 76 | the letter: 8 bits {"hidden":true}
+box c .1 .95 82 76 | C1 {"kind":"accent","hidden":true}
+box d .8995 .16 82 84 | C2 {"kind":"accent","hidden":true}
+box f .8995 .16 82 84 | C3 {"kind":"accent","hidden":true}
+box h .8995 .16 82 84 | C4 {"kind":"accent","hidden":true}
+> AES still needs a whole block of 128 bits. It lives in a shift register, and at the beginning, that's the IV.
+light r1..r16 @whole
+light r1 r3 r5 r7 r9 r11 r13 r15 @shift
+light r1..r16 @beginning
+> The register is encrypted, and 128 bits come out that look random.
+light r1..r16 e @encrypted
+show o1..o16 @come
+light e o1..o16 @come
+> But we only need the s bits on the left, so 8. The other 120 are thrown away.
+light o1 @left
+note o1 "s = 8 bits" "good" @left
+hide o2..o16 @thrown
+note o9 "120 bits: thrown away" "bad" @thrown
+> These 8 bits are XORed with the letter. That gives C1, and it goes out at once.
+note o1 "" @These
+note o9 "" @These
+show x p @XORed
+arrow o1 x "" @XORed+0.3
+arrow p x "" @XORed+0.3
+light o1 x p @XORed
+show c @C1
+arrow x c "" @C1
+light x c @C1
+> Now watch the register. It shifts to the left by s bits, and the oldest 8 bits fall out.
+hide o1 x p @watch
+light r1..r16 @register
+hide r1 @shifts
+shift -.0533 r1..r16 @shifts
+> On the right, a place is free. C1 moves in.
+light r2..r16 c @free
+move c .8995 .16 @moves
+> And this new register is encrypted for the next letter. After 16 letters, the IV is gone, and only ciphertext is inside.
+light r2..r16 c e @encrypted
+light r2..r16 c d f h @After
+hide r2 @After
+shift -.0533 r2..r16 c @After
+show d @After+0.3
+hide r3 @letters
+shift -.0533 r3..r16 c d @letters
+show f @letters+0.3
+hide r4 @gone
+shift -.0533 r4..r16 c d f @gone
+show h @gone+0.3
+
+# cfb_ofb/3 table | Not a typical stream cipher
+columns the question | a typical one | CFB
+cells what makes the stream? | key + start value | key + ciphertext
+cells does it know the text? | no | yes
+cells can you make it before? | yes | no
+> CFB works like a stream cipher, but not like a typical one. There, the stream comes only from the key and a start value.
+cell 1 1 @typical
+cell 1 2 @comes
+> In CFB, the ciphertext goes back in, and the ciphertext was made from the text.
+cell 1 3 @ciphertext
+> So the stream depends on the text. In a typical one, it never does.
+cell 2 1 @depends
+cell 2 3 @text
+cell 2 2 @never
+> That is why the sender can't compute the stream before the message is known.
+cell 3 1 @compute
+cell 3 2 @compute
+cell 3 3 @before
+mark 3 3 bad @before
+
+## table | The sender waits, the receiver doesn't
+columns time | the sender | the receiver
+cells 1 | piece 1 | pieces 1, 2, 3 and 4
+cells 2 | piece 2 | finished
+cells 3 | piece 3 | –
+cells 4 | piece 4 | –
+> The sender has to work step by step. For piece 2, he needs C1, and for piece 3, he needs C2.
+cell 1 1
+cell 1 2 @step
+cell 2 1 @2
+cell 2 2 @2
+cell 3 1 @3
+cell 3 2 @3
+> More processors don't help him.
+cell 4 1 @processors
+cell 4 2 @processors
+> But the receiver already has the whole ciphertext. So he fills all the registers first, and then he decrypts all pieces at the same time.
+cell 1 3 @fills
+mark 1 3 good @same
+cell 2 3 @time
+cell 3 3 @time
+cell 4 3 @time
+
+# cfb_ofb/4 board | A wrong byte walks through the register
+box g .5 .14 1440 100 | {"kind":null}
+box w .9 .48 84 84 | C {"kind":"bad"}
+box t .5 .02 620 60 | the register: 128 bits
+grid q .047 .78 .0533 0 82 84 | 1~bit ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ok {"hidden":true}
+> What does a wrong bit do in CFB? One byte of the ciphertext arrives with one wrong bit.
+light w @arrives
+note w "1 wrong bit" "bad" @wrong#2
+> First, exactly the same bit of this letter is wrong, and nothing more.
+show q1 @letter
+light w q1 @letter
+note q1 "1 wrong bit" "warn" @nothing
+> But then, the wrong byte moves into the register. AES gets a wrong input, so the next letter is garbage.
+note w "" @moves
+move w .9 .14 @moves
+light w g @moves
+show q2 @garbage
+note q1 "" @garbage
+light w g q2 @garbage
+> With every letter, it goes 8 bits further to the left. And as long as it sits there, every letter is garbage.
+shift -.0533 w @every
+show q3 @every
+shift -.0533 w @8
+show q4 @8
+shift -.0533 w @further
+show q5 @further
+shift -.0533 w @long
+show q6 @long
+shift -.0533 w @sits
+show q7 @sits
+shift -.0533 w @every#2
+show q8 @every#2
+light w g q2..q8 @every#2
+> How long does that take? 128 bits, divided by 8 bits for each letter: 16 letters.
+shift -.1066 w @128
+show q9 q10 @128
+shift -.1599 w @divided
+show q11..q13 @divided
+shift -.2132 w @16
+show q14..q17 @16
+light w g q2..q17 @16
+note q9 "128 / 8 = 16 letters" "bad" @16
+> Then it falls out on the left, and everything is right again, all by itself.
+hide w @falls
+show q18 @right
+light q18 @right
+
+# cfb_ofb/5 table | CFB and OFB, side by side
+columns the question | CFB | OFB
+cells what goes back? | the ciphertext | the output of AES
+cells how much at once? | s bits, often 8 | a whole block
+cells does the stream know the text? | yes | no
+cells can you make it before? | no | yes
+> Output feedback, OFB, looks almost the same, with one change. Not the ciphertext goes back, but the output of AES.
+cell 1 1 @change
+cell 1 2 @ciphertext
+cell 1 3 @output
+mark 1 3 good @AES
+> And nothing is thrown away. CFB works with s bits, and OFB normally takes the whole block.
+cell 2 1 @thrown
+cell 2 2 @bits
+cell 2 3 @whole
+> So in OFB, the stream never sees the message.
+cell 3 1 @stream
+cell 3 2 @stream
+cell 3 3 @never
+> And that's why you can make it in advance, before anybody writes a word.
+cell 4 1 @make
+cell 4 2 @make
+cell 4 3 @advance
+mark 4 3 good @advance
+
+# cfb_ofb/10 board | A stream in whole blocks
+box s1 .18 .14 440 100 | 16 bytes of stream {"kind":"accent"}
+box s2 .5 .14 440 100 | 16 bytes of stream {"kind":"accent"}
+box s3 .82 .14 440 100 | 16 bytes of stream {"kind":"accent"}
+box p1 .18 .46 440 100 | 16 letters
+box p2 .5 .46 440 100 | 16 letters
+box p3 .74 .46 170 100 | 5 letters
+box c1 .18 .82 440 100 | 16 bytes {"kind":"good","hidden":true}
+box c2 .5 .82 440 100 | 16 bytes {"kind":"good","hidden":true}
+box c3 .74 .82 170 100 | 5 bytes {"kind":"good","hidden":true}
+> OFB is built like a typical stream cipher. There's only one difference: its stream comes in whole blocks of 16 bytes.
+light s1 s2 s3 @whole
+> Many other stream ciphers make it byte by byte. For the security, that doesn't matter.
+light s1 @byte
+> But what happens if the last piece of the text is too short? Here, only 5 letters are left.
+light p3 @last
+> Then we take only the first 5 bytes of the stream, and the rest is thrown away.
+light s3 p3 @first
+note s3 "only 5 of the 16" "warn" @5
+> So there's no padding, and the ciphertext is exactly as long as the text.
+show c1 c2 c3 @padding
+light p1 p2 p3 c1 c2 c3 @exactly

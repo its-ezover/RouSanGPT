@@ -1,0 +1,115 @@
+{
+ "topic": "Wireshark: ARP, DHCP and ping",
+ "video_title": "Wireshark: ARP, DHCP and ping",
+ "aliases": [
+  "arp in wireshark",
+  "dhcp in wireshark",
+  "ping in wireshark",
+  "icmp in wireshark",
+  "broadcast in wireshark",
+  "dora"
+ ],
+ "chapter": 4,
+ "course": "Computer Networks Lab",
+ "map_id": "wireshark_lan",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "Watch how you get an address",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Filter: dhcp",
+    "Four messages: Discover, Offer, Request, ACK"
+   ],
+   "narration": "Start a capture and get a new address. On Windows, that is ipconfig /release and then ipconfig /renew. On Linux, turn the Wi-Fi off and on again. Filter with dhcp. (If your computer still remembers its old address, you only see the last two messages.) You see the four messages from the lecture. The first one comes from 0.0.0.0, because you have no address yet, and it goes to 255.255.255.255, to everybody. In the offer, open the options: there are the subnet mask, the router, the DNS server, and how long you may keep the address."
+  },
+  {
+   "title": "ARP: who has this address?",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Filter: arp",
+    "The question goes to everybody, the answer only to you"
+   ],
+   "narration": "Filter with arp. You read a real question: \"Who has 192.168.1.1? Tell 192.168.1.23\". It is a broadcast, so the destination is ff:ff:ff:ff:ff:ff. The answer goes to you alone: \"192.168.1.1 is at\", and then comes the MAC address of your router. If nothing appears, the answer is still in your table. Clear it, or ping a device that you have not used yet.",
+   "code": [
+    "$ arp -a"
+   ]
+  },
+  {
+   "title": "Ping: a question and its echo",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Filter: icmp",
+    "Type 8 is the request, type 0 the reply"
+   ],
+   "narration": "Ping your router and filter with icmp. The request has type 8, and the reply has type 0. There is no port, because ICMP does not use TCP or UDP. The sequence number goes up by one each time, so ping knows which answer belongs to which question. And the payload is only the alphabet, or some numbers.",
+   "code": [
+    "$ ping 192.168.1.1"
+   ]
+  },
+  {
+   "title": "To another network",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The IP address is the server's",
+    "The MAC address is the router's"
+   ],
+   "narration": "Now ping an address on the Internet, and look at two lines of the same packet. In the IP header, the destination is the server far away. But in the Ethernet header, the destination is the MAC address of your router. That is the most important idea of the link layer: the IP address says where the packet goes in the end, and the MAC address says who gets it next."
+  },
+  {
+   "title": "In the lab, step by step",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Week 5 of the lab: how you get your address"
+   ],
+   "narration": "What you should see: all four messages have the same transaction ID, so your computer knows that they belong together. The first ARP question is often about your own new address: the computer checks if somebody else has it already. That is a nice detail for the report, and most students don't notice it.",
+   "steps": [
+    "Start the capture, and give your address back. Then ask for a new one.",
+    "Filter with dhcp, and find the four messages.",
+    "Write down for each one: from which address, to which address, and which port.",
+    "Look into the ACK: which mask, which router, which DNS server, and for how long?",
+    "Then filter with arp, and find the first question after the new address."
+   ]
+  },
+  {
+   "title": "Summary: your own LAN in Wireshark",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "dhcp shows Discover, Offer, Request and ACK.",
+    "arp shows the question to everybody and the answer to you.",
+    "icmp shows ping: type 8 and type 0.",
+    "For another network, the MAC address is the router's."
+   ],
+   "narration": "These three small protocols keep your home network running, and with three short filters, you see them at work."
+  }
+ ],
+ "pause_question": {
+  "question": "You ping 8.8.8.8 from home. Whose MAC address is the destination in the Ethernet header?",
+  "answer": "Your router's. The server is in another network, so the frame only goes to the router, and the router sends the packet on in a new frame."
+ }
+}

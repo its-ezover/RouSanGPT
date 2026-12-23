@@ -421,7 +421,7 @@ def _figures(entry, text):
     import visual_kit
     kinds = [k for k in entry.get("tools", []) if k in visual_kit.KINDS]
     kinds += [k for k, words in video_rules.DRAWS.items() if re.search(words, text, re.I) and k in visual_kit.KINDS]
-    course = "crypto" if entry["course"] == "crypto" else "networks"
+    course = "crypto" if entry["course"] in course_map.SECRETS else "networks"
     return [k for k in dict.fromkeys(kinds) if visual_kit.KINDS[k]["course"] == course]
 
 

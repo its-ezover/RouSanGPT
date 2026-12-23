@@ -1,0 +1,134 @@
+{
+ "topic": "Packet Tracer: your first network",
+ "video_title": "Packet Tracer: your first network",
+ "aliases": [
+  "packet tracer",
+  "cisco packet tracer",
+  "introduction to packet tracer",
+  "add simple pdu",
+  "straight-through cable",
+  "NES413 lab 1",
+  "networks lab 1"
+ ],
+ "chapter": 1,
+ "course": "Computer Networks Lab",
+ "map_id": "packet_tracer_start",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "What Packet Tracer is",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "A free network simulator from Cisco",
+    "Routers, switches and PCs without buying any"
+   ],
+   "narration": "With Packet Tracer, you build a network on the screen: you drag routers, switches and computers into the window, connect them with cables, and configure them like real ones. It is free, but you need an account at Cisco Networking Academy, netacad.com. The free course \"Getting Started with Cisco Packet Tracer\" leads you to the download. At the first start, log in with the same account."
+  },
+  {
+   "title": "Two PCs and a switch",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Drag the devices into the window",
+    "Copper Straight-Through between different devices"
+   ],
+   "narration": "Straight-Through connects different kinds of devices: a PC with a switch, or a switch with a router. Between two devices of the same kind, use Copper Cross-Over. The port of the switch is orange first. It checks for loops in the network, and then it opens.",
+   "steps": [
+    "At the bottom left, choose Network Devices, Switches, and drag a 2960 into the window.",
+    "Choose End Devices, and drag two PCs.",
+    "Choose Connections (the flash) and Copper Straight-Through.",
+    "Click on a PC and take FastEthernet0. Then click on the switch and take a free port.",
+    "Wait half a minute, until both ends of each cable are green."
+   ]
+  },
+  {
+   "title": "Give both PCs an address",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Click on the PC, Desktop, IP Configuration",
+    "Same network, different numbers"
+   ],
+   "narration": "Click on the first PC, choose the tab Desktop, and then IP Configuration. Write the address 192.168.1.10. When you click into the field for the mask, 255.255.255.0 appears by itself. The second PC gets 192.168.1.11. Both have the same first three numbers, so they are in the same network. They don't need a gateway yet."
+  },
+  {
+   "title": "Test it with ping",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Desktop, Command Prompt",
+    "Four replies: it works"
+   ],
+   "narration": "On the first PC, open Desktop, Command Prompt, and ping the second one. You get four replies. If you read \"Request timed out\", check three things: the lights on the cables, both addresses, and the mask. Most of the time, it is a wrong digit.",
+   "code": [
+    "$ ping 192.168.1.11",
+    "| Reply from 192.168.1.11: bytes=32 time<1ms TTL=128"
+   ]
+  },
+  {
+   "title": "Watch it in slow motion",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Simulation mode, at the bottom right",
+    "One click, one step"
+   ],
+   "narration": "This is the best part. At the bottom right, change from Realtime to Simulation. Under Edit Filters, leave only ARP and ICMP. Then ping again, and press the button for one step. You see an envelope that moves from device to device. First the ARP question, which the switch sends to everybody. Then the answer. And only then the ping itself. Click on an envelope, and you see its headers, layer by layer."
+  },
+  {
+   "title": "In the lab, step by step",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Two PCs, one switch, one ping"
+   ],
+   "narration": "What you should see: in step 5, the first PC doesn't even send an ARP question for the second one. It sees that the address is in another network, and it has no gateway. For the report, write that down, and not only \"it doesn't work\". This sentence is the reason why we need routers.",
+   "steps": [
+    "Drag two PCs and one switch into the window, and connect them with straight-through cables.",
+    "Wait until all lights are green.",
+    "Give both PCs an address from the same network, with the same mask.",
+    "Ping in both directions, and save the file with your name.",
+    "Now give the second PC an address from another network, and ping again. Why does it fail?"
+   ]
+  },
+  {
+   "title": "Summary: your first network",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Drag the devices, connect them, and wait for the green lights.",
+    "The address is under Desktop, IP Configuration.",
+    "Test with ping in the Command Prompt.",
+    "Simulation mode shows every step of every packet."
+   ],
+   "narration": "Build it, give addresses, ping, and then watch it in slow motion. Every exercise in Packet Tracer starts like that."
+  }
+ ],
+ "pause_question": {
+  "question": "In simulation mode, you ping for the first time, and the first envelope is not ICMP, but ARP. Why?",
+  "answer": "The PC knows the IP address of the other one, but not its MAC address. So it has to ask first: who has 192.168.1.11?"
+ }
+}

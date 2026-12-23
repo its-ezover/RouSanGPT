@@ -1,0 +1,116 @@
+{
+ "topic": "SSH: a safe line to another computer",
+ "video_title": "SSH: a safe line to another computer",
+ "aliases": [
+  "secure shell",
+  "ssh",
+  "host key",
+  "known_hosts",
+  "ssh key login",
+  "authorized_keys",
+  "trust on first use",
+  "ssh fingerprint"
+ ],
+ "chapter": 17,
+ "course": "Network Security",
+ "map_id": "ssh_protocol",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "Before SSH",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Telnet: everything readable, also the password",
+    "SSH: the same work, but encrypted"
+   ],
+   "narration": "You sit at home and work on a server that stands somewhere else. In the past, people used Telnet for that. Everything went over the network as plain text, also the password. SSH does the same work through an encrypted line. Today, almost every server in the world is managed with it."
+  },
+  {
+   "title": "Whose computer is this?",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The server has a host key",
+    "The first time, you have to check it"
+   ],
+   "narration": "Every SSH server has a key pair of its own, the host key. But here, there is usually no certificate. At the first visit, SSH shows you a fingerprint of the key and asks: do you want to go on? You should compare it with the one that you got from the administrator. If you say yes, SSH remembers the key in the file known_hosts. From then on, it checks by itself.",
+   "code": [
+    "$ ssh sara@lab-server",
+    "| The authenticity of host 'lab-server' can't be established.",
+    "| ED25519 key fingerprint is SHA256:pQ3v...7hE.",
+    "| Are you sure you want to continue connecting (yes/no/[fingerprint])?"
+   ]
+  },
+  {
+   "title": "The big warning",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The key is different from last time",
+    "A new installation, or a man in the middle"
+   ],
+   "narration": "Some day, you may see a big warning: the host key has changed. There are two reasons. Somebody has installed the server again. Or somebody sits in the middle. Don't just delete the old line. Ask the administrator first, on another way."
+  },
+  {
+   "title": "Log in with a key",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The private key stays with you",
+    "The public one goes to the server"
+   ],
+   "narration": "You can log in with a password. A key pair is better. The private key stays on your laptop, protected with a passphrase. The public one you put on the server, into the file authorized_keys. At the login, you sign something that is new every time. So nothing secret travels, and nobody can guess a password that doesn't exist.",
+   "code": [
+    "$ ssh-keygen -t ed25519",
+    "$ ssh-copy-id sara@lab-server",
+    "$ ssh sara@lab-server"
+   ]
+  },
+  {
+   "title": "More than a terminal",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "scp and sftp: copy files",
+    "-L: a tunnel for other programs"
+   ],
+   "narration": "Many things can go through one SSH line at the same time. With scp and sftp, you copy files. And with a tunnel, you send the traffic of another program through it, even if that program knows nothing about encryption. You will use this in the lab, to protect an old system."
+  },
+  {
+   "title": "Summary: SSH",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "An encrypted line for work on other computers.",
+    "The host key shows who the server is. Check it the first time.",
+    "Log in with a key pair, not with a password.",
+    "Tunnels protect other programs."
+   ],
+   "narration": "The first question of SSH is the most important one. Don't just type yes."
+  }
+ ],
+ "pause_question": {
+  "question": "SSH says that the host key has changed. What are the two possible reasons?",
+  "answer": "The server was installed again and has a new key. Or somebody sits between you and the server. Ask the administrator before you go on."
+ }
+}

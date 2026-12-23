@@ -1,0 +1,610 @@
+# random_numbers/1 board | Four jobs for chance
+box a .2 .12 580 120 | a nonce | a new number in every login {"hidden":true,"kind":"accent"}
+box b .8 .12 580 120 | a session key | a new key for each connection {"hidden":true,"kind":"accent"}
+box c .2 .52 580 120 | the primes of RSA | take one, and test it {"hidden":true,"kind":"accent"}
+box d .8 .52 580 120 | a key stream | XOR with the text {"hidden":true,"kind":"accent"}
+> Where do we need random numbers? First, as a nonce. A new number in every login, so that nobody can replay an old one.
+show a @nonce
+light a @every
+note a "the old recording is useless" "good" @replay
+> Second, as a key for one connection. Tomorrow, you get another one.
+show b @key
+light b @Tomorrow
+> Third, for RSA. It needs big prime numbers. So we take a random big number, and test if it is prime.
+show c @RSA
+light c @random
+note c "prime? no. next one …" "warn" @test
+> And fourth, as the stream of a stream cipher, which is mixed with your text.
+show d @stream
+light d @mixed
+
+# random_numbers/2 table | What is random enough?
+columns the numbers | as many 1 as 0? | no pattern inside? | can't be guessed?
+cells 0101 0101 0101 | yes | no | no
+cells the digits of pi | yes | yes | no
+cells real chance | yes | yes | yes
+> A good random stream has three properties. There are about as many ones as zeros. No part helps to find another part. And nobody can guess it.
+calc "1.  as many ones as zeros" "accent" @ones
+calc "2.  no part gives away another part" "accent" @part
+calc "3.  nobody can guess it" "accent" @guess
+> 0, 1, 0, 1: here, the first property is fine, but you see the pattern at once.
+cell 1 1 @0
+cell 1 2 @first
+cell 1 3 @pattern
+cell 1 4 @once
+mark 1 3 bad @once
+> The digits of pi look perfect. But everybody can calculate them, so a key made of pi would be worthless.
+cell 2 1 @pi
+cell 2 2 @look
+cell 2 3 @perfect
+cell 2 4 @calculate
+mark 2 4 bad @worthless
+> Only real chance has all three.
+row 3 @real
+mark 3 4 good @three
+
+# random_numbers/3 board | Random, made by a machine
+box s .12 .2 260 110 | the seed | 1 0 1 1 {"kind":"warn"}
+box a .44 .2 420 120 | the algorithm | always does the same {"kind":"accent"}
+box o .82 .2 480 110 | 0 1 1 0 1 0 0 1 1 1 0 … {"hidden":true}
+box t .5 .66 860 110 | "I can't see any difference" {"kind":"good","hidden":true}
+> A computer always does exactly the same. So its numbers aren't really random.
+light a @computer
+> But if the algorithm is good, they pass many tests, and nobody sees a difference. We call them pseudorandom.
+arrow s a "" @algorithm
+arrow a o "" @algorithm+0.4
+show o @pass
+show t @difference
+light o t @pseudorandom
+> And it never stops. From one short seed, you can get as many bits as you like.
+light s @short
+light o @many
+note o "and on, and on" "good" @many
+
+# random_numbers/4 board | Where does real chance come from?
+box m .14 .1 340 90 | the mouse {"hidden":true}
+box k .14 .36 340 90 | the keyboard {"hidden":true}
+box d .14 .62 340 90 | the disk {"hidden":true}
+box n .14 .88 340 90 | a noisy diode {"hidden":true}
+box t .46 .36 360 120 | TRNG | an entropy source {"kind":"good","hidden":true}
+box s .72 .36 220 100 | the seed {"kind":"warn","hidden":true}
+box p .92 .36 260 120 | PRNG | very fast {"kind":"accent","hidden":true}
+> For real chance, you need something from the real world: how the mouse moves, and the moments between your keystrokes.
+show m @mouse
+light m @mouse
+show k @keystrokes
+light k @keystrokes
+> Or how long the disk needs. Linux collects all this in a file, /dev/random. We call that an entropy source. And there are special devices, too, like a noisy diode.
+show d @disk
+show t @Linux
+arrow m t "" @Linux
+arrow k t "" @Linux
+arrow d t "" @Linux
+light t @file
+show n @special
+arrow n t "" @diode
+> But this is slow. So we take only a few of these bits, and use them as a seed.
+light t @slow
+show s @seed
+arrow t s "" @few
+> From the seed, a fast generator makes the rest. The same seed always gives the same stream. So the seed must stay secret, and nobody may guess it.
+show p @generator
+arrow s p "" @generator
+light s p @same
+note s "secret!" "bad" @secret
+> Linux can mix both: slow real chance, and a fast generator. Its file is called /dev/urandom.
+light t p @mix
+note p "/dev/urandom" "good" @file
+
+# prng_algorithms/0 network | Forwards and backwards
+node s database .08 .35 | the seed
+node g router .38 .35 | the generator
+node o laptop .7 .35 | the stream
+node e person .93 .78 | attacker
+link s g
+link g o
+link o e
+> The seed goes into a fixed recipe, and the stream comes out.
+send s g "secret" @seed
+note s "secret" good @seed
+send g o "0 1 1 0 1" @stream
+> No single test is enough. As many ones as zeros: that's uniformity. Also in every small part: scalability. And for every seed: consistency.
+send g o "1 0 0 1 1" @ones
+note o "uniformity" good @uniformity
+note o "scalability" good @scalability
+send g o "0 0 1 1 0" @seed
+note o "consistency" good @consistency
+> Now the important part. The attacker has seen a million bits. He still can't guess the next one. That's forward.
+send o e "0 1 1 0 1" @attacker
+note e "the next bit?" warn @guess
+note e "50 : 50" good @forward
+> And he can't calculate back to the seed, either. That's backward. Otherwise, one lost stream would tell him all the others.
+send e o "back?" bad @back
+note e "no way back" good @backward
+light s @others
+
+# prng_algorithms/2 table | A few numbers, and it's over
+columns the sequence | next = 7 × the last one, modulo 32
+cells 1 | the seed
+cells 7 | 7 × 1
+cells 17 | 7 × 7 = 49, minus 32
+cells 23 | 7 × 17 = 119, minus 96
+cells 1 | 7 × 23 = 161, minus 160
+> This simple kind has a name: linear congruential generator, in short LCG. The rule: times a, plus c, modulo m.
+cell 1 1 @linear
+light 1 @LCG
+calc "next = a × last + c, modulo m" "warn" @rule
+cell 2 1 @times
+cell 3 1 @plus
+cell 4 1 @modulo
+cell 5 1 @modulo+0.4
+> If an attacker sees a few numbers, he writes down equations, and solves them, like in school. Then he knows every number to come.
+cell 2 2 @sees
+cell 3 2 @equations
+cell 4 2 @solves
+cell 5 2 @knows
+calc "now I know a, c and m" "bad" @come
+> So it's fine for a game. But never use it for a key.
+calc "never for keys!" "bad" @never
+
+# prng_algorithms/5 board | The output comes back, again
+box v .1 .2 230 100 | V, the start {"kind":"warn"}
+box a1 .34 .2 230 110 | AES, with K {"kind":"accent"}
+box a2 .62 .2 230 110 | AES, with K {"kind":"accent"}
+box a3 .9 .2 230 110 | AES, with K {"kind":"accent"}
+box o1 .34 .64 280 100 | 128 random bits {"kind":"good","hidden":true}
+box o2 .62 .64 280 100 | 128 random bits {"kind":"good","hidden":true}
+box o3 .9 .64 280 100 | 128 random bits {"kind":"good","hidden":true}
+> You can also make random numbers with OFB. You know this picture: the output of AES goes back in.
+light v @make
+arrow v a1 "" @picture
+arrow a1 o1 "" @output
+show o1 @output
+arrow a1 a2 "" @back
+> So each new block is the encryption of the block before.
+light a2 @new
+arrow a2 o2 "" @new
+show o2 @new
+arrow a2 a3 "" @before
+arrow a3 o3 "" @before+0.3
+show o3 @before+0.3
+> With a counter or with OFB, the bits always come one block at a time. With AES, that's 128 bits.
+light o1 @counter
+light o1 o2 @block
+light o1 o2 o3 @128
+
+# prng_algorithms/6 table | A machine, or real chance?
+columns the question | PRNG | TRNG
+cells is it fast? (efficient) | yes, very | no, it must wait
+cells the same again? (deterministic) | yes, with the same seed | never
+cells does it repeat? (periodic) | yes, after a very long time | never
+> Which one is better? A pseudorandom generator is very fast. A true one has to wait for the world: for a keystroke, or for some noise.
+cell 1 1 @better
+cell 1 2 @fast
+cell 1 3 @wait
+> With the same start, the first one makes the same sequence again. That's called deterministic. For a stream cipher, that's exactly what we need, because the receiver must make it, too.
+cell 2 1 @start
+cell 2 2 @sequence
+cell 2 3 @again
+mark 2 1 accent @deterministic
+mark 2 2 good @receiver
+> And at some point, it repeats itself, because it has only a limited number of states. We say: it's periodic. With a good one, the circle is so long that you'll never see it.
+cell 3 1 @repeats
+cell 3 2 @states
+mark 3 1 accent @periodic
+cell 3 3 @long
+mark 3 2 warn @never
+
+# stream_ciphers/2 board | Why not simply AES?
+box a .2 .14 560 120 | 1. it's fast | only XOR {"hidden":true,"kind":"accent"}
+box b .8 .14 560 120 | 2. it's tiny | few parts, little code {"hidden":true,"kind":"accent"}
+box c .2 .54 560 120 | 3. small damage | 1 wrong bit stays 1 wrong bit {"hidden":true,"kind":"accent"}
+box d .8 .54 560 120 | the hard part | how do you make the stream? {"hidden":true,"kind":"warn"}
+> Why do we use stream ciphers at all? The old reason was speed, because XOR is so simple.
+show a @speed
+light a @XOR
+> Today, that's less important. Many processors have special commands for AES.
+note a "AES is fast now, too" "warn" @commands
+> The second reason: it needs only a few parts, and much less code. So it fits into the smallest chip.
+show b @second
+light b @smallest
+> And the third one: if one bit is damaged on the way, then only one bit of the text is wrong.
+show c @third
+light c @damaged
+> So the XOR is the easy part. The real question is always: how do you make the key stream?
+show d @question
+light d @make
+
+# stream_ciphers/5 table | A real pad, and a cheap copy
+columns the question | one-time pad | stream cipher
+cells the stream is | really random | pseudorandom
+cells the key is | as long as the text | short, 128 bits
+cells use it twice? | never | never the same stream
+> This looks like the one-time pad, doesn't it? There's only one difference. The pad uses real chance, and the stream cipher only looks random.
+cell 1 1 @difference
+cell 1 2 @real
+cell 1 3 @looks
+> The pad needs a new key for every message, as long as the message. Here, the key can be short. That's the big advantage.
+cell 2 1 @key
+cell 2 2 @long
+cell 2 3 @short
+mark 2 3 good @advantage
+> But one rule is the same: never use a key stream twice. With AES, you may use the same key again and again. Here, you may not.
+cell 3 1 @rule
+cell 3 2 @never
+cell 3 3 @stream
+mark 3 3 bad @not
+> Because if you XOR two ciphertexts with the same stream, the stream cancels out. And what's left is often easy to read.
+calc "C1 XOR C2 = text 1 XOR text 2" "bad" @cancels
+
+# stream_ciphers/6 board | What makes a good stream?
+box p .24 .14 640 120 | a long period | the longer, the better {"kind":"accent"}
+box u .76 .14 640 120 | as many 1 as 0 | like real chance {"kind":"accent"}
+box p1 .24 .54 640 100 | 1011 1011 1011 1011 {"hidden":true}
+box u1 .76 .54 640 100 | 1110 1101 1111 0111 {"hidden":true}
+> Every generator repeats itself at some point. And then, the same stream is used twice. You know why that's dangerous.
+light p @repeats
+show p1 @same
+light p p1 @dangerous
+note p1 "it repeats after 4 bits" "bad" @dangerous
+> So the period must be very, very long. Then it never happens in practice, and the cipher is harder to break.
+light p @long
+note p1 "make it 2^100 or more" "good" @never
+> Second, there must be about as many ones as zeros. If there are more ones, the attacker always guesses 1.
+light u @Second
+show u1 @more
+light u u1 @guesses
+note u1 "I say 1, and I'm mostly right" "bad" @guesses
+> And if you read the stream as bytes, all 256 values should come about equally often.
+light u @bytes
+note u1 "0 to 255: all equally often" "good" @equally
+
+# stream_ciphers/8 timeline | The keys arrive first
+host laptop | sender
+host person | attacker
+host server | receiver
+> Look at the one-time pad once more. A generator makes real random bits. They go to the receiver on a safe way, for example with a courier.
+send "the key, in a suitcase" {"from":0,"to":2,"kind":"ack"} @safe
+note 2 "I have the key" "good" @courier
+> That happens long before the message. Later, every bit of the text is mixed with one bit of the key.
+gap 60 @Later
+note 0 "XOR" "warn" @mixed
+> And the result goes over the open line, where everybody can see it.
+gap 30
+send "0 1 1 0 1 0" {"from":0,"to":2,"kind":"warn"} @result
+note 1 "???" "bad" @everybody
+> The key stream never depends on the message. That's why we call it synchronous: both sides just count along.
+note 2 "text is back" "good" @synchronous
+
+# stream_ciphers/9 table | Who looks at the text?
+columns the cipher | its stream depends on | so it is
+cells one-time pad | only the key | synchronous
+cells OFB | only the key and the nonce | synchronous
+cells CTR | only the key and a counter | synchronous
+cells CFB | also the ciphertext | nonsynchronous
+> There are two groups. In the other one, the key stream looks at the text, or at the ciphertext. You know one of them already: CFB.
+cell 1 1 @other
+light 4 @looks
+cell 4 1 @CFB
+> Its register is full of ciphertext. So the stream depends on it. We call that nonsynchronous.
+cell 4 2 @register
+cell 4 3 @nonsynchronous
+mark 4 3 warn @nonsynchronous
+> Be careful with OFB and counter mode. Many people put them into the same group.
+cell 2 1 @OFB
+cell 3 1 @counter
+light 4 @same
+> But their streams never see the message. They depend only on the key, and on a start value. So they are synchronous.
+cell 2 2 @key
+cell 3 2 @start
+cell 2 3 @synchronous
+cell 3 3 @synchronous
+row 1 @synchronous+0.4
+mark 2 3 good @synchronous+0.4
+mark 3 3 good @synchronous+0.4
+
+# lfsr/1 board | A switch for every cell
+grid b .16 .16 .2 0 220 110 | b3 b2 b1 b0 {"kind":"accent"}
+grid s .16 .5 .2 0 220 90 | c3~=~0 c2~=~0 c1~=~1 c0~=~1 {"hidden":true}
+box x .56 .84 420 90 | XOR = the new bit {"kind":"good","hidden":true}
+> The simplest feedback just takes some of the bits, and XORs them. Then we call the register linear: an LFSR.
+light b1..b4 @bits
+show x @XORs
+light x @linear
+> Which bits take part? Each cell has a switch. 1 means on, and 0 means off.
+show s1..s4 @switch
+light s3 s4 @on
+light s1 s2 @off
+> Here, c1 and c0 are on. So the new bit is b1 XOR b0.
+light s3 s4 b3 b4 @c1
+arrow s3 x "" @new
+arrow s4 x "" @new
+light b3 b4 s3 s4 x @b0
+> The last switch, c0, should always be on. Otherwise, the last cell would never take part, and it would be useless.
+light s4 @c0
+note s4 "always 1" "warn" @always
+light s4 b4 @useless
+
+# lfsr/2 board | A bigger one, with five cells
+grid b .12 .14 .16 0 200 110 | b4 b3 b2 b1 b0 {"kind":"accent"}
+grid s .12 .44 .16 0 200 90 | on off on off on {"hidden":true}
+box x .44 .8 460 100 | b4 XOR b2 XOR b0 {"kind":"good","hidden":true}
+box o .92 .14 220 110 | the stream {"kind":"warn","hidden":true}
+> Now build one yourself, with five cells. The rule is: the new bit is b4 XOR b2 XOR b0.
+light b1..b5 @five
+show x @rule
+light x @new
+> Which switches are on? Only c4, c2 and c0.
+show s1..s5 @switches
+light s1 b1 @c4
+light s1 b1 s3 b3 @c2
+light s1 b1 s3 b3 s5 b5 @c0
+> So there are only three wires. The cells b3 and b1 are just passengers.
+arrow s1 x "" @three
+arrow s3 x "" @three
+arrow s5 x "" @three
+light b2 b4 s2 s4 @passengers
+> And the stream always comes out on the right, from b0.
+show o @stream
+arrow b5 o "" @right
+light b5 o @b0
+
+# lfsr/4 table | 15 steps, and it starts again
+columns step | the cells | new bit | out
+cells 0 | 0001 | 1 | 1
+cells 1 | 1000 | 0 | 0
+cells 2 | 0100 | 0 | 0
+cells 3 | 0010 | 1 | 0
+cells 4 | 1001 | 1 | 1
+cells … | 10 more steps | … | …
+cells 15 | 0001 | 1 | 1
+> Let's run the small register: four cells, and the new bit is b1 XOR b0. We start with 0001.
+cell 1 1 @start
+cell 1 2 @0001
+> 0 XOR 1 is 1, so a 1 comes in on the left. And the last bit goes out: 1.
+cell 1 3 @comes
+cell 1 4 @out
+fly 1 3 2 2 @left
+> Now we have 1000. The new bit is 0, and a 0 goes out. And so on.
+cell 2 1 @1000
+cell 2 3 @new
+cell 2 4 @out
+row 3 @so
+> The next ones: 0100, 0010, 1001. The stream so far is 1, 0, 0, 0, 1.
+light 3 @0100
+row 4 @0010
+row 5 @1001
+calc "1 0 0 0 1" "warn" @stream
+> It goes on like this. After 15 steps, the cells hold 0001 again, just like at the start.
+row 6 @on
+row 7 @15
+mark 1 2 bad @again
+mark 7 2 bad @again
+> From here on, everything repeats. The whole stream is 1000 1001 1010 111, and then again from the beginning. It looks random, but it's only pseudorandom.
+light 1 @here
+calc "1000 1001 1010 111 | 1000 1001 …" "good" @whole
+light 7 @again
+
+# lfsr/8 table | Which switches are the best?
+columns the polynomial | the register | the period
+cells x⁴ + x + 1 | b1 XOR b0 | 15, the most possible
+cells x⁴ + x² + 1 | b2 XOR b0 | only 6 or 3
+> Not every choice of switches is good. Some give a long stream, and some only a very short one.
+calc "good switches: a long stream" "good" @long
+calc "bad switches: a very short one" "bad" @short
+> To find out, we write the register as a polynomial. The new bit is b1 XOR b0, so we get x to the 4, plus x, plus 1.
+calc "" @write
+cell 1 2 @new
+cell 1 1 @4
+> This polynomial is primitive. That's a special kind of irreducible polynomial.
+mark 1 1 good @primitive
+> And a primitive one always gives the longest period: 2 to the 4, minus 1. That's 15.
+cell 1 3 @longest
+mark 1 3 good @15
+> The slides name one more condition: an even number of cells. We have 4, so that's fine.
+light 1 @condition
+calc "4 cells: an even number" "good" @even
+mark 1 2 good @fine
+> Sometimes, you see the same register as x to the 4, plus x to the 3, plus 1. That's only read from the other side. Its period is 15, too.
+light 1 @same
+calc "x⁴ + x³ + 1: read from the other side" "warn" @3
+mark 1 2 warn @side
+> Now take other switches. This one isn't primitive, and it repeats after 6 steps or even after 3.
+calc "" @Now
+cell 2 1 @other
+cell 2 2 @primitive
+cell 2 3 @repeats
+mark 2 3 bad @3
+
+# lfsr/9 board | Make it crooked
+box l .24 .12 640 120 | linear | b1 XOR b0 {"kind":"accent"}
+box n .76 .12 640 120 | not linear | b4 XOR (b3 AND b2) {"kind":"good","hidden":true}
+box e .24 .52 640 100 | a few bits, a few equations: broken {"kind":"bad","hidden":true}
+box q .76 .52 640 100 | how long is the period? {"kind":"warn","hidden":true}
+> A linear register has a weak point. If an attacker sees some of the bits, he writes down equations, and solves them.
+light l @linear
+show e @equations
+arrow l e "" @equations
+light l e @solves
+> So let's add an AND. Now it isn't linear any more. This is called an NFSR.
+show n @AND
+light n @linear
+> Before, every switch was fixed: 0 or 1. Here, one bit is the switch for another one. b2 decides if b3 counts.
+light l @fixed
+light n @decides
+note n "b2 = the switch of b3" "warn" @counts
+> It's much harder to attack. But there's one problem: nobody knows a theory that tells you how to get the longest period.
+light n @harder
+note n "" @harder
+show q @nobody
+arrow n q "" @nobody
+note q "nobody can calculate it" "bad" @theory
+> With a linear one, we know exactly how. That's why you see it much more often.
+light l @linear
+note l "" @exactly
+light l e @often
+
+# rc4/0 table | Bytes, not bits
+columns what | LFSR | RC4
+cells works with | single bits | whole bytes
+cells good for | hardware | software and hardware
+cells inside | a few cells | a table with 256 places
+cells the key | the seed | 1 to 256 bytes
+> A shift register gives you one bit, and then the next one. A chip likes that, but a program doesn't.
+cell 1 1 @register
+cell 1 2 @bit
+cell 2 1 @chip
+cell 2 2 @chip
+> So in 1987, Ron Rivest made RC4, for the company RSA Security. It works with whole bytes.
+cell 2 3 @RC4
+cell 1 3 @bytes
+mark 1 3 good @bytes
+> Its heart is a table with all the numbers from 0 to 255, and the key mixes their order.
+cell 3 1 @table
+cell 3 2 @table
+cell 3 3 @255
+light 3 @mixes
+> It only repeats after more than 10 to the 100 bytes. That's more than there are atoms in the universe.
+calc "period: more than 10^100" "good" @100
+> The key can have 1 to 256 bytes. And for many years, RC4 protected web pages, and Wi-Fi with WPA. Let's see how it works.
+cell 4 1 @key
+cell 4 2 @key
+cell 4 3 @256
+mark 4 3 good @years
+light 4 @Wi-Fi
+
+# rc4/2 board | First, mix the table
+grid s .08 .1 .11 0 170 100 | 0 1 2 3 4 5 … 255 {"kind":"accent"}
+grid t .08 .4 .11 0 170 100 | k1 k2 k3 k4 k1 k2 … k4 {"kind":"warn","hidden":true}
+box j .44 .72 940 100 | j = (j + S[i] + T[i]) mod 256 {"kind":"good","hidden":true}
+> First, the key has to mix the table. At the beginning, S is just 0, 1, 2, and so on, up to 255.
+light s1..s8 @table
+light s1 s2 s3 @0
+light s8 @255
+> A second table, T, gets the key, again and again, until it's full.
+show t1..t8 @key
+light t1..t4 @again
+light t5..t8 @full
+> Then i goes from 0 to 255. And each time, j is j, plus S of i, plus T of i.
+show j @j
+light s1 @0
+light j s1 t1 @plus#2
+> These two places change their numbers. 256 times.
+light s1 s4 @two
+light s2 s8 @times
+> We only swap. So every number is still there exactly once. That's called a permutation. Only the order is new, and only somebody with the key knows it.
+light s1..s8 @every
+note j "only the key knows the order" "good" @order
+
+# rc4/4 table | Eight swaps, with the key 1 2 3 6
+columns i | j | S after the swap
+cells 0 | 0 + 0 + 1 = 1 | 1 0 2 3 4 5 6 7
+cells 1 | 1 + 0 + 2 = 3 | 1 3 2 0 4 5 6 7
+cells 2 | 3 + 2 + 3 = 0 | 2 3 1 0 4 5 6 7
+cells 3 | 0 + 0 + 6 = 6 | 2 3 1 6 4 5 0 7
+cells … | 3, 2, 5, 2 | 2 3 7 4 6 0 1 5
+> Now with numbers. The table has 8 places.
+cell 1 1 @numbers
+light 1 @table
+calc "S = 0 1 2 3 4 5 6 7" "warn" @8
+> And the key is 1, 2, 3, 6.
+calc "S = 0 1 2 3 4 5 6 7      T = 1 2 3 6 1 2 3 6" "warn" @key
+mark 1 1 warn @6
+> So everything is modulo 8.
+light 1 2 3 4 5 @everything
+> For i is 0: j is 0, plus S of 0, that's 0, plus T of 0, that's 1. So the places 0 and 1 swap.
+cell 1 2 @T
+cell 1 3 @swap
+> For 1: 1 plus 0 plus 2 is 3. The places 1 and 3 swap.
+cell 2 1 @1
+cell 2 2 @3
+cell 2 3 @swap
+> Then 3, plus 2, plus 3. That's 8, so modulo 8, it's 0.
+cell 3 1 @Then
+cell 3 2 @8
+cell 3 3 @0
+> And so on. After the eighth swap, the order is 2, 3, 7, 4, 6, 0, 1, 5.
+row 4 @on
+row 5 @eighth
+mark 5 3 good @7
+
+# rc4/5 board | Now the stream comes out
+box i .14 .1 420 100 | 1. i = i + 1 | mod 256 {"hidden":true}
+box j .5 .1 420 100 | 2. j = j + S[i] | mod 256 {"hidden":true}
+box w .86 .1 420 100 | 3. swap S[i], S[j] {"hidden":true}
+box t .3 .42 560 100 | 4. t = S[i] + S[j] | mod 256 {"hidden":true}
+box k .74 .42 420 100 | 5. k = S[t] {"kind":"good","hidden":true}
+box x .5 .74 760 100 | k XOR your byte {"kind":"accent","hidden":true}
+> From now on, we don't need the key any more. The mixed table makes the stream alone. i and j begin at 0 again.
+show i @mixed
+light i @alone
+note i "i = 0, j = 0" "accent" @0
+> Go one place further with i. Add its number to j. And swap the two places.
+light i @further
+note i "" @further
+show j @Add
+light j @Add
+show w @swap
+light w @swap
+> Then add the two numbers. The sum tells you a place, and there you find your byte.
+show t @add
+light t @add
+show k @place
+arrow t k "" @place
+light k @byte
+> This byte is mixed with one byte of your text. And then, everything again, for the next one.
+show x @mixed
+arrow k x "" @mixed
+light x @text
+light i j w @again
+> One warning: throw the first 256 bytes away. With them, an attacker can find the first byte of the key.
+light k @throw
+note x "not the first 256!" "bad" @256
+
+# rc4/6 table | The first four numbers, by hand
+columns i | j | swap | t | k | text | result
+cells 1 | 3 | 3 and 4 | 7 | 5 | 1 | 4
+cells 2 | 2 | – | 6 | 1 | 2 | 3
+cells 3 | 5 | 7 and 0 | 3 | 0 | 2 | 2
+cells 4 | 3 | 6 and 0 | 6 | 1 | 2 | 3
+> Our table is now 2, 3, 7, 4, 6, 0, 1, 5. So i is 1, and j is S of 1: 3.
+calc "S = 2 3 7 4 6 0 1 5" "warn" @table
+cell 1 1 @i
+cell 1 2 @j
+> We swap the places 1 and 3, so the 3 and the 4. Their sum is 7. And in place 7 stands a 5.
+cell 1 3 @swap
+calc "S = 2 4 7 3 6 0 1 5" "warn" @4
+cell 1 4 @sum
+cell 1 5 @5
+mark 1 5 good @5
+> The first number of the text is 1. 5 XOR 1 is 4. That's our ciphertext.
+cell 1 6 @text
+cell 1 7 @4
+calc "101 XOR 001 = 100" "good" @ciphertext
+> The next three go in the same way. The stream is 5, 1, 0, 1. And the text 1, 2, 2, 2 becomes 4, 3, 2, 3.
+row 2 @next
+row 3 @same
+row 4 @way
+calc "1 2 2 2  →  4 3 2 3" "good" @becomes
+
+# rc4/7 timeline | From everywhere to forbidden
+host person | experts
+host server | RC4 in the web
+> Is RC4 still safe? For many years, experts looked for weak points, and they found some. Big ones came in 2007 and in 2013.
+send "weak keys" {"kind":"warn"} @looked
+gap 30 @found
+send "it isn't quite random" {"kind":"warn"} @found
+> Some make it easier to find the key. Others find a text that is sent again and again, like your password in every web request.
+gap 40 @Others
+send "the same password, every time" {"kind":"bad"} @again
+note 1 "a bit more each time" "bad" @request
+> With a long key, for example 128 bits, none of them was really practical. But attacks only get better, never worse.
+gap 40 @practical
+send "even better attacks" {"kind":"bad"} @better
+> So since 2015, RC4 is forbidden in TLS. And NIST forbids it for the American government, too. Today, you learn it to understand how a stream cipher works, but you don't use it any more.
+gap 40 @forbidden
+note 1 "RFC 7465, and NIST" "bad" @NIST
+note 0 "only learn it" "good" @learn
+> And today, block ciphers are very fast, too. So stream ciphers aren't as important as before.
+gap 40 @block
+note 0 "AES is fast, too" "accent" @fast

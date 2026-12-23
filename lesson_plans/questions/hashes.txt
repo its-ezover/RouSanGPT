@@ -1,0 +1,321 @@
+Questions about ideas for chapters 11 and 13 of the cryptography course (hash functions, access control). The format is explained in networks_1_3.txt.
+
+# hash_functions
+? One letter of a long file changes. What happens to its SHA-256 hash?
++ about half of the bits change | Every bit of the hash depends on every bit of the file.
+- one letter of it changes | A good hash doesn't show how small the change was.
+- it gets one bit longer | It always has 256 bits.
+- nothing, the file is too long | Even one bit changes everything.
+! What did the hashes of "Pay Bob 100" and "Pay Bob 900" have in common?
+? What does "one-way" mean?
++ from the hash, nobody can find a message that fits | The other direction is easy.
+- the hash can only be used once | You can calculate it as often as you want.
+- only the sender can calculate the hash | There is no key. Everybody can do it.
+- the message can only be sent in one direction | It has nothing to do with sending.
+? Why can't a hash alone tell you who sent a message?
++ everybody can calculate it | There is no key in it, so an attacker simply makes a new one.
+- it is too short | 256 bits are enough. The missing key is the problem.
+- it is secret | It isn't. Everybody can see it and make it.
+- it only works with files | It works with everything.
+? What stands at the very end of the last block, before the hash function starts?
++ the length of the message | First comes the message, then the padding, then the length.
+- the key | A hash function has no key.
+- the hash itself | That is the result. It can't be part of the input.
+- the name of the sender | A hash function doesn't know who sent it.
+
+# hash_uses
+? Alice sends M and H(M), and nothing is protected. Trudy is in the middle. What can she do?
++ change M and send a new hash | Bob's check fits, and he notices nothing.
+- nothing, because Bob checks the hash | She calculates a new hash for her own message.
+- only read M, but not change it | Without a key, she can do both.
+- find Alice's key | There is no key here.
+! Does Trudy need anything to calculate a hash?
+? In H(M || S), the message is hashed together with a secret S. Where does Bob get S from?
++ he already has it, they share it | S is never sent, or everybody could make the hash.
+- it comes with the message | Then Trudy would have it, too.
+- he calculates it from the hash | A hash can't be calculated backwards.
+- from Alice's public key | There is no public key in this way.
+? For a digital signature, what is encrypted, and with which key?
++ the hash, with the private key of the sender | So everybody can check it with the public key.
+- the hash, with the public key of the sender | Then anybody could make it, because everybody has this key.
+- the hash, with the public key of the receiver | That hides it, but it doesn't prove anything.
+- the message, with a shared key | A shared key is no signature: both sides have it.
+? How do you find a virus with hash functions?
++ keep the hashes of all files in a safe place, and compare later | A changed file has another hash.
+- hash the virus | You don't know the virus yet.
+- encrypt all files | That doesn't show if one of them was changed.
+- compare the lengths of the files | A clever virus can keep the length.
+
+# simple_hashes
+? A hash is the XOR of all blocks. Which two messages have the same hash?
++ STOP and POTS | They have the same letters, and for XOR, the order doesn't count.
+- STOP and STOPS | The extra S changes the result.
+- STOP and SHOP | T and H are different.
+- none, all hashes are different | The order of the blocks doesn't count.
+? What gets better when the hash is turned by one place after each block?
++ the order of the blocks counts | Now it matters where a block stands.
+- nobody can find a collision any more | It's still easy: one extra block repairs the hash.
+- the hash gets longer | It has as many bits as before.
+- it needs a key now | There is still no key.
+? Why is the XOR of all blocks useless against an attacker?
++ he adds one block that gives him any hash he wants | hash he wants ⊕ hash he has = the block that is missing.
+- it's too slow | It is very fast. That's not the problem.
+- it only works for short messages | It works for any length.
+- he can calculate the key from it | There is no key.
+
+# hash_requirements
+? A hash has 256 bits, and a message can have any length. Are there two messages with the same hash?
++ yes, but nobody can find them | There are more messages than hashes, so some of them must share one.
+- no, that's what makes it secure | It is impossible to avoid collisions. They only have to be hard to find.
+- yes, and it's easy to find them | Then the hash function would be broken.
+- only if the messages have the same length | Messages with different lengths can share a hash, too.
+! Count the messages, and count the hashes.
+? An attacker has a contract, and looks for another one with the same hash. Which property stops him?
++ second preimage resistance | One message is given, and he looks for the second one.
+- preimage resistance | There, he has only a hash and no message.
+- pseudorandomness | That only says that the output looks random.
+- a fixed output size | Every hash function has that.
+? Why is collision resistance the hardest promise to keep?
++ the attacker may choose both messages | He has much more freedom than with a given one.
+- the attacker has the key | A hash function has no key.
+- the hash is secret | The hash is public.
+- the messages must have the same length | They don't have to.
+? Which property is needed for a password file?
++ preimage resistance | The thief has the hash, and wants the password.
+- collision resistance | Two words with the same hash don't help him. He needs one that fits this hash.
+- none | Then he could calculate all passwords from the file.
+- only a fast calculation | For passwords, slow is even better.
+
+# hash_attacks
+? How many people do you need, so that two of them probably have the same birthday?
++ 23 | Any two may match, and 23 people make 253 pairs.
+- 183 | That is half of the days. But here, any two may match.
+- 365 | With 366 people, it would be certain.
+- 57 | That is far more than enough: 99 percent.
+? Trudy has a signature of Alice under a good letter. When does it also fit under a bad letter?
++ when both letters have the same hash | A signature only signs the hash.
+- when both letters have the same length | The length alone doesn't help.
+- when Trudy has Alice's public key | Everybody has it. You can only check with it.
+- never | It fits when the hashes are equal. That's why collisions are dangerous.
+? For a hash of m bits, what takes about 2^(m/2) tries?
++ finding any two messages with the same hash | That is the birthday attack.
+- finding a message for a given hash | That takes about 2^m tries.
+- finding a second message for a given one | That also takes about 2^m tries.
+- calculating one hash | That takes one step.
+? What is the difference between brute force and cryptanalysis?
++ cryptanalysis uses a weakness inside, brute force only tries | For brute force, only the number of bits counts.
+- brute force is always faster | Cryptanalysis is interesting because it can be faster.
+- cryptanalysis needs the key | A hash function has no key.
+- there is no difference | Brute force works for every function, cryptanalysis only for a weak one.
+
+# hash_structure
+? What does the compression function get in every step?
++ the result of the step before, and the next block | Out comes the next chaining variable.
+- the whole message | It only sees one block at a time.
+- the next block and a key | A hash function has no key.
+- only the next block | Then the blocks before it would be forgotten.
+? What is the first chaining variable?
++ a fixed start value, the IV | It's the same for every message.
+- the first block | The first block comes together with the IV.
+- a random number | Then the same message would get another hash every time.
+- the length of the message | That stands at the end of the last block.
+? SHA-256 has blocks of 512 bits. How long are the blocks of SHA-512?
++ 1024 bits | In the big family, everything is doubled.
+- 512 bits | That's the small family.
+- 256 bits | A block is always longer than the hash here.
+- 2048 bits | Doubled once, not twice.
+? Why should nobody use SHA-1 for signatures any more?
++ people have found two files with the same hash | So a signature could be moved to another file.
+- it is too slow | It's fast. That's not the problem.
+- its hash is too long | It is even too short, with 160 bits.
+- it has no key | No hash function has a key.
+
+# sha512_blocks
+? A message has exactly 896 bits. What does SHA-512 do?
++ it adds 1024 bits of padding | There is always padding, so it goes on to the next multiple.
+- it adds no padding, because it already fits | The 1 at the start of the padding must always be there.
+- it adds 1 bit | Then the length would not end at a multiple of 1024.
+- it adds 128 bits of padding | These 128 bits are the length field. They don't count as padding.
+? What does the padding look like?
++ a 1, and then only zeros | So everybody can see where the message ends.
+- only zeros | Then nobody would know which zeros belong to the message.
+- random bits | Then the same message would get another hash every time.
+- the message once more | It is only filled up, not repeated.
+? Where do the 80 constants K come from?
++ from the cube roots of the first 80 primes | So everybody can see that there's no trick in them.
+- from the message | From the message come the words W.
+- they are random and secret | They are the same for everybody, and public.
+- from the hash of the block before | That's the start value of the registers.
+? What happens after round 80?
++ the values from before the block are added | Without that, one could calculate all rounds backwards.
+- the registers are deleted | They hold the result.
+- the hash is encrypted | There is no key.
+- the block is added once more | The old values of the registers are added, not the block.
+
+# sha512_round
+? How many of the eight registers get a really new value in one round?
++ two | Only a and e. The other six only move on.
+- one | a and e are both new.
+- all eight | Six of them are only copies.
+- four | It's only a and e.
+? Three bits are 1, 0 and 0. What does the majority function give?
++ 0 | Two of three say 0.
+- 1 | Only one of them says 1.
+- it depends on E | That's the conditional function.
+- the XOR of the three, so 1 | It's a vote, not an XOR.
+? In the conditional function, the bit of E is 0. Which bit comes out?
++ the bit of G | E is a switch: 1 takes F, and 0 takes G.
+- the bit of F | That would be for E = 1.
+- always 0 | It depends on G.
+- the bit that two of the three have | That's the majority function.
+? Which words are used to make W20?
++ W4, W5, W13 and W18 | 16, 15, 7 and 2 places back.
+- W16, W17, W18 and W19 | It's not the last four.
+- only W19 | Four words are needed.
+- W0, W1, W2 and W3 | Count from 20: go back 16, 15, 7 and 2 places.
+
+# authentication_factors
+? You log in to Moodle, but you can't open the page of the teachers. What stopped you?
++ authorization | The system knows you, but you aren't allowed to do that.
+- authentication | That worked: you are logged in.
+- a missing password | You have typed it already.
+- encryption | The page isn't secret text. You may not open it.
+? Which one is "something you have"?
++ your bank card | You can hold it in your hand, and you can lose it.
+- your PIN | That's something you know.
+- your face | That's something you are.
+- your date of birth | That's something you know, and many others know it, too.
+? Why do so many websites use passwords, and not cards?
++ they cost nothing, and a new one is made quickly | Cards and readers cost money.
+- they are the safest way | They are the weakest one, because people choose bad ones.
+- nobody can guess them | Many of them are easy to guess.
+- the law wants it | It's a question of cost and comfort.
+
+# password_choice
+? A password with 8 characters could be as strong as a 64-bit key. Why isn't it?
++ people don't choose at random | So the attacker only tries popular words.
+- 8 characters have fewer bits | With 256 kinds, 256^8 is exactly 2^64.
+- a key is secret, but a password isn't | Both must be secret.
+- a computer types faster than a human | That doesn't change how many passwords there are.
+? Which rule won in the experiment with three groups?
++ make it from a sentence | Hard to crack, and easy to remember.
+- 6 characters, and one is no letter | 30 percent of them were cracked.
+- 8 random characters | Just as strong, but nobody could remember them.
+- a new password every week | That was no group. And people only add a number.
+? You use one password for your bank and for a small forum. The forum is hacked. What now?
++ your bank account is in danger, too | A password is only as safe as the worst place where you use it.
+- nothing, the bank is safe | The attacker tries the same password there.
+- only the forum has a problem | You gave it the key to your bank, too.
+- the bank notices it and changes the password | The bank doesn't know about it.
+? Somebody calls and says he is from the IT office. He needs your password. What is this?
++ social engineering | He attacks you, not the computer. Real administrators never ask.
+- a dictionary attack | There, a program tries popular words.
+- two-factor authentication | That would be a second proof of who you are.
+- a normal check | Nobody needs your password, not even the IT office.
+
+# user_authentication
+? Why does the server store a hash, and not the password?
++ a thief who gets the file has no passwords | He can only guess and compare.
+- a hash is shorter | That's not the reason.
+- it makes the login faster | It even takes a little longer.
+- so the administrator can read it | He can't, and that's good.
+? Is it bad when a thief sees the salt?
++ no, it isn't secret | It only makes his prepared list worthless.
+- yes, then he can calculate the password | From salt and hash, nobody can calculate it back.
+- yes, the salt is a kind of key | It stands openly next to the hash.
+- there is no salt in the file | The server needs it at every login, so it's stored there.
+! Where does the server keep the salt?
+? What does the salt make impossible?
++ to use one prepared list for all users | He must hash his dictionary again for every salt.
+- to guess a password | He can still guess, but every guess counts only for one user.
+- to steal the file | The salt doesn't protect the file.
+- to choose a bad password | People can still do that.
+? An account is locked for one hour after three wrong passwords. Which new attack is possible?
++ an attacker locks out all users | He types three wrong passwords for each of them.
+- the attacker can read the file | Locking doesn't open any file.
+- the salt can be guessed | It isn't secret anyway.
+- there is no new attack | He doesn't want to get in. He wants that nobody gets in.
+
+# password_cracking
+? The file has 1024 hashes without salt. Why does this help an attacker so much?
++ one hash can be compared with all 1024 lines | So he needs 1024 times fewer hashes.
+- the passwords are shorter | They have the same length.
+- he can calculate backwards | Nobody can do that.
+- he sees the passwords | He only sees the hashes.
+? Trudy wants the password of one certain administrator, and has no dictionary. What does a salt change?
++ nothing, she needs 2^55 hashes in both cases | She has only one salt to try, and it stands in the file.
+- it doubles the work | She hashes every guess with this one salt. It's the same number.
+- it makes it impossible | The salt isn't secret.
+- it makes it easier | It is the same work.
+! How many different salts does she need?
+? A password has 60 random bits, and it takes 39 days to crack. How long does it take with 61 bits?
++ 78 days | Every extra bit doubles the time.
+- 40 days | One more bit means twice as many passwords.
+- 39 days | There are twice as many passwords now.
+- 390 days | It's times 2, not times 10.
+? Why should an administrator crack the passwords of his own system?
++ to find the weak ones before an attacker does | Then the users can choose better ones.
+- to read the e-mails of the users | That would be a crime.
+- to make the server faster | It doesn't change the speed.
+- to test the salt | It's about the passwords.
+
+# biometrics
+? The police compare one finger with a million others. What is this?
++ identification: one to many | Nobody says who it is. The computer has to find out.
+- authentication: one to one | There, somebody says "I'm Sara", and only Sara is checked.
+- enrolment | That's when the finger is saved for the first time.
+- authorization | That's about what you may do.
+? A door is set to be very strict. What happens?
++ less fraud, more insult | Strangers stay out, but the right person is often rejected, too.
+- more fraud, less insult | That happens when it is not strict enough.
+- both go down | If one goes down, the other one goes up.
+- both go up | They always move in opposite directions.
+? What is the biggest problem when a fingerprint is stolen?
++ you can't get a new one | A password is changed in a minute.
+- the reader is broken | The reader still works.
+- the police have to know it | That's not the technical problem.
+- your phone needs a new battery | It has nothing to do with it.
+? Two systems have equal error rates of 0.1 % and 3 %. Which one is better?
++ the one with 0.1 % | It makes fewer mistakes at the point where both kinds are equal.
+- the one with 3 % | A higher error rate is worse.
+- both are the same | The number was made for comparing.
+- you can't say it | That's exactly what the equal error rate is for.
+
+# biometric_examples
+? What does a computer compare in two fingerprints?
++ the points where lines end or split | They are called minutia.
+- the whole picture | Two pictures of a finger are never the same.
+- the colour of the skin | It says nothing about the person.
+- the length of the finger | That's hand geometry.
+? Two iris codes have a distance of 0.49. What does it mean?
++ they come from two different eyes | Random bits are different in about half of the places.
+- they come from the same eye | Then it would be about 0.08.
+- half of the people have this eye | The distance compares two codes, not all people.
+- the scanner is broken | 0.5 is normal for two different eyes.
+? Why isn't the shape of the hand used to find a person among thousands?
++ hands are too similar | Too many people would fit.
+- it takes too long to measure | It only takes 5 seconds.
+- hands change every day | They stay about the same, except for children and old people.
+- it's forbidden | It just isn't exact enough.
+
+# second_factor
+? Which one is real two-factor authentication?
++ a bank card and a PIN | Something you have, and something you know.
+- a password and a PIN | Both are something you know.
+- two passwords | The same kind of proof twice.
+- a fingerprint and a photo of your face | Both are something you are.
+? Why does Bob send a new random number every time?
++ so that a recorded answer is worthless | The old answer belongs to the old number.
+- so that the key stays secret | The key is protected by the hash. The number is against recording.
+- so that Alice doesn't get bored | It has a reason: replay attacks.
+- so that the PIN changes | The PIN stays the same.
+? What is the danger of single sign-on?
++ one stolen login opens everything | It's comfortable, also for the thief.
+- you have to remember too many passwords | You only need one. That's the advantage.
+- every website sees your password | They only see that the login service trusts you.
+- it only works with fingerprints | It works with passwords, too.
+? Why is a cookie a weak proof of who you are?
++ whoever has a copy of it is you | The website only sees the number.
+- it's encrypted | That would not be a weakness.
+- it's too long | The length isn't the problem.
+- it only works once | The browser sends it with every request.

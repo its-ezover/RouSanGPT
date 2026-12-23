@@ -1,0 +1,107 @@
+{
+ "topic": "Kerberos: one login for everything",
+ "video_title": "Kerberos: one login for everything",
+ "aliases": [
+  "kerberos",
+  "ticket granting ticket",
+  "TGT",
+  "authentication server",
+  "ticket granting server",
+  "TGS",
+  "single sign-on",
+  "active directory login"
+ ],
+ "chapter": 16,
+ "course": "Network Security",
+ "map_id": "kerberos",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "Fifty services, one password",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "You log in once in the morning",
+    "No service ever sees your password"
+   ],
+   "narration": "In a university, there are mail servers, printers and folders. You don't want to type your password for each of them. And you don't want every printer to know it. Kerberos solves both. You log in once, and then you show tickets. It comes from MIT, and every Windows network with Active Directory uses it."
+  },
+  {
+   "title": "The idea: a cinema",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The box office checks who you are",
+    "The ticket opens the door"
+   ],
+   "narration": "Think of a big cinema. At the entrance, you show your card once, and you get a day pass. With the day pass, you go to the counter, and get a ticket for one film. At the door of the film, you show only the ticket. The man at the door doesn't know you. But he knows the stamp, and that is enough."
+  },
+  {
+   "title": "Three steps",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "1: the day pass (TGT)",
+    "2: a ticket for one service",
+    "3: show it to the service"
+   ],
+   "narration": "Kerberos has three steps. First, Sara asks the authentication server. The answer is encrypted with a key that comes from her password. So only the real Sara can open it. Inside is the ticket-granting ticket, her day pass. Second, she shows it to the ticket-granting server, and says: I'd like to print. She gets a ticket for the printer. Third, she shows this ticket to the printer. Her password was never sent, not even at the beginning."
+  },
+  {
+   "title": "What is in a ticket",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Encrypted for the service: Sara can't read it",
+    "Her name, a session key, an end time"
+   ],
+   "narration": "A ticket is encrypted with the key of the service. So Sara carries it, but she can't read or change it. Inside stand her name, a new key for the two of them, and the time when it ends. To show that the ticket isn't stolen, she also sends the current time, encrypted with this new key. The service opens the ticket, takes the key out, and checks the time."
+  },
+  {
+   "title": "Its weak points",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The centre must always be there",
+    "All clocks must agree",
+    "A weak password can be guessed"
+   ],
+   "narration": "Everything hangs on one computer. If the Kerberos server is down, nobody can log in. If it is broken into, everything is lost. All clocks have to agree within about five minutes. And the first answer is encrypted with a key from the password. An attacker can ask for it, take it home, and try passwords there. So good passwords are still needed."
+  },
+  {
+   "title": "Summary: Kerberos",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "One login, then tickets.",
+    "The day pass (TGT) brings you tickets for services.",
+    "The password is never sent.",
+    "Clocks must agree, and the centre must be safe."
+   ],
+   "narration": "Show a ticket, not a password."
+  }
+ ],
+ "pause_question": {
+  "question": "Sara has a ticket for the printer. Why can't she change the name in it to Omar?",
+  "answer": "The ticket is encrypted with a key that only the printer and the Kerberos server have. She can carry it, but she can't read or change it."
+ }
+}

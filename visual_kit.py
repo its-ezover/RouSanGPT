@@ -396,6 +396,16 @@ def _corner_icon(d, visual, theme):
         device_icons.paste_icon(d, visual["icon"], W - 105, 72, 76, theme)
 
 
+def draw_to(kind, inputs, path):
+    """Draw a figure straight into a PNG file, without the chat's messages (course_guide.py)."""
+    visual = build(kind, inputs)
+    th = DARK if looks.still_theme() == "dark" else LIGHT
+    img, d = canvas(visual["title"], th)
+    _corner_icon(d, visual, "dark" if th is DARK else "light")
+    visual["draw"](d, th, None)
+    img.save(path)
+
+
 def save_still(visual, name):
     th = DARK if looks.still_theme() == "dark" else LIGHT      # Cybercore pictures are dark
     img, d = canvas(visual["title"], th)

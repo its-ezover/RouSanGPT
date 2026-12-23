@@ -1,0 +1,176 @@
+{
+ "topic": "User and group permissions",
+ "video_title": "User and group permissions",
+ "aliases": [
+  "user and group permissions",
+  "file permissions",
+  "rwx",
+  "octal permissions",
+  "umask",
+  "sticky bit",
+  "setgid folder",
+  "access control list linux",
+  "setfacl",
+  "chmod 750",
+  "chmod",
+  "chown"
+ ],
+ "chapter": 1,
+ "course": "Information Security Lab",
+ "map_id": "linux_permissions",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "Who is asking?",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "First the owner, then the group, then the others",
+    "The first one that fits decides"
+   ],
+   "narration": "Every file has one owner and one group. When Omar wants to open it, Linux asks three questions, in this order. Is he the owner? Is he in the group? If not, he is one of the others. And the first yes decides. That has a strange result. If the owner has no rights, but all others may read, then everybody can read the file, except the owner. Linux doesn't look for the best answer. It takes the first one that fits.",
+   "code": [
+    "$ id",
+    "| uid=1001(omar) gid=1001(omar) groups=1001(omar),1005(lab)",
+    "$ ls -l report.txt",
+    "| -rw-r----- 1 sara lab 1840 Dec 22 10:15 report.txt"
+   ]
+  },
+  {
+   "title": "Three digits",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "r = 4, w = 2, x = 1, and add them",
+    "640, 750, 600"
+   ],
+   "narration": "Three letters are three yes or no questions. So each group of three becomes one digit. Read is 4, write is 2, execute is 1. Take rwxr-x---. For the owner, 4 plus 2 plus 1 is 7. For the group, 4 plus 1 is 5. For the others, nothing: 0. So you write chmod 750. Now the other way round: 640 means that the owner reads and writes, the group only reads, and nobody else gets in. A private key needs 600. Otherwise, SSH refuses to use it.",
+   "code": [
+    "$ chmod 750 backup.sh",
+    "$ ls -l backup.sh",
+    "| -rwxr-x--- 1 sara lab 212 Dec 22 10:20 backup.sh"
+   ]
+  },
+  {
+   "title": "A folder is different",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "r: see the names. x: go in",
+    "w: make and delete files, also those of other people"
+   ],
+   "narration": "For a folder, the same letters mean something else. With r, you may see the list of names. With x, you may go in, and open a file if you know its name. And with w, you may make new files, and delete old ones. Now comes the surprise. To delete a file, you need no rights on the file itself. You only need w and x on the folder. So somebody can delete your secret file, although he may not even read it."
+  },
+  {
+   "title": "A folder for a team",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The group gets the folder: chmod 2770",
+    "In /tmp, a t protects your files"
+   ],
+   "narration": "Sara and Omar work together. So they get a group, and a folder that belongs to it. The 2 in front of 770 is a special bit. It means: every new file in here belongs to the group of the folder. Without it, a new file belongs to the first group of its maker, and the other one can't open it. And in /tmp, where everybody may write, there is a t at the end. With this sticky bit, only the owner of a file may delete it.",
+   "code": [
+    "$ sudo groupadd lab",
+    "$ sudo usermod -aG lab omar",
+    "$ sudo mkdir /srv/lab && sudo chgrp lab /srv/lab",
+    "$ sudo chmod 2770 /srv/lab",
+    "$ ls -ld /srv/lab /tmp",
+    "| drwxrws---  2 root lab  4096 Dec 22 10:31 /srv/lab",
+    "| drwxrwxrwt 14 root root 4096 Dec 22 10:31 /tmp"
+   ]
+  },
+  {
+   "title": "What a new file gets",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "666 for files, 777 for folders",
+    "The umask takes rights away"
+   ],
+   "narration": "Where do the rights of a new file come from? A program asks for 666: everybody may read and write. Then comes the umask, and it takes some of them away. With 022, the group and the others lose the right to write. So a new file gets 644, and a new folder gets 755. With 077, everybody except you loses everything. Then a file gets 600.",
+   "code": [
+    "$ umask",
+    "| 0022",
+    "$ touch a.txt && umask 077 && touch b.txt",
+    "$ ls -l a.txt b.txt",
+    "| -rw-r--r-- 1 sara sara 0 Dec 22 10:40 a.txt",
+    "| -rw------- 1 sara sara 0 Dec 22 10:40 b.txt"
+   ]
+  },
+  {
+   "title": "One more person",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "setfacl: rights for a single user",
+    "A plus sign behind the letters"
+   ],
+   "narration": "One owner, one group, and the rest: sometimes that isn't enough. Huda is not in the group, but she should read this one file. With an access control list, you give a right to a single person. In the long list, a plus sign behind the letters tells you that there is more. With getfacl, you see everything.",
+   "code": [
+    "$ setfacl -m u:huda:r report.txt",
+    "$ ls -l report.txt",
+    "| -rw-r-----+ 1 sara lab 1840 Dec 22 10:15 report.txt",
+    "$ getfacl report.txt",
+    "| user:huda:r--"
+   ]
+  },
+  {
+   "title": "In the lab, step by step",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "You try it with a second user"
+   ],
+   "narration": "What you should see: omar gets \"Permission denied\" the first time. After you put him into the group, it still doesn't work, until he logs in again. That surprises many students, and it belongs into the report. Without x, you can't open the file. Without r, you can still open it, if you know its name.",
+   "steps": [
+    "Make a user omar and a group team. Put only yourself into the group.",
+    "Make a file, and give it the rights 640 and the group team.",
+    "Try to read it as omar. Then put omar into the group, log him in again, and try once more.",
+    "Take the x away from a folder, and try to open a file in it. Give it back, take the r away, and try again.",
+    "Change the umask to 077, make a new file, and look at its rights."
+   ]
+  },
+  {
+   "title": "Summary: permissions",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Owner, group, others: the first one that fits decides.",
+    "r is 4, w is 2, x is 1. 750 is rwxr-x---.",
+    "Who may write in a folder may delete every file in it, except with the sticky bit.",
+    "The umask takes rights away from new files."
+   ],
+   "narration": "Give everybody only the rights he needs. Most break-ins become big because somebody had too many."
+  }
+ ],
+ "pause_question": {
+  "question": "Omar may not read your file, but he deletes it. How is that possible?",
+  "answer": "To delete a file, he needs rights on the folder, not on the file. He may write in the folder, and there is no sticky bit."
+ }
+}

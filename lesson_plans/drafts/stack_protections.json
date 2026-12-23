@@ -1,0 +1,153 @@
+{
+ "topic": "ASLR, canary, NX: the protections one by one",
+ "video_title": "ASLR, canary, NX: the protections one by one",
+ "aliases": [
+  "aslr",
+  "randomize_va_space",
+  "stackguard",
+  "fno-stack-protector",
+  "canary",
+  "stack smashing detected",
+  "nx bit",
+  "execstack",
+  "fortify source",
+  "turn off protections",
+  "countermeasures buffer overflow"
+ ],
+ "chapter": 3,
+ "course": "Information Security Lab",
+ "map_id": "stack_protections",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "Why does the lab turn them off?",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Today, four protections stand in the way",
+    "You turn them off, to see what each one does"
+   ],
+   "narration": "In the lecture, a buffer overflow looks easy. On your own computer, nothing happens. That is a good sign: modern systems have several protections, one behind the other. In the lab, you turn them off, and then on again, one after the other. So you see which one stops what. Do that only in the virtual machine, and turn them on again at the end."
+  },
+  {
+   "title": "ASLR: a new place at every start",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Two starts, two addresses",
+    "The attacker doesn't know where to jump"
+   ],
+   "narration": "This program does only one thing: it says where its box is. Start it two times, and you get two different addresses. Linux puts the stack at a new place every time. That is address space layout randomization, in short ASLR. If you turn it off for one program, you get the same address every time. On a system with 32 bits, there are only few places, so guessing helps. With 64 bits, it is hopeless.",
+   "code": [
+    "$ ./where; ./where",
+    "| the box is at 0x7ffed1a1fd2c",
+    "| the box is at 0x7ffd7031e99c",
+    "$ setarch -R ./where; setarch -R ./where",
+    "| the box is at 0x7fffffff943c",
+    "| the box is at 0x7fffffff943c"
+   ]
+  },
+  {
+   "title": "The canary: a secret number as a guard",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "It stands between the box and the return address",
+    "Has it changed? Then the program stops"
+   ],
+   "narration": "The compiler puts a secret number between the box and the return address. It is called the canary, like the bird in a mine that warned the workers. Before the function goes back, it looks at this number. A text that is too long must run over it, and then it is no longer the same. So the program stops itself, with the words: stack smashing detected. The option -fno-stack-protector leaves the canary out.",
+   "code": [
+    "$ ./box abcdefghijklmnopqrstuvwxyz",
+    "| *** stack smashing detected ***: terminated",
+    "| Aborted"
+   ]
+  },
+  {
+   "title": "NX: the stack is only for data",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "R and W, but no E",
+    "What stands on the stack can't run"
+   ],
+   "narration": "A program has parts with commands, and parts with data. The stack is only for data. So the processor gets a mark for it: here you may read and write, but nothing may run. That is called NX, no execute. With readelf, you see the mark. There is an R and a W, and no E. Even if somebody writes commands into the box, the processor refuses to run them.",
+   "code": [
+    "$ readelf -lW box | grep STACK",
+    "| GNU_STACK 0x000000 … RW 0x10"
+   ]
+  },
+  {
+   "title": "The compiler counts, too",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "It often knows how large the box is",
+    "Then it checks before the copy"
+   ],
+   "narration": "There is a fourth one. When the compiler makes a fast program, it often knows how large the box is. Then it secretly takes another version of strcpy, one that counts. So the program stops before anything is destroyed. You see it in the message: here it says buffer overflow detected, and not stack smashing. The mistake in the source is still there, but it does less harm.",
+   "code": [
+    "$ gcc -O2 -D_FORTIFY_SOURCE=2 -o box2 box.c",
+    "$ ./box2 abcdefghijklmnopqrstuvwxyz",
+    "| *** buffer overflow detected ***: terminated"
+   ]
+  },
+  {
+   "title": "In the lab, step by step",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "One protection at a time, and one line for each"
+   ],
+   "narration": "What you should see: with the canary, the message says stack smashing detected. Without it, you only get a segmentation fault. For the report, make a small table: the protection, how to turn it on, what it stops, and what it doesn't stop.",
+   "steps": [
+    "Write down the value of kernel.randomize_va_space. 2 means that ASLR is on.",
+    "Start the program that prints its address three times, with ASLR on and off.",
+    "Compile the program from the exercise with the canary, and without it. Give both a text that is too long, and compare the messages.",
+    "Look at the mark of the stack with readelf.",
+    "Turn everything on again, and check the value from the first step."
+   ],
+   "code": [
+    "$ sysctl kernel.randomize_va_space",
+    "| kernel.randomize_va_space = 2"
+   ]
+  },
+  {
+   "title": "Summary: the protections",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "ASLR hides the addresses.",
+    "The canary notices that something was overwritten.",
+    "NX forbids commands on the stack.",
+    "None of them repairs the mistake in the program."
+   ],
+   "narration": "Four walls are good. A program without the mistake is better."
+  }
+ ],
+ "pause_question": {
+  "question": "A program stops with \"stack smashing detected\". Which protection was that, and is the program safe now?",
+  "answer": "The canary. The program is not repaired: a stranger can still crash it with a long text. The copy must be checked in the source."
+ }
+}

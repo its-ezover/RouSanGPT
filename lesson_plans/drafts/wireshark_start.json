@@ -1,0 +1,117 @@
+{
+ "topic": "Wireshark: your first capture",
+ "video_title": "Wireshark: your first capture",
+ "aliases": [
+  "wireshark",
+  "packet sniffer",
+  "packet capture",
+  "capture packets",
+  "pcap",
+  "three panes of wireshark"
+ ],
+ "chapter": 4,
+ "course": "Computer Networks Lab",
+ "map_id": "wireshark_start",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "What Wireshark does",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "It copies every packet your network card sees",
+    "It shows every field of every header"
+   ],
+   "narration": "Wireshark is a free program that shows you the packets on your own network card. It does not send anything, and it does not change anything. It only makes a copy, and explains every byte of it. All the headers from the lecture are suddenly real: Ethernet, IP, TCP, HTTP. Get it from wireshark.org. On Windows, also install Npcap when it asks. On Linux, add your user to the group wireshark, so you don't need to be root."
+  },
+  {
+   "title": "Start a capture",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Choose the card with the moving line",
+    "Blue fin: start. Red square: stop"
+   ],
+   "narration": "After a few seconds, you have hundreds of packets. That is normal. Your computer talks all the time, even when you do nothing: updates, chats, the clock.",
+   "steps": [
+    "Open Wireshark. You see a list of network cards, each one with a small line.",
+    "Double-click the card whose line is moving. That is the one you are using now: Wi-Fi or Ethernet.",
+    "Open a web page, for example http://neverssl.com.",
+    "Press the red square to stop.",
+    "Save it: File, Save As. The file ends with pcapng."
+   ]
+  },
+  {
+   "title": "The three parts of the window",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "At the top: one line for every packet",
+    "In the middle: the headers of this packet",
+    "At the bottom: its bytes"
+   ],
+   "narration": "At the top, every line is one packet, with the time, the source, the destination, the protocol and a short description. Click on one. In the middle, you see its headers, from the outside to the inside: Ethernet, IP, TCP, and the application. That is encapsulation, live. Open one with the small arrow. At the bottom are the raw bytes. Click on a field in the middle, and its bytes light up at the bottom."
+  },
+  {
+   "title": "Is this allowed?",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Your own computer, your own network: yes",
+    "Other people's traffic: no"
+   ],
+   "narration": "You may look at your own packets. Listening to other people without permission is forbidden in most countries, and at most universities. So practise at home, or with a file that somebody gives you. This app has one for you: open the lab \"Look into a capture\"."
+  },
+  {
+   "title": "In the lab, step by step",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Your first capture"
+   ],
+   "narration": "What you should see: also with only one page, there are hundreds of packets, because your computer talks all the time. If the list stays empty, you have chosen the wrong card. For the report, choose one packet, and write down for each layer: which protocol, and which address or port.",
+   "steps": [
+    "Close all programs that use the Internet, and start Wireshark.",
+    "Choose the network card whose line is moving.",
+    "Start, open one web page, wait five seconds, and stop.",
+    "Click on one packet, and open its layers from the bottom to the top.",
+    "Save the capture with your name and the date."
+   ]
+  },
+  {
+   "title": "Summary: your first capture",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Choose the network card with the moving line.",
+    "Top: the packets. Middle: the headers. Bottom: the bytes.",
+    "The headers are in the order of the layers.",
+    "Only capture where you are allowed to."
+   ],
+   "narration": "Wireshark makes the layers visible: every packet is an envelope in an envelope, and you can open each one."
+  }
+ ],
+ "pause_question": {
+  "question": "You click on a packet, and in the middle you read: Frame, Ethernet II, Internet Protocol Version 4, User Datagram Protocol, Domain Name System. Which protocol does this message use on the transport layer?",
+  "answer": "UDP. The list goes from the outside to the inside: link layer, network layer (IP), transport layer (UDP), and the application (DNS)."
+ }
+}

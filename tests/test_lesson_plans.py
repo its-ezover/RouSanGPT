@@ -50,7 +50,7 @@ for request, topic in [("explain DNS", "DNS"), ("explain IP subnetting", "IP sub
                        ("RSA with p=5, q=11, e=3, m=9", "RSA")]:
     found, _ = L.find(request, drafts=True)
     check(f"find: '{request}' -> {topic}", found is not None and found.topic == topic)
-check("find: a topic without a plan finds none", L.find("explain quantum key distribution", drafts=True)[0] is None)
+check("find: a topic without a plan finds none", L.find("explain quantum computers", drafts=True)[0] is None)
 check("find: a draft is not used for videos unless asked for", L.find("explain DNS", drafts=False)[0] is None
       or (L.PLANS_DIR / "dns.json").exists())
 check("/plans: says which topics are reviewed and which are drafts",

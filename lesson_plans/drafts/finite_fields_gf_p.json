@@ -16,7 +16,9 @@
   "scenes": [
     {
       "title": "Which sizes can a finite field have?",
-      "slides": [],
+      "slides": [
+        "Ch05-Finite Fields.pdf#7"
+      ],
       "picture": "explainer:hierarchy",
       "inputs": [
         "Finite field: GF(p^n), with p a prime",
@@ -42,7 +44,8 @@
     {
       "title": "GF(p): count modulo a prime",
       "slides": [
-        "Ch05-Finite Fields.pdf#9"
+        "Ch05-Finite Fields.pdf#9",
+        "Ch05-Finite Fields.pdf#8"
       ],
       "picture": "course_slide",
       "inputs": [],
@@ -66,7 +69,7 @@
         "p prime: everything but 0 has an inverse",
         "Z_8 is not a field"
       ],
-      "narration": "GF(p) is easy to build. Take the integers from 0 to p minus 1, a set called Z_p, and always calculate modulo p. In GF(5), for example, 3 + 4 is 7, and 7 modulo 5 is 2. So the result is always in the set again. The hard part is dividing, because for that every number except 0 needs an inverse, a partner that gives 1. In GF(5), the partner of 2 is 3, because 2 times 3 is 6, which is 1 modulo 5. Why must p be a prime? Look at Z_8. Multiply 2 by anything, and modulo 8 you get 0, 2, 4 or 6, never 1. The number 2 divides 8, and that is the reason. A prime has no such divisors, so nobody is left without an inverse. The smallest field is GF(2), with only 0 and 1: there, adding is XOR, and multiplying is AND."
+      "narration": "GF(p) is easy to build. Take the integers from 0 to p minus 1, a set called Z_p, and always calculate modulo p. In GF(5), for example, 3 + 4 is 7, and 7 modulo 5 is 2. So the result is always in the set again. The hard part is dividing, because for that every number except 0 needs an inverse, a partner that gives 1. In GF(5), the partner of 2 is 3, because 2 times 3 is 6, which is 1 modulo 5. Why must p be a prime? Look at Z_8. Multiply 2 by anything, and modulo 8 you get 0, 2, 4 or 6, never 1. The number 2 divides 8, and that is the reason. A prime has no such divisors, so nobody is left without an inverse. The smallest field is GF(2), with only 0 and 1: there, adding is XOR, and multiplying is AND. (Be careful with slide 7. It says that GF(8) is arithmetic modulo 8. We have just seen that this doesn't work: 2 has no partner there. GF(8) exists, but it needs polynomials.)"
     },
     {
       "title": "The inverse of {a} in GF({n})",

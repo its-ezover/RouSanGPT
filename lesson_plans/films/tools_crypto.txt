@@ -1,0 +1,291 @@
+Silent animations for the practical part of the cryptography course. The format: docs/lessons.md. (“ and ” stand for the normal quotation mark.)
+
+# openssl_hash/1 terminal | One command, one hash
+> First we make a small letter, with one sentence in it.
+type "echo “Meet me at the library at 5.” > letter.txt"
+> Now the hash. The word dgst means digest, and after it comes the name of the hash function.
+type "openssl dgst -sha256 letter.txt" @hash
+light 2 @name
+> The answer has 64 hex digits, and each of them is four bits. Together, that is 256 bits.
+out "SHA2-256(letter.txt)= 8062a49e298a5c2217d94e4d31fcc4717aa29456318ade51ee3c23cddfba4cb0" @answer
+mark 3 good @Together
+> The letter has only 29 bytes. A file of three gigabytes gives a hash of the same length.
+light 1
+
+# openssl_hash/2 terminal | Change one letter
+> Here is the hash of our letter again.
+type "openssl dgst -sha256 letter.txt"
+out "8062a49e298a5c2217d94e4d31fcc4717aa29456318ade51ee3c23cddfba4cb0" +1.4
+> Now we change the 5 into a 6, and make a new hash.
+type "echo “Meet me at the library at 6.” > letter2.txt" @change
+type "openssl dgst -sha256 letter2.txt" @make
+> It looks completely different. Of the 256 bits, 136 have changed: about half of them.
+out "9ee00c53 …                                              … 7446a0" +0.1
+mark 5 warn @different
+note 5 "136 bits changed" "warn" @136
+> So from two hashes, nobody can see that the two files are almost the same.
+mark 2 warn
+mark 5 warn +0.3
+
+# openssl_hash/4 terminal | With a secret key
+> Now we add a secret key. The option is called hmac.
+type "openssl dgst -sha256 -hmac “blue-camel” letter.txt" @key
+> The result looks like a hash. But only somebody with the key can calculate it.
+out "HMAC-SHA2-256(letter.txt)= 80e35d7248fffb2af7f1fa7b0f5587d3120b9ccfd9769dbb53dbc0b8442cb290"
+mark 2 good @only
+> With another key, the same letter gives a completely different value.
+type "openssl dgst -sha256 -hmac “red-camel” letter.txt" @key
+out "HMAC-SHA2-256(letter.txt)= 796937da1dd48876f909df800c77c50d7f852eb5d837b7e15445513c8687cc09" @different
+mark 4 warn @value
+
+# openssl_aes/0 terminal | Lock a file, and open it again
+> The command enc encrypts. We say the cipher, and then which file goes in, and which one comes out.
+type "openssl enc -aes-256-cbc -pbkdf2 -in letter.txt -out letter.enc"
+light 1 @cipher
+> OpenSSL asks for a password, two times. From it, pbkdf2 calculates the real key, slowly on purpose.
+out "enter AES-256-CBC encryption password: ••••••••" @password
+out "Verifying - enter AES-256-CBC encryption password: ••••••••" @two
+light 1 @pbkdf2
+> To open it again, add minus d. In and out change places.
+type "openssl enc -d -aes-256-cbc -pbkdf2 -in letter.enc -out back.txt"
+mark 4 good @places
+> And there is the letter again. With a wrong password, you get the error: bad decrypt.
+type "cat back.txt"
+out "Meet me at the library at 5." @letter
+mark 6 good @again
+
+# openssl_aes/1 board | Why 29 bytes become 48
+set {"area":[150,220,1620,520]}
+box p .24 .12 760 110 | the letter | 29 bytes
+box f .52 .12 130 110 | fill | 3 {"hidden":true,"kind":"warn"}
+box s .1 .75 250 130 | Salted__ | 8 bytes {"hidden":true}
+box r .28 .75 250 130 | salt | 8 random bytes {"hidden":true,"kind":"warn"}
+box c1 .53 .75 330 130 | block 1 | 16 bytes {"hidden":true,"kind":"accent"}
+box c2 .76 .75 330 130 | block 2 | 16 bytes {"hidden":true,"kind":"accent"}
+> The letter has 29 bytes, but CBC works with full blocks of 16. So 3 bytes are filled up.
+light p
+show f @filled
+> That makes two blocks of ciphertext, together 32 bytes.
+light
+arrow p c1
+show c1 +0.4
+arrow p c2 @together
+show c2 @together
+> In front of them stands the salt, 8 random bytes. It is mixed into the key.
+show r @salt
+light r @mixed
+> And at the very beginning, there is the word Salted. So 8 plus 8 plus 32 makes 48.
+light
+show s @word
+light s r c1 c2 @makes
+
+# openssl_modes/1 board | You can still see the picture
+set {"area":[150,190,1620,560]}
+grid a .06 .1 .075 .27 105 130 | ░ ░ ░ ░ | ░ █ █ ░ | ░ █ █ ░ | ░ ░ ░ ░ {"kind":""}
+grid b .4 .1 .075 .27 105 130 | 7A 7A 7A 7A | 7A C3 C3 7A | 7A C3 C3 7A | 7A 7A 7A 7A {"hidden":true,"kind":"warn"}
+grid c .74 .1 .075 .27 105 130 | 5E 91 0C D7 | B2 48 F6 3A | 19 E5 7D C0 | 84 2B A8 66 {"hidden":true,"kind":"good"}
+> This is a small picture: a dark square on a light ground. We encrypt every block alone. That is ECB.
+light a6 a7 a10 a11 @dark
+light @encrypt
+show b1..b16 @ECB
+> Equal blocks give equal ciphertext. So the square is still there, and everybody can see it.
+light b6 b7 b10 b11 @square
+> With CBC, every block is mixed with the one before it. Now it looks like noise.
+light
+show c1..c16 @mixed
+light c1..c16 @noise
+> The cipher is AES in both cases. Only the mode makes the difference.
+light
+## terminal | The header must be readable
+> How do you do that with a real picture? Encrypt a picture in the format BMP. The result can't be opened by any program.
+type "openssl enc -aes-128-ecb -e -in picture.bmp -out cipher.bin -K 0011…eeff" @Encrypt
+light 1 @result
+note 1 "can't be opened" "bad" @opened
+> Why? The first 54 bytes say how large the picture is. And they are encrypted, too.
+light 1 @54
+note 1 "54 bytes: the size" "warn" @large
+> So take these 54 bytes from the original.
+type "head -c 54 picture.bmp > new.bmp" @take
+note 2 "the old header" "good" @original
+> And take the rest from the encrypted file, from byte 55 on. Now open the new picture.
+type "tail -c +55 cipher.bin >> new.bmp" @rest
+note 3 "the encrypted rest" "warn" @55
+light 3 @open
+> With CBC, there's only noise. With ECB, you still recognise it.
+light 1 @CBC
+note 1 "ECB: you still see it" "bad" @ECB
+
+# openssl_rsa/0 terminal | Two keys that belong together
+> The first command makes a private key, with 2048 bits.
+type "openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out private.pem"
+note 1 "secret!" "bad" @bits
+> The second one takes the public key out of it. Everybody may have this one.
+type "openssl pkey -in private.pem -pubout -out public.pem"
+mark 2 good @Everybody
+> Let's look inside. There are the letters from the lecture: n is the modulus, and e is 65537.
+type "openssl pkey -in public.pem -pubin -text -noout" @inside
+out "Public-Key: (2048 bit)" @letters
+out "Modulus:  00:c4:9e:11:7b: …" @modulus
+out "Exponent: 65537 (0x10001)" @65537
+> The two primes and the number d are only in the private key.
+light 1
+mark 1 bad @private
+
+# openssl_rsa/3 terminal | Sign it, and check it
+> Sara signs the letter with her private key. OpenSSL makes the hash, and signs only the hash.
+type "openssl dgst -sha256 -sign private.pem -out letter.sig letter.txt"
+light 1 @hash
+> Everybody can check it with her public key.
+type "openssl dgst -sha256 -verify public.pem -signature letter.sig letter.txt"
+out "Verified OK" +1.9
+mark 3 good +2.2
+> Now somebody changes one letter in the file, and we check again.
+type "sed -i s/5/6/ letter.txt" @changes
+type "openssl dgst -sha256 -verify public.pem -signature letter.sig letter.txt" @check
+> The answer is clear: this is not what she signed.
+out "Verification failure" +0.2
+mark 6 bad +0.5
+
+# cryptool_practice/1 board | The highest tower gives the key away
+set {"area":[150,190,1620,600]}
+box a .1 .42 90 60 | A {"kind":"soft"}
+box b .1 .9 90 60 | D {"kind":"soft"}
+box e1 .3 .27 110 250 | 13 %
+box le .3 .5 110 60 | E {"kind":"accent"}
+box t1 .42 .32 110 190 | 9 %
+box lt .42 .5 110 60 | T
+box a1 .54 .33 110 170 | 8 %
+box la .54 .5 110 60 | A
+box o1 .66 .34 110 160 | 7 %
+box lo .66 .5 110 60 | O
+box z1 .78 .4 110 30 | {"kind":""}
+box lz .78 .5 110 60 | Z
+box e2 .3 .74 110 210 | 13 % {"hidden":true,"kind":"warn"}
+box me .3 .96 110 60 | H {"hidden":true,"kind":"accent"}
+box t2 .42 .78 110 160 | 9 % {"hidden":true,"kind":"warn"}
+box mt .42 .96 110 60 | W {"hidden":true}
+box a2 .54 .79 110 145 | 8 % {"hidden":true,"kind":"warn"}
+box ma .54 .96 110 60 | D {"hidden":true}
+box o2 .66 .8 110 135 | 7 % {"hidden":true,"kind":"warn"}
+box mo .66 .96 110 60 | R {"hidden":true}
+> In English texts, some letters come much more often than others. 13 of 100 letters are an E.
+light e1 le @13
+> Caesar moves every letter by the same number. So the towers stay as high as they were.
+light
+arrow a b "+3" @moves
+show e2 me @towers
+show t2 mt @towers+0.2
+show a2 ma @towers+0.4
+show o2 mo @towers+0.6
+> In the ciphertext, the highest tower is H. So H is probably the E, and the key is 3.
+light e2 me @highest
+light le me @probably
+arrow le e2 "" @key
+note me "E + 3 = H" "good" @key
+> Always check it. If the text makes no sense, try the next letter.
+light t2 mt @next
+
+# cryptool_practice/3 board | One changed bit in AES
+set {"area":[150,200,1620,560]}
+grid a .06 .1 .07 .27 100 125 | 1 5 9 13 | 2 6 10 14 | 3 7 11 15 | 4 8 12 16
+grid b .4 .1 .07 .27 100 125 | 1 5 9 13 | 2 6 10 14 | 3 7 11 15 | 4 8 12 16 {"hidden":true}
+grid c .74 .1 .07 .27 100 125 | 1 5 9 13 | 2 6 10 14 | 3 7 11 15 | 4 8 12 16 {"hidden":true}
+> Here are the 16 bytes of a block. We change one single bit, in byte 1.
+light a1 @bit
+note a13 "1 bit" "bad" @byte
+> After the first round, four bytes are different: the whole first column.
+show b1..b16 @first
+light b1 b5 b9 b13 @four
+note b13 "4 bytes" "warn" @column
+> And after the second round, all 16 are different. The one small change is everywhere.
+show c1..c8 @second
+show c9..c16 @round
+light c1..c16 @all
+note c13 "all 16" "bad" @change
+> Eight more rounds follow, for a key of 128 bits. This is called diffusion, and in CrypTool, you can watch it.
+light a1 @diffusion
+
+# gpg_practice/2 network | Is this really her key?
+node a laptop .06 .45 | Sara
+node b laptop .94 .45 | Omar
+node t person .5 1 | Trudy
+link a b
+> Sara sends her public key to Omar. It isn't secret, so a normal e-mail is fine.
+send a b "public key"
+note a "not secret" @secret
+> But somebody could have changed it on the way, and put another key in its place.
+note t "another key?" "bad" @another
+> So Omar calls her. Both read the fingerprint aloud, a short hash of the key.
+note t ""
+note a "9F3A 21C7 …" @fingerprint
+note b "9F3A 21C7 …" @fingerprint+0.4
+> It is the same on both sides. Now he can be sure, and he signs her key.
+note a "9F3A 21C7 …" "good" @same
+note b "9F3A 21C7 …" "good" @same+0.2
+
+# gpg_practice/3 terminal | A letter that only Sara can open
+> Omar encrypts a letter. The option minus r names the person who will read it.
+type "gpg --encrypt --armor -r sara@example.com letter.txt"
+light 1 @names
+> GPG makes a random AES key for the letter, and locks this key with Sara's public key.
+type "head -3 letter.txt.asc" @random
+out "-----BEGIN PGP MESSAGE-----" @locks
+out "" @locks+0.2
+out "hQGMA7r2Qp1mUe3XAQv/Zk8D …" @public
+> Sara opens it with her private key, and GPG asks for her password.
+type "gpg --decrypt letter.txt.asc"
+out "Meet me at the library at 5." @password
+mark 7 good @password+0.4
+
+# gpg_practice/4 terminal | Good signature, bad signature
+> Sara signs a letter. Everybody can still read it, and below stands her signature.
+type "gpg --clear-sign letter.txt"
+> Omar checks it with her public key.
+type "gpg --verify letter.txt.asc" @checks
+out "gpg: Good signature from “Sara <sara@example.com>”" @public
+mark 3 good @key
+> Now change one letter in the file, for example the time, and check again.
+type "sed -i “s/at 5/at 6/” letter.txt.asc" @change
+type "gpg --verify letter.txt.asc" @check
+> Bad signature. The text is not the one that Sara signed.
+out "gpg: BAD signature from “Sara <sara@example.com>”" @Bad
+mark 6 bad @signature
+
+# python_crypto/0 terminal | The same hash as everywhere
+set {"title":"Python","prompt":">>>"}
+> Python has the hash functions built in. There is nothing to install.
+type "import hashlib"
+> A hash works on bytes, so there is a b in front of the text.
+type "hashlib.sha256(b“hello”).hexdigest()" @bytes
+> And this is the result. Every tool in the world gets the same value for this word.
+out "'2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824'" @result
+mark 3 good @same
+
+# python_crypto/3 terminal | Encrypted and protected in one line
+set {"title":"Python","prompt":">>>"}
+> Two modules are enough: one for random numbers, and one for AES in GCM mode.
+type "import secrets"
+type "from cryptography.hazmat.primitives.ciphers.aead import AESGCM" @one#2
+> The key has 32 random bytes, and the nonce has 12. Use every nonce only once.
+type "key, nonce = secrets.token_bytes(32), secrets.token_bytes(12)" @32
+note 3 "new every time" "warn" @once
+> Then we lock the message. It goes in with 14 bytes, and it comes out with 30, because the tag is at the end.
+type "locked = AESGCM(key).encrypt(nonce, b“Pay Bob 100 JD”, None)" @lock
+type "len(locked)" @comes
+out "30" @30
+mark 6 good @tag
+
+# python_crypto/4 terminal | Now play the attacker
+set {"title":"Python","prompt":">>>"}
+> We change only one bit of the locked message.
+type "broken = bytes([locked[0] ^ 1]) + locked[1:]" @one
+> Then we try to open it.
+type "AESGCM(key).decrypt(nonce, broken, None)"
+> There is no wrong text. There is no text at all, only an error: the tag does not fit.
+out "Traceback (most recent call last):" @no#2
+out "cryptography.exceptions.InvalidTag" @error
+mark 4 bad @tag
+> The real message still opens without a problem.
+type "AESGCM(key).decrypt(nonce, locked, None)"
+out "b'Pay Bob 100 JD'" @opens
+mark 6 good @problem

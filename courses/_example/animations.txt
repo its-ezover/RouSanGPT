@@ -1,0 +1,41 @@
+// Which topic, which section (the first one is 0), which stage, and the title. docs/lessons.md has all stages.
+
+# wn_hidden_terminal/1 network | Two packets meet in the middle
+node a laptop .1 .5 | Anna
+node ap router .5 .5 | access point
+node b laptop .9 .5 | Ben
+link a ap
+link b ap
+> Anna and Ben both reach the access point. But they are too far away to hear each other.
+light a b
+> Anna begins to send. Ben listens, and he hears nothing.
+note a "sends" "good" @send
+note b "hears nothing" @nothing
+> So he sends, too. Now both packets are on their way at the same time.
+send a ap "data" @both
+send b ap "data" @both
+> They meet at the access point, and it understands neither of them. Anna and Ben don't notice it.
+note ap "collision!" "bad" @meet
+note a "" @notice
+note b "" @notice
+
+# wn_csma_ca/1 table | One packet, and all the waiting around it
+columns what happens | how long | the clock says
+cells wait (DIFS) | 50 | 50
+cells 3 random steps | 60 | 110
+cells the packet | 1000 | 1110
+cells short wait (SIFS) | 10 | 1120
+cells the answer | 200 | 1320
+> The channel gets free. But nobody sends at once. First, everybody waits 50 microseconds.
+row 1 @waits
+> Then the laptop counts down a random number. It has a 3, so it waits 3 more steps of 20.
+row 2 @3
+> Now its packet goes out. It takes 1000 microseconds.
+row 3
+mark 3 2 good @1000
+> The receiver waits only 10, not 50. So nobody can come in between.
+row 4 @10
+mark 4 2 good @between
+> And then the answer comes: the packet has arrived. The clock stands at 1320.
+row 5 @answer
+mark 5 3 good @1320

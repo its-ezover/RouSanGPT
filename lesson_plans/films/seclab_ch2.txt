@@ -1,0 +1,674 @@
+# sniffing_spoofing/0 network | Who can hear you?
+node a laptop .06 .8 | you
+node s switch .5 .8 | switch
+node b laptop .94 .8 | Omar
+node c laptop .5 .1 | a neighbour
+link a s
+link s b
+link s c
+> You say something in a café. Who can hear it? In an open Wi-Fi, everybody near you receives your radio waves.
+light a @say
+note c "I hear you" "bad" @everybody
+> With a cable and a switch, it's better. A packet for Omar goes only to Omar. So normally, you only get your own packets.
+note c "" @cable
+send a b "for Omar" @packet
+note c "nothing for me" @only
+light a b @own
+## board | The network card opens the door, or not
+box n .14 .42 400 120 | the wire | many packets
+box k .5 .42 420 130 | network card | is it for me? {"kind":"accent"}
+box p .86 .42 420 120 | your programs
+box m .5 .8 1000 100 | promiscuous mode: keep everything {"kind":"warn","hidden":true}
+> Something else protects you, too: your own network card. What isn't for you, it throws away.
+arrow n k "" @card
+light k @throws
+note k "for Omar? not for me!" "bad" @away
+> But there's a switch for that. In promiscuous mode, the card keeps everything.
+note k "" @mode
+show m @promiscuous
+arrow k p "" @keeps
+light k p @everything
+> A program that writes down all these packets is called a sniffer. You know one already: Wireshark.
+light p @program
+note p "a sniffer" "warn" @sniffer
+note p "Wireshark" "good" @Wireshark
+
+# sniffing_spoofing/2 board | A sniffer isn't magic
+box k .17 .1 480 120 | the operating system | sees every packet {"kind":"accent"}
+box s .83 .1 480 120 | your sniffer | a few lines of Python {"kind":"good"}
+box e .14 .5 330 110 | Ethernet | MAC addresses {"hidden":true}
+box i .38 .5 330 110 | IP | IP addresses {"hidden":true}
+box t .62 .5 330 110 | TCP | ports, flags {"hidden":true}
+box d .86 .5 330 110 | the data | what is left {"kind":"warn","hidden":true}
+> A sniffer sounds dark, but it isn't magic. It asks the operating system: please give me a copy of every packet.
+light s @sniffer
+arrow s k "a copy, please" @asks
+light k @copy
+> Then it unpacks one header after the other, like the skins of an onion. First Ethernet, with the MAC addresses.
+light s @unpacks
+show e @Ethernet
+light e @MAC
+> Under it comes IP, then TCP, and what is left at the end is the data.
+show i @IP
+arrow e i "" @IP
+show t @TCP
+arrow i t "" @TCP
+show d @left
+arrow t d "" @left
+light d @data
+> In the lab, you write a small one yourself, with the library Scapy for Python.
+light s @write
+note s "Scapy" "good" @Scapy
+> You know these headers from the networks course. So a few lines are enough.
+light e i t @headers
+light s @lines
+
+# sniffing_spoofing/4 network | Against listening: encryption
+node a laptop .06 .8 | you
+node t person .5 .1 | listener
+node r switch .5 .8 | network
+node s server .94 .8 | server
+link a r
+link r s
+link r t
+> Somebody may always listen. So give him something that he can't understand. With TLS or SSH, everything is encrypted.
+light t @listen
+send a s "x9 f2 7c" @encrypted
+> He gets every packet, and he has only noise in his hands.
+send a t "4b e1 08" @every
+note t "? ? ?" "good" @noise
+## network | Against false senders: the network helps
+node a laptop .05 .15 | 198.51.100.20
+node t person .05 .95 | attacker
+node p router .52 .55 | your provider
+node i cloud .92 .55 | Internet
+link a p
+link t p
+link p i
+> Encryption doesn't stop a false sender. Here, the network must help. The provider knows which addresses live in this street.
+light p @network
+note p "here: only 198.51.100…" @knows
+> A packet with a right address may go out.
+send a i "from 198.51.100.20" @right
+> And a packet with an address that can't come from here is thrown away, right at the first router.
+send t p "from 9.9.9.9" {"kind":"bad"} @packet
+drop p "not from here!" @thrown
+note t "caught" "bad" @first
+> And one rule for you: never believe something only because of an IP address. It's like a name on an envelope. Everybody can write there what he wants.
+light a t @believe
+note a "really you?" "warn" @address
+note t "really him?" "warn" @envelope
+
+# sniffing_spoofing/5 terminal | Three lines of Python
+set {"title":"Python","prompt":">>>"}
+> Here's your whole sniffer. First, you import the function sniff from Scapy.
+type "from scapy.all import sniff" @import
+> Then you start it: only ICMP, four packets, and print one short line for each of them.
+type "sniff(filter=“icmp”, count=4, prn=lambda p: p.summary())" @start
+note 2 "only ping" "good" @ICMP
+note 2 "stop after 4" "good" @four
+note 2 "1 line each" "good" @line
+## table | In the lab, step by step
+columns step | what you do | what you see
+cells 1 | start it as a normal user | an error
+cells 2 | start it with sudo, and ping | many fields
+cells 3 | filter: ICMP, then port 23 | only those packets
+cells 4 | send 1 ping, false sender | it arrives
+cells 5 | where does the answer go? | to the false address
+cells 6 | promiscuous on, then off | more packets, or fewer
+> First, start it as a normal user. You get an error, because only root may read from the network card directly. So take sudo, and send a ping.
+row 1 @normal
+mark 1 3 bad @error
+row 2 @sudo
+> Write down which fields you can see. Then use a filter: only ICMP, and after that, only packets from one address to port 23.
+light 2 @fields
+row 3 @filter
+light 3 @23
+> Now open Wireshark in the second machine. From your program, send one ICMP packet with a sender's address that isn't yours.
+light 4 @Wireshark
+row 4 @program
+mark 4 2 warn @yours
+> Where does the answer go? To the false address, not to you. That's the whole idea of spoofing: you can lie about who you are, but you don't get the answer.
+row 5 @answer
+mark 5 3 bad @false
+calc "you can lie, but you don't get the answer" "warn" @lie
+> At the end, turn promiscuous mode on, and off again. Which packets come in addition?
+calc "" @end
+row 6 @promiscuous
+light 6 @addition
+
+# spoofing_arp_dns/0 network | ARP believes everybody
+node a laptop .05 .8 | Sara
+node s switch .5 .8 | switch
+node r router .95 .8 | 192.168.1.1
+node t person .5 .08 | Trudy
+link a s
+link s r
+link s t
+> Sara wants to send something to the router. She needs its MAC address. So she shouts into the network: who has 192.168.1.1?
+send a s "who has 192.168.1.1?" @shouts
+send s r "who has 192.168.1.1?" @who
+send s t "who has 192.168.1.1?" @who
+> Everybody hears this question, and everybody can answer it. Normally, only the router does.
+light r t @hears
+send r a "that's me" {"kind":"ack"} @router
+note a "right: the router" "good" @router+1.6
+> But ARP has no way to check who is telling the truth. It simply believes the answer.
+light a @check
+note a "I believe all" "warn" @believes
+> And it gets worse. Many computers even believe an answer that they never asked for.
+light a @worse
+note a "OK, thank you" "warn" @believe
+> So Trudy says: 192.168.1.1, that is me. From now on, all packets for the router go to her.
+send t a "that's me!" {"kind":"bad"} @says
+note a "router = Trudy" "bad" @me
+send a t "for the router" {"kind":"warn"} @packets
+
+# spoofing_arp_dns/4 network | A switch that knows who is who
+node a laptop .05 .85 | Sara
+node s switch .5 .85 | switch
+node r router .95 .85 | router
+node t person .05 .1 | Trudy
+link a s
+link s r
+link s t
+> What helps against false ARP answers? A good switch. It has listened when DHCP gave out the addresses.
+light s @switch
+table s "who lives where?" ["address","port"] [] @listened
+row s ["192.168.1.1","1"] @addresses
+row s ["192.168.1.37","3"] @addresses+0.4
+> Now Trudy, on port 3, says again: 192.168.1.1, that's me. The switch looks into its list. Wrong port!
+send t s "192.168.1.1 is me" {"kind":"bad"} @says
+mark s 0 @list
+> So it throws the lie away, and Sara never hears it. That's called Dynamic ARP Inspection.
+drop s "a lie" @throws
+note a "I heard nothing" "good" @hears
+light s @Inspection
+## board | And against false names?
+box a .22 .1 640 110 | DNSSEC | the answers are signed {"kind":"good","hidden":true}
+box b .78 .1 640 110 | random ports, random IDs | hard to guess from outside {"kind":"good","hidden":true}
+box c .22 .48 640 110 | HTTPS | no certificate for your bank {"kind":"accent","hidden":true}
+box d .78 .48 640 110 | the browser warns you | don't click it away! {"kind":"warn","hidden":true}
+> For DNS, there's DNSSEC. The answers are signed, and a false one doesn't fit. And random ports and random IDs make guessing hard for everybody outside.
+show a @DNSSEC
+light a @signed
+show b @random
+light b @guessing
+> And if all of that fails, there's still HTTPS. The wrong computer has no certificate for your bank.
+light a b @fails
+show c @HTTPS
+light c @certificate
+> So your browser warns you. That's why you never click such a warning away!
+show d @browser
+arrow c d "" @browser
+light d @click
+note d "never!" "bad" @away
+
+# spoofing_arp_dns/5 table | First the truth, then the lie
+columns step | what you do | what you see
+cells 1 | ping all, then: ip neigh | the truth
+cells 2 | Wireshark, filter arp | it listens
+cells 3 | the exercise, only in the lab | false answers
+cells 4 | the ARP tables again | 2 IPs, 1 MAC!
+cells 5 | look for the warning | duplicate use
+cells 6 | the router by hand, do it again | nothing changes
+> First, ping every machine once. Then write down the ARP table of each one, with the command ip neigh. This is the truth, you need it later.
+row 1 @ping
+calc "ip neigh" "" @command
+mark 1 3 good @truth
+> Start Wireshark with the filter arp. Then do the exercise of your lab sheet, only in the lab network!
+calc "" @Start
+row 2 @Wireshark
+row 3 @exercise
+calc "only in the lab network" "warn" @only
+> Look at the tables again. The router has the MAC address of the attacker now. Two IP addresses, and one MAC address: that can't be right.
+calc "" @Look
+row 4 @tables
+mark 4 3 bad @attacker
+light 1 @right
+> Wireshark has noticed it, too. It warns you with the words duplicate use.
+row 5 @warns
+mark 5 3 warn @duplicate
+> Now write the right address of the router into the table by hand, as a permanent entry. Do the exercise again, and nothing changes any more.
+row 6 @hand
+light 6 @permanent
+mark 6 3 good @nothing
+> At the end, delete this entry. Or your network stops working on the day when somebody buys a new router!
+calc "delete the permanent entry!" "bad" @delete
+light 6 @network
+
+# icmp_redirect/0 network | A helpful message
+node a laptop .05 .5 | Sara
+node r1 router .42 .1 | router 1
+node r2 router .58 .92 | router 2
+node s server .95 .5 | target
+link a r1
+link a r2
+link r1 r2
+link r2 s
+> Imagine a network with two routers. Sara's computer knows only router 1, and sends everything there.
+light a r1 r2 @two
+send a r1 "to the target" @everything
+> But for this target, router 2 would be better. So router 1 passes the packet on. It arrives, but it has made a detour.
+light r2 @better
+send r1 s "to the target" @passes
+note r1 "a detour" "warn" @detour
+> Now router 1 is friendly. It tells Sara: next time, go directly to router 2. This message is an ICMP redirect.
+send r1 a "better: router 2" {"kind":"ack"} @tells
+note a "target → router 2" "good" @directly
+light r1 @redirect
+> And the next packet takes the short way. One stop less, and router 1 can rest.
+note r1 "" @next
+send a s "to the target" @short
+note r1 "thank you" "good" @rest
+> A friendly idea from a friendly time. But you know the question that comes now: who may say that?
+light r1 @friendly#2
+note a "who says that?" "warn" @question
+
+# icmp_redirect/2 table | Three checks
+columns your computer checks | somebody near you | somebody far away
+cells is it from my router? | he can lie | he can lie, too
+cells does it show a packet of mine? | he has seen one | he can't know it
+cells is the new router near me? | yes | no
+> Your computer isn't completely blind. Before it follows a redirect, it checks three things.
+light 1 @blind
+calc "three checks" @three
+> First: does it seem to come from the router that I use now? That doesn't help much, because everybody can write a false sender.
+calc "" @First
+row 1 @router
+mark 1 2 bad @false
+mark 1 3 bad @false+0.4
+> Second: it must contain the beginning of a packet that you have really sent. Who knows that? Only somebody who sees your traffic.
+cell 2 1 @contain
+cell 2 2 @sees
+cell 2 3 @sees+0.4
+mark 2 3 good @traffic
+> Third: the new router must be in your own network.
+row 3 @new
+mark 3 3 good @own
+> So the attacker has to be near you. From another country, it doesn't work. But in the Wi-Fi of a café, he sits at the next table.
+light 2 @near
+calc "from another country: impossible" "good" @country
+calc "in the same Wi-Fi: possible" "bad" @table
+
+# icmp_redirect/4 terminal | Just don't listen
+> Today, almost no network needs these messages. So many systems ignore them. Is yours one of them? Better turn them off yourself.
+type "sudo sysctl -w net.ipv4.conf.all.accept_redirects=0" @messages
+light 1 @ignore
+note 1 "0 = I don't listen" "good" @off
+> Is your machine a router? Then it should not send them, either.
+type "sudo sysctl -w net.ipv4.conf.all.send_redirects=0" @router
+note 2 "0 = I don't send any" "good" @send
+## board | In the lab, it's the other way round
+box v .24 .15 620 120 | your virtual machine | in the lab: redirects on {"kind":"warn","hidden":true}
+box r .76 .15 620 120 | your real computer | redirects off {"kind":"good","hidden":true}
+box w .24 .55 620 110 | why? to see the attack {"hidden":true}
+> In the lab, you turn them on, so that you can see the attack. But only in the virtual machine!
+show v @lab
+show w @see
+arrow v w "" @see
+light v @virtual
+> On your real computer, they stay off. You wouldn't open the door at home, only because you study burglars.
+show r @real
+light r @off
+note r "closed" "good" @door
+
+# icmp_redirect/5 table | Hear it, but don't believe it
+columns step | what you do | what you see
+cells 1 | ask for the way | your normal router
+cells 2 | the setting accept_redirects | on, only for the lab
+cells 3 | Wireshark: ICMP type 5 | it listens
+cells 4 | the exercise, then the way again | another router!
+cells 5 | look at the cache, empty it | the word: redirected
+cells 6 | the setting off, step 4 again | the way stays
+> Ask your computer for the way to a machine in the other network, and write down the router. Then look at the setting accept redirects.
+row 1 @way
+row 2 @setting
+> The lab sheet turns it on, because modern systems often don't listen. Start Wireshark with the filter for ICMP type 5.
+mark 2 3 warn @modern
+row 3 @Wireshark
+> Now do the exercise of the lab sheet, and ask for the way again. It goes over another router!
+row 4 @exercise
+mark 4 3 bad @another
+## terminal | The cache tells you the truth
+> Look into the cache of the routes. There stands the new way, and the word redirected.
+type "ip route show cache" @cache
+out "192.168.60.5 via 10.9.0.111 dev eth0" @new
+out "    cache <redirected> expires 296sec" @word
+mark 3 bad @redirected
+> Then empty the cache, or the wrong way stays there for some minutes.
+type "sudo ip route flush cache" @empty
+note 3 "296 s: nearly 5 minutes" "warn" @minutes
+> Turn the setting off, and do it again. The same message still arrives, you see it in Wireshark. But the way doesn't change.
+light 3 @off
+note 3 "not any more" "good" @change
+> That's the difference between hearing something, and believing it.
+light 2 @hearing
+light 4 @believing
+
+# tcp_attacks/3 timeline | Speaking with a foreign voice
+host laptop | Sara
+host person | attacker
+host server | server
+> Sara works on a server, over Telnet. TCP doesn't check who is speaking. It only looks at the addresses, the ports and the sequence number.
+send "Seq = 700, 10 bytes" {"from":0,"to":2} @works
+note 2 "next: 710" @sequence
+> Somebody listens on the line. So he knows all of that, also the next number.
+note 1 "next: 710" "warn" @knows
+> Now he puts in a line of his own, in Sara's name. The numbers fit, so the server thinks that it comes from her.
+gap 40 @puts
+send "Seq = 710: his line" {"from":1,"to":2,"kind":"bad"} @line
+note 2 "OK, Sara" "bad" @thinks
+> Then Sara types something. But her numbers don't fit any more, and her session hangs.
+gap 40 @types
+send "Seq = 710: her line" {"from":0,"to":2,"kind":"warn"} @types+0.2
+note 2 "old number!" "warn" @fit
+note 0 "it hangs" "bad" @hangs
+> With SSH or TLS, this doesn't work. Without the key, nobody can make a packet that passes the check.
+gap 40 @SSH
+send "his line, no key" {"from":1,"to":2,"kind":"bad"} @Without
+note 2 "wrong tag: away!" "good" @check
+
+# tcp_attacks/4 network | The call comes from inside
+node t person .05 .5 | attacker
+node f firewall .5 .5 | firewall
+node s server .95 .5 | web server
+link t f
+link f s
+> After a break-in, an attacker wants to work on the computer comfortably. But the firewall lets nobody in.
+send t f "let me in" {"kind":"bad"} @After
+drop f "no" @comfortably
+note f "no!" "good" @nobody
+> So he turns it around: the computer has to call him. A program on it opens a connection to the outside.
+light s @around
+note s "a bad program" "bad" @program
+send s t "hello, it's me" {"kind":"warn"} @opens
+> From inside to outside, most firewalls allow everything. And now he has a command line. That's a reverse shell.
+note f "from inside? OK" "warn" @allow
+send t s "commands" {"kind":"bad"} @command
+light t s @reverse
+> So look at what goes out, too! A web server has no reason to start a connection to an unknown address.
+note s "" @out
+note f "outside? why?" "good" @reason
+send s f "hello, it's me" {"kind":"warn"} @start
+drop f "no" @unknown
+## terminal | Who is talking with whom?
+> Allow only the connections that the server needs. And look at the list of its connections from time to time.
+type "ss -tanp state established" @list
+note 1 "all open connections" @connections#2
+> It also shows which program has opened each one. Is there a stranger in it? Then ask why.
+note 1 "p: which program?" "good" @program
+note 1 "who is that?" "warn" @stranger
+
+# tcp_attacks/5 table | The full waiting room, twice
+columns SYN cookies | the list | the login
+cells off | fills up | hangs
+cells on | just as full | works!
+> On the server, look at the setting for SYN cookies. Turn it off, only for this exercise.
+light 1 @setting
+cell 1 1 @off
+> Count the half-open connections. Before the exercise, there should be none. Then start it, and count again every few seconds.
+calc "ss -tan state syn-recv | wc -l" @Count
+calc "before: 0" "good" @none
+calc "ss -tan state syn-recv | wc -l" @again
+> The list fills up. Try to log in from the third machine: the login hangs.
+cell 1 2 @fills
+cell 1 3 @hangs
+mark 1 3 bad @hangs+0.4
+> Now turn the cookies on, and do it again. The list is just as full. But the login works!
+calc "" @cookies
+cell 2 1 @on
+cell 2 2 @full
+cell 2 3 @works
+mark 2 3 good @works+0.4
+## table | And the RST?
+columns the attacker wants | with Telnet | with SSH
+cells to end the connection | possible | possible, too
+cells to write a command | possible | impossible
+> The second part is about the RST. Open a connection, and find its last sequence number in Wireshark. Why does the attacker need it?
+light 1 @RST
+calc "right number, or nobody believes him" "warn" @sequence
+> Then do the same with SSH. He can still end the connection, because the RST belongs to TCP, below SSH.
+calc "" @SSH
+row 1 @end
+mark 1 3 bad @below
+> But nobody can write a command into it any more.
+row 2 @write
+mark 2 3 good @command
+
+# dns_attack/0 network | The target is not you
+node t person .04 .1 | attacker
+node d server .5 .1 | DNS of the uni
+node r server .96 .1 | the real one
+node a laptop .2 .9 | student 1
+node b laptop .5 .9 | student 2
+node c laptop .8 .9 | student 3
+link t d
+link d r
+link a d
+link b d
+link c d
+> You know already how somebody in your network can give your computer a wrong address. Now it gets bigger.
+light b @your
+light d @bigger
+> A university has its own DNS server. It asks for all students, and it keeps every answer in its cache, as long as the answer says.
+send a d "shop?" @asks
+send d r "shop?" @students
+send r d "198.51.100.7" {"kind":"ack"} @answer
+note d "keeps it" "good" @cache
+> But what if it believes one lie?
+send t d "shop = 203.0.113.66" {"kind":"bad"} @believes
+note d "wrong, and kept" "bad" @lie
+> Then it tells this lie to everybody, for hours or for days.
+send d a "203.0.113.66" {"kind":"bad"} @tells
+send d b "203.0.113.66" {"kind":"bad"} @tells+0.4
+send d c "203.0.113.66" {"kind":"bad"} @tells+0.8
+light a b c @days
+> And the attacker doesn't have to sit in your café. He can sit anywhere in the world.
+light t @attacker
+note t "far, far away" "bad" @anywhere
+
+# dns_attack/3 terminal | Ask two different servers
+> Something is strange with the shop. So ask your own DNS server, and after that, a different one outside.
+light @strange
+type "dig +short shop.example @10.9.0.53" @own
+out "203.0.113.66" @own+1.6
+type "dig +short shop.example @9.9.9.9" @different
+out "198.51.100.7" @different+1.6
+> Two different addresses. Do they belong to different companies? Then look more closely.
+mark 2 warn @addresses
+mark 4 warn @addresses+0.3
+note 2 "whose address?" "warn" @companies
+> But be careful: big websites have many addresses. So a difference alone proves nothing.
+note 2 "" @careful
+light 4 @big
+note 4 "different: not a proof" "warn" @difference
+> On the DNS server itself, you can look directly into the cache. This command writes it into a file.
+type "sudo rndc dumpdb -cache" @cache
+note 5 "cache → a file" "good" @file
+## timeline | What it looks like in Wireshark
+host person | attacker
+host server | DNS server
+> In Wireshark, an attack looks strange: a flood of DNS answers, and nobody has asked so many questions.
+send "answer, ID 17" {"kind":"bad"} @strange
+send "answer, ID 18" {"kind":"bad"} @flood
+send "answer, ID 19" {"kind":"bad"} @answers
+send "answer, ID 20" {"kind":"bad"} @nobody
+> And almost all of them have a wrong Transaction ID. That's somebody who is guessing.
+note 1 "wrong, wrong, wrong" "warn" @wrong
+note 0 "he's guessing" "bad" @guessing
+
+# dns_attack/4 board | What stops it
+box p .2 .1 560 120 | random ports | since 2008 {"kind":"accent","hidden":true}
+box o .2 .43 560 120 | only its own users | may ask the server {"kind":"accent","hidden":true}
+box s .8 .1 560 120 | DNSSEC | a signature: a proof {"kind":"good","hidden":true}
+box h .8 .43 560 120 | HTTPS | the last wall {"kind":"good","hidden":true}
+box a .5 .78 700 100 | the false answer {"kind":"bad"}
+> In 2008, something rare happened: all makers of DNS servers repaired their programs together. Since then, the port is random.
+light a @rare
+show p @together
+light p @random
+> That makes guessing very hard. But hard isn't impossible, so it isn't a proof.
+note p "very hard" "good" @hard
+note p "but not a proof" "warn" @proof
+> The proof is called DNSSEC. You'll see it in the next topic.
+show s @DNSSEC
+light s @next
+> Then, a DNS server should answer only its own users. So nobody from outside can start the questions.
+show o @users
+light o @questions
+> And if everything goes wrong, at the end stands HTTPS. A false server has no certificate for your bank.
+show h @HTTPS
+light h @false
+note h "no certificate!" "good" @certificate
+
+# dns_attack/5 table | A lie with a date
+columns step | what you do | what you look for
+cells 1 | ask the DNS server for a name | the answer, the TTL
+cells 2 | write its cache into a file | the same name
+cells 3 | one question in Wireshark | ID and source port
+cells 4 | the exercise, only in the lab | the cache again
+cells 5 | ask from the user's machine | is it the true address?
+cells 6 | empty the cache, protect it | he comes too late
+> First, ask the DNS server for a name, and look at the TTL. Then write its cache into a file, and find the name in it.
+row 1 @ask
+mark 1 3 warn @TTL
+row 2 @cache
+> Look at one question in Wireshark. Write down the transaction ID and the source port. These are the two things that must be guessed.
+row 3 @question
+mark 3 3 warn @guessed
+> Now do the exercise of the lab sheet, only in the lab network, and look into the cache again. Then ask from the user's machine, and compare.
+row 4 @exercise
+row 5 @user's
+mark 5 3 bad @compare
+> The false entry stays there until its TTL is over. And every user of this server gets the wrong address. That's why it's worse than a lie for one computer.
+light 4 @stays
+mark 4 3 bad @over
+calc "one lie, and all users believe it" "bad" @every
+light 5 @worse
+> Empty the cache. Turn on DNSSEC and the random ports again, and repeat it.
+calc "sudo rndc flush" @Empty
+row 6 @DNSSEC
+> Now he has to guess the port, too, and he doesn't get there in time.
+calc "" @Now
+light 3 @port
+mark 6 3 good @time
+
+# dnssec/0 board | The phone book without a stamp
+box b .24 .12 640 120 | DNS, the phone book | shop.example = 198.51.100.7 {"kind":"accent","hidden":true}
+box q .76 .12 640 120 | who says that? | no signature, no proof {"kind":"bad","hidden":true}
+box u .24 .5 640 110 | one false answer in the cache | for the whole university, for hours {"hidden":true,"kind":"bad"}
+box p .76 .5 640 110 | since 2008: random ports | harder to guess {"hidden":true,"kind":"warn"}
+box s .5 .82 1000 90 | what we need: a stamp on every answer {"hidden":true,"kind":"good"}
+> DNS is a phone book. It tells you which address belongs to a name. But imagine that everybody could write in it, with a pencil.
+show b @phone
+note b "a name → an address" "good" @address
+note b "written with a pencil" "warn" @pencil
+> A normal answer has no proof. You read it, and you have to believe it.
+note b "" @normal
+show q @proof
+arrow b q "" @proof
+light q @believe
+> You remember the DNS server of the university: one false answer, and everybody gets it for hours.
+show u @university
+light u @hours
+> In 2008, Dan Kaminsky showed how easy such an attack was. Since then, all servers choose a random port for every question, so guessing is harder. But a door with a better lock isn't a proof, either.
+light u @easy
+show p @random
+light p @harder
+note p "still no proof" "bad" @proof
+> What we really need is a stamp on every answer. And that's DNSSEC.
+note p "" @need
+show s @stamp
+light s @DNSSEC
+
+# dnssec/1 terminal | A signature on every answer
+> With DNSSEC, the owner of a zone signs all his entries. Ask for the address of the shop, and say that you want DNSSEC, too.
+light @owner
+type "dig +dnssec A shop.example" @Ask
+> First comes the address, as always. It's a record of the type A, and you may keep it for 300 seconds.
+out "shop.example. 300 IN A 198.51.100.7" @address
+note 2 "the address" "good" @type
+note 2 "keep it for 300 s" "good" @seconds
+> And right behind it comes something new: the signature. Its record is called RRSIG.
+out "shop.example. 300 IN RRSIG A 13 2 300 20270105000000 ..." @new
+note 3 "signature" "good" @RRSIG
+> In it stands also until when it's good. Here, that's the 5th of January, 2027.
+note 3 "until 5 Jan 2027" "warn" @5th
+## board | Who checks it?
+box k .2 .14 520 120 | DNSKEY | the public key {"kind":"accent","hidden":true}
+box a .2 .52 520 120 | address + RRSIG | signed by the owner {"kind":"good"}
+box r .8 .33 480 130 | the resolver | checks the signature {"hidden":true}
+> To check a signature, you need the public key. It stands in the DNS as well, in the record DNSKEY.
+light a @signature
+show k @key
+light k @DNSKEY
+> The resolver takes both. If somebody has changed the address on the way, the signature doesn't fit.
+show r @resolver
+arrow k r "" @both
+arrow a r "" @both+0.3
+note r "changed? no!" "bad" @changed
+> So it doesn't matter any more who brought the answer. A letter with a good seal can be carried by anybody.
+note r "it fits" "good" @matter
+light a r @seal
+
+# dnssec/4 table | Two jobs, two tools
+columns the question | DNSSEC | DNS over HTTPS
+cells is the answer true? | yes, signed | you must trust the resolver
+cells can others read it? | yes, everybody | not on the way to the resolver
+> DNSSEC has one job: to show that the answer is true. For that, it's perfect.
+cell 1 1 @true
+cell 1 2 @perfect
+mark 1 2 good @perfect+0.3
+> But it doesn't encrypt. Everybody on the way still sees which name you ask for.
+cell 2 1 @sees
+cell 2 2 @name
+mark 2 2 bad @name+0.4
+> For that, there's another tool: DNS over HTTPS. It hides your question on the way to the resolver.
+light 2 @tool
+cell 2 3 @hides
+mark 2 3 good @resolver
+> But then you have to trust the resolver. It knows all your questions, and it could lie to you.
+cell 1 3 @trust
+mark 1 3 warn @lie
+> So the two do different jobs, and you can use both together.
+light 1 @two
+calc "different jobs: use both" "good" @together
+> And one more weak point: many zones still have no signatures at all. Then DNSSEC can't check anything.
+calc "many zones: no signatures yet" "warn" @zones
+light 1 @check
+
+# dnssec/5 table | Sign your own zone
+columns step | what you do | what you see
+cells 1 | dig +dnssec, a signed name | RRSIG, and the flag ad
+cells 2 | make two keys | one for records, one for keys
+cells 3 | sign the zone | a signature for every record
+cells 4 | the DS to the zone above | now they trust you
+cells 5 | ask a server that checks | is the flag ad there?
+cells 6 | change 1 address by hand | SERVFAIL
+> First, ask for a name that is signed. Find the RRSIG record, and the flag ad.
+row 1 @signed
+mark 1 3 good @flag
+> Now you do it yourself. Make two keys for the zone of the lab: one signs the records, and one signs the other key.
+row 2 @two
+light 2 @other
+> Sign the zone, and look into the new file. It has become much longer: for every record, there's a signature now.
+row 3 @Sign
+mark 3 3 good @longer
+light 2 @every
+> Give the DS record to the zone above. Without it, nobody trusts you. Then ask a server that checks signatures.
+row 4 @DS
+calc "no DS = no trust" "warn" @nobody
+row 5 @checks
+> Now be the bad one: change one address in the signed file by hand, and load it again. What do you get? No answer, only SERVFAIL. The server prefers to say nothing than something false.
+calc "" @bad
+row 6 @change
+mark 6 3 bad @SERVFAIL
+calc "better no answer than a false one" "good" @prefers
+## terminal | Does your own server check?
+> On the Internet, there's a name that is broken on purpose, for tests: dnssec-failed.org.
+type "dig dnssec-failed.org | grep status" @name
+note 1 "broken on purpose" "warn" @purpose
+> Do you see SERVFAIL? Good, your DNS server checks the signatures. Do you get an address? Then it doesn't.
+note 1 "SERVFAIL: it checks" "good" @SERVFAIL
+note 1 "an address: it doesn't!" "bad" @address

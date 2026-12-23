@@ -1,0 +1,33 @@
+# wn_hidden_terminal
+? Anna and Ben both hear the access point, but not each other. Both send at the same time. Where is the collision?
++ at the access point | Only there, both signals arrive.
+- at Anna's laptop | Ben's signal is too weak to reach her.
+- nowhere, because both listened first | Both heard nothing, but only because they are too far away from each other.
+! Who hears both of them?
+? Why does listening first work better on a cable than on Wi-Fi?
++ on a cable, everybody hears everybody | Radio gets weaker with the distance and behind walls.
+- a cable is faster | The speed doesn't matter here. The question is who hears whom.
+- on a cable, only one computer is connected | On a shared cable there can be many.
+! What happens to a radio signal on its way?
+? What does a Wi-Fi sender do to find out if its packet has arrived?
++ it waits for an answer from the receiver | If no answer comes, it sends the packet again.
+- it listens for a collision while it sends | Its own signal is far too strong for that.
+- it asks all other laptops | They don't know it, either.
+! The collision happens at the receiver.
+
+# wn_csma_ca
+? DIFS is 50, a step is 20, and the random number is 5. How many microseconds does the laptop wait before its packet?
++ 150 | 50 and then 5 times 20.
+- 50 | That is only the DIFS. The 5 steps are missing.
+- 100 | Those are only the 5 steps. Before them comes the DIFS.
+! First the DIFS, then the steps.
+? Why is SIFS shorter than DIFS?
++ so that the answer comes before any new packet | All others are still waiting when the answer begins.
+- because an answer is shorter than a packet | The length of the wait has nothing to do with the length of the packet.
+- so that the sender can detect a collision | On Wi-Fi, the sender can't detect one.
+! Who else wants to send at this moment?
+? Ben can't hear Anna's RTS. Why does he keep quiet anyway?
++ he hears the CTS from the access point | It says for how long the channel is taken.
+- he hears Anna's data | He can't hear Anna at all.
+- he waits for his own CTS | He hasn't asked for anything.
+! Whom does Ben hear?

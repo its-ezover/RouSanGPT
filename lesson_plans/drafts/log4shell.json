@@ -1,0 +1,130 @@
+{
+ "topic": "Log4Shell: a line in a diary",
+ "video_title": "Log4Shell: a line in a diary",
+ "aliases": [
+  "log4shell",
+  "log4j",
+  "CVE-2021-44228",
+  "jndi",
+  "java logging vulnerability",
+  "remote code execution",
+  "software supply chain",
+  "sbom"
+ ],
+ "chapter": 3,
+ "course": "Network Security Lab",
+ "map_id": "log4shell",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "Every program keeps a diary",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "A log: who came, what went wrong",
+    "Many Java programs use Log4j for it"
+   ],
+   "narration": "Every server writes down what happens: who came, which page he wanted, and what went wrong. That is a log, a kind of diary. Nobody writes the code for it himself. In Java, people take a library called Log4j. It is in thousands of programs, from games to the systems of big companies."
+  },
+  {
+   "title": "The helpful feature",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Log4j could fill in small gaps",
+    "Even with something from another computer"
+   ],
+   "narration": "Log4j could do something extra. If a special form stood in a text, it replaced it with a value, for example the version of Java. One of these forms could even fetch something from another computer, and run it. Hardly anybody knew that. And here is the mistake: Log4j did it also with text that came from outside."
+  },
+  {
+   "title": "One line is enough",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The attacker sends a text with this form",
+    "The server writes it into its log",
+    "Log4j fetches a program and runs it"
+   ],
+   "narration": "A server writes down a lot that strangers send, for example the name of the browser. So an attacker writes the special form into this field. The server only wants to write it into its diary. Log4j reads it, goes to the computer of the attacker, fetches a program, and runs it. Without a password, without a click. In December 2021, the danger was rated 10 out of 10."
+  },
+  {
+   "title": "Why it was so hard to repair",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Nobody knew where Log4j was inside",
+    "A library in a library in a program"
+   ],
+   "narration": "The repair itself was easy: a new version that doesn't do this any more. But where is Log4j? It was a library, inside another library, inside a program that a company had bought years ago. Many needed weeks to find it. So today, one asks for a list of the ingredients of a program, like on food. It is called an SBOM.",
+   "code": [
+    "$ find / -name \"log4j-core-*.jar\" 2>/dev/null",
+    "| /opt/shop/lib/log4j-core-2.14.1.jar"
+   ]
+  },
+  {
+   "title": "What would have stopped it",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "A server that may not call out",
+    "Updates, few rights, no hidden features"
+   ],
+   "narration": "A simple firewall rule would have helped many: a server answers, but it doesn't have to call strangers itself. Then Log4j can't fetch anything. Few rights make the damage smaller. And the main lesson is an old one: text from outside is text. No program should look for commands in it."
+  },
+  {
+   "title": "In the lab, step by step",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "In a closed box, without Internet"
+   ],
+   "narration": "What you should see: in step 4, the shop opens a connection to a foreign machine, only because it wrote a line into its diary. After step 5, it still tries, but it doesn't get out. After step 6, the line stands in the diary as normal text. Write down which of the two would have helped you on the first day, when there was no new version yet.",
+   "steps": [
+    "Start the old shop of the lab sheet in a container that has no way to the Internet.",
+    "Find the version of the library log4j.",
+    "Send a normal search word to the shop, and look at the line in its diary.",
+    "Start Wireshark, and do the exercise of the lab sheet. Does the shop try to call somebody?",
+    "Block all outgoing connections of the shop, except those that it needs. Repeat it.",
+    "Put in the new version of the library, and repeat it again."
+   ]
+  },
+  {
+   "title": "Summary: Log4Shell",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Log4j read commands inside a text that it should only write down.",
+    "One line from a stranger was enough.",
+    "Know what is inside your programs, and update it.",
+    "Servers should not call out freely."
+   ],
+   "narration": "Shellshock, SQL injection, XSS, Log4Shell: it is always the same mistake."
+  }
+ ],
+ "pause_question": {
+  "question": "A firewall lets nobody call out from the web server. Why does that help against Log4Shell?",
+  "answer": "Log4j has to fetch the attacker's program from his computer. If the server can't open connections to the outside, nothing is fetched."
+ }
+}

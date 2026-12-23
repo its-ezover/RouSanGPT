@@ -1,0 +1,355 @@
+Silent animations for more topics of the three labs. The format: docs/lessons.md. (“ and ” stand for the normal quotation mark.)
+
+# packet_tracer_simulation/1 network | The switch learns
+node a laptop .06 .3 | PC1
+node s switch .5 .3 | switch
+node b laptop .94 .3 | PC2
+node c laptop .5 .88 | PC3
+link a s "Fa0/1"
+link s b "Fa0/2"
+link s c "Fa0/3"
+> A new switch knows nobody. Its table is empty.
+note s "empty table" "warn" @empty
+> PC1 asks with ARP. The switch writes down who has sent the frame, and at which port.
+send a s "ARP?" @asks
+note s "PC1 is at Fa0/1" "good" @writes
+> The question is for everybody, so it goes out of all other ports. PC3 isn't meant, and throws it away.
+send s b "ARP?" @everybody
+send s c "ARP?" @everybody
+drop c "not me" @throws
+> PC2 answers. Now the switch knows PC2, too, and it already knows the way to PC1. So it uses one port only.
+send b s "that's me" {"kind":"ack"} @answers
+note s "PC2 is at Fa0/2" "good" @knows
+send s a "that's me" {"kind":"ack"} @one
+## terminal | Read the table of the switch
+set {"title":"Switch","prompt":"Switch#"}
+> Do you want to see it with your own eyes? Ask the switch for its table.
+type "show mac address-table" @Ask
+out "Vlan    Mac Address       Type        Ports" @table
+> Every line is one device that has talked. This one is behind port 1, and that one is behind port 2.
+out "   1    0001.6458.6542    DYNAMIC     Fa0/1" @line
+out "   1    0060.2f1a.0b31    DYNAMIC     Fa0/2" @that
+mark 3 good @1
+mark 4 good @2
+> Dynamic means: the switch has learned it by itself. Two frames were enough.
+note 3 "learned" "good" @learned
+note 4 "learned" "good" @frames
+
+# packet_tracer_simulation/3 table | One ping, two links
+columns link | from MAC | to MAC | from IP | to IP | TTL
+cells PC1 to router | PC1 | router | PC1 | PC2 | 128
+cells router to PC2 | router | PC2 | PC1 | PC2 | 127
+> On the first link, the frame goes from PC1 to the router. But the packet inside is already for PC2.
+cell 1 1
+cell 1 2 @PC1
+cell 1 3 @router
+cell 1 4 @packet
+cell 1 5 @PC2
+cell 1 6 @PC2+0.4
+> The router throws the frame away, and makes a new one. So both MAC addresses are new.
+cell 2 1 @router
+cell 2 2 @new
+cell 2 3 @new+0.3
+mark 2 2 warn @MAC
+mark 2 3 warn @MAC
+> The IP addresses stay the same, all the way.
+cell 2 4 @IP
+cell 2 5 @IP+0.2
+mark 2 4 good @same
+mark 2 5 good @same
+> Only the TTL is one smaller.
+cell 2 6 @TTL
+mark 2 6 accent @smaller
+> That's the whole difference between two layers. The frame is only for the next step, and the packet is for the whole way.
+light 1 @difference
+calc "frame: the next step" "warn" @frame
+light 2 @packet
+calc "packet: the whole way" "good" @whole
+
+# packet_tracer_bgp/0 network | Two companies, one cable
+node a laptop 0 .5 | 192.168.1.0
+node r router .32 .5 | R1
+node q router .68 .5 | R2
+node b server 1 .5 | 192.168.2.0
+link a r
+link r q
+link q b
+> On the left is one company, and on the right is another one. Inside, each of them uses OSPF, and that is nobody's business.
+light a r @left
+send a r "OSPF" @Inside
+light q b @right
+send b q "OSPF" @OSPF
+> Each company gets a number. It is now an autonomous system.
+note r "AS 65001" "accent" @number
+note q "AS 65002" "accent" @autonomous
+> Over the cable between them, the two routers talk BGP. R1 says: I have the network 192.168.1.0.
+send r q "I have .1.0" @have
+> R2 writes it down, and tells its own network. Now both sides know the way.
+note q "B .1.0 via R1" "good" @writes
+send q r "I have .2.0" {"kind":"ack"} @tells
+note r "B .2.0 via R2" "good" @both
+> Where do such numbers come from? For exercises, there are private ones, from 64512 to 65534. Take what you like.
+light r q @numbers
+note q "" @exercises
+note r "private numbers" "good" @private
+note r "64512 to 65534" "accent" @64512
+light r @like
+> Packet Tracer knows only the simple part of BGP: between two different systems. And that's exactly what we need.
+light r-q @only
+light r q r-q @simple
+note r "AS 65001" "accent" @different
+note q "AS 65002" "accent" @different+0.3
+
+# packet_tracer_bgp/1 terminal | Introduce the neighbours
+set {"title":"Router R1","prompt":"R1(config)#"}
+> First your own number.
+type "router bgp 65001" @own
+> Then the neighbour: his address on the cable between you, and his number.
+type "neighbor 203.0.113.2 remote-as 65002" "R1(config-router)#" @address
+light 2 @number
+> And now tell him which network you have. The mask must be exactly the one from your routing table.
+type "network 192.168.1.0 mask 255.255.255.0" "R1(config-router)#" @tell
+note 3 "the exact mask!" "warn" @exactly
+> When R2 has done the same, a message appears: the neighbour is up.
+out "%BGP-5-ADJCHANGE: neighbor 203.0.113.2 Up" @message
+mark 4 good @up
+> R2 writes the same, only the other way round. With OSPF, routers find each other alone. With BGP, they don't. If only one side knows the other one, nothing happens.
+type "router bgp 65002" "R2(config)#" @R2
+type "neighbor 203.0.113.1 remote-as 65001" "R2(config-router)#" @other
+light 5 @OSPF
+light 6 @BGP
+note 6 "both sides must do it!" "warn" @only#2
+
+# wireshark_udp/1 board | Four fields, eight bytes
+header {"high":104,"y":240}
+row | source port: 16 | destination port: 16
+row | length: 16 | checksum: 16
+row | the DNS question: 32
+> We open one DNS question. First come the two ports: 51514 belongs to your program, and 53 is DNS.
+field "source port" "51514" @51514
+field "destination port" "53" @53
+> The length is 38. It counts everything, also the header itself.
+field length "38" @38
+> The checksum finds damaged bytes.
+light checksum
+> Take away the 8 bytes of the header, and 30 are left for the question.
+field "the DNS question" "38 − 8 = 30 bytes" @30
+
+# wireshark_udp/2 timeline | One question, one answer
+host laptop | your PC
+host server | DNS server
+> There is no hello. The first packet is the question already.
+send "A shop.example?" {"from":0,"to":1} @question
+note 0 "51514 to 53" "accent" @already
+> The answer goes back, and the two ports are swapped.
+send "198.51.100.7" {"from":1,"to":0,"kind":"ack"} @answer
+note 1 "53 to 51514" "accent" @swapped
+> Both have the same Transaction ID. That's how your computer knows what belongs together.
+note 0 "ID 0x1a2b" "good" @Transaction
+note 1 "ID 0x1a2b" "good" @Transaction
+> And that's all. Two packets, and nobody says goodbye.
+
+# real_routers/1 board | A cable only for talking
+box p .1 .3 330 150 | your PC | PuTTY {"kind":"accent"}
+box r .86 .3 380 150 | router | port: Console {"kind":"good"}
+box n .5 .95 620 120 | Serial · COM3 · 9600 {"hidden":true}
+> The router has no address yet. So you can't reach it over the network.
+note r "no address" "warn" @address
+> But it has a port with the name Console. From there, a blue cable goes to your computer.
+light r @Console
+arrow p r "console cable" @cable
+> In PuTTY, you choose Serial, the right COM port, and the speed 9600.
+show n @Serial
+light n @9600
+> Now press Enter, and the router says hello.
+note r "Router>" "good" @hello
+
+# real_routers/3 network | Who gives the clock?
+node a laptop 0 .5 | PC1
+node r router .33 .5 | R1
+node q router .67 .5 | R2
+node b laptop 1 .5 | PC2
+link a r
+link r q "serial"
+link q b
+> Between the two routers, there is a serial cable. Its two ends are different.
+light r q @serial
+> The side with DCE gives the clock. Here, it's R1.
+note r "DCE: clock 64000" "accent" @DCE
+> Without a clock, the port is up, but the line is down, and nothing gets through.
+note q "line is down" "bad" @down
+> With the clock rate, both words are up. Now the ping works.
+note q "up, up" "good" @up
+send r q "ping" @clock
+send q r "reply" {"kind":"ack"} @works
+
+# lab_setup/0 board | A computer inside your computer
+set {"area":[150,220,1620,560]}
+box y .5 .08 1500 110 | your computer | photos, homework, your own system {"kind":"good"}
+box v .5 .45 900 110 | VirtualBox | a program
+box m .3 .92 620 130 | Linux for the lab | you may break it {"kind":"warn"}
+box n .8 .92 500 130 | a new one | after a minute {"kind":"accent","hidden":true}
+> On your computer are your photos and your homework. Here, nothing may break.
+light y @photos
+> So you put a second computer into it. For your system, it is only a program.
+light v @program
+arrow v m @second
+> In there, you turn off protections, and run programs with mistakes. If something breaks, it breaks only in there.
+light m @protections
+note m "broken!" "bad" @breaks
+> Then you throw it away, and take a new one.
+hide m @throw
+note m "" @throw
+show n @new
+
+# lab_setup/2 board | Go back to the photo
+box a .12 .3 330 130 | fresh machine {"kind":"good"}
+box s .12 .95 330 120 | snapshot | a photo {"kind":"accent","hidden":true}
+box b .5 .3 330 130 | the exercise
+box c .88 .3 330 130 | nothing works {"kind":"bad","hidden":true}
+> Before you begin, you take a snapshot. It keeps every file and every setting.
+light a @begin
+show s @snapshot
+> Then you do the exercise, and something goes wrong.
+arrow a b @exercise
+arrow b c @wrong
+show c @wrong
+> No problem. You go back to the photo, and everything is like before.
+light s @photo
+arrow s a "restore" @before
+
+# linux_permissions/0 board | The first one that fits decides
+box q .1 .5 300 140 | Omar | wants to read {"kind":"accent"}
+box a .42 .5 300 140 | owner? | sara: rw-
+box b .68 .5 300 140 | group? | lab: r--
+box c .93 .5 260 140 | others | ---
+> Omar wants to read the report of Sara. Linux asks from left to right.
+light q @Omar
+> Is he the owner? No, that's Sara.
+arrow q a @owner
+note a "no" "warn" @No
+> Is he in the group lab? Yes. So these three letters count: he may read.
+arrow a b @group
+note b "yes: read" "good" @Yes
+light b @letters
+> And here, Linux stops. The rights of the others are never looked at.
+note c "not asked" "" @others
+## board | The poor owner
+box o .16 .16 440 130 | owner: Sara | --- {"kind":"bad"}
+box g .5 .16 440 130 | group | r--
+box x .84 .16 440 130 | others | r--
+box q .5 .66 1000 110 | the first yes decides, not the best one {"kind":"accent","hidden":true}
+> This has a strange result. The owner has no rights here, but the group and all the others may read.
+light o @owner
+light g @group
+light x @others
+> So everybody can read the file, except Sara. And it's her own file!
+note g "can read" "good" @everybody
+note x "can read" "good" @everybody+0.3
+note o "can't read" "bad" @except
+light o @own
+> Why? Linux asks: are you the owner? Yes. And here it stops.
+light o @owner
+show q @stops
+> It doesn't look for the best answer. It takes the first one that fits.
+light q @best
+light o q @first
+
+# linux_permissions/1 table | From letters to a number
+columns who | read 4 | write 2 | execute 1 | sum
+cells owner | 4 | 2 | 1 | 7
+cells group | 4 | - | 1 | 5
+cells others | - | - | - | 0
+> We take rwxr-x---. The owner has all three: 4 plus 2 plus 1. That's 7.
+cell 1 1 @owner
+cell 1 2 @4
+cell 1 3 @2
+cell 1 4 @1
+cell 1 5 @7
+> The group may read and execute: 4 plus 1. That's 5.
+cell 2 1 @group
+cell 2 2 @4
+cell 2 3 @4
+cell 2 4 @1
+cell 2 5 @5
+> And the others have nothing: 0.
+cell 3 1 @others
+cell 3 2 @nothing
+cell 3 3 @nothing
+cell 3 4 @nothing
+cell 3 5 @0
+> So you write: chmod 750.
+calc "chmod 750" "good" @750
+> Now the other way round. 640: the owner reads and writes, the group only reads, and nobody else gets in.
+light 1 @round
+calc "640 = rw- r-- ---" "accent" @640
+light 2 @group
+light 3 @nobody
+> A private key needs 600, so it's only for you. Otherwise, SSH refuses to use it. SSH is strict, like a good doorman.
+calc "600 = rw- --- ---: a private key" "good" @600
+light 1 @only
+light 2 3 @refuses
+
+# linux_permissions/3 terminal | A folder for a team
+> First a group, and Omar goes into it.
+type "sudo groupadd lab" @group
+type "sudo usermod -aG lab omar" @Omar
+> Then a folder that belongs to this group.
+type "sudo mkdir /srv/lab && sudo chgrp lab /srv/lab" @folder
+> Now 2770. The three digits mean: owner and group may do everything, nobody else gets in. And the 2 in front passes the group on to every new file.
+type "sudo chmod 2770 /srv/lab" @2770
+light 4 @digits
+note 4 "owner 7, group 7, others 0" "accent" @owner
+note 4 "2 = new files get the group" "accent" @passes
+> Look at the letters: there is an s where the group has its x.
+type "ls -ld /srv/lab" @Look
+out "drwxrws--- 2 root lab 4096 Dec 22 10:31 /srv/lab" @letters
+mark 6 good @s
+> Without this 2, a new file belongs to the first group of its maker. Then the other one can't open it.
+light 4 @2
+note 4 "without it: the wrong group" "warn" @maker
+light 6 @open
+> And in the folder tmp, everybody may write. Look at the end of the letters: there is a t.
+type "ls -ld /tmp" @tmp
+out "drwxrwxrwt 14 root root 4096 Dec 22 10:31 /tmp" @Look
+note 8 "t = sticky bit" "accent" @t
+> That's the sticky bit. With it, only the owner of a file may delete it.
+light 8 @sticky
+mark 8 good @owner
+note 8 "only the owner deletes" "good" @delete
+
+# dns_attack/1 table | How many possibilities?
+columns what | how many
+cells number of the question | 65,536
+cells number and random port | over 4 billion
+> He can't see the question, so he must guess. The number has 16 bits: 65,536 possibilities.
+cell 1 1 @guess
+cell 1 2 @65,536
+> A fast computer sends so many answers in a few seconds. In the past, that was enough.
+calc "guessed in seconds" "bad" @seconds
+mark 1 2 bad @enough
+> Today, the server also takes a random port for every question. Both must be right at the same time.
+cell 2 1 @random
+> That makes more than 4 billion. And he has only a few milliseconds, until the real answer arrives.
+cell 2 2 @billion
+mark 2 2 good @billion
+calc "a few milliseconds of time" "warn" @milliseconds
+
+# dns_attack/2 timeline | Every name is a new chance
+host laptop | attacker
+host server | DNS server of the university
+host server | the real one
+> Normally, a wrong guess costs a lot of time. In 2008, Dan Kaminsky found a way around that.
+note 0 "wait…" "warn" @wrong
+note 0 "no wait!" "bad" @Kaminsky
+> He asks for a name that doesn't exist. It isn't in the cache, so the server must ask the real one.
+send "1.shop.example?" {"from":0,"to":1} @asks
+send "1.shop.example?" {"from":1,"to":2} @must
+> In this moment, he sends many false answers, each with another number. All wrong. The real answer comes.
+send "no. 17? no. 18? …" {"from":0,"to":1,"kind":"bad"} @false
+send "doesn't exist" {"from":2,"to":1,"kind":"ack"} @comes
+> No problem for him. He takes the next name, and tries again, without waiting.
+send "2.shop.example?" {"from":0,"to":1} @next
+> One time, a number is right. And his answer says: the whole domain is with me.
+send "ask me for shop.example" {"from":0,"to":1,"kind":"bad"} @right
+note 1 "believes it!" "bad" @whole

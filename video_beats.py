@@ -1514,8 +1514,8 @@ _NUMBERED = re.compile(r"^\s*(?:step\s*)?\d{1,2}\s*[:)]\s*|^\s*\d{1,2}\s+(?=\d)"
 def spoken_words(text):
     """How many words the voice really says: an address is said in parts ("200 dot 23 dot
     16 dot 0 slash 21", 9 words), bits in groups, abbreviations in full."""
-    import tts
-    return len(re.findall(r"[A-Za-z0-9']+", tts.say_in_full(text)[0]))
+    import spoken
+    return len(re.findall(r"[A-Za-z0-9'-]+", spoken.speech(text)))
 
 
 def most_beats(scene, detail=None):

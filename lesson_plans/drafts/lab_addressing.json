@@ -1,0 +1,117 @@
+{
+ "topic": "Plan the addresses before you build",
+ "video_title": "Plan the addresses before you build",
+ "aliases": [
+  "address table",
+  "addressing plan",
+  "ip plan for the lab",
+  "which address for which port",
+  "subnet plan",
+  "vlsm in the lab",
+  "ip scheme packet tracer"
+ ],
+ "chapter": 1,
+ "course": "Computer Networks Lab",
+ "map_id": "lab_addressing",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "Ten minutes with a pencil",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Most mistakes in the lab are wrong addresses",
+    "So plan first, and build afterwards"
+   ],
+   "narration": "In almost every exercise, you get a picture with routers, switches and PCs. Most students start to click at once. Half an hour later, a ping fails, and nobody knows which of the fifteen addresses is wrong. Take a pencil first. Make a table with every port and its address. It takes ten minutes, and it saves you the hour of searching."
+  },
+  {
+   "title": "How many networks are there?",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Every port of a router is another network",
+    "The cable between two routers is a network, too"
+   ],
+   "narration": "Count the networks before you write a single address. Each port of a router belongs to its own network. The PCs behind one switch are all in the same one. And many people forget this: the cable between two routers is a network, too, even if only two addresses live there. In a picture with two routers and a PC on each side, there are three networks."
+  },
+  {
+   "title": "Cut the block",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The largest network first",
+    "Double the size each time: 4, 8, 16, 32, 64"
+   ],
+   "narration": "Say you may use 192.168.5.0/24. One side has 50 PCs, the other side has 20, and there is one cable between the routers. Begin with the largest one. For 50 PCs, you need 64 addresses, so a /26. The next free address is 64. For 20 PCs, 32 are enough, a /27. The next free one is 96, and for the cable, 4 addresses are enough, a /30.",
+   "code": [
+    "| left side   192.168.5.0/26    .1 to .62    mask 255.255.255.192",
+    "| right side  192.168.5.64/27   .65 to .94   mask 255.255.255.224",
+    "| the cable   192.168.5.96/30   .97 and .98  mask 255.255.255.252"
+   ]
+  },
+  {
+   "title": "The table",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The router gets the first address",
+    "The gateway of a PC is the router in its own network"
+   ],
+   "narration": "Now write one line for each port. Use a fixed rule: the router always gets the first address of a network, and the PCs begin at ten. Then you never have to think about it. For each PC, you also write the gateway. It must be an address in its own network, never the one on the other side of the router.",
+   "code": [
+    "| R1  g0/0    192.168.5.1    /26",
+    "| R1  s0/0/0  192.168.5.97   /30",
+    "| R2  s0/0/0  192.168.5.98   /30",
+    "| R2  g0/0    192.168.5.65   /27",
+    "| PC1         192.168.5.10   /26   gateway 192.168.5.1",
+    "| PC2         192.168.5.75   /27   gateway 192.168.5.65"
+   ]
+  },
+  {
+   "title": "Check it on paper",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Same network? Then the first part is equal",
+    "No address twice, and never the first or the last one"
+   ],
+   "narration": "Before you type, check three things. Both ends of each cable must be in the same network, with the same mask. No address may be there twice. And the first and the last address of a network belong to nobody: the first one is the name of the network, and the last one is the broadcast. With this table next to you, typing is the easy part."
+  },
+  {
+   "title": "Summary: the plan",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Count the networks, also the cables between routers.",
+    "The largest one first, and then cut on.",
+    "One line for each port, and the router gets the first address.",
+    "Check it on paper, and then type."
+   ],
+   "narration": "The best tool in this lab costs nothing: a pencil."
+  }
+ ],
+ "pause_question": {
+  "question": "In your picture, three routers stand in a row, with one PC at the first and one at the last router. How many networks are there?",
+  "answer": "Four: two with a PC, and two cables between the routers."
+ }
+}

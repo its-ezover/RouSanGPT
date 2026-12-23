@@ -1,0 +1,536 @@
+# openssl_modes/0 terminal | Many ciphers, one command
+> In this lab, you want to see what happens inside. So you don't type a password. You give the key yourself.
+type "cat plain.txt" @see
+out "Meet me at 5" @inside
+note 2 "our small text" "good" @password
+light 2 @key
+> The option big K takes the key as hex digits. 32 digits are 128 bits. The option iv gives the start value, also with 32 digits.
+type "openssl enc -aes-128-cbc -e -in plain.txt -out cipher.bin -K 0011…eeff -iv 0102…0f10" @option
+mark 3 accent @32
+light 3 @start
+> Then you change only the name of the cipher, and compare the results.
+type "openssl enc -aes-128-ctr -e -in plain.txt -out cipher2.bin -K 0011…eeff -iv 0102…0f10" @change
+light 4 @compare
+> Which names are there? This command shows the list of all ciphers.
+type "openssl enc -list" @names
+out "Supported ciphers:" @shows
+out "-aes-128-cbc    -aes-128-cfb    -aes-128-ctr    -aes-128-ecb  …" @list
+
+## table | The options, one by one
+columns option | what it means | how long?
+cells -aes-128-cbc | the cipher and the mode | –
+cells -e, -d | encrypt, decrypt | –
+cells -K | the key, in hex | 32 digits = 128 bits
+cells -iv | the start value, in hex | 32 digits = 128 bits
+> One more time, slowly. First comes the cipher with its mode. Then e for encrypt, or d for decrypt.
+row 1 @cipher
+cell 2 1 @e
+cell 2 2 @encrypt
+> The big K is the key, and iv is the start value. One hex digit is 4 bits, so 32 digits make 128 bits.
+cell 3 1 @K
+cell 3 2 @key
+cell 4 1 @iv
+cell 4 2 @start
+cell 3 3 @32
+cell 4 3 @128
+> Here, the start value is fixed, so that everybody in the lab gets the same result. In real life, never do that!
+light 4 @fixed
+mark 4 1 bad @real
+calc "real life: a new IV every time" "bad" @never
+
+# openssl_modes/4 table | The same IV, or a new one
+columns text | IV | ciphertext
+cells Meet me at 5 | 0102… | 6ea5a8249ff9d738…
+cells Meet me at 5 | 0102… | 6ea5a8249ff9d738…
+cells Meet me at 5 | a1b2… | 4476d881a16f06f4…
+> Encrypt the same text two times, with the same key and the same IV.
+cell 1 1 @text
+cell 1 2 @IV
+cell 1 3 @IV+0.8
+row 2 @IV+1.4
+> Both files are equal. So everybody can see that you sent the same message again. They can't read it, but they know it.
+light 1 @Both
+mark 1 3 bad @equal
+mark 2 3 bad @equal+0.3
+calc "“the same again!”" "bad" @again
+> Now take another IV. The text is the same, and the result looks completely different.
+cell 3 1 @another
+cell 3 2 @IV
+cell 3 3 @result
+mark 3 3 good @different
+calc "" @different
+
+## table | OFB and CTR: one key stream, two texts
+columns what | known? | in hex
+cells letter 1: “Hi” | yes | 48 69
+cells ciphertext 1 | yes | EF 55
+cells key stream = 1 XOR 2 | now yes! | A7 3C
+cells ciphertext 2 | yes | E9 53
+cells letter 2 = 4 XOR 3 | now yes! | 4E 6F = “No”
+> In OFB and CTR, it's much worse. There, the text is XORed with a key stream. The same key and the same IV give the same stream.
+light 1 @worse
+calc "ciphertext = text XOR key stream" "accent" @XORed
+calc "same key + same IV = same key stream" "warn" @same
+> Think of two different letters. The attacker knows the first one, for example because everybody got it. And he sees its ciphertext.
+light 1 @two
+row 1 @first
+light 1 @everybody
+row 2 @ciphertext
+> He XORs the two, and he has the key stream.
+row 3 @XORs
+mark 3 3 bad @stream
+> Then he XORs it with the second ciphertext, and he can read the other letter, too. Without the key!
+row 4 @second
+row 5 @read
+mark 5 3 bad @other
+calc "so: never use an IV twice" "good" @key
+
+# openssl_modes/5 table | Five small experiments
+columns step | do this | look at
+cells 1 | one text, 3 ciphers | the lengths
+cells 2 | a picture: ECB and CBC | old header in front, open both
+cells 3 | files with 5, 10, 16 bytes | -nopad: the last bytes
+cells 4 | break 1 byte, for each mode | how many bytes broke, where?
+cells 5 | twice the same IV, then a new one | equal or not?
+> Before each step, write down what you expect. That's the best trick of this lab. If you were wrong, you have learned something.
+light 1 @step
+calc "first guess, then try" "good" @expect
+light 3 @trick
+light 1 @wrong
+calc "wrong? then you have learned something" "good" @learned
+> One: encrypt a small text with three different ciphers, and compare the lengths. Two: encrypt a picture with ECB and with CBC, put the old header in front, and open both.
+row 1 @small
+light 1 @lengths
+row 2 @picture
+light 2 @header
+> Three: make files with 5, 10 and 16 bytes. Encrypt them, decrypt them with nopad, and look at the last bytes.
+row 3 @files
+mark 3 3 accent @nopad
+> Four: break one byte in the middle of a ciphertext, and decrypt it, once for each mode. And five: the same IV two times, and then a new one.
+row 4 @break
+light 4 @mode
+row 5 @five
+mark 5 3 accent @new
+
+## table | The table for your report
+columns mode | broken bytes | where?
+cells ECB | 16 | this block
+cells CBC | 17 | this block + 1 byte in the next
+cells CFB | 17 | 1 byte + the next block
+cells OFB, CTR | 1 | only this byte
+> For step 4, make one table for the report. The modes are the lines.
+cell 1 1 @table
+cell 2 1 @modes
+cell 3 1 @modes+0.3
+cell 4 1 @modes+0.6
+> The columns say how many bytes broke, and where.
+cell 1 2 @many
+cell 1 3 @where
+cell 2 2 @where+0.3
+cell 2 3 @where+0.5
+cell 3 2 @where+0.8
+cell 3 3 @where+1
+cell 4 2 @where+1.3
+cell 4 3 @where+1.5
+> And why? The reason is in the picture of each mode from the lecture. Follow the ciphertext: which boxes does it go into?
+light 2 @reason
+calc "follow the ciphertext in the picture" "good" @Follow
+
+# random_keys/0 board | The strongest lock, and the key under the mat
+box a .14 .2 340 130 | attacker {"kind":"bad"}
+box s .5 .02 460 110 | AES | nobody can break it {"kind":"good"}
+box k .5 .42 460 110 | where is the key from? {"kind":"warn","hidden":true}
+box m .86 .42 340 110 | the same key again {"kind":"bad","hidden":true}
+box r .5 .8 1000 100 | a key = a number that nobody can guess {"kind":"accent","hidden":true}
+> Nobody can break AES today. So a clever attacker doesn't even try.
+light s @AES
+arrow a s "" @attacker
+note s "no chance" "good" @try
+> He asks another question: where does the key come from?
+note s "" @question
+show k @where
+arrow a k "" @where
+light k @key
+> If he knows how you made it, he makes it again. Then the strongest cipher of the world helps nothing. It's like a big lock, with the key under the mat.
+show m @makes
+arrow k m "" @makes
+light m @strongest
+light s @lock
+light k @mat
+> So a key must be a number that nobody can guess.
+show r @number
+light r @guess
+> That's harder than it sounds. A computer does exactly what it's told. It can't just think of a number, like you.
+light r @harder
+light k @exactly
+light r @number
+
+# random_keys/4 terminal | Two boxes of random numbers
+set {"title":"Python","prompt":">>>"}
+> Every language has two kinds of random numbers. One is fast, and good for games and tests. The other one is for secrets.
+type "import random, secrets" @two
+note 1 "games" "warn" @games
+note 1 "games | secrets" "good" @secrets
+> In Python, the library random always gives the same numbers for the same seed. Look: seed 5.
+type "random.seed(5); random.getrandbits(64)" @random
+out "4712128852136459333" @numbers
+light 2 @seed
+> Again seed 5, and there's the same long number again. Very nice for a test, and terrible for a key.
+type "random.seed(5); random.getrandbits(64)" @seed
+out "4712128852136459333" @same
+mark 3 bad @again#2
+mark 5 bad @again#2
+note 5 "the same!" "bad" @terrible
+> For keys, passwords and codes, take the library secrets. It has no seed that somebody could know.
+type "secrets.token_hex(16)" @library
+out "5bc1b15fe5d967a794f5edbd9aa5a982" @secrets
+mark 7 good @seed
+note 7 "new every time" "good" @know
+
+## table | The right function in your language
+columns language | for games and tests | for keys and passwords
+cells Python | random | secrets
+cells C | rand | getrandom
+> So remember the pairs. In Python: random is for games, and secrets is for keys.
+cell 1 1 @Python
+cell 1 2 @random
+cell 1 3 @secrets
+mark 1 3 good @keys
+> In C, rand is only for games, too. Ask the system with getrandom.
+cell 2 1 @C
+cell 2 2 @rand
+cell 2 3 @getrandom
+mark 2 3 good @getrandom+0.5
+
+# random_keys/5 table | Make a bad key, then a good one
+columns step | do this | what you should see
+cells 1 | start it 2 times, at once | the same key
+cells 2 | take away the line with srand | always one key, even tomorrow
+cells 3 | seconds between two moments | how many bits?
+cells 4 | 16 bytes from /dev/urandom, twice | never the same again
+cells 5 | the program takes its key there | a good key
+> Compile the small program from the exercise, and start it two times in a row. Compare the keys. In the same second, they are equal.
+cell 1 1 @Compile
+cell 1 2 @start
+cell 1 3 @Compare
+mark 1 3 bad @equal
+> Then take away the line with srand, and start it again. Now you get the same key at every start, even tomorrow.
+cell 2 1 @take
+cell 2 2 @srand
+cell 2 3 @same
+mark 2 3 bad @tomorrow
+> Write down how many seconds are between two moments, and calculate how many bits that is.
+row 3 @seconds
+mark 3 3 accent @bits
+> Now read 16 bytes from the file dev urandom, and show them as hex, two times. You never see the same key again.
+cell 4 1 @read
+cell 4 2 @16
+cell 4 3 @never
+mark 4 3 good @again
+> At last, change the program, so that it takes its key from there. Well done!
+row 5 @change
+mark 5 3 good @done
+
+## table | The question for your report
+columns the key comes from | the attacker must try
+cells no srand | 1 key
+cells the clock, and he knows the day | 86400 keys
+cells /dev/urandom | 2^128 keys
+> For the report, answer this: how many keys must an attacker try in each of the three cases?
+cell 1 1 @report
+cell 2 1 @keys
+cell 3 1 @three
+> Without srand, it's one key. That's not a secret, that's a constant.
+cell 1 2 @one
+mark 1 2 bad @constant
+> With the clock, there's one key for each second. A day has 86,400 of them.
+cell 2 2 @second
+mark 2 2 warn @day
+> And with dev urandom, all 128 bits count. That's 2 to the 128, so he can go home.
+cell 3 2 @128
+mark 3 2 good @home
+
+# hash_collisions/0 terminal | A fingerprint for a file
+> In this lab, you make hashes and compare them. First, we need a small letter.
+type "echo “Meet me at 5” > letter.txt" @hashes
+light 1 @letter
+> Linux has a command for each function. This one makes a SHA-256 hash, and it has 64 hex digits.
+type "sha256sum letter.txt" @command
+out "5b118ec3e0f91bb62356a4307de5004e63706d9e3345e284b5d660906b12004a  letter.txt" @SHA-256
+light 3 @64
+> And this one makes an MD5 hash. It's shorter: only 32 digits.
+type "md5sum letter.txt" @MD5
+out "01fbcde0b0eb9e5d7cdb381cfbdbfeec  letter.txt" @shorter
+light 5 @32
+
+## table | One letter is different
+columns letter.txt | SHA-256 starts with
+cells Meet me at 5 | 5b118ec3e0f91bb6…
+cells Meet me at 6 | 1693494a63a9be14…
+> Now change only one letter in the file. Here, the 5 becomes a 6. Make the hash again.
+row 1 @one
+cell 2 1 @6
+cell 2 2 @hash
+> Do they look like brothers? No. About half of the bits are different. Here, it's 127 of 256.
+light 1 @brothers
+mark 2 2 warn @No
+calc "127 of 256 bits are different" "good" @half
+> So a hash is a good fingerprint. But only if nobody can make two files with the same one.
+light 2 @fingerprint
+calc "2 files, 1 hash? that would be bad" "bad" @nobody
+
+# hash_collisions/3 board | Adding something at the end
+grid b .1 .12 .2 0 300 104 | key~+~message block~1 block~2 {"hidden":true}
+box h .74 .12 300 104 | the hash | = the last state {"kind":"warn","hidden":true}
+box x .74 .5 300 110 | his own text {"kind":"bad","hidden":true}
+box t .28 .5 620 110 | a correct tag | for a longer message {"kind":"bad","hidden":true}
+box q .5 .82 1100 90 | he never knew the key! {"kind":"bad","hidden":true}
+> There's a second experiment. Somebody makes a tag in the simple way: he hashes the key, and then the message.
+show b1 @key
+light b1 @message
+> MD5, SHA-1 and SHA-256 work block by block. And the hash is simply the state after the last block.
+show b2 @block
+arrow b1 b2 "" @block
+show b3 @block#2
+arrow b2 b3 "" @block#2
+show h @hash
+arrow b3 h "" @hash
+light h @last
+> So an attacker takes the hash, and goes on with his own text. The function doesn't notice that there was a pause.
+light h @takes
+show x @text
+arrow h x "" @text
+light x @pause
+> Out comes a correct tag for a longer message, and he never knew the key.
+show t @tag
+arrow x t "" @tag
+light t @longer
+show q @never
+
+## board | HMAC hashes twice
+box k .13 .14 400 120 | key + message {"kind":"accent"}
+box i .5 .14 400 120 | hash number 1 {"hidden":true}
+box k2 .5 .66 400 120 | key + hash number 1 {"kind":"accent","hidden":true}
+box o .87 .66 400 120 | hash number 2 | this is the tag {"kind":"good","hidden":true}
+> The repair is called HMAC. It hashes twice. First the key and the message.
+light k @HMAC
+show i @First
+arrow k i "" @First
+> Then the key again, with the first result. Only the second hash is the tag.
+show k2 @key
+arrow i k2 "" @result
+show o @second
+arrow k2 o "" @second
+> Nobody can go on from there, because the state in the middle stays hidden. So the trick doesn't work any more.
+light o @there
+light i @middle
+note o "can't be made longer" "good" @trick
+
+## terminal | HMAC on the command line
+> And OpenSSL can do that for you. Write hmac, and then your key.
+type "openssl dgst -sha256 -hmac “my-key” letter.txt" @OpenSSL
+note 1 "the key" "good" @key
+> Out comes the tag for our letter. It has the same length as a normal hash: 64 digits.
+out "HMAC-SHA2-256(letter.txt)= 2853b4d2a452bb18b1638674d2eb23bf…" @tag
+mark 2 good @length
+
+# hash_collisions/4 table | Five steps with hashes
+columns step | do this | what you should see
+cells 1 | MD5, SHA-1, SHA-256 of a file | 32, 40, 64 hex digits
+cells 2 | change one letter, hash again | about half of the bits
+cells 3 | make 2 files with the same MD5 | cmp, sha256sum: different
+cells 4 | the same text at the end of both | still the same MD5!
+cells 5 | HMAC: a short key, a long key | both work
+> Make the hash of a file with MD5, SHA-1 and SHA-256, and write down the lengths.
+cell 1 1 @hash
+cell 1 2 @MD5
+cell 1 3 @lengths
+> Change one letter, and make them again. Compare the bits, not only the digits. About half of them change, no matter how small the change is.
+cell 2 1 @Change
+cell 2 2 @letter
+cell 2 3 @half
+light 2 @small
+> With the tool of the exercise, make two files with the same MD5. Then compare them with cmp and with sha256sum. Both tools say: different.
+cell 3 1 @tool
+cell 3 2 @files
+cell 3 3 @cmp
+mark 3 3 good @different
+> Now add the same text to the end of both files. This surprises most people: the MD5 values are still equal!
+cell 4 1 @add
+cell 4 2 @text
+cell 4 3 @surprises
+mark 4 3 bad @equal
+
+## board | Why are they still equal?
+box a .12 .02 380 110 | file 1 {"kind":"accent"}
+box b .12 .6 380 110 | file 2 {"kind":"accent"}
+box s .47 .31 400 130 | the same state | after the collision {"kind":"warn"}
+box e .86 .31 400 130 | the same MD5 {"kind":"bad","hidden":true}
+> Here's the reason, and it belongs into your report. After the collision, the function is in the same state for both files.
+light a b @reason
+arrow a s "" @collision
+arrow b s "" @collision+0.3
+light s @state
+> From here, both get the same text. So the same thing happens, and the end is the same, too.
+show e @text
+arrow s e "+ text" @text
+light e @too
+
+## terminal | Does the length of the key matter?
+> At last, calculate an HMAC with a short key, and then with a long one.
+type "openssl dgst -sha256 -hmac “a” letter.txt" @short
+type "openssl dgst -sha256 -hmac “a-very-long-key-2026” letter.txt" @long
+> Both work, because a key may have any length. But a short one can be guessed. An attacker just tries them all.
+light 1 @work
+light 2 @length
+note 1 "can be guessed" "bad" @guessed
+note 2 "better" "good" @tries
+
+# rsa_lab/2 terminal | Sign, check, and change it
+set {"title":"Python","prompt":">>>"}
+> Now you sign something. For a signature, the private number comes first. Say the hash is 100.
+type "s = pow(100, d, n)" @private
+note 1 "d = 2753, only you" "warn" @hash
+> The signature is 100 to the 2753, modulo 3233. Here, that's 1391.
+light 1 @signature
+type "s" @modulo
+out "1391" @1391
+note 3 "the signature" "good" @1391+0.5
+> Everybody can check it with the public number 17, and must get 100 again.
+type "pow(s, e, n)" @public
+note 4 "e = 17, everybody" "good" @17
+out "100" @100
+mark 5 good @again
+> Now be a bad person. Change the signature by 1, and check once more. Is it 100? False.
+type "pow(s + 1, e, n) == 100" @Change
+light 6 @more
+out "False" @False
+mark 7 bad @False+0.4
+> One small change, and it doesn't fit any more. That's exactly what we want.
+light 7 @change
+note 7 "nobody can change it" "good" @want
+
+# rsa_lab/3 table | Break it yourself
+columns try | 3233 : x | left over
+cells x = 2 | 1616 | 1
+cells x = 3 | 1077 | 2
+cells x = 5 | 646 | 3
+cells … | … | …
+cells x = 53 | 61 | 0
+> Now you play the attacker. You know only the public key: 3233 and 17.
+light 1 @attacker
+light 1 @know
+calc "public: n = 3233, e = 17" "accent" @3233
+> Try all small numbers, one after the other, until one divides 3233. With 2, 1 is left over. With 3, 2 is left over.
+calc "2, 3, 5, 7, 11 …" "accent" @small
+row 1 @2
+row 2 @3
+row 3 @3+1.2
+> Keep going. After a moment, you find 53. Nothing is left over, and the other prime is 61.
+row 4 @going
+row 5 @53
+mark 5 3 bad @Nothing
+mark 5 2 bad @61
+> And from there, you calculate the private key, like at the beginning. Phi is 52 times 60, and d is 2753. Broken!
+light 5 @there
+calc "φ = 52 · 60 = 3120, so d = 2753" "bad" @Phi
+
+## terminal | One line of Python, and one real key
+set {"title":"Python","prompt":">>>"}
+> In Python, one line does all of that. It takes every number from 2 on, and stops at the first one that divides n.
+type "next(x for x in range(2, n) if n % x == 0)" @line
+light 1 @number
+out "53" @first
+mark 2 bad @divides
+> With 3233, this is a game. It's over before you blink.
+light 2 @game
+note 2 "12 bits: a game" "bad" @over
+> A real key has 2048 bits. There, nobody can do it, not with all the computers of the world.
+light 1 @real
+note 1 "2048 bits: nobody" "good" @nobody
+
+# rsa_lab/4 board | What the real programs do better
+box a .13 .04 330 110 | 65 | Monday {"kind":"accent"}
+box b .13 .44 330 110 | 65 | Tuesday {"kind":"accent"}
+box c .5 .24 380 120 | 2790, 2790 | the same again {"kind":"bad","hidden":true}
+box r .87 .04 380 110 | + random bytes | always different {"kind":"good","hidden":true}
+box t .87 .44 380 110 | always equally fast | nothing to measure {"kind":"good","hidden":true}
+box l .5 .8 1200 100 | for real secrets: a library that many people have checked {"kind":"accent","hidden":true}
+> Your small RSA has a weakness. The same message always gives the same ciphertext.
+light a b @message
+show c @ciphertext
+arrow a c "" @ciphertext
+arrow b c "" @ciphertext+0.3
+> Did you send 65 on Monday, and 65 again on Tuesday? Then everybody sees 2790 two times.
+light a @Monday
+light b @Tuesday
+light c @2790
+note c "“the same message!”" "bad" @times
+> So real programs add random bytes before they encrypt. Now every ciphertext looks different.
+note c "" @add
+show r @random
+arrow c r "repair" @random
+light r @different
+> And they calculate so that nobody can measure the time of a step. Because even the time can tell a secret.
+show t @measure
+light t @tell
+> So calculate by hand to understand it. But for real secrets, take a library that many people have checked.
+light a b @hand
+show l @library
+light l @checked
+
+# rsa_lab/5 table | RSA, step by step
+columns step | do this | check
+cells 1 | 61 and 53, on paper + Python | the same result?
+cells 2 | the primes of the exercise | hex: 0x… or int(…, 16)
+cells 3 | the private key d | e · d mod φ = 1
+cells 4 | encrypt a short text | first: letters → 1 number
+cells 5 | sign, change a letter | it doesn't fit any more
+> Do everything once with 61 and 53, on paper and in Python. Then you know how it must look.
+row 1 @61
+light 1 @know
+> Now take the primes of the exercise. They are written in hex. So begin with 0x, or use int with 16.
+cell 2 1 @take
+cell 2 2 @primes
+cell 2 3 @hex
+mark 2 3 warn @16
+> Calculate the private key, and check it: e times d, modulo phi, must be 1.
+cell 3 1 @Calculate
+cell 3 2 @private
+cell 3 3 @times
+mark 3 3 good @1
+> Encrypt a short text. And at last, sign a message, change one letter, and check the signature again.
+row 4 @Encrypt
+row 5 @sign
+mark 5 3 bad @again
+
+## terminal | A text becomes a number
+set {"title":"Python","prompt":">>>"}
+> RSA only knows numbers. So first, turn the letters into one number. "Hi!" becomes 4745505.
+type "m = int.from_bytes(b“Hi!”, “big”); m" @letters
+out "4745505" @4745505
+mark 2 good @4745505+0.5
+> And after decrypting, you turn the number into your text again. It has 3 letters, so write 3.
+type "m.to_bytes(3, “big”)" @decrypting
+note 3 "3 letters" "good" @3
+out "b'Hi!'" @write
+mark 4 good @write+0.4
+
+## board | It doesn't come back?
+box p .5 .04 700 100 | you get another number back {"kind":"bad"}
+box a .24 .42 640 120 | the message is larger than n | cut it, or take larger primes {"kind":"warn","hidden":true}
+box b .76 .42 640 120 | you took n in place of φ | d needs φ {"kind":"warn","hidden":true}
+box r .5 .8 1200 100 | one letter changes the whole hash → the signature is wrong {"kind":"good","hidden":true}
+> Do you get another number back? Then one of two things is wrong.
+light p @another
+> Either the message is larger than n. Or you took n in place of phi for the private key.
+show a @larger
+arrow p a "" @larger
+show b @place
+arrow p b "" @place
+light b @private
+> And for the report, explain step 5. One letter changes the hash completely, so the signature doesn't fit any more.
+light p @report
+show r @letter
+light r @signature
+

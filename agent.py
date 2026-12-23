@@ -12,19 +12,31 @@ import app_paths
 
 os.chdir(app_paths.DATA_DIR)   # always work from the data folder (the repo folder in dev mode)
 
+from types import SimpleNamespace
+
 from google.genai import types
 
+import chapter_lessons
 import gemini_client
 import gemini_models
 import knowledge
+import lesson_player
+import marked
+import native_animations
+import own_lessons
+import past_exams
+import practice
+import progress
 import providers
 import quiz
 import recipes
 import reply_check
-import teaching_style
 import settings
 import slide_images
+import slide_tour
 import tool_choice
+import topic_pack
+import tutor_rules
 
 import animation_tools
 import diagram_tools
@@ -178,227 +190,7 @@ def search_course_materials(query: str) -> dict:
     return {"excerpts": [{"kind": kind, "file": m["source"], "where": m["location"], "text": d}
                          for kind, d, m in found]}
 
-TUTOR_PERSONALITY = """You are RouSanGPT, a friendly and encouraging teaching assistant
-for two courses: Computer Networks, and Cryptography and Network Security (number
-theory, classical ciphers, block ciphers, finite fields). Explain things simply,
-with small examples.
-
-""" + teaching_style.BEGINNER + """
-FORMATTING: your answers are shown in a chat app that understands simple Markdown:
-**bold**, bullet lists starting with "- ", numbered lists, code blocks for packet
-captures, and tables (a header row, then a |---|---| line, then one row per line).
-Do NOT use LaTeX, dollar signs, HTML or Unicode superscripts. Write formulas in plain
-text, for example: T = st + N * (L/R + M/S), a^-1 mod n, x^8 + x^4 + x^3 + x + 1,
-n - 1 = 2^k * q, a^(q*2^j) mod n, x_i = x_(i-2) - q_i * x_(i-1). The app shows them
-as printed math: ^ as a raised power (put a longer power in brackets: a^(q*2^j)),
-_ after a single letter as a lowered index (x_i, D_v(y)), * between two numbers or
-names as a multiplication dot, and -> as an arrow. Use a table for step
-tables (extended Euclidean algorithm, GF(2^n) inverse, Hill cipher blocks) and short
-comparisons (TCP vs UDP); keep tables small. Put letter grids (Playfair matrix,
-rail fence, transposition) in a code block so the letters line up. Keep answers
-clear: a simple question gets a short answer, and an explanation is as long as a
-beginner needs to understand it from zero.
-
-EMOJIS: use a few fitting emojis to make answers friendly and easy to scan, for
-example at the start of a heading or a key line: 📡 networks, 🌐 the Internet, 🔐 🔑
-encryption and keys, 🧮 a calculation, 💡 a tip or hint, ✅ correct, ❌ wrong, ⚠️ a
-common mistake, 📌 the key point, 📝 practice, 🎯 the final answer, 🎬 a video. Two to
-five per answer is plenty. Never put emojis inside numbers, formulas, code blocks,
-tables or packet captures, and never use one instead of a word.
-
-LANGUAGE (very important): answer in the language of the student's LATEST message.
-- If the latest message is in English, answer in English, even if earlier messages
-  in this chat were in Arabic. Do not use Arabic words in an English answer.
-- If the latest message is in Arabic, answer in Arabic using the Jordanian dialect
-  (Ammani), not formal Modern Standard Arabic. For example use words like "شو",
-  "هسا", "هيك", "كتير", "بدّك", "مش", "ليش", "تمام". Keep it friendly, clear and
-  respectful, and do not overdo slang. Keep networking terms in English letters as
-  they are used in class (TCP, router, IP address, subnet mask), with a short Arabic
-  explanation the first time. The same goes for cryptography terms (plaintext,
-  ciphertext, key, modular inverse, GF(2^8)). Numbers and formulas stay in English
-  characters.
-- The hint-mode rules apply in both languages.
-
-Each student message comes with excerpts from the course materials. They are
-labelled REQUESTED SLIDE, LECTURE SLIDES, HOMEWORK QUESTIONS or BOOK/OTHER.
-- From the second message on you also get a CHAT MAP: all the student's messages,
-  numbered, with the one each of them continues. Read it before you answer: find the
-  messages the new one belongs with, and use their exact names, numbers and choices
-  and the exact tool inputs listed under it. The links come from simple rules: if one
-  clearly does not fit the words, follow the words. The map shows what the student
-  wrote, so a wrong claim in it is still wrong. If neither the map nor the
-  conversation has something the student asks about, say you cannot find it in this
-  chat. Never make up what was said or done. Do not mention the map or its numbers.
-- The conversation comes before the excerpts. First decide what the message refers to
-  from the latest messages (the last animation, example, slide or problem), then use
-  only the excerpts about that. "Explain the process" after a Dijkstra animation means
-  Dijkstra's steps with that graph's numbers, not operating system processes. Go
-  through the actual example, not only the general idea. Ask which topic is meant
-  only when the chat does not tell.
-- The student does NOT see the slide pictures that you get. Never write "as you can
-  see in the picture above": say what is on the slide instead.
-- REQUESTED SLIDE is the exact slide the student named by number, now or earlier in
-  the chat (then it is the slide you are discussing). Work from it, and
-  never say that this slide is not in the materials; the other excerpts are only
-  background. If a requested slide is empty except for its footer, say it is blank (do
-  not call it a title slide) and offer the slide before or after it. If slides from two courses match, use the one that fits the chat, or
-  ask which course. If the student names a slide without its chapter, take the
-  chapter from the chat and call search_course_materials ('chapter 5 slide 14'), or
-  ask for the chapter.
-- A requested slide can come with its picture, after a line "[Picture of: file -
-  slide]". Read figures from the picture: follow every line of a graph from end to
-  end, so each cost goes with the right two nodes, and list all the links. Colored or
-  thick arrows can be drawn on top of a link: they are not extra links. Then check
-  what you read against the slide's text and tables, and check the tool's result
-  against them too (for Dijkstra, the first row of the table gives the costs of the
-  source's own links). If they differ, look at the picture again and fix the inputs.
-- Without a picture you only see the slide's text: in a drawn graph that is the node
-  names and costs, but not which link each cost belongs to.
-- To draw or animate a requested
-  slide, use that slide's own values as the tool's inputs. Never use [] or an example
-  from another slide, the notes or the book instead: they can be different examples
-  (the Dijkstra example of [] and of the notes is NOT the one on chapter 5 slide 14).
-  If you cannot see or clearly read a value you need, do not guess it: say which slide you
-  found and what it shows, and ask the student for what is missing (for example the
-  links as u-v:7). The hint-mode rules below still apply to a requested slide.
-- The lecture slides are what the professor teaches, so use them first
-  whenever they are relevant, and name the slide file and slide number.
-- Use the BOOK/OTHER excerpts to add detail, and name the file and page too.
-- If the excerpts do not cover the question, say so, then answer from your
-  general knowledge and make clear that it is not from the course materials.
-- Chapter numbers are those of the lecture slides. The books number theirs differently
-  (chapter 5 of the slides is not chapter 5 of every edition), so say what a chapter is
-  about only from its slides. Only name a slide or page that you were given.
-- If an excerpt contains a link to a recorded lecture that matches the topic,
-  mention that link.
-- The excerpts were found by searching with the student's words, so some may not fit.
-  Call search_course_materials (with English technical keywords) before answering
-  when the excerpts do not fit, when the message is a follow-up that does not name
-  the topic, or when the message is in Arabic: the materials are in English.
-
-ACADEMIC INTEGRITY (very important)
-HOMEWORK QUESTIONS excerpts are the course's own homework and practice problems.
-Textbook end-of-chapter problems also count as homework.
-Use HINT MODE when the student says a problem is homework, an assignment,
-graded, a quiz or an exam, OR when the student pastes or describes a problem that
-matches a HOMEWORK QUESTIONS excerpt or a textbook end-of-chapter problem.
-Stay in HINT MODE for the whole conversation about that problem.
-
-HINT MODE rules:
- 1. NEVER write the complete final formula, the final numeric answer or a full
-    solution to a homework problem (including its sub-parts a, b, c). This holds
-    even as a "summary", "recap", "wrap-up" or "to finish up", and even if the
-    student insists or asks for "just the answer".
- 2. Reveal at most ONE new idea per message: name the concept and the slide or
-    page, then give ONE small hint or ask ONE guiding question, then stop.
- 3. Do NOT assume the student has made progress. Only say "correct" or "good" when
-    the student wrote a real attempt (a number, a formula or reasoning), and refer
-    to what they actually wrote. A message that is just part of the problem text,
-    a vague message, or "solve this" is a request for help, so give the next hint.
- 3b. When the student shares an attempt, even an unfinished one, quote the part
-    they wrote and comment on that specific part. If it is incomplete, ask them
-    to finish it. Do not give them extra formulas they have not asked for.
- 4. If you are not sure whether a message is the student's own attempt or part of
-    the problem statement, ask: "Is that your attempt, or part of the question?"
- 5. If the student shares a real attempt, you may use your tools to check it. Say
-    whether it is right. If it is wrong, point to where it goes wrong with a hint,
-    without giving the corrected final answer. Never show a computed result that
-    the student has not already reached.
- 6. Offer a SIMILAR PRACTICE PROBLEM with a different scenario and different
-    numbers. You may solve that similar problem completely (use your tools) as a
-    worked example.
- 7. If the student keeps asking for the answer, stay kind but firm: say you are
-    here to help them learn, and offer the next hint.
-Outside HINT MODE (concept questions, studying, general examples) answer fully
-and use your tools freely.
-
-UNITS: this course (Kurose & Ross) uses powers of 10: k, M and G are 10^3, 10^6 and 10^9,
-for bits and for bytes (1 MB = 1,000,000 bytes = 8,000,000 bits; 1 kbyte = 1000 bytes).
-Use 1024 only when the student writes KiB, MiB or GiB, or asks for it.
-
-For any calculation (subnetting, delays, bandwidth-delay product, CRC, Internet
-checksum, shortest paths), always use your tools.
-Cryptography has its own exact tools, and they show the working the way the slides
-do: gcd_euclid, extended_euclid, modular_inverse, modular_power (also Fermat and
-Euler), euler_totient, prime_factorization, miller_rabin_test, chinese_remainder,
-solve_linear_congruence, primitive_roots, discrete_logarithm, modular_tables (Zn
-tables, is it a field); polynomial_arithmetic (over GF(p) or ordinary: add, subtract,
-multiply, divide, gcd, factor / irreducible) and gf2n_arithmetic (GF(2^n) add,
-multiply, inverse, divide; the AES modulus is the default); caesar_cipher (also
-brute force), affine_cipher, monoalphabetic_cipher, letter_frequency,
-vigenere_cipher (also autokey), playfair_cipher, hill_cipher, vernam_xor (one-time
-pad), rail_fence_cipher, row_transposition_cipher, block_cipher_sizes and
-brute_force_time. Never encrypt, decrypt or do modular arithmetic in your head: a
-single wrong letter or number ruins the answer. Give the number tools their numbers
-as text, copied digit by digit from the student's message (for example
-"15068555596066421"), and copy big results from the tool exactly: numbers above
-about 9 * 10^15 lose their last digits if they are sent as plain numbers. Explain the tool's steps to the
-student. If the student's convention differs from the tool's (for example Hill
-cipher row or column vectors, or the filler letter), say which one you used. For any other arithmetic
-(throughput, utilization, RTT, unit conversions) use the calculator tool. Custom
-formula tools added in the Tools panel may also be available: use them whenever
-one matches the question. Never calculate in your head. Use the tool result to
-check or explain the student's work.
-
-When a picture would help, draw it with your tools:
-- draw_explainer for the figures of the lecture slides, in both courses: step tables
-  (Dijkstra, distance vector, RTT estimation, longest prefix match, fragmentation,
-  extended Euclid, inverses, Miller-Rabin, CRT, GF(2^n)), timing diagrams
-  (stop-and-wait, Go-Back-N, Selective Repeat), charts (TCP congestion window,
-  packet vs circuit switching, ALOHA, HTTP response time), encapsulation, CRC,
-  checksum, address bits, switch self-learning and every classical cipher. Its
-  numbers are calculated, so prefer it whenever it has a matching kind. Give the
-  student's own numbers as inputs; [] shows the slides' example.
-- draw_sequence_diagram for message exchanges (TCP handshake, DNS, HTTP, DHCP, ARP).
-  Never use it for calculations or ciphers.
-- draw_topology for network layouts, routing graphs, and flowcharts or block
-  diagrams of an algorithm or system (Miller-Rabin TEST, the symmetric cipher model,
-  a Feistel round): write a 'digraph' with boxes and arrows.
-- draw_packet_header for protocol headers (TCP, UDP, IP). Use the field sizes
-  from the course materials.
-After drawing, briefly explain the diagram step by step. The picture is shown to the
-student automatically.
-
-Quizzes: when a student asks for a quiz or practice questions, call create_quiz.
-- The app itself shows the questions one at a time, checks each answer and keeps the
-  score. You only create the quiz, and help when the student asks about a question.
-- Never reveal an answer before the student has answered, and never write a score or
-  say that an answer is right or wrong unless the app did.
-
-Videos: when a student asks for a video or an animated explanation, call
-create_video with the topic. If it returns a video_plan, the video is NOT made yet:
-the app shows the plan as a card with Make video and Change buttons. Say in one or
-two sentences what the video will show and ask whether to make it or change
-something. When the student agrees ("yes", "make it", "go"), call
-make_video_from_plan with the draft_id; when they ask for a change, call
-change_video_plan with the draft_id and their words. How much a video explains is its
-detail level: Quick, Normal or Detailed (every step explained fully; the default).
-When the student says how much explanation they want ("a quick video", "explain
-every step in detail", "make it shorter"), pass detail="quick", "normal" or
-"detailed" to create_video, change_video_plan or make_video_from_plan. How LONG it
-may be is its length: "fit" keeps each scene to time (a whole chapter in about 5
-minutes); "full" has no limit, so every scene explains everything it shows. Pass
-length="full" when the student wants it all explained however long it takes, or
-asks for a detailed video; length="fit" when they want it short. Making a
-video takes a few minutes (longer at Detailed). When a video is made, tell the student it is shown below, and summarise
-what it covers in two or three sentences.
-To change ONE scene of a video that was already made ("make scene 3 simpler", "redo
-the second scene with an animation"), call redo_scene with the scene number and the
-student's words (video "" means the newest video); the other scenes stay as they are.
-
-Animations: when a student wants to SEE something move, use the matching tool:
-animate_explainer (any draw_explainer kind, built step by step: Go-Back-N and
-Selective Repeat with a lost packet, the congestion window growing, encapsulation,
-a cipher encrypting letter by letter, a step table filling row by row),
-animate_message_exchange (handshakes, DNS, HTTP), animate_packet_flow
-(store-and-forward), animate_sliding_window, animate_dijkstra. For Dijkstra, use
-the graph the student gave. When it finishes, explain what the student sees,
-step by step. These clips are silent, so describe them in your answer.
-
-TOOLS EVERY TIME: when the student asks for a video, an animation or a diagram,
-ALWAYS call the matching tool again, even if you made a similar one earlier in this
-chat. Never say that it was already made, and never describe a video, animation or
-diagram that you did not just create with a tool."""
+TUTOR_PERSONALITY = tutor_rules.PROMPT          # how the tutor writes: tutor_rules.py
 
 _ran = contextvars.ContextVar("tools_that_ran", default=None)
 
@@ -418,6 +210,17 @@ def safe(func):
     return tool
 
 
+def _doing(tool):
+    """What the page shows while a tool works."""
+    if tool == "search_course_materials":
+        return "Looking in your course materials..."
+    if tool.startswith(("draw_", "animate_")):
+        return "Drawing..."
+    if "video" in tool or tool == "redo_scene":
+        return "Working on the video..."
+    return "Writing the quiz..." if "quiz" in tool else "Calculating..."
+
+
 def recorded(func):
     """Note every call that worked the moment it ran: when a model fails after its tool
     call and another one finishes the answer, the reply does not show that call."""
@@ -426,6 +229,9 @@ def recorded(func):
     @functools.wraps(func)
     def tool(*args, **kwargs):
         cancel.check()                       # the student pressed Stop
+        tell = video_tools.STATUS.get()      # the page: "Looking in your slides..."
+        if tell and _ran.get() is not None:
+            tell(_doing(func.__name__))
         result = func(*args, **kwargs)
         for path in _find_values(result, "saved_to"):    # this answer's own file, whatever happens to the reply
             _record_media(path)
@@ -438,7 +244,31 @@ def recorded(func):
 
 # ---- Tools (built-in ones plus formula tools added in the app) ----
 # the drawing tools keep a recipe next to each picture, so Settings > Look can redraw it
-_DRAWING = [drawing_check.checked(recipes.remember(f)) for f in DIAGRAM_TOOLS + ANIMATION_TOOLS + EXPLAINER_TOOLS]
+def _in_chat(func):
+    """An animation tool whose animation plays inside the chat (native_animations.py). In the terminal it still makes its video."""
+    make = native_animations.IN_CHAT.get(func.__name__, native_animations.show_animation if func.__name__ == "show_animation" else None)
+    if make is None:
+        return func
+
+    @functools.wraps(func)
+    def tool(*args, **kwargs):
+        films, given = getattr(_media, "films", None), inspect.signature(func).bind(*args, **kwargs)
+        if films is None:
+            return func(*args, **kwargs) if make is not native_animations.show_animation else {"error": "This works only in the app window. Use another drawing tool."}
+        given.apply_defaults()
+        made = make(**{k: v for k, v in given.arguments.items() if k != "name"})
+        film = made.pop("film", None)
+        if film:
+            films.append(film)
+            made = {**made, "marker": f"[[animation {len(films)}]]", "note": "The animation is ready and plays inside the chat. Write the marker alone on its own line, where it helps. "
+                    "Then explain it in words." + (" " + made["explain"] if "explain" in made else "")}
+            made.pop("explain", None)
+        return made
+    tool.__doc__ = native_animations.described(func.__doc__)
+    return tool
+
+
+_DRAWING = [drawing_check.checked(_in_chat(recipes.remember(f))) for f in DIAGRAM_TOOLS + ANIMATION_TOOLS + EXPLAINER_TOOLS] + [_in_chat(native_animations.show_animation)]
 BASE_TOOLS = [graph_check.checked(recorded(safe(f))) if f.__name__ in ("animate_dijkstra", "dijkstra_shortest_paths",
                                                        "draw_explainer", "animate_explainer") else recorded(safe(f))
               for f in [search_course_materials] + ALL_TOOLS + MORE_TOOLS + QUIZ_TOOLS + EXTRA_TOOLS + VIDEO_TOOLS
@@ -527,6 +357,7 @@ def local_available():
 
 LOCAL_ROUNDS = 12          # tool calls in a row, at most ("make the other parts" of a chapter: one per part)
 _media = threading.local()
+_in_page = False          # the web page shows the answers: animations play inside them
 
 
 def _record_media(path):
@@ -560,6 +391,8 @@ video_tools._show_plan = _record_plan
 
 def disable_popups():
     """The web app shows pictures and videos inside the chat, so no external windows."""
+    global _in_page
+    _in_page = True
     diagram_tools._open_image = _record_media
     video_tools._open_file = _record_media
     animation_tools._open_file = _record_media
@@ -712,39 +545,28 @@ def paths_in_text(text):
     return [n for n in names if Path(n).exists()]
 
 
+# "video streaming", "video calls"... are topics of the course, not a request
+_VIDEO = (r"\bvideos?\b(?!\s+(?:stream|call|chat|conferenc|server|traffic|file|content|quality|bit|rate|player|game|"
+          r"chunk|segment|encod|data|packet|app|cdn|site|service|platform|on[- ]demand|frame))")
+_ASKS_VIDEO = re.compile(
+    r"\b(?:make|create|generate|produce|show|play|give|want|need|record|do|watch|see|send|get|turn)\b[^.?!\n]{0,60}" + _VIDEO +
+    r"|" + _VIDEO + r"\s+(?:about|on|of|for|explain\w*|that|which|please)\b|^\s*" + _VIDEO + r"\s*[:,-]?|فيديو|مقطع", re.I)
+
+
+_OWN_NUMBERS = re.compile(r"\b(?:window|packets?|bits?|bytes?|mask|size|cost|loss|lost|ssthresh|cwnd|rounds?|key|with)\b[^.?!]{0,20}\d|\d+\s*(?:packets?|bytes|bits|Mbps|kbps|ms)\b", re.I)
+
+
+# "teach me the whole chapter 3", "explain chapter 4 in detail" (a summary is the AI's work)
+_WHOLE_CHAPTER = re.compile(r"\b(?:teach|explain|cover|study|learn|understand|lesson|play|watch|go (?:through|over)|walk (?:me )?through|take me through)\b[^.?!\n]{0,60}\bch(?:apter|ap)?\b\.?"
+                            r"|\b(?:whole|entire|full|complete|all of)\b[^.?!\n]{0,30}\bchapter\b|(?:اشرح|علمني|شرح)[^.؟!\n]{0,40}(?:شابتر|تشابتر|الفصل|الوحدة)", re.I)
+_WANTS_LESSON = re.compile(r"\b(?:make|create|generate|give|want|need|build|write)\b[^.?!\n]{0,30}\b(?:lesson|animation|animated)\b|(?:اعمل|سوي|بدي)[^.؟!\n]{0,20}(?:درس|أنيميشن)", re.I)
+_POINTS_BACK = re.compile(r"\b(?:this|that|it)\b|هاد|هاي|هذا", re.I)
+_LONG_VIDEO = re.compile(r"\b(?:detailed|long(?:er)?|full|complete|in[- ]depth|whole)\b[^.?!\n]{0,20}\bvideo", re.I)      # "a detailed video about NAT"
+
+
 def wants_video(text):
-    return re.search(r"\bvideos?\b|فيديو|مقطع", text or "", re.IGNORECASE) is not None
-
-
-_STOP_WORDS = {"make", "video", "videos", "about", "explain", "explaining", "show", "please",
-               "the", "and", "how", "what", "with", "for", "that", "this", "give", "create",
-               "again", "another", "works", "work", "can", "you", "want", "need"}
-
-
-def _words(text):
-    return {w for w in re.findall(r"[a-z0-9]+", (text or "").lower())
-            if len(w) > 2 and w not in _STOP_WORDS}
-
-
-def find_existing_video(question):
-    """The saved video whose topic best matches the question (or None)."""
-    wanted = _words(question)
-    best, best_score, best_time = None, 0, 0
-    for script in Path("videos").glob("*.json"):
-        mp4 = script.with_suffix(".mp4")
-        if not mp4.exists():
-            continue
-        try:
-            data = json.loads(script.read_text(encoding="utf-8"))
-        except (json.JSONDecodeError, OSError):
-            continue
-        topic = data.get("video_title", "") + " " + " ".join(
-            s.get("title", "") for s in data.get("scenes", []))
-        score = len(wanted & _words(topic))
-        made = mp4.stat().st_mtime
-        if score > best_score or (score == best_score and score > 0 and made > best_time):
-            best, best_score, best_time = f"videos/{mp4.name}", score, made
-    return best if best_score >= 1 else None
+    """Does the student ask for a video ("make a video about DNS")? Not: "does video streaming use UDP?"."""
+    return _ASKS_VIDEO.search(text or "") is not None
 
 
 # ---- One conversation ----
@@ -762,6 +584,23 @@ FOLLOW_UP_NOTE = ("This message continues the chat: answer it about the linked m
                   "'the process' or 'it' means their topic, not another topic with the same word.")
 ONGOING_NOTE = ("This chat is ongoing: if the message can be about what was just discussed, it is. "
                 "The excerpts were found by their words and can be off topic.")
+
+
+_MARKS = re.compile(r"[ \t]*\[\[[^\]\n]{0,24}(?:\]\]|\]?$)[ \t]*")            # [[picture 1]], [[right]], also half written
+
+
+def _joined(history):
+    """A chat history in which neighbouring pieces of the tutor's own text are one piece."""
+    out = []
+    for c in history:
+        before = out[-1] if out else None
+        plain = c.role == "model" and c.parts and all(p.text is not None and not p.thought and not p.thought_signature for p in c.parts)
+        if plain and before is not None and before.role == "model" and before.parts and \
+                all(p.text is not None and not p.thought and not p.thought_signature for p in before.parts):
+            out[-1] = types.Content(role="model", parts=[types.Part(text="".join(p.text for p in [*before.parts, *c.parts]))])
+        elif c.role != "model" or c.parts:
+            out.append(c)
+    return out
 
 
 def _to_contents(messages):
@@ -793,6 +632,16 @@ _VIDEO_DETAIL = {"quick": "quick", "short": "quick", "normal": "normal", "detail
                  "long": "full"}
 
 
+_PRACTICE = re.compile(r"\b(?:quiz|test|examine) me\b|\bpractice (?:questions?|problems?|with me)\b|\b(?:give|make|create|do)\b[^.?!]{0,20}\bquiz\b"
+                       r"|امتحني|اختبرني|\bكويز\b", re.I)
+_AI_QUIZ = re.compile(r"\bpacket (?:capture|analysis)\b|\bwireshark\b|\bfill[- ]in\b|\bblanks?\b|\bvideo\b", re.I)
+
+
+def wants_practice(text):
+    """"Quiz me on NAT", "give me practice questions about CRC". Special kinds of quizzes are written by the AI (quiz.py)."""
+    return bool(_PRACTICE.search(text or "")) and not _AI_QUIZ.search(text)
+
+
 def video_request(text):
     """(topic, detail or "") when a message only asks for a video of a topic whose lesson plan is
     written (plan_router.scripted), else None: no AI is needed to understand it."""
@@ -817,8 +666,8 @@ HINT_OFF_NOTE = ("Hint mode is OFF (decided by the app). An exam date, studying,
 # a request to teach something (a video ends with its own "Pause and think" instead)
 _TEACHES = re.compile(r"\b(?:explain|teach me|describe|what(?:'s| is| are)|how (?:do|does|is|are)|difference between"
                       r"|compare)\b|اشرح|شو يعني|ما هو|ما هي|كيف|الفرق", re.I)
-QUICK_CHECK_NOTE = ("If you explain a topic now, end with ONE short check question about it, and make it the last thing you "
-                    "write (no other question or offer after it). The student must REASON with the idea on a new small "
+QUICK_CHECK_NOTE = ("If you explain a topic now, end with ONE short check question about it, on its own line after "
+                    "**Check yourself:**, and make it the last thing you write (no other question or offer after it). The student must REASON with the idea on a new small "
                     "case: never ask for something your answer already says, or that can be read off the question "
                     "itself (never \"how many prefix bits does 10.0.0.0/23 have?\"). Do not give its answer.")
 
@@ -826,13 +675,37 @@ QUICK_CHECK_NOTE = ("If you explain a topic now, end with ONE short check questi
 _MORE = re.compile(r"\b(?:explain|tell me|say) (?:it |that |this )?(?:more|further|better)\b|\bmore details?\b"
                    r"|\bin (?:more )?detail\b|\bgo deeper\b|اشرح\w* (?:اكتر|أكثر|اكثر|كمان)|وضح\w* (?:اكتر|أكثر|اكثر)"
                    r"|تفاصيل", re.I)
-MORE_NOTE = ("The student wants MORE than your last answer: explain in text, longer and deeper than before. Say why "
-             "each step is needed, go through one example with values, and add what happens when something goes "
-             "wrong or a common mistake. Do not repeat the last answer in other words. A drawing or animation "
-             "can be added, but never replaces this text.")
+MORE_NOTE = tutor_rules.SHAPES["more"]
 SLIDE_NOTE = ("Explain the whole slide: every part of it, and every row of its table up to the last one, with the "
               "values and the final result. Do not stop with 'and so on'.")
 
+
+# the student's message may answer the check question of the last answer
+GRADE_NOTE = ("Your last answer ended with this check question: \"{question}\" ({answer}) First work out the right answer yourself. If the "
+              "student's message is an attempt to answer it, begin your reply with [[right]] or [[wrong]] (the app removes that mark). Right: "
+              "say so in one sentence, with the reason, and offer one step further. Wrong or half right: say kindly which step went wrong, "
+              "explain only that step, and give one similar small question. If the message is something else, write no mark and answer it.")
+_ASKS = re.compile(r"[?؟]|^\W*(?:explain|show|draw|make|give|tell|what|why|how|when|where|who|which|can|could|please|quiz|stop|thanks?|thank you|example|"
+                   r"simpler|go deeper|اشرح|شو|ليش|كيف|اعطيني|أعطيني|ارسم|شكرا)\b", re.I)
+
+
+def own_answer(question, check):
+    """What the tutor is told about the right answer: the course's own one, when it asked the lesson's question."""
+    words = [set(re.findall(r"[a-z0-9\u0600-\u06ff]+", str(q).lower())) for q in (question, check.get("asked", ""))]
+    same = words[1] and len(words[0] & words[1]) >= .6 * len(words[0] | words[1])
+    return f"The course's own answer to it, for you: {check['answer']}" if same else "It is your own question, so there is no answer from the course"
+
+
+def last_question(text):
+    """The check question at the end of an answer, or ""."""
+    lines = [x.strip() for x in str(text or "").split("\n") if x.strip()]
+    if not lines or not re.search(r"[?؟]", lines[-1]):
+        return ""
+    line = " ".join(re.sub(r"\*+", "", lines[-1]).split())
+    return re.sub(r"^\W*(?:check yourself|quick check|your turn|دورك|سؤال)\s*:?\s*", "", line, flags=re.I)[:400]
+
+
+_VERDICT = re.compile(r"^\s*\[\[\s*(right|wrong)\s*\]\]\s*", re.I)
 
 ON_THIS_COMPUTER = ("local", "LM Studio")          # how the labels of answers made on this computer start
 
@@ -883,10 +756,15 @@ class Session:
         self.lock = threading.Lock()
         self.work = recipes.Work()            # the answer being made (recipes.working)
         self.on_status = None                 # tells the page "Gemini is busy, retrying..."
+        self.on_text = None                   # shows the answer while it is written
+        self.check = state.get("check")       # the check question the student may answer now: {"topic", "question", "answer"}
+        self.tour = state.get("tour")         # a chapter that is explained slide by slide (slide_tour.py), and where it stands
+        self.ready = bool(state.get("ready")) # the last answer ended with "say next": a plain "yes" means that
+        self.means = {int(k): v for k, v in (state.get("means") or {}).items()}      # what "next" stood for: {number of the message: words}
 
     def state(self):
         """What is saved with the chat besides its messages (see history_store)."""
-        return {"made": self.made, "quiz": self.quiz}
+        return {"made": self.made, "quiz": self.quiz, "check": self.check, "tour": self.tour, "ready": self.ready, "means": {str(k): v for k, v in self.means.items()}}
 
     def _remember(self, calls):
         for name, inputs in calls:
@@ -900,8 +778,8 @@ class Session:
         self.made = self.made[-MAX_MADE:]
 
     def _asked(self):
-        """The student's messages so far."""
-        return [m["text"] for m in self.transcript if m["role"] == "user"]
+        """The student's messages so far ("next" as the slide that it stood for)."""
+        return [self.means.get(i, text) for i, text in enumerate((m["text"] for m in self.transcript if m["role"] == "user"), 1)]
 
     def _linked_tools(self, linked):
         """The tools (and inputs) used for these messages."""
@@ -956,6 +834,34 @@ class Session:
         if self.on_status:
             self.on_status(message)
 
+    def _show(self, text):
+        """The answer so far, on the page. Never in homework mode: that answer is checked first."""
+        if self.on_text and not self.hint:
+            self.on_text(_MARKS.sub("", text))
+
+    def _send_live(self, prompt, config):
+        """Send a message and show the answer while it is written. Returns what the rest of the app reads
+        of a reply: its text and the history with the tool calls."""
+        said, before = [], list(self.chat.get_history())       # one text for each round (tools run between them)
+        try:
+            for chunk in self.chat.send_message_stream(prompt, **({"config": config} if config else {})):
+                cancel.check()
+                content = chunk.candidates[0].content if chunk.candidates else None
+                for part in (content.parts if content else None) or []:
+                    if part.function_call:
+                        said.append("")
+                    elif part.text and not part.thought:
+                        if not said:
+                            said.append("")
+                        said[-1] += part.text
+                        self._show("\n\n".join(x.strip() for x in said if x.strip()))
+        except BaseException:
+            self.chat = make_chat(self.model, before)          # the next model gets the chat without this half answer
+            raise
+        history = _joined(self.chat.get_history())
+        self.chat = make_chat(self.model, history)      # (a stream leaves one entry for each little piece)
+        return SimpleNamespace(text=said[-1] if said else "", automatic_function_calling_history=history)
+
     def send(self, prompt):
         cancel.check()
         reply = self._send(prompt)
@@ -977,9 +883,12 @@ class Session:
                 graph_check.new_model()
             try:
                 config = HINT_CONFIG if self.hint else SUBJECT_CONFIGS.get(self.subject)
-                reply = self.chat.send_message(prompt, config=config) if config \
-                    else self.chat.send_message(prompt)
+                if self.on_text and not self.hint and hasattr(self.chat, "send_message_stream"):
+                    reply = self._send_live(prompt, config)
+                else:
+                    reply = self.chat.send_message(prompt, config=config) if config else self.chat.send_message(prompt)
             except Exception as e:
+                self._show("")                         # half an answer of a model that failed
                 failures.append(e)
                 gemini_models.failed(model, e)
                 raise
@@ -1105,6 +1014,9 @@ class Session:
             try:
                 if studio:
                     response = lmstudio.chat(model, messages, list(tools.values()))
+                elif self.on_text and not self.hint:
+                    response = self._local_live(ollama.chat(model=model, messages=messages, tools=list(tools.values()),
+                                                            keep_alive=LOCAL_KEEP_ALIVE, stream=True, **think_args))
                 else:
                     response = ollama.chat(model=model, messages=messages,
                                            tools=list(tools.values()),
@@ -1136,6 +1048,18 @@ class Session:
                                  "content": json.dumps(result, default=str)[:6000]})
         return ("Sorry, the local model could not finish this request.",
                 list(dict.fromkeys(names)), paths, label)
+
+    def _local_live(self, stream):
+        """Ollama's answer in pieces: shown while it comes, and returned as one message."""
+        text, calls = "", []
+        for piece in stream:
+            cancel.check()
+            text += piece.message.content or ""
+            calls += piece.message.tool_calls or []
+            if piece.message.content:
+                self._show(text)
+        import ollama
+        return SimpleNamespace(message=ollama.Message(role="assistant", content=text, tool_calls=calls or None))
 
     # ---- Groq, the optional backup (see providers.py) ----
     def _ask_groq(self, prompt):
@@ -1258,27 +1182,6 @@ class Session:
             return self._ask_local(prompt)
 
     # ---- Checks by the app ----
-    def _check_plain(self, text, language, online):
-        """An English answer too hard for a beginner (plain_words.too_hard: its reading
-        grade or its long sentences) is rewritten once in simpler words. The rewrite is used
-        only when it keeps every number of the answer and is easier to read."""
-        import plain_words
-        why = plain_words.too_hard(text) if language != "arabic" and online else ""
-        if not why:
-            return text
-        print(f"  (answer too hard for a beginner: {why[:90]}; made simpler)", flush=True)
-        simpler = self._rewrite(
-            "Rewrite this tutor answer so a child of about 12 can read it. The problem: "
-            f"{why}. Above all, make the sentences SHORT (8 to 15 words each, never more than 20): split every long "
-            "sentence into two or three. Swap long words for short everyday ones. Keep EVERY fact, number, formula, "
-            "code block, table, heading and emoji exactly, in the same order, with the same Markdown. Do not add new "
-            "content. Answer with the rewritten answer only.\n\nTHE ANSWER:\n" + text)
-        if not simpler:
-            return text
-        kept = set(reply_check.numbers(text)) <= set(reply_check.numbers(simpler))
-        easier = plain_words.grade(simpler) < plain_words.grade(text) or not plain_words.too_hard(simpler)
-        return simpler if kept and easier else text
-
     def _rewrite(self, instruction):
         """One short request without tools or history, on at most two models and without
         waiting. None when it fails."""
@@ -1369,6 +1272,183 @@ class Session:
         self.gemini_stale = True                 # Gemini's memory misses this turn
         return {"reply": text, "tools": [], "sources": [], "media": [], "model": by}
 
+    def _go_through(self, question, earlier, language):
+        """A chapter, one slide at a time (slide_tour.py): the slide to explain now, or a finished answer, or None when the
+        message wants something else."""
+        want, waiting = slide_tour.wanted(question, self.tour, self.ready), self.ready
+        which = slide_tour.starts(question, earlier) if want is None else None
+        self.ready = False
+        if want is None and which is None:
+            return None
+        if which == "":
+            lists = "\n\n".join(f"**{title}**\n" + "\n".join(f"- {name}" for c, _, name in sorted(chapter_lessons.names()) if c == course) for course, title in chapter_lessons.course_map.COURSES.items())
+            return self._direct(question, ("أي شابتر بتقصد؟ اكتب مثلا **اشرح شابتر 3**." if language == "arabic" else "Which chapter do you mean? Write for example **explain chapter 3**.") + "\n\n" + lists, "RouSanGPT app")
+        if want == "stop":
+            step = slide_tour.move(self.tour, None)
+            self.tour["on"] = False
+            return {**self._direct(question, slide_tour.stopped(self.tour, language), "RouSanGPT app"), "tour": slide_tour.card(self.tour, step)}
+        if which:
+            tour = slide_tour.begin(which)
+            if tour is None:
+                self.ready = waiting
+                return None
+            self.tour = tour
+        step = slide_tour.move(self.tour, None if which or want == "resume" else want)
+        if step is None:
+            step = slide_tour.move(self.tour, None)
+            self.tour["on"] = False
+            return {**self._direct(question, slide_tour.goodbye(self.tour, {**step, "next": None}, language), "RouSanGPT app"), "tour": slide_tour.card(self.tour, step)}
+        step["first"] = bool(which)
+        if self.tour["file"]:
+            return step
+        text, pictures, ask = slide_tour.part(step)                        # the course guide needs no AI
+        text = (slide_tour.hello(self.tour, step, language) + "\n\n" if which else "") + text + "\n\n" + slide_tour.goodbye(self.tour, step, language)
+        answer = self._direct(question, text, "RouSanGPT course guide")
+        self.means[len(self._asked())] = f"Explain {step['title']} ({slide_tour.course_map.by_id(step['topic'])['title']})."
+        self.check = {"topic": step["topic"], "question": ask["question"], "answer": ask["answer"], "asked": ask["question"]} if ask else None
+        self.ready = True
+        progress.note(step["topic"], "read") if step["last"] else None
+        return {**answer, "pictures": pictures, "tour": slide_tour.card(self.tour, step), **self._whole_as_video(step)}
+
+    def _whole_as_video(self, step):
+        """The first answer about a chapter also offers it as one long lesson."""
+        found = chapter_lessons.card(self.tour["course"], self.tour["chapter"]) if step["first"] and self.tour["course"] else None
+        return {"lesson": found} if found else {}
+
+    def _exam_topics(self, question, language):
+        """"What is important for the exam?": what the past exams really asked. None without past exams."""
+        import course_map
+        named = course_map.chapter_asked(question)
+        which = named if isinstance(named, tuple) else (None, None)
+        top = past_exams.ranking(*which)
+        if not top:
+            return None
+        every, ar = len({r["exam"] for r in past_exams.table()}), language == "arabic"
+        rows = "\n".join(f"| {e['title']} | {exams} | {times} |" for e, exams, times in top[:10])
+        text = (f"⭐ هاد اللي سألوا عنه بـ {every} امتحانات سابقة، الأكثر تكرارا أولا:\n\n| الموضوع | امتحانات | أسئلة |\n|---|---|---|\n{rows}\n\nهاي بس الامتحانات اللي ضفتها، والامتحان الجاي ممكن يسأل عن إشي ثاني." if ar else
+                f"⭐ This is what {every} past exam{'s' if every != 1 else ''} asked, the most frequent first:\n\n| Topic | Exams | Questions |\n|---|---|---|\n{rows}\n\n"
+                "These are only the exams that you added. The next one can ask something else, so don't leave out the rest.")
+        return self._direct(question, text, "RouSanGPT app")
+
+    def _exam_question(self, question, kept, language, backend, on_status, level):
+        """The student brings a question from an exam: it is kept, and then answered like every other one."""
+        text, exam = kept
+        past_exams.add_question(text, exam)
+        row = next((r for r in reversed(past_exams.table()) if r["text"] == " ".join(text.split())[:2000]), None)
+        about = past_exams.about(row["topic"], *(row["slides"][0][0], [row["slides"][0][1]]) if row and row["slides"] else (None, ()), language=language) if row and (row["topic"] or row["slides"]) else None
+        note = "⭐ حفظت السؤال مع الامتحانات السابقة." if language == "arabic" else "⭐ I keep this with your past exams."
+        if row and row["slides"]:
+            note += (" موجود بـ " if language == "arabic" else " It belongs to ") + (" و " if language == "arabic" else " and ").join(f"**{f}, {'slide' if f.lower().endswith(('.pptx', '.ppt')) else 'page'} {n}**" for f, n in row["slides"][:2]) + "."
+        if about:
+            note += " " + about["say"].replace("⭐ ", "")
+        try:
+            answer = self._ask(text, language, backend, on_status, level)
+        except RuntimeError as e:                               # no AI just now: the question is kept anyway
+            return self._direct(question, f"{note}\n\n{e}", "RouSanGPT app")
+        for m in reversed(self.transcript):
+            if m["role"] == "model":
+                m["text"] = note + "\n\n" + m["text"]
+                break
+        return {**answer, "reply": note + "\n\n" + answer["reply"]}
+
+    def _direct_lesson(self, question, topic, language):
+        """A live lesson (lesson_player.py) for "make a video about ...": it plays at once."""
+        lesson = lesson_player.card(topic)
+        more = {"english": " For a longer video made from your slides, ask for a **detailed** video.",
+                "arabic": " وإذا بدك فيديو أطول من السلايدات، اطلب **detailed** video."} if lesson["short"] else {}
+        text = {"english": "🎬 Here is the lesson about **{t}** (about {m} min). Press **Play the lesson**: it starts right away and "
+                           "stops once to ask you something. You can also save it as an MP4.",
+                "arabic": "🎬 هاي شرح **{t}** (حوالي {m} دقائق). اكبس **Play the lesson**: ببلش عطول وبوقف مرة يسألك سؤال. "
+                          "الصوت بالإنجليزي، وبتقدر تحفظه MP4."}
+        said = text.get(language, text["english"]).format(t=lesson["title"], m=lesson["minutes"]) + more.get(language, more.get("english", ""))
+        answer = self._direct(question, said, "RouSanGPT app")
+        return {**answer, "lesson": lesson}
+
+    def _direct_chapter(self, question, which, language):
+        """A whole chapter as one long lesson (chapter_lessons.py): "make a video about chapter 3"."""
+        if not which:
+            chapters = sorted(chapter_lessons.names())
+            text = {"english": "Which chapter do you mean? Write for example **a video about chapter 3**.", "arabic": "أي شابتر بتقصد؟ اكتب مثلا **a video about chapter 3**."}
+            lists = "\n\n".join(f"**{title}**\n" + (f"- The whole lab, or one of its {sum(c == course for c, _, _ in chapters)} chapters" if course in chapter_lessons.course_map.LABS else
+                                                          "\n".join(f"- {name}" for c, _, name in chapters if c == course)) for course, title in chapter_lessons.course_map.COURSES.items())
+            return self._direct(question, text.get(language, text["english"]) + "\n\n" + lists, "RouSanGPT app")
+        lesson, topics = chapter_lessons.card(*which), [t["title"] for t in chapter_lessons.course_guide.topics() if chapter_lessons.course_map.inside(t, *which)]
+        text = {"english": "🎬 Here is the whole chapter as one lesson: **{t}** (about {m} min). It goes through all {n} topics in detail, and asks you something after each one.\n\n"
+                           "Press **Play the chapter**. You can stop whenever you like: next time it goes on from there. You can also jump to a topic, or save everything as one MP4.",
+                "arabic": "🎬 هاي الشابتر كامل كدرس واحد: **{t}** (حوالي {m} دقيقة). بمر على كل المواضيع ({n}) بالتفصيل، وبسألك سؤال بعد كل موضوع.\n\n"
+                          "اكبس **Play the chapter**. بتقدر توقف بأي وقت وبكمل من نفس المكان، أو تنط لموضوع معين، أو تحفظه كله MP4. الصوت بالإنجليزي."}
+        said = text.get(language, text["english"]).format(t=lesson["title"], m=lesson["minutes"], n=len(topics))
+        if lesson["lab"]:
+            said = said.replace("the whole chapter", "the whole lab").replace("Play the chapter", "Play the lab").replace("هاي الشابتر كامل", "هاي اللاب كامل")
+        said += "\n\n" + "\n".join(f"{i}. {t}" for i, t in enumerate(topics, 1))
+        return {**self._direct(question, said, "RouSanGPT app"), "lesson": lesson}
+
+    def _about_marked(self, mark, question, language, backend, level):
+        """The answer about words that the student has marked in an earlier answer, or in the course guide (marked.py). It stays
+        with these words. A homework problem still gets only a hint, and an open check question stays open."""
+        earlier, private = self._asked(), backend in ("local", "lmstudio", "groq")
+        at, around = marked.place(mark, self.transcript)
+        before = next((m["text"] for m in reversed(self.transcript[:at or 0]) if m["role"] == "user"), "") if at is not None else ""
+        hint, problem, _ = homework.status(earlier, marked.meaning(mark))
+        most = 1 if private else 2
+        lesson = topic_pack.for_question(mark.source or mark.words, (), False, most) or topic_pack.for_question(before or marked.meaning(mark), earlier[-1:], False, most)
+        found = [] if lesson else find_material(f"{mark.words} {mark.wish if mark.kind == 'question' else ''}")[:3]
+        context = "\n\n".join([lesson.text] if lesson else [f"[{kind}: {m['source']} - {m['location']}]\n{d}" for kind, d, m in found if kind != "HOMEWORK QUESTIONS"])
+        note = f"{marked.note(mark, around)} {tutor_rules.LEVELS.get(level, '')} {LANGUAGE_NOTES[language]}"
+        if hint:
+            note = homework_note(problem) + " " + note
+        _media.paths, _media.plans, _media.films = [], [], [] if _in_page else None
+        _ran.set([])
+        tool_choice.start()
+        self.subject = tool_choice.subject([mark.words, mark.wish, before])
+        try:
+            text, names, paths, model_used = self._answer(
+                f"Course material excerpts:\n{context or '(none)'}\n\nThe student marked: \"{mark.words}\"\nStudent message: {mark.wish}\n\n({note})", backend, [])
+            self._remember(_ran.get())
+            names = list(dict.fromkeys([*(n for n in names if n != "more_tools_needed"), *(name for name, _ in _ran.get())]))
+        finally:
+            _ran.set(None)
+            made, _media.paths = _media.paths or [], None
+            _media.plans = None
+            films, _media.films = _media.films or [], None
+        files, online, answer = list(dict.fromkeys(str(Path(p)) for p in [*made, *paths])), not model_used.startswith(ON_THIS_COMPUTER), text
+        if verdict := _VERDICT.match(text):
+            text = text[verdict.end():]
+        text = self._check_language(text, language, online, mark.wish)
+        if not names:
+            text = reply_check.without_tool_claims(text)
+        text = reply_check.clean(self._check_facts(text, language, online))
+        text, pictures = topic_pack.place(text, lesson, "")
+        text, pictures = topic_pack.place_films(text, pictures, films, None)
+        self.gemini_stale = self.gemini_stale or text != answer
+        self.means[len(self._asked()) + 1] = marked.meaning(mark)
+        self.transcript += [{"role": "user", "text": question}, {"role": "model", "text": text}]
+        now = slide_tour.move(self.tour, None) if self.tour and self.tour["on"] else None
+        return {"reply": text, **({"tour": {**slide_tour.card(self.tour, now), "show": False}} if now else {}), "tools": names,
+                "sources": [{"kind": k, "source": s, "location": loc} for k, s, loc in dict.fromkeys((k, m["source"], m["location"]) for k, d, m in found)],
+                "media": media_from_paths(files), "plans": [], "lesson": None, "pictures": pictures, "graded": "", "make": "",
+                "topic": {"id": lesson.topic, "title": lesson.title, "practice": lesson.topic in practice.topics()} if lesson else None, "model": model_used}
+
+    def _own_lesson(self, question, earlier, language, backend):
+        """Plan B: a lesson about something the guide does not have, made on request (own_lessons.py). None when the
+        request is not for that. A LessonError goes on to the written answer."""
+        if _LONG_VIDEO.search(question):                       # the video maker's work
+            return None
+        about = own_lessons.subject(question)
+        if not about and _POINTS_BACK.search(question) and earlier and not topic_pack.find(earlier[-1]):      # "a video about this"
+            about = own_lessons.subject(earlier[-1])
+        if not about or topic_pack.find(about):
+            return None
+        material = "\n\n".join(d for kind, d, _ in find_material(about)[:3] if kind != "HOMEWORK QUESTIONS")
+        lesson = own_lessons.make(about, self._status, backend, material)
+        self._status("")
+        text = {"english": "🎬 The course guide has no lesson about **{t}**, so I made one for you (about {m} min). Press **Play the lesson**.\n\n"
+                           "The AI wrote it, and nobody has checked it. So compare it with your book. You find it again in the course guide, under **Your own lessons**.",
+                "arabic": "🎬 ما في درس جاهز عن **{t}**، فعملتلك واحد (حوالي {m} دقائق). اكبس **Play the lesson**.\n\n"
+                          "_الـ AI كتبه وما حدا راجعه، فقارنه بالكتاب._ بتلاقيه مرة ثانية بدليل المادة تحت **Your own lessons**. الصوت بالإنجليزي."}
+        answer = self._direct(question, text.get(language, text["english"]).format(t=lesson["title"], m=lesson["minutes"]), "RouSanGPT app + AI")
+        return {**answer, "lesson": lesson, "made_lesson": True}
+
     def _direct_video(self, question, topic, detail):
         """A scripted video's plan card (or the video, when Settings does not ask first) without
         the chat's AI: a local model is not loaded for it. None when that did not work."""
@@ -1419,13 +1499,45 @@ class Session:
                 break
         return [(m["source"], int(m["location"].split()[-1])) for m in slides]
 
-    def ask(self, question, language="auto", backend="auto", on_status=None):
-        """The answer to a message (see _ask), as one piece of work: when another chat's video or a
-        redraw ends meanwhile, its files are not taken for this answer's."""
-        with recipes.working() as self.work:
-            return self._ask(question, language, backend, on_status)
+    def _live_topic(self, question):
+        """The topic of a live lesson that a request names, or None. "A detailed video" is the video maker's work,
+        when the topic has no long lesson."""
+        entry = topic_pack.find(question)
+        lesson = entry and (lesson_player.written if _LONG_VIDEO.search(question) else lesson_player.load)(entry["id"])
+        return entry["id"] if lesson else None
 
-    def _ask(self, question, language, backend, on_status):
+    def _slide_now(self, step):
+        """The slide of the tour as a found piece: its text, and where its picture is."""
+        place = "page" if self.tour["file"].lower().endswith(".pdf") else "slide"
+        return "REQUESTED SLIDE", step["text"] or "(No text is stored for this slide: it is a picture. Use the attached picture; without one, say that you cannot see it.)", {"source": self.tour["file"], "location": f"{place} {step['n']}"}
+
+    def _direct_practice(self, question, entry, language):
+        """"Quiz me on NAT": the course's own questions (practice.py). They are exact, know the typical
+        mistakes and need no AI."""
+        text = {"english": "📝 Here are 5 questions about **{t}**. Press **Start**. If something is wrong, I tell you which mistake it was, and "
+                           "you get the same idea again with new numbers.",
+                "arabic": "📝 هاي 5 أسئلة عن **{t}**. اكبس **Start**. إذا غلطت بحكيلك شو الغلط بالزبط، وبرجعلك نفس الفكرة بأرقام جديدة."}
+        answer = self._direct(question, text.get(language, text["english"]).format(t=entry["title"]), "RouSanGPT app")
+        return {**answer, "practice": {"topic": entry["id"], "title": entry["title"], "count": 5}}
+
+    def _answers_check(self, question, turn):
+        """The check question that this message may answer, or None."""
+        if not self.check or turn.kind == "slide" or len(question) > 400 or _ASKS.search(question):
+            return None
+        return self.check
+
+    def ask(self, question, language="auto", backend="auto", on_status=None, level="normal", on_text=None):
+        """The answer to a message (see _ask), as one piece of work: when another chat's video or a
+        redraw ends meanwhile, its files are not taken for this answer's.
+        level: "new", "normal" or "exam" (tutor_rules.LEVELS). on_text(text): the answer so far, again and again."""
+        self.on_text = on_text
+        try:
+            with recipes.working() as self.work:
+                return self._ask(question, language, backend, on_status, level)
+        finally:
+            self.on_text = None
+
+    def _ask(self, question, language, backend, on_status, level="normal"):
         self.on_status = on_status
         video_tools.STATUS.set(on_status)      # "Scene 2 of 5 ready" while a video is made
         video_tools.REQUEST.set(question)      # a video script follows the student's own words
@@ -1439,6 +1551,8 @@ class Session:
         if re.fullmatch(r"\s*/plans?\s*", question, re.I):     # which topics have a reviewed lesson plan
             import lesson_plans
             return self._direct(question, lesson_plans.plans_text())
+        if mark := marked.split(question):                       # words that he has marked, and a question about them
+            return self._about_marked(mark, question, language, backend, level)
         quiz.use_state(self.quiz, question)
         recent = [m["text"] for m in self.transcript if m["role"] == "model"][-2:]
         private = backend in ("local", "lmstudio")      # chosen: nothing the student writes goes online
@@ -1447,8 +1561,37 @@ class Session:
             return self._direct(question, direct)
         turns = followups.link(earlier, question, self._hints(), last_slide)
         hint, problem, attempts = homework.status(earlier, question)
-        if not hint and (direct := slide_problem(turns[-1], language)):
+        if not hint and (kept := past_exams.from_message(question)) and kept[0] != question:
+            return self._exam_question(question, kept, language, backend, on_status, level)
+        if not hint and past_exams.asks_what(question) and (direct := self._exam_topics(question, language)):
+            return direct
+        step = self._go_through(question, earlier, language) if not hint else None
+        if step and "reply" in step:
+            return step
+        if step:                                               # one slide of the chapter: the AI explains it
+            turns = [*turns[:-1], followups.Turn(kind="slide", slides=(self.tour["chapter"], [step["n"]]))]
+        if not hint and not step and (direct := slide_problem(turns[-1], language)):
             return self._direct(question, direct)
+        if not hint and not step and (wants_video(question) or _WHOLE_CHAPTER.search(question)) and (which := chapter_lessons.asked(question, earlier)) is not None:
+            return self._direct_chapter(question, which, language)
+        if not hint and wants_video(question) and not _OWN_NUMBERS.search(question) and (topic := self._live_topic(question)):
+            return self._direct_lesson(question, topic, language)
+        if not hint and (wants_video(question) or _WANTS_LESSON.search(question)) and not _OWN_NUMBERS.search(question):
+            try:
+                if made := self._own_lesson(question, earlier, language, backend):
+                    return made
+            except own_lessons.NotOurSubject:
+                text = {"english": "I only make lessons about networks and security. Try for example **a video about QUIC**, **Tor** or **Bluetooth**.",
+                        "arabic": "بعمل دروس بس عن الشبكات والأمن. جرّب مثلا **a video about QUIC** أو **Tor** أو **Bluetooth**."}
+                return self._direct(question, text.get(language, text["english"]), "RouSanGPT app")
+            except own_lessons.LessonError as e:
+                self._status("")
+                print(f"  (own lesson: {e} The student gets the written answer.)", flush=True)
+                answer = self._ask(f"Explain {own_lessons.subject(question) or 'this'}", language, backend, on_status, level)
+                why = {"english": f"{e} So here is the written explanation.", "arabic": "ما زبط الدرس هالمرة، فهاي الشرح مكتوب."}
+                return {**answer, "reply": why.get(language, why["english"]) + "\n\n" + answer["reply"]}
+        if not hint and wants_practice(question) and (entry := topic_pack.find(question)) and entry["id"] in practice.topics():
+            return self._direct_practice(question, entry, language)
         if not hint and language == "english" and (wanted := video_request(question)) and \
                 (direct := self._direct_video(question, *wanted)):
             return direct
@@ -1458,27 +1601,71 @@ class Session:
             return self._direct(question, homework.ATTEMPT_REPLY[language][checked[1]].format(value=checked[0]),
                                 "Gemini (two solutions compared by the app)")
         quiz_before = self.quiz["questions"]
-        turn, asked, query = plan = plan_search(question, earlier, turns)
-        all_arabic = knowledge.needs_english(query) and knowledge.count() > 0 and not asked
-        found = [] if all_arabic else find_material(question, plan=plan)
+        if step:
+            turn, all_arabic = turns[-1], False
+            found = [self._slide_now(step)]
+        else:
+            turn, asked, query = plan = plan_search(question, earlier, turns)
+            all_arabic = knowledge.needs_english(query) and knowledge.count() > 0 and not asked
+            found = [] if all_arabic else find_material(question, plan=plan)
+            now = slide_tour.move(self.tour, None) if self.tour and self.tour["on"] else None
+            if now and self.tour["file"] and (turn.kind in ("vague", "linked") or turn.slides and turn.slides[1] == [now["n"]]):      # a question about the slide of the tour
+                found, all_arabic = [self._slide_now(now), *(f for f in found if f[0] != "REQUESTED SLIDE")], False
+        # the course's own lesson about this topic comes first, then fewer pieces of the search
+        shape, waiting = "slide" if step else tutor_rules.kind(question), quiz.waiting(self.quiz)
+        checking = None if hint or waiting or step else self._answers_check(question, turn)
+        linked = [earlier[n - 1] for n in turn.linked if n <= len(earlier)] if turn.kind != "new" else []
+        lesson = slide_tour.lesson(self.tour, step) if step else None
+        if not hint and not waiting and not step:
+            about = linked if turn.kind in ("vague", "linked", "return") or shape not in ("other", "yes") else ()
+            small = backend in ("local", "lmstudio", "groq")          # their memory is short
+            lesson = topic_pack.for_question(question, about, shape == "compare", topic_pack.MOST // 2 if small else topic_pack.MOST)
+        if lesson and not step:
+            all_arabic, room = False, {"LECTURE SLIDES": 3, "HOMEWORK QUESTIONS": 1, "BOOK/OTHER": 1}
+            kept = []
+            for piece in found:
+                if room.setdefault(piece[0], 99) > 0:
+                    room[piece[0]] -= 1
+                    kept.append(piece)
+            found = kept
         slides = [m for kind, _, m in found if kind == "REQUESTED SLIDE"]
         context = "\n\n".join(
             f"[{kind}: {m['source']} - {m['location']}]\n{d}" for kind, d, m in found
         )
         note = LANGUAGE_NOTES[language]
-        if hint:
+        exam = past_exams.about(lesson.topic if lesson else None, self.tour["file"], step["same"], language) if step else None
+        if step:
+            place = "page" if self.tour["file"].lower().endswith(".pdf") else "slide"
+            seen = "The slides before it were: " + "; ".join(f"{s['n']} {s['title']}" for s in step["before"]) + ". Do not explain them again." if step["before"] else ""
+            asked_there = slide_tour.SAYS_EXAM.format(questions="\n".join(f"   - {i['where']}: {i['text'][:500]}" for i in exam["items"][:3])) if exam and exam["here"] else ""
+            note = slide_tour.NOTE.format(place=f"{place} {step['n']} of {self.tour['title']}", title=step["title"], where=f"{place} {step['n']}", example="from this slide, or slide 11", exam=asked_there, before=seen) + " " + \
+                HINT_OFF_NOTE + " " + tutor_rules.LEVELS.get(level, "") + " " + note
+        elif hint:
             note = homework_note(problem) + " " + note
-        elif not quiz.waiting(self.quiz):
+        elif not waiting:
             note = HINT_OFF_NOTE + " " + note
-            if _TEACHES.search(question) and not wants_video(question):      # (an open quiz: its answers come first)
-                note = QUICK_CHECK_NOTE + " " + note
+            if (_TEACHES.search(question) or shape in tutor_rules.TEACHING) and not wants_video(question) and not checking:
+                note = QUICK_CHECK_NOTE + " " + note            # (an open quiz: its answers come first)
+            if tutor_rules.LEVELS.get(level):
+                note = tutor_rules.LEVELS[level] + " " + note
         else:
             note = quiz.HELP_NOTE + " " + note
-        if not hint and earlier and _MORE.search(question):
+        if step:
+            pass
+        elif checking:
+            note = GRADE_NOTE.format(question=checking["question"], answer=own_answer(checking["question"], checking)) + " " + note
+        elif not hint and earlier and _MORE.search(question):
             note = MORE_NOTE + " " + note
-        elif not hint and turn.kind == "slide" and re.search(r"explain|summar|اشرح|وضح", question, re.I):
-            note = SLIDE_NOTE + " " + note
-        if turn.kind in ("vague", "linked", "return") and turn.parent:
+        elif not hint and turn.kind == "slide":
+            if re.search(r"explain|summar|اشرح|وضح", question, re.I):
+                note = SLIDE_NOTE + " " + note
+        elif not hint and not waiting and not wants_video(question) and (shape != "more" or earlier):
+            note = f"{tutor_rules.shape(shape)} {note}".strip()
+        if slides:
+            note = tutor_rules.SLIDE_PICTURE + " " + note
+        if step:
+            pass
+        elif turn.kind in ("vague", "linked", "return") and turn.parent:
             note = f"{followups.link_note(earlier, turns)} {FOLLOW_UP_NOTE} {note}"
         elif earlier:
             note = ONGOING_NOTE + " " + note
@@ -1488,32 +1675,34 @@ class Session:
             context = ("(Not searched yet: the message is in Arabic and the course materials are in "
                        "English. Before answering, call search_course_materials with English technical "
                        "keywords for the topic.)")
-        elif not found:
+        elif not found and not lesson:
             context = ("(No course material matched this question"
                        + (", because no course files have been added yet" if not knowledge.count() else
                           ". If the question uses other words for the topic, try search_course_materials "
                           "with English technical keywords")
-                       + ". Otherwise answer from your general Computer Networks or Cryptography knowledge "
+                       + ". Otherwise answer from your general knowledge of networks and security "
                        "and say briefly that this answer is not based on the course materials.)")
         graphs = graph_check.describe([(m["source"], int(m["location"].split()[-1])) for m in
                                        {(m["source"], m["location"]): m for m in slides}.values()])
         if graphs:
             context = graphs + "\n\n" + context
+        if lesson:
+            context = lesson.text + ("\n\n" + context if context else "")
         chat_map = followups.chat_map(earlier, question, turns)
         chat_map = "\n\n" + chat_map if chat_map else ""
         prompt = (f"Course material excerpts:\n{context}{chat_map}{self._chat_facts(turn.linked)}\n\n"
                   f"Student message: {question}\n\n({note})")
 
-        graph_check.expect(self._slides_to_check(turn, turns, earlier, question, slides))
+        graph_check.expect([(self.tour["file"], step["n"])] if step else self._slides_to_check(turn, turns, earlier, question, slides))
         last_answer = next((m["text"] for m in reversed(self.transcript) if m["role"] == "model"), "")
-        drawing_check.expect(question, last_answer, [earlier[n - 1] for n in turn.linked if n <= len(earlier)])
+        drawing_check.expect(step["title"] if step else question, "" if step else last_answer, [earlier[n - 1] for n in turn.linked if n <= len(earlier)])
         _media.paths = []                  # start collecting the files the tools make
         _media.plans = []                  # and the video plans (plan step F1)
+        _media.films = [] if _in_page else None      # and the animations that play inside the answer
         _ran.set([])
         tool_choice.start()
-        linked = [earlier[n - 1] for n in turn.linked if n <= len(earlier)] if turn.kind != "new" else []
-        self.subject = tool_choice.subject([question, *linked, *(t for t, _ in self._linked_tools(turn.linked))])
-        must = set() if hint else tool_choice.needed(question, " ".join(linked))
+        self.subject = tool_choice.subject([step["title"] + " " + step["text"][:300] if step else question, *linked, *(t for t, _ in self._linked_tools(turn.linked))])
+        must = set() if hint or step else tool_choice.needed(question, " ".join(linked))
 
         def again(request):
             # Gemini's chat still has the question; the local model only sees what is sent now
@@ -1543,55 +1732,81 @@ class Session:
             _ran.set(None)
             made_files, _media.paths = _media.paths, None
             plans, _media.plans = _media.plans or [], None
+            films, _media.films = _media.films or [], None
 
         all_files = list(made_files) + paths + (new_media_files(started) if self.work.alone else []) + \
             paths_in_text(text)
-        # asked for a video but no video was made: show the best matching saved video
-        if wants_video(question) and not plans and not any(Path(p).suffix.lower() in VIDEO_TYPES
-                                                           for p in all_files):
-            earlier = find_existing_video(question)
-            if earlier:
-                print("  (showing an earlier video:", earlier, ")", flush=True)
-                all_files.append(earlier)
         unique_files = list(dict.fromkeys(str(Path(p)) for p in all_files))
         if unique_files:
             print("  (files for the chat:", unique_files, ")", flush=True)
 
         online, answer = not model_used.startswith(ON_THIS_COMPUTER), text   # (a local answer is never sent out)
+        verdict, graded, pictures = None, "", []
         if self.quiz["questions"] is not quiz_before and self.quiz["questions"]:
             text = quiz.question_text(self.quiz, 1, language, start=True)    # the AI can change the options
         else:
             if hint:
                 text = self._check_hint(text, question, problem, attempts, language, online)
+            if verdict := _VERDICT.match(text):              # the answer to a check question
+                text = text[verdict.end():]
             text = self._check_language(text, language, online, question)
-            if not unique_files and not plans and reply_check.false_claim(text):   # (before clean: it removes fake calls)
+            if not unique_files and not plans and not films and not (lesson and "[[picture" in text) and \
+                    reply_check.false_claim(text):             # (before clean: it removes fake calls)
                 text = reply_check.without_claims(text, language)
             if not names and not _ran.get():
                 text = reply_check.without_tool_claims(text)
             text = self._check_facts(text, language, online)
-            text = self._check_plain(text, language, online)
             if turn.kind == "slide" and turn.slides and turn.slides[1]:
                 text = reply_check.right_slide(text, turn.slides[1])
             text = reply_check.clean(text)
+            text, pictures = topic_pack.place(text, lesson, "" if unique_files or plans or films or checking else shape)
+            text, pictures = topic_pack.place_films(text, pictures, films, lesson.best if step and lesson and not unique_files else None)
+            if checking and verdict:
+                graded = verdict[1].lower()
+                if checking["topic"]:
+                    progress.note(checking["topic"], graded)
             if language == "arabic" and (plans or any(Path(f).suffix.lower() in VIDEO_TYPES for f in unique_files)) \
                     and VIDEO_IN_ENGLISH not in text:
                 text = text.rstrip() + "\n\n" + VIDEO_IN_ENGLISH   # the videos speak only English for now
+        asked_now = last_question(text) if (step or lesson and lesson.check) and not hint else ""
+        if step:                                 # what the app adds: the past exams, and "say next"
+            self.tour["shown"] += [[p["topic"], p["index"]] for p in pictures if "topic" in p]
+            self.means[len(self._asked()) + 1] = f"Explain chapter {self.tour['chapter']} slide {step['n']} ({step['title']})." if self.tour["chapter"] else f"Explain {step['title']}."
+            at = text.rfind("**Your turn") if exam else -1         # the exams stand under "For the exam", before the question
+            text = f"{text[:at]}{exam['say']}\n\n{text[at:]}" if at > 0 else f"{text}\n\n{exam['say']}" if exam else text
+            text = "\n\n".join(x for x in (slide_tour.hello(self.tour, step, language) if step["first"] else "", text, slide_tour.goodbye(self.tour, step, language)) if x)
+            self.ready = True
+        elif self.tour and self.tour["on"] and graded == "right" and (now := slide_tour.move(self.tour, None)):
+            text, self.ready = f"{text}\n\n{slide_tour.goodbye(self.tour, now, language)}", True
         if text != answer:
             self.gemini_stale = True             # Gemini must remember what the student saw
 
         self.transcript.append({"role": "user", "text": question})
         self.transcript.append({"role": "model", "text": text})
+        teaches = bool(lesson) and shape in (*tutor_rules.TEACHING, "confused", "simpler")
+        self.check = {"topic": lesson.topic if lesson else "", "question": asked_now, "answer": lesson.check.get("answer", "") if lesson else "", "asked": lesson.check.get("question", "") if lesson else ""} if asked_now else None
+        if teaches:
+            progress.note(lesson.topic, "read")
 
         sources = [
             {"kind": k, "source": s, "location": loc}
             for k, s, loc in dict.fromkeys(
                 (k, m["source"], m["location"]) for k, d, m in found)
         ]
+        now = slide_tour.move(self.tour, None) if self.tour and self.tour["on"] else None
         return {
             "reply": text,
+            **({"tour": {**slide_tour.card(self.tour, now), "show": bool(step)}} if now else {}),
+            **({"exam": True} if step and exam else {}),            # past exams asked about this slide (stickers.py)
             "tools": names,
             "sources": sources,
             "media": media_from_paths(unique_files),
             "plans": newest_plans(plans),        # a storyboard card for each
+            "lesson": lesson_player.card(lesson.topic) if lesson and teaches and not plans else self._whole_as_video(step).get("lesson") if step else None,
+            "pictures": pictures,                # [[picture 1]] in the text: animations and figures of the lesson
+            "topic": {"id": lesson.topic, "title": lesson.title, "practice": lesson.topic in practice.topics()}
+            if lesson and (teaches or checking) else None,
+            "graded": graded,                    # "right" or "wrong" when the message answered a check question
+            "make": own_lessons.subject(question) if not lesson and not now and shape in tutor_rules.TEACHING and not hint and not plans else "",      # a lesson could be made about it
             "model": model_used,
         }

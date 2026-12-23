@@ -38,7 +38,8 @@
     {
       "title": "Reduce whenever you like",
       "slides": [
-        "Ch02-Number Theory.pdf#16"
+        "Ch02-Number Theory.pdf#16",
+        "Ch02-Number Theory.pdf#15"
       ],
       "picture": "course_slide",
       "inputs": [],
@@ -61,7 +62,8 @@
     {
       "title": "Can we also divide?",
       "slides": [
-        "Ch02-Number Theory.pdf#23"
+        "Ch02-Number Theory.pdf#23",
+        "Ch02-Number Theory.pdf#18"
       ],
       "picture": "course_slide",
       "inputs": [],
@@ -81,6 +83,41 @@
         "Needs gcd(a, n) = 1"
       ],
       "narration": "Adding and multiplying always work. Dividing is harder. The remainders 0 to n minus 1 form a set called Z_n. In ordinary numbers, dividing by 3 is the same as multiplying by one third, because 3 times one third is 1. In Z_n there are no fractions, so we look for a whole number that does the job. It is called the multiplicative inverse. In Z_8, take 3: 3 times 3 is 9, which is 1 modulo 8. So 3 is its own inverse. Now take 2. Its multiples are 0, 2, 4 and 6, and never 1, so 2 has no inverse. The rule is: a number has a multiplicative inverse only if it is relatively prime to n, which means that they share no divisor except 1. If n is a prime, every number except 0 has one."
+    },
+    {
+      "title": "Congruent: the same remainder",
+      "slides": [
+        "Ch02-Number Theory.pdf#19",
+        "Ch02-Number Theory.pdf#20",
+        "Ch02-Number Theory.pdf#21",
+        "Ch02-Number Theory.pdf#22"
+      ],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [
+        "a ≡ b (mod n): the same remainder",
+        "That means: n divides a − b",
+        "[r]: all numbers with the remainder r"
+      ],
+      "narration": "Two numbers are congruent modulo n when they leave the same remainder. There is a quick test: is their difference a multiple of n? 23 ≡ 8 (mod 5), because 23 − 8 = 15, and 15 is 3 · 5. And −11 ≡ 5 (mod 8), because −11 − 5 = −16, and that is −2 · 8. You can turn it around, and you can go on: if a ≡ b and b ≡ c, then a ≡ c. Don't mix up two things. \"7 mod 5\" is a number, the 2. But \"7 ≡ 12 (mod 5)\" is a sentence that is true or false. All numbers with the same remainder form a residue class. The class [3] modulo 8 has ..., −13, −5, 3, 11, 19, ..., and its smallest number that is not negative gives the name. (Be careful with slide 21: it writes (a − b) | n. It must be the other way round, n | (a − b), as on slide 20.)"
+    },
+    {
+      "title": "The partners in Z8",
+      "slides": [
+        "Ch02-Number Theory.pdf#17",
+        "Ch02-Number Theory.pdf#18"
+      ],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [
+        "Adding: everybody has a partner",
+        "Multiplying: only 1, 3, 5 and 7"
+      ],
+      "narration": "Your slides have two big tables modulo 8. You don't have to learn them. You only look for the partners. In the addition table, look for the zeros: 3 + 5 = 8, and that is 0. So 5 is the additive inverse of 3. Every number has one: it is n − x. In the multiplication table, look for the ones: 3 · 3 = 9, and that is 1. 5 · 5 = 25, and 7 · 7 = 49, and both are 1, too. But 2, 4 and 6 never give a 1. They share the factor 2 with 8, so they have no multiplicative inverse."
     },
     {
       "title": "Summary: modular arithmetic",

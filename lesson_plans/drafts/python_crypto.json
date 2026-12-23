@@ -1,0 +1,131 @@
+{
+ "topic": "Python: crypto in a few lines",
+ "video_title": "Python: crypto in a few lines",
+ "aliases": [
+  "hashlib",
+  "hmac in python",
+  "cryptography library python",
+  "AESGCM",
+  "compare_digest",
+  "secrets module"
+ ],
+ "chapter": 40,
+ "course": "Cryptography",
+ "map_id": "python_crypto",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "A hash with hashlib",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Part of Python, nothing to install",
+    "Bytes in, hex text out"
+   ],
+   "narration": "Python has the hash functions built in. A hash works on bytes, not on text. So put a b in front of the text, or use encode. The function hexdigest gives you the result as hex digits. It is the same value that every other tool in the world gets for \"hello\".",
+   "code": [
+    "> import hashlib",
+    "> hashlib.sha256(b\"hello\").hexdigest()",
+    "| '2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824'"
+   ]
+  },
+  {
+   "title": "HMAC, and how to compare it",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "hmac is part of Python, too",
+    "Compare with compare_digest"
+   ],
+   "narration": "For an HMAC, Python needs the key, the message, and the hash function. When you check a tag, don't use two equal signs. They stop at the first letter that is different. An attacker can measure this time, and find the right tag letter by letter. The function compare_digest always takes the same time.",
+   "code": [
+    "> import hmac",
+    "> hmac.new(b\"key\", b\"hello\", \"sha256\").hexdigest()",
+    "| '9307b3b915efb5171ff14d8cb55fbcc798c6c0ef1456d66ded1a6aa723a58b7b'",
+    "> hmac.compare_digest(mine, received)"
+   ]
+  },
+  {
+   "title": "Random numbers for keys",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "secrets, not random",
+    "32 bytes are 256 bits"
+   ],
+   "narration": "A key must be random. Python has two modules for that, and only one is right. The module random is for games: whoever sees enough of its numbers can calculate the next ones. The module secrets takes its numbers from the operating system, and nobody can guess them. For AES with 256 bits, take 32 bytes.",
+   "code": [
+    "> import secrets",
+    "> key = secrets.token_bytes(32)"
+   ]
+  },
+  {
+   "title": "AES-GCM: secret and protected",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Key, nonce, message",
+    "14 bytes in, 30 bytes out"
+   ],
+   "narration": "For encryption, install the library cryptography with pip. AES-GCM needs three things: the key, a nonce, and the message. A nonce is a number that you use only once with this key. The result is 16 bytes longer than the message, because the tag is at the end. So 14 bytes become 30.",
+   "code": [
+    "$ pip install cryptography",
+    "> from cryptography.hazmat.primitives.ciphers.aead import AESGCM",
+    "> nonce = secrets.token_bytes(12)",
+    "> locked = AESGCM(key).encrypt(nonce, b\"Pay Bob 100 JD\", None)",
+    "> AESGCM(key).decrypt(nonce, locked, None)",
+    "| b'Pay Bob 100 JD'"
+   ]
+  },
+  {
+   "title": "Change one byte",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The tag does not fit any more",
+    "InvalidTag, and no text at all"
+   ],
+   "narration": "Now play the attacker. Change one byte of the locked message, and decrypt it. You don't get a wrong text. You get the error InvalidTag, and no text at all. That is what we want: a changed message must never be used. Compare that with the simple CBC from the OpenSSL exercise, where wrong text can come out.",
+   "code": [
+    "> broken = bytes([locked[0] ^ 1]) + locked[1:]",
+    "> AESGCM(key).decrypt(nonce, broken, None)",
+    "| cryptography.exceptions.InvalidTag"
+   ]
+  },
+  {
+   "title": "Summary: crypto in Python",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "hashlib makes hashes, and hmac makes tags.",
+    "Compare tags with compare_digest.",
+    "Keys come from secrets, never from random.",
+    "AES-GCM hides the message and notices every change."
+   ],
+   "narration": "Use the libraries, and never write your own cipher for real data. With four modules, you can do everything from this course."
+  }
+ ],
+ "pause_question": {
+  "question": "Why is hmac.compare_digest better than two equal signs?",
+  "answer": "Two equal signs stop at the first difference, so a tag with more correct letters takes a little longer. An attacker can measure that. compare_digest always takes the same time."
+ }
+}

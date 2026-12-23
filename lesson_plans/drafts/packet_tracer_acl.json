@@ -1,0 +1,134 @@
+{
+ "topic": "Access lists: who may pass the router?",
+ "video_title": "Access lists: who may pass the router?",
+ "aliases": [
+  "access list",
+  "acl",
+  "access-list 100",
+  "ip access-group",
+  "wildcard mask",
+  "standard and extended acl",
+  "implicit deny",
+  "permit ip any any",
+  "block a pc in packet tracer"
+ ],
+ "chapter": 3,
+ "course": "Computer Networks Lab",
+ "map_id": "packet_tracer_acl",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "A list at the door",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The router reads it from top to bottom",
+    "The first line that fits decides"
+   ],
+   "narration": "Your networks can talk to each other now. But should they? The students must not get into the server of the teachers. For that, a router has access lists. It is a list of lines with permit or deny. For every packet, the router begins at the top, and the first line that fits decides. The rest is not read any more."
+  },
+  {
+   "title": "The line that you don't see",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "At the end of every list: deny everything",
+    "So you need at least one permit"
+   ],
+   "narration": "At the end of each list stands one more line, and no command shows it: everything else is forbidden. That is the most common mistake in this exercise. You write one line that forbids a single PC, and suddenly nobody can work. So the last line that you write is almost always: permit ip any any."
+  },
+  {
+   "title": "Standard or extended?",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Standard, 1 to 99: only the sender",
+    "Extended, 100 to 199: sender, receiver, protocol, port"
+   ],
+   "narration": "There are two kinds. A standard list only looks at the sender. It can say: this PC, or not. An extended list looks at everything: who, where to, which protocol, and which port. Look at this example. The network of the students may open the web page of the server, but not its FTP. Two lines, and then the permit for the rest.",
+   "code": [
+    "| R1(config)#access-list 100 deny tcp 192.168.10.0 0.0.0.255 host 192.168.2.10 eq 21",
+    "| R1(config)#access-list 100 permit ip any any"
+   ]
+  },
+  {
+   "title": "The mask is upside down",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "0 means: must be equal",
+    "255 means: doesn't matter"
+   ],
+   "narration": "The numbers behind the network look strange: 0.0.0.255. It is a wildcard mask, and it works the other way round. A 0 says that this part must be equal, and 255 says that it doesn't matter. So you take the normal mask, and subtract each part from 255. For 255.255.255.192, that gives 0.0.0.63. For one single computer, write the word host."
+  },
+  {
+   "title": "Where do you hang the list?",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "On a port, with a direction: in or out",
+    "Extended: close to the sender. Standard: close to the receiver"
+   ],
+   "narration": "A list alone does nothing. You must hang it on a port, and say in which direction it works. In means: packets that come into the router here. An extended list knows exactly what it wants, so hang it close to the sender, and the packet doesn't make the whole way for nothing. A standard list only knows the sender, so hang it close to the receiver. Otherwise it blocks far too much.",
+   "code": [
+    "| R1(config)#interface g0/0",
+    "| R1(config-if)#ip access-group 100 in",
+    "| R1#show access-lists"
+   ]
+  },
+  {
+   "title": "In the lab, step by step",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "First everything works, then you forbid one thing"
+   ],
+   "narration": "What you should see: the forbidden ping says \"Destination host unreachable\", and it comes from the router. That is different from \"Request timed out\". Behind each line, the number of its packets counts up. For the report, write your sentence from step 2, and next to it a picture of both tests.",
+   "steps": [
+    "Build the network, and check that every ping works. Only then write the list.",
+    "Write down in one sentence what should be forbidden, and what must still work.",
+    "Write the list, hang it on the right port, and test both parts of your sentence.",
+    "Look with show access-lists how many packets each line has caught.",
+    "Take away the last permit, test again, and explain what happens."
+   ]
+  },
+  {
+   "title": "Summary: access lists",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "From top to bottom, and the first line that fits decides.",
+    "At the end stands an invisible deny.",
+    "The wildcard mask: 0 must be equal, 255 doesn't matter.",
+    "Hang it on a port, in or out."
+   ],
+   "narration": "Test both: what is forbidden, and what must still work."
+  }
+ ],
+ "pause_question": {
+  "question": "Your list has one line: access-list 10 deny host 192.168.1.10. Now nobody can get through. Why?",
+  "answer": "Behind it stands the invisible deny for everything else. You need a second line: access-list 10 permit any."
+ }
+}

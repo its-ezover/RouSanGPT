@@ -1,0 +1,286 @@
+Animations for the topics that had only still figures. The format is explained in docs/lessons.md.
+
+# r13_problem/1 network | Two may send, three are too many
+node u1 laptop 0 .02 | user 1
+node u2 laptop 0 .5 | user 2
+node u3 laptop 0 .98 | user 3
+node r router .5 .5 | router {"queue":6}
+node s server 1 .5 | server
+link u1 r
+link u2 r
+link u3 r
+link r s | 2 Mbps
+> Each user sends at 1 Mbps, but only now and then. The shared link carries 2 Mbps.
+light r-s
+> Two users send at the same moment. That is 2 Mbps, so everything goes straight through.
+light u1 u2
+send u1 s "" {"count":3,"gap":0.5}
+send u2 s "" {"count":3,"gap":0.5}
+> Now the third one starts too. Three users need 3 Mbps, and that is too much. A queue grows.
+light u1 u2 u3
+send u1 r "" {"count":3,"gap":0.5}
+send u2 r "" {"count":3,"gap":0.5}
+send u3 r "" {"count":3,"gap":0.5}
+queue r 3 +1.4
+queue r 5 +2.6
+> With circuit switching, this cannot happen. But there, the third user gets no line at all.
+light u3
+queue r 0
+note u3 "no line for me" "bad" +1
+
+# r13_problem/2 network | How often do all three send?
+set {"chart":{"values":[51.2,38.4,9.6,0.8],"labels":["nobody","one user","two users","all three"],"title":"percent of the time","unit":"","bars":true,"wide":1300,"top":60}}
+> Each user sends 20 percent of the time, and nobody waits for the others.
+> About half of the time, the link is silent. Or one user sends, or two.
+chart 3 2.4
+> All three at once: 0.2 times 0.2 times 0.2. That is 0.008, less than one percent of the time.
+chart 4 0.8
+event 4 "0.2 x 0.2 x 0.2" "warn" +0.8
+> So the queue almost never grows, although three users share a link for two.
+
+# p8_problem/1 board | How many users fit?
+set {"area":[150,190,1620,600]}
+box link .5 .08 1300 120 | the link: 3 Mbps {"kind":"accent"}
+box c .25 .45 700 130 | circuit switching | 150 kbps for everybody, all the time
+box cn .25 .85 700 120 | 3000 / 150 = 20 users {"kind":"warn","hidden":true}
+box p .75 .45 700 130 | packet switching | everybody sends only 10 percent of the time
+box pn .75 .85 700 120 | 120 users share it {"kind":"good","hidden":true}
+> A link of 3 Mbps, and users who need 150 kbps while they send.
+light link
+> Circuit switching keeps 150 kbps free for every user, even for the silent ones. So 20 users fit, and no more.
+light c cn
+show cn +1.5
+> But each user only sends 10 percent of the time. With packet switching, 120 users can share the same link.
+light p pn
+show pn +2
+> There is one danger: more than 20 of them could send at the same moment. How likely is that?
+light
+
+# p8_problem/3 network | More than 20 at once?
+set {"chart":{"values":[1,2.2,4,6.3,8.7,10.7,11.9,12.1,11.1,9.4,7.4,5.4,3.7,2.3,1.4,0.8,0.4,0.2],"labels":["5","6","7","8","9","10","11","12","13","14","15","16","17","18","19","20","21","22"],"title":"users that send at once (percent of the time)","unit":"","bars":true,"wide":1560,"top":17}}
+> 120 users, and each one sends 10 percent of the time. So usually about 12 of them send.
+chart 8 2.2
+event 8 "most often: 12" "good" +2
+> More than that gets rarer and rarer.
+chart 16 1.8
+> The link is too full only from 21 users on. You can hardly see these bars.
+chart 17 0.6 @21
+chart 18 0.6 @on
+event 17 "too many" "bad" @hardly
+> Together they are 0.0079. So less than one percent of the time, 120 users are too many for a link for 20.
+rule "together: 0.0079" @0.0079
+rule "less than 1 %" @percent
+
+# cia_triad/0 board | Three questions about every system
+set {"area":[150,190,1620,600]}
+box c .16 .16 480 130 | confidentiality {"kind":"accent"}
+box i .5 .16 480 130 | integrity {"kind":"good"}
+box a .84 .16 480 130 | availability {"kind":"warn"}
+box c2 .16 .5 480 120 | who may read it? {"hidden":true}
+box i2 .5 .5 480 120 | who may change it? {"hidden":true}
+box a2 .84 .5 480 120 | does it work now? {"hidden":true}
+box c3 .16 .86 480 120 | a stranger reads your mail {"kind":"bad","hidden":true}
+box i3 .5 .86 480 120 | 100 JD becomes 1000 JD {"kind":"bad","hidden":true}
+box a3 .84 .86 480 120 | the site is down {"kind":"bad","hidden":true}
+> Confidentiality asks: who may read it? When a stranger reads your mail, this goal is broken.
+light c c2 c3
+show c2 +0.6
+show c3 +2.8
+> Integrity asks: who may change it? When somebody makes 1000 out of 100, this one is broken.
+light i i2 i3
+show i2 +0.6
+show i3 +2.8
+> Availability asks: does it work when I need it? When the site is down, nobody read or changed anything. But it is still an attack.
+light a a2 a3
+show a2 +0.6
+show a3 +3
+> C, I and A: together they are called the CIA triad.
+light c i a
+
+# cia_triad/2 board | Two more questions
+set {"area":[150,190,1620,600]}
+box b .2 .2 560 130 | "Hello, this is your bank" {"kind":"warn"}
+box q .2 .72 560 130 | a file is gone {"kind":"warn"}
+box au .72 .2 760 130 | authenticity | is it really you? {"kind":"good","hidden":true}
+box ac .72 .72 760 130 | accountability | who did this? {"kind":"accent","hidden":true}
+> A message says that it comes from your bank. Does it really? That is authenticity.
+light b au
+show au +2
+arrow b au "" +2
+> A file is gone. Who deleted it? If a log can answer that, the system has accountability.
+light q ac
+show ac +2
+arrow q ac "" +2
+> The three goals of the triad cannot answer these two questions. So we add them.
+light au ac
+
+# finite_fields_gf_p/0 board | Which sizes are possible?
+set {"area":[150,190,1620,600]}
+grid n .1 .1 .16 0 200 120 | 2 3 4 5 6 7
+grid m .1 .42 .16 0 200 120 | 8 9 10 11 12 13
+box r .5 .85 1200 130 | the size must be a power of a prime: p^n {"kind":"good","hidden":true}
+> Some fields have infinitely many numbers, like the fractions. But a computer needs a finite one.
+light n1..n6 @infinitely
+light n1..n6 m1..m6 @finite
+> A finite field needs the right size. Primes are always possible: 2, 3, 5, 7, 11, 13.
+light n1 "@2"
+light n1 n2 "@3"
+light n1 n2 n4 "@5"
+light n1 n2 n4 n6 "@7"
+light n1 n2 n4 n6 m4 "@11"
+light n1 n2 n4 n6 m4 m6 "@13"
+> Powers of one prime also work: 4 is 2 times 2, 8 is 2 times 2 times 2, and 9 is 3 times 3.
+light n3 +0.8
+light n3 m1 +3
+light n3 m1 m2 +5.4
+> But 6, 10 and 12 mix two different primes. There is no field of that size.
+light n5 m3 m5
+note n5 "2 x 3" "bad" +0.8
+note m3 "2 x 5" "bad" +1.2
+note m5 "2 x 2 x 3" "bad" +1.6
+> So the size is always a power of one prime.
+light r
+show r
+> Such a field is also called a Galois field. That's why we write GF. And its size is called its order.
+note r "GF = Galois field" "good" @Galois
+light r @order
+> The simplest case is n = 1. Then the field is called GF(p). It has the numbers from 0 to p minus 1, and we calculate modulo p.
+note r "GF(p) = 0, 1, … p - 1" "good" @numbers
+light n1 n2 n4 n6 m4 m6 @calculate
+
+# finite_fields_gf_p/1 board | Everybody needs a partner
+set {"area":[150,190,1620,600]}
+box t5 .13 .16 330 120 | modulo 5 {"kind":"good"}
+grid a .4 .16 .17 0 220 120 | 1 2 3 4
+box t8 .13 .54 330 120 | modulo 8 {"kind":"warn"}
+box gf .5 .9 760 84 | GF(2):   + is XOR,   × is AND {"kind":"good","hidden":true}
+box e .4 .54 220 120 | 2
+grid b .57 .54 .12 0 150 120 | 0 2 4 6 {"hidden":true}
+> To divide, every number except 0 needs a partner: the product must be 1. We look at modulo 5.
+light t5 a1 a2 a3 a4
+> 2 times 3 is 6, and that is 1 modulo 5. So 2 and 3 are partners.
+light a2 a3
+arrow a2 a3 "" +1
+> 1 and 4 are their own partners, because 4 times 4 is 16, and that is 1 again.
+light a1 a4
+> Now modulo 8. Take 2, and multiply it with anything. You get 0, 2, 4 or 6, but never 1.
+light t8 e b1 b2 b3 b4
+show b1 b2 b3 b4 +2.4
+> So 2 has no partner, because 2 divides 8. A prime has no such divisors, and that is why p must be a prime.
+light e t8
+note e "no partner" "bad" +1
+light t8 @divides
+light t5 a1..a4 @prime
+> Some slides write that GF(8) is modulo 8. Be careful: a field with 8 elements exists, but it calculates with polynomials. We'll see that soon.
+light t8 @write
+note t8 "GF(8) is not modulo 8" "warn" @careful
+light b1 b2 b3 b4 @polynomials
+> The smallest field has only 0 and 1. There, adding is XOR, and multiplying is AND.
+show gf @smallest
+light gf @smallest
+> That's why computers love it.
+light gf @computers
+light gf t5 @love
+## table | The whole field GF(5)
+columns times | 1 | 2 | 3 | 4
+cells 1 | 1 | 2 | 3 | 4
+cells 2 | 2 | 4 | 1 | 3
+cells 3 | 3 | 1 | 4 | 2
+cells 4 | 4 | 3 | 2 | 1
+> This is the whole table of GF(5) for multiplying. 2 times 4 is 8, so 3. And 3 times 4 is 12, so 2.
+row 1 @table
+row 2 @multiplying
+mark 2 5 warn @8
+row 3 @And
+mark 3 5 warn @12
+row 4 @2
+> Now look for the 1. It's there once in every row. So everybody has exactly one partner.
+mark 1 2 good @look
+mark 2 4 good @1
+mark 3 3 good @there
+mark 4 5 good @once
+light 0 @everybody
+> For adding, it's just as easy: 3 plus 4 is 7, so 2. And the opposite of 2 is 3, because together they make 5, so 0.
+calc "3 + 4 = 7 = 2" "accent" @7
+calc "2 + 3 = 5 = 0" "good" @5
+## table | Adding in GF(5)
+columns plus | 0 | 1 | 2 | 3 | 4
+cells 0 | 0 | 1 | 2 | 3 | 4
+cells 1 | 1 | 2 | 3 | 4 | 0
+cells 2 | 2 | 3 | 4 | 0 | 1
+cells 3 | 3 | 4 | 0 | 1 | 2
+cells 4 | 4 | 0 | 1 | 2 | 3
+> And here's the table for adding. Every row is the one above it, moved by one place.
+row 1 @table
+row 2 @row
+row 3 @above
+row 4 @moved
+row 5 @place
+> The 0 is in every row, once. So everybody has an opposite, too: 1 and 4, 2 and 3.
+mark 1 2 good @0
+mark 2 6 good @1
+mark 5 3 good @4
+mark 3 5 good @2
+mark 4 4 good @3
+
+# aes_subbytes/0 board | A lookup in the S-box
+set {"area":[150,190,1620,600]}
+box in .13 .3 260 140 | 95 {"kind":"accent"}
+box rd .13 .75 260 120 | row 9, column 5 {"hidden":true}
+grid h .43 .02 .105 0 150 90 | 3 4 5 6 7
+grid x8 .325 .24 .105 0 150 100 | 8 EC 5F 97 44 17
+grid x9 .325 .46 .105 0 150 100 | 9 DC 22 2A 90 88
+grid xa .325 .68 .105 0 150 100 | A 0A 49 06 24 5C
+box out .95 .46 170 120 | 2A {"kind":"good","hidden":true}
+> SubBytes swaps every byte for another one. Let's swap the byte 95.
+light in
+> Its first digit is the row, and its second digit is the column.
+light in rd
+show rd
+> So we go to row 9.
+light x91 x92 x93 x94 x95 x96
+> And in this row to column 5. There is 2A.
+light h3 x94
+show out +1.4
+arrow x96 out "" +1.2
+> All 256 answers are stored in this table. So encrypting a byte is only one look.
+light x94 out
+
+# aes_subbytes/5 board | Two steps behind every number
+set {"area":[150,190,1620,600]}
+box a .1 .4 230 140 | 95 {"kind":"accent"}
+box s1 .36 .4 420 150 | step 1: its inverse
+box b .6 .4 200 140 | 8A {"hidden":true}
+box s2 .79 .4 340 150 | step 2: mix the bits
+box c .97 .4 170 140 | 2A {"kind":"good","hidden":true}
+box w1 .36 .85 480 110 | no simple equations {"kind":"good","hidden":true}
+box w2 .79 .85 480 110 | no simple patterns {"kind":"good","hidden":true}
+> The numbers in the table are not random. First, AES takes the inverse of the byte: 95 becomes 8A.
+light a s1 b
+arrow a s1
+arrow s1 b +1.4
+show b +2
+> Then it mixes the bits of 8A, and the result is 2A.
+light b s2 c
+arrow b s2
+arrow s2 c +1
+show c +1.5
+> The inverse is not linear. So an attacker cannot solve AES like simple equations.
+light s1 w1
+show w1
+> But alone, it would leave patterns: 01 would stay 01. The second step removes them.
+light s1 b @patterns
+light s2 w2 @second
+show w2 @second
+> The inventors also checked: no byte stays itself, and no byte becomes its exact opposite, with every bit turned around.
+light c @checked
+light a c @itself
+light a c w2 @opposite
+> And the table is no two-way street: 95 becomes 2A, but 2A becomes E5. So for the way back, there's a different table.
+light a c @95
+note c "2A becomes E5" "warn" @E5
+light c @different
+> There, the two steps go the other way round. First unmix the bits, then take the inverse.
+note c "" @There
+light c s2 @unmix
+light b s1 @inverse

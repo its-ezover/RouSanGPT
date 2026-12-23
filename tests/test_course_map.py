@@ -35,22 +35,48 @@ def check(name, ok):
 data = json.loads((ROOT / "course_map.json").read_text())
 topics = data["topics"]
 ids = [t["id"] for t in topics]
-check("map: every topic has an id, title, chapter, section and sources",
-      all(t["id"] and t["title"] and t["chapter"] and "section" in t and t["sources"] for t in topics))
+HANDS_ON = course_map.HANDS_ON                                      # the practical part has no slides
+check("map: every topic has an id, title, chapter and section, and sources if it is from the slides",
+      all(t["id"] and t["title"] and t["chapter"] and "section" in t and (t["sources"] or t["chapter"] >= HANDS_ON or t["id"] in ("authenticated_encryption", "access_control") or t["course"] == "security" or t["course"] in course_map.LABS) for t in topics))
 check("map: ids are unique", len(ids) == len(set(ids)))
-check("map: networks chapters 1 to 6 and cryptography chapters 1 to 9",
-      {t["chapter"] for t in topics if t["course"] == "networks"} == set(range(1, 7)) and
-      {t["chapter"] for t in topics if t["course"] == "crypto"} == set(range(1, 10)))
+check("map: the chapters of the three courses, and the crypto tools",
+      {t["chapter"] for t in topics if t["course"] == "networks"} == {*range(1, 7)} and
+      {t["chapter"] for t in topics if t["course"] == "crypto"} == {*range(1, 10), 11, 12, 13, HANDS_ON} and
+      {t["chapter"] for t in topics if t["course"] == "security"} == {1, 10, 13, 15, 16, 17, 19, 20, 21})
+check("map: every lab is a course of its own, with chapters from 1 on",
+      {lab: sorted({t["chapter"] for t in topics if t["course"] == lab}) for lab in course_map.LABS} == {"netlab": [1, 2, 3, 4, 5], "infolab": [1, 2, 3, 4], "seclab": [1, 2, 3, 4]})
+WEEKS = {"netlab": ["packet_tracer_simulation", "packet_tracer_static", "packet_tracer_dynamic", "packet_tracer_bgp", "packet_tracer_dhcp_ftp", "packet_tracer_nat", "packet_tracer_ipv6", "wireshark_web", "wireshark_tcp", "wireshark_udp", "wireshark_lan",
+                    "real_routers", "packet_tracer_vlans", "packet_tracer_intervlan", "packet_tracer_faults"],
+         "infolab": ["openssl_modes", "hash_collisions", "rsa_lab", "setuid_programs", "linux_permissions", "buffer_overflow", "race_conditions", "sql_injection", "xss_lab", "shellshock"],
+         "seclab": ["firewall_iptables", "snort_ids", "pki_lab", "sniffing_spoofing", "spoofing_arp_dns", "icmp_redirect", "tcp_attacks", "dns_attack", "dnssec", "log4shell", "port_scanning"]}
+check("map: everything from the official syllabi of the labs (NES 413, 455, 456) is in", all(course_map.by_id(t)["course"] == lab for lab, names in WEEKS.items() for t in names))
+check("map: where to read about a topic", course_map.place(course_map.by_id("packet_tracer_bgp")) == "Week 3 of the Computer Networks Lab" and course_map.place(course_map.by_id("lab_setup")) == "Information Security Lab"
+      and course_map.place(course_map.by_id("nat")) == "Textbook section 4.3")
+check("map: a practical part is never called \"Chapter 40\"", all(("Chapter" in course_map.chapter_name(t)) == (t["chapter"] < course_map.HANDS_ON) for t in topics))
+check("map: a chapter that is named gets the right course", course_map.chapter_asked("explain chapter 17") == ("security", 17) and course_map.chapter_asked("chapter 1 of network security") == ("security", 1) and
+      course_map.chapter_asked("crypto chapter 6") == ("crypto", 6) and course_map.chapter_asked("chapter 4") == "ask" and course_map.chapter_asked("networks chapter 4") == ("networks", 4) and
+      course_map.chapter_asked("chapter 2 of the networks lab") == ("netlab", 2) and course_map.chapter_asked("chapter 3 of the information security lab") == ("infolab", 3))
 check("map: the five reviewed plans are in it", {"web_caching", "ip_subnetting", "dns", "tcp_3_way_handshake",
                                                  "rsa"} <= set(ids))
 check("map: sections the slides skip cite the textbook pages (DNS: Kurose 7th ed.)",
       any(s.get("pages") and "Kurose" in s["file"] for s in course_map.by_id("dns")["sources"]))
-check("map: cryptography 1-5 says the textbook is needed",
-      all(any(s.get("status", "").startswith("textbook needed") for s in t["sources"])
-          for t in topics if t["course"] == "crypto" and t["chapter"] <= 5))
-check("map: cryptography 6-9 cite the new slides", all(any(s.get("file", "").startswith(f"Ch0{t['chapter']}")
-                                                           for s in t["sources"])
-                                                       for t in topics if t["course"] == "crypto" and t["chapter"] >= 6))
+DECKS = {1: "Ch01-Introduction", 2: "Ch02-Number Theory", 3: "Ch03-Classical Cryptosystems", 4: "Ch04-Block Cipher Concepts", 5: "Ch05-Finite Fields", 6: "Ch06-AES", 7: "Ch07-Modes of Operation", 8: "Ch08-Stream Ciphers and PRNGs",
+         9: "Ch09-Public-Key Cryptography and RSA", 11: "Ch11-Cryptographic Hash Functions", 12: "Ch12-Message Authentication Codes", 13: "Ch13_AccessControlmodified"}
+EXTRA = {"network_security_model", "chinese_remainder", "discrete_logarithms", "des", "avalanche_and_strength", "authenticated_encryption", "access_control"}      # in the book or the syllabus, but not on the slides
+crypto = [t for t in topics if t["course"] == "crypto" and t["chapter"] < HANDS_ON]
+check("map: every topic of the cryptography lectures names its slides, except the few extras", all((t["id"] in EXTRA) != any(s.get("file", "").startswith(DECKS[t["chapter"]]) for s in t["sources"]) for t in crypto))
+PRINTS = json.loads((ROOT / "assets" / "slide_prints.json").read_text(encoding="utf-8"))
+
+
+def slides_of(t):
+    plan = L.load(next(p for p in (ROOT / "lesson_plans" / f"{t['id']}.json", ROOT / "lesson_plans" / "drafts" / f"{t['id']}.json") if p.exists()))
+    return {(Path(r.rpartition("#")[0]).stem, int(r.rpartition("#")[2])) for s in plan.scenes for r in s.slides}
+
+
+used = {x for t in topics if t["course"] in ("crypto", "networks") for x in slides_of(t)}
+check("map: no lesson names a slide that doesn't exist", not [x for x in used if x[0] in PRINTS and not 1 <= x[1] <= len(PRINTS[x[0]])] and {x[0] for x in used} <= set(PRINTS))
+left = {d: [n for n in range(2, len(PRINTS[d]) + 1) if (d, n) not in used] for d in DECKS.values()}      # (slide 1 is the title)
+check("map: every slide of the cryptography lectures has its lesson (only summaries, dividers and hidden slides have none)", all(len(v) <= 3 for v in left.values()) or print(left))
 check("map: the unrelated 'Chapter 6.pdf' (computer organization notes) is not a course source",
       not any(s.get("file") == "Chapter 6.pdf" for t in topics for s in t["sources"]))
 statuses = {t["id"]: t["status"] for t in course_map.refresh()}
@@ -96,8 +122,7 @@ plans4 = [L.LessonPlan(topic=f"t{k}", scenes=[L.PlanScene(title="a", narration="
 check("c) a long chapter is cut into parts of whole topics", [len(p) for p in R.parts_of(plans4)] == [2, 2])
 r = R.route("explain quantum entanglement", "explain quantum entanglement")
 check("f) not in the course: no video, a clear message", "not in the course material" in r.get("message", ""))
-check("f) Diffie-Hellman (not in the course's slides) is outside too",
-      "not in the course material" in R.route("Diffie-Hellman key exchange", "")["message"])
+check("f) Diffie-Hellman belongs to Network Security now", "plan" in R.route("Diffie-Hellman key exchange", ""))
 key = L.remember(R.route("RSA", "RSA with p=7, q=13, e=5")["plan"])
 check("remember: a plan made for one request is found again by its key", L.made(key) is not None and
       L.made(key).reviewed and "91" in " ".join(s.narration for s in L.made(key).scenes))

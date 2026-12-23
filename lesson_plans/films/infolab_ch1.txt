@@ -1,0 +1,517 @@
+# lab_setup/1 table | Set it up in 4 steps
+columns step | do this | good to know
+cells 1 | install VirtualBox | it holds the second computer
+cells 2 | seedsecuritylabs.org | go to Lab Setup, take Ubuntu
+cells 3 | follow the guide there | it makes the machine
+cells 4 | start it, and log in | name + password: in the guide
+> The university uses the SEED Labs, by Professor Wenliang Du. So first, install VirtualBox on your computer.
+light 1 @SEED
+cell 1 1 @first
+cell 1 2 @VirtualBox
+cell 1 3 @computer
+> Second, open the page seedsecuritylabs.org, and go to Lab Setup. There, you download the virtual machine for Ubuntu.
+cell 2 1 @Second
+cell 2 2 @page
+cell 2 3 @Setup
+mark 2 3 good @Ubuntu
+> Third, follow the guide on this page. It shows you how to make the machine.
+row 3 @Third
+light 3 @make
+> Then start it, and log in. You don't have to guess the user name and the password. They stand in the guide.
+cell 4 1 @start
+cell 4 2 @log
+cell 4 3 @name
+mark 4 3 good @guide
+
+## board | Take the finished one
+box f .24 .1 620 120 | a fresh Linux | the tools are missing {"kind":"bad"}
+box s .76 .1 620 120 | Ubuntu from the SEED page | all tools are in there {"kind":"good"}
+box m .24 .66 560 120 | memory | 2 gigabytes, better 4 {"hidden":true}
+box c .76 .66 560 120 | processor | 2 cores {"hidden":true}
+> Take the finished Ubuntu, and not a fresh Linux. In the finished one, all the tools are waiting for you.
+light s @finished
+light f @fresh
+light s @tools
+> And some exercises only work with the settings that are in there. The page also has a guide for each exercise.
+note f "some labs fail" "bad" @only
+note s "right settings, and guides" "good" @settings
+> Now feed your machine. Give it at least 2 gigabytes of memory, better 4, and two processor cores.
+note f "" @feed
+note s "" @feed
+show m @memory
+light m @4
+show c @processor
+light c @cores
+
+# lab_setup/3 network | Three computers in one machine
+node v person .15 .2 | victim
+node m laptop .5 .75 | in the middle
+node s server .85 .2 | server
+node l laptop 0 .95 | your machine
+link v s
+link v m
+link m s
+> For some exercises, you need three or four computers: a victim, a server, and a machine in the middle.
+light v @victim
+light s @server
+light m @middle
+> Do you need four virtual machines for that? Your laptop would cry. No, you need only one.
+light v m s @four
+note l "only 1" "good" @one
+> Inside your Linux, small computers run in containers. They have their own network, and they talk to each other.
+light v m s @containers
+send v s "hello" @network
+send s v "hi" @talk
+> And nothing of it leaves your machine. So the neighbours are safe.
+send v m "stays inside" "good" @leaves
+send m s "stays inside" "good" @safe
+
+## terminal | One command starts them all
+> The exercise brings a file with a description of all these computers. One command starts them.
+type "docker-compose up -d" @file
+note 1 "starts all of them" "good" @starts
+> The next command shows who is running. On the left is a number, and on the right the name, with the address.
+type "docker ps --format “{{.ID}}  {{.Names}}”" @next
+out "9f2c41d07a5e  server-10.9.0.5" @number
+out "1b7730aa92c4  user1-10.9.0.6" @name
+light 3 4 @address
+> Now you want to go into the server. Take its number, and ask for a shell.
+light 3 @server
+type "docker exec -it 9f2c41d07a5e /bin/bash" @number
+note 5 "now you are in the server" "good" @shell
+
+# lab_setup/4 board | Only what is yours
+box y .2 .1 520 120 | your own machine {"kind":"good"}
+box w .2 .45 520 120 | written permission {"kind":"good","hidden":true}
+box f .78 .1 560 120 | a foreign network {"kind":"bad"}
+box p .78 .45 560 120 | a port scan | “I only wanted to try it” {"kind":"bad","hidden":true}
+box v .5 .8 1000 110 | inside the virtual machine: break what you like {"kind":"accent","hidden":true}
+> What you learn here also works outside. That's why this rule comes before everything else.
+light y @here
+light f @outside
+> Attack only machines that belong to you. Or you have a permission, and it is written, on paper or in a mail.
+light y @belong
+show w @permission
+light w @written
+> A port scan only knocks on doors. But in a foreign network, even that can be a crime. "I only wanted to try it" doesn't help you.
+show p @scan
+arrow p f "" @foreign
+light p @crime
+note p "can be a crime" "bad" @try
+> In the lab, everything stays inside the virtual machine. There, you may break whatever you like.
+note p "" @lab
+show v @inside
+arrow w v "" @virtual
+light v @break
+
+# lab_setup/5 table | From zero to a clean snapshot
+columns step | do this | check
+cells 1 | VirtualBox + SEED Ubuntu | the machine is there
+cells 2 | 2 cores, 2 GB or more | it isn't slow
+cells 3 | log in, open a terminal | whoami, ip a
+cells 4 | make a shared folder | files can get out
+cells 5 | turn off, snapshot “clean” | start it again
+> Now it's your turn. Install VirtualBox, and get the finished Ubuntu from the SEED page. Give it two cores, and at least 2 gigabytes of memory.
+cell 1 1 @Install
+cell 1 2 @VirtualBox
+cell 1 3 @Ubuntu
+cell 2 1 @cores
+cell 2 2 @2
+cell 2 3 @memory
+> Start it, log in, and open a terminal.
+cell 3 1 @Start
+cell 3 2 @terminal
+cell 3 3 @terminal+0.6
+> Make a shared folder. Through it, you take your files and pictures out, for the report.
+cell 4 1 @shared
+cell 4 2 @folder
+cell 4 3 @files
+> Then turn the machine off, take a snapshot with the name clean, and start it again.
+cell 5 1 @turn
+cell 5 2 @snapshot
+cell 5 3 @start
+mark 5 2 good @again
+
+## terminal | What you should see
+> In the terminal, ask who you are. The answer is seed.
+type "whoami" @ask
+out "seed" @answer
+mark 2 good @seed
+> Then ask for your address. It begins with 10.
+type "ip a" @address
+out "inet 10.…" @begins
+mark 4 good @10
+
+## board | Try the snapshot once
+box d .16 .14 440 120 | delete a file | on purpose {"kind":"bad"}
+box c .5 .14 440 120 | go back to “clean” {"hidden":true}
+box b .84 .14 440 120 | the file is there again {"kind":"good","hidden":true}
+box s .26 .66 560 120 | the machine is very slow? {"kind":"warn","hidden":true}
+box v .74 .66 560 120 | BIOS | turn on virtualization {"kind":"accent","hidden":true}
+> Now try the snapshot once. Delete a file, go back to clean, and the file is there again. Better than an undo key!
+light d @Delete
+show c @clean
+arrow d c "" @clean
+show b @there
+arrow c b "" @there
+light b @undo
+> Is the machine very slow? Then look at your own computer first. In its BIOS, virtualization must be turned on.
+show s @slow
+light s @own
+show v @BIOS
+arrow s v "" @BIOS
+light v @on
+
+# lab_report/1 board | Ten minutes that save an hour
+box r .22 .06 560 120 | 1. read it all | first task to last task {"kind":"accent"}
+box s .78 .06 560 120 | 2. take a snapshot | name: the name of the lab {"hidden":true}
+box p .78 .54 560 120 | 3. which protections? | write down what goes off {"hidden":true,"kind":"warn"}
+box f .22 .54 560 120 | 4. one folder | work only in there {"hidden":true}
+> Read the whole exercise once, from the first task to the last. Often, a later task explains a strange line in an earlier one.
+light r @Read
+note r "10 minutes save 1 hour" "good" @later
+light r @earlier
+> Then take a snapshot, and give it the name of the lab. Now no mistake is bad. You go back, and begin again.
+show s @snapshot
+arrow r s "" @snapshot
+note s "go back any time" "good" @mistake
+light s @begin
+> Look which protections the exercise turns off, and write them down. At the end, you must turn them on again.
+note s "" @Look
+show p @protections
+arrow s p "" @protections
+light p @write
+note p "on again at the end!" "warn" @end
+> And make one folder for the week, and work only in there. Your future self says thank you.
+show f @folder
+arrow p f "" @folder
+light f @work
+note f "nothing gets lost" "good" @thank
+
+# lab_report/2 terminal | The terminal writes your diary
+> You don't have to copy anything by hand. Type the command script, and the name of a file.
+type "script lab3.txt" @script
+> It starts a normal terminal. But now, somebody writes along.
+out "Script started, output log file is 'lab3.txt'." @starts
+note 2 "writes along" "good" @writes
+> Everything that you type goes into the file, and also everything that comes back.
+type "whoami" @type
+out "seed" @back
+light 3 4 @back
+note 1 "commands + answers" "good" @back+0.6
+> When you are finished, type exit.
+type "exit" @type
+out "Script done." @exit
+> Now you have the whole evening in one text file. What did you do two hours ago? Just look it up.
+light 1 @whole
+note 6 "all of it is in lab3.txt" "good" @file
+light 3 4 @hours
+
+# lab_report/3 board | A picture that proves something
+box a .24 .1 640 130 | seed$ whoami | seed {"kind":"accent"}
+box l .24 .55 640 100 | “line 2: I am the user seed” {"hidden":true,"kind":"good"}
+grid p .62 .1 .17 .27 190 90 | picture picture picture | picture picture picture {"hidden":true}
+box n .79 .75 560 90 | 10 pictures, 0 words {"hidden":true,"kind":"bad"}
+> A good picture proves exactly one thing. The command and its answer are both on it, and nothing else.
+light a @proves
+light a @command
+note a "1 command, 1 answer" "good" @both
+> Under it stands one line. It says where to look.
+note a "" @Under
+show l @line
+arrow a l "" @line
+light l @look
+> Ten pictures without a word prove nothing. Your teacher doesn't want to play a guessing game.
+show p1 p2 p3 @Ten
+show p4 p5 p6 @pictures
+show n @prove
+light n @guessing
+> And make sure that your user name is on the picture. Then it's clear that you did it yourself.
+light a @name
+note l "your name is on it" "good" @user
+light a l @yourself
+
+# lab_report/5 table | When it doesn't work
+columns look first at | the question | for example
+cells the protections | is one still on? | you forgot to turn it off
+cells the user | are you the right one? | sara, and not root
+cells the typing | a small mistake? | lab1 or labl
+> It will happen, and it is part of the lab. Don't change five things at once. Then you never know which one it was.
+light 1 @happen
+calc "change 1 thing, then try again" "warn" @five
+light 1 @know
+> Look at the usual three first. One: is a protection still on?
+cell 1 1 @three
+cell 1 2 @protection
+cell 1 3 @on
+> Two: are you the right user? And three: is there a small typing mistake? They love to hide.
+cell 2 1 @Two
+cell 2 2 @right
+cell 2 3 @user
+cell 3 1 @three
+cell 3 2 @small
+cell 3 3 @mistake
+mark 3 3 bad @hide
+> Does it still not work? Then write down what you tried, and what you think the reason is.
+calc "what I tried" "" @tried
+calc "why I think it fails" "" @reason
+> That is a real result, too. So an honest page is better than an empty one.
+calc "= a real result" "good" @result
+light 1 @honest
+
+# linux_basics/0 terminal | Three commands bring you everywhere
+> The security lab runs on Linux, and you work in the terminal. Where are you now? The command pwd shows your folder.
+light
+type "pwd" @now
+out "/home/sara" @folder
+note 1 "where am I?" "good" @folder
+> The command ls shows what is in it. With minus l, you also see the owner, the size, and the rights.
+type "ls -l" @ls
+out "-rw-r--r-- 1 sara staff 512 Dec 22 13:40 notes.txt" @l
+note 4 "rights, owner, size" "good" @owner
+> With cd, you go to another folder. This path begins with a slash, so it starts at the very top.
+type "cd /etc" @cd
+note 5 "/ = from the very top" "accent" @slash
+> Two dots mean one folder up. And this small wave, the tilde, is your home folder.
+type "cd .." @dots
+note 6 ".. = one folder up" "accent" @up
+type "cd ~" @wave
+note 7 "~ = your home" "accent" @home
+> You don't know a command? Then ask it. Man is short for manual, and man ls explains ls.
+type "man ls" @ask
+note 8 "the manual" "good" @manual
+light 8 @explains
+
+# linux_basics/2 terminal | Find it
+> Where did I put this file? find looks for files by their name, in a folder and in everything below it.
+type "find /home -name “*.txt”" @find
+note 1 "by the name" "good" @name
+light 1 @below
+> grep looks inside the files, for a word. Here, it's the word error, in the big diary of the system.
+type "grep “error” /var/log/syslog | tail -5" @grep
+note 2 "inside the file" "good" @inside
+light 2 @error
+> Do you see the thin line in the middle? That's the pipe. It sends the result of one command into the next one.
+light 2 @thin
+note 2 "| = into the next one" "accent" @pipe
+light 2 @next
+> So grep finds all the lines, and tail shows only the last 5.
+note 2 "only the last 5 lines" "good" @tail
+light 2 @5
+
+## table | Pack it: the letters of tar
+columns letter | it means | pack: tar czvf | unpack: tar xzvf
+cells c | create | c | –
+cells x | extract | – | x
+cells z | compress | z | z
+cells v | show me what you do | v | v
+cells f | the name of the file | f lab1.tar.gz | f lab1.tar.gz
+> The command tar packs a whole folder into one file. Its letters look like a secret code, but they are easy.
+light 1 @tar
+calc "tar czvf lab1.tar.gz lab1" "accent" @folder
+light 3 @easy
+> c means create, so you pack. x means extract, so you unpack.
+row 1 @create
+row 2 @extract
+calc "tar xzvf lab1.tar.gz" "accent" @unpack
+> z means compress: make it small. v means: show me what you do.
+row 3 @compress
+row 4 @show
+> And f stands before the name of the file. So for packing, you change only one letter, and you can unpack.
+row 5 @name
+mark 1 3 good @letter
+mark 2 4 good @unpack
+
+# linux_basics/4 terminal | Users and groups
+> The user root may do everything, even destroy the whole system. So you don't log in as root.
+type "whoami" @root
+out "sara" @everything
+note 2 "a normal user" "good" @log
+> You write sudo in front of one command, and only this one runs with all rights. Here, it makes a new user, Omar.
+type "sudo adduser omar" @sudo
+note 3 "sudo: only this command" "good" @only
+light 3 @Omar
+> With groupadd, you make a new group. And usermod puts a user into it.
+type "sudo groupadd lab" @groupadd
+type "sudo usermod -aG lab omar" @usermod
+light 5 @puts
+> Don't forget the small a. It means add. Without it, Omar loses all his other groups!
+note 5 "a = add" "good" @add
+note 5 "without a: other groups gone!" "bad" @loses
+> And the command id shows who somebody is, and in which groups.
+type "id omar" @id
+note 6 "who, and which groups?" "good" @groups
+
+# linux_basics/5 table | Your first evening with Linux
+columns step | do this | with
+cells 1 | make a folder, go in, check | mkdir, cd, pwd
+cells 2 | make a file, copy it | cp, with a new name
+cells 3 | look at both: owner? size? | ls -l
+cells 4 | count all .conf files in /etc | find, wc -l
+cells 5 | pack, delete, unpack | tar
+> First, make a folder for the week, go into it, and check with pwd that you are really there.
+row 1 @folder
+mark 1 3 good @pwd
+> Make a file with one line of text. Copy it, and give the copy a new name. Then look at both. Who owns them, and how large are they?
+cell 2 1 @file
+cell 2 2 @Copy
+cell 2 3 @new
+cell 3 1 @look
+cell 3 2 @owns
+cell 3 3 @large
+> Then find every file in etc whose name ends in conf, and count them.
+row 4 @find
+light 4 @count
+> At last, pack the folder with tar, delete it, and unpack it again. If the folder is back, you did it right.
+row 5 @pack
+light 5 @delete
+mark 5 2 good @back
+
+## terminal | Count, and don't panic
+> For counting, send the result into wc minus l. It counts the lines.
+type "find /etc -name “*.conf” | wc -l" @result
+note 1 "wc -l = count the lines" "good" @counts
+> You also see some lines with permission denied. Is something broken? No. A normal user may not open these folders.
+out "find: ‘/etc/ssl/private’: Permission denied" @denied
+note 2 "not a mistake!" "good" @No
+light 2 @normal
+> If the lines disturb you, send the error messages into dev null. That's the black hole of Linux.
+type "find /etc -name “*.conf” 2>/dev/null | wc -l" @send
+note 3 "2>/dev/null = errors away" "accent" @null
+light 3 @hole
+> And use the key Tab. It writes long names for you, and it never makes a typing mistake.
+light 3 @Tab
+note 3 "Tab: fewer mistakes" "good" @never
+
+# linux_permissions/2 table | The same letters on a folder
+columns letter | on a folder, you may | without it
+cells r | see the list of names | you must know the name
+cells w | make and delete files | nothing new, nothing gone
+cells x | go in, and open a file | the door is closed
+> For a folder, the same letters mean something else. With r, you may see the list of names, and no more.
+light 1 @letters
+cell 1 1 @r
+cell 1 2 @list
+cell 1 3 @more
+> With x, you may go in. And you can open a file, if you know its name.
+cell 3 1 @x
+cell 3 2 @go
+cell 3 3 @open
+> And with w, you may make new files, and delete old ones.
+cell 2 1 @w
+cell 2 2 @make
+cell 2 3 @delete
+
+## board | The surprise
+box f .5 .12 960 130 | the folder: Omar has w and x {"kind":"warn"}
+box s .27 .6 600 130 | secret.txt | Omar: no rights at all {"kind":"good"}
+box o .76 .6 480 130 | Omar | can't even read it
+> Now comes the surprise. Here is your secret file. Omar has no rights on it, and can't even read it.
+light s @secret
+light o @Omar
+arrow o s "read" @read
+note s "read? no" "good" @read+0.5
+> Can Omar delete it? Yes! For that, you need no rights on the file itself.
+note s "delete? yes!" "bad" @Yes
+light s @itself
+> You only need w and x on the folder. The folder is a list of names, and deleting takes a name off the list.
+light f @folder
+arrow o f "" @folder
+hide s @takes
+note s "" @takes
+> So for a secret file, always look at the rights of the folder, too.
+light s f @secret
+light f @rights
+
+# linux_permissions/4 table | The umask takes rights away
+columns umask | a new file asks for | it gets | a new folder gets
+cells 022 | 666 | 644 | 755
+cells 077 | 666 | 600 | 700
+> Where do the rights of a new file come from? A program asks for 666. So everybody may read and write.
+light 1 @rights
+cell 1 2 @666
+mark 1 2 warn @everybody
+> Then comes the umask, and it takes some of them away. With 022, the group and the others lose the right to write.
+cell 1 1 @umask
+light 1 @group
+calc "2 = write: gone" "warn" @write
+> So a new file gets 644. And a new folder gets 755.
+cell 1 3 @644
+cell 1 4 @755
+> With 077, everybody except you loses everything. Then a file gets 600.
+cell 2 1 @077
+cell 2 2 @everybody
+cell 2 3 @600
+cell 2 4 @600+0.5
+mark 2 3 good @600+0.8
+
+## terminal | Try it with two files
+> Ask for your umask. Then make one file, change the umask to 077, and make a second file.
+type "umask" @Ask
+out "0022" @umask
+type "touch a.txt && umask 077 && touch b.txt" @make
+light 3 @second
+> Now look at both. The first one has 644, and everybody may read it.
+type "ls -l a.txt b.txt" @look
+out "-rw-r--r-- 1 sara sara 0 Dec 22 10:40 a.txt" @first
+note 5 "644: all may read" "warn" @everybody
+> The second one has 600. It belongs to you alone.
+out "-rw------- 1 sara sara 0 Dec 22 10:40 b.txt" @second
+mark 6 good @600
+note 6 "600: only you" "good" @alone
+
+# linux_permissions/5 terminal | A right for just one person
+> One owner, one group, and the rest. Sometimes that isn't enough. Huda is not in the group, but needs to read this one file.
+type "ls -l report.txt" @owner
+out "-rw-r----- 1 sara lab 1840 Dec 22 10:15 report.txt" @group
+note 2 "Huda: not in the group" "warn" @Huda
+> So you use an access control list. It gives a right to a single person. Here, user Huda gets the letter r.
+type "setfacl -m u:huda:r report.txt" @access
+note 3 "u = user, r = read" "good" @single
+light 3 @letter
+> In the long list, a small plus sign stands behind the letters. It tells you: there is more.
+type "ls -l report.txt" @list
+out "-rw-r-----+ 1 sara lab 1840 Dec 22 10:15 report.txt" @plus
+note 5 "+ = there is more" "accent" @tells
+> And getfacl shows you everything. There is Huda, with the right to read.
+type "getfacl report.txt" @getfacl
+out "user:huda:r--" @Huda
+mark 7 good @read
+
+# linux_permissions/6 table | Play with the rights
+columns step | do this | what you should see
+cells 1 | user omar, group team | only you are in the group
+cells 2 | file: 640, group team | omar: Permission denied
+cells 3 | omar into the group | it still doesn't work!
+cells 4 | omar logs in again | now it works
+cells 5 | folder without x | you can't open the file
+cells 6 | folder without r | it opens, if you know the name
+cells 7 | umask 077, new file | 600
+> Make a user omar and a group team, but put only yourself into it. Then make a file with 640 for this group.
+row 1 @user
+cell 2 1 @file
+cell 2 2 @640
+> Now read it as omar. You see: Permission denied. Good, that's the plan!
+cell 2 3 @denied
+mark 2 3 good @plan
+> Then put omar into the group. And it still doesn't work! This surprises many students.
+cell 3 1 @put
+cell 3 2 @group
+cell 3 3 @still
+mark 3 3 warn @surprises
+> Omar must log in again first, because Linux only reads the groups at the login. Write that into your report.
+row 4 @again
+light 4 @login
+mark 4 3 good @report
+> Take the x away from a folder, and you can't open a file in it. Give it back, and take the r away. Now you can still open it, if you know its name.
+row 5 @x
+cell 6 1 @back
+cell 6 2 @r
+cell 6 3 @open
+mark 6 3 warn @name
+> At last, change the umask to 077, make a new file, and look at its rights. Only you are left.
+cell 7 1 @umask
+cell 7 2 @077
+cell 7 3 @rights
+mark 7 3 good @Only
+

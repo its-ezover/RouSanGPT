@@ -18,7 +18,8 @@
     {
       "title": "The extended Euclidean algorithm",
       "slides": [
-        "Ch02-Number Theory.pdf#25"
+        "Ch02-Number Theory.pdf#25",
+        "Ch02-Number Theory.pdf#24"
       ],
       "picture": "course_slide",
       "inputs": [],
@@ -40,7 +41,10 @@
     },
     {
       "title": "The table for {a} and {b}",
-      "slides": [],
+      "slides": [
+        "Ch02-Number Theory.pdf#27",
+        "Ch02-Number Theory.pdf#26"
+      ],
       "picture": "anim_explainer:extended_euclid",
       "inputs": [
         "{a}",
@@ -82,6 +86,21 @@
         "b times y leaves 1: y is the inverse"
       ],
       "narration": "How does that give us an inverse? The table gave us {check}. Now work modulo {a}, which means: divide by {a} and keep only the remainder. The first part is a multiple of {a}, so its remainder is 0 and it disappears. What is left says that {b} times {y} leaves a remainder of {gcd}. When that remainder is 1, y is the inverse of {b} modulo {a}: here, {y} (if y is negative, add {a}). RSA finds its private exponent d in just this way."
+    },
+    {
+      "title": "The inverse of 11 modulo 26",
+      "slides": [
+        "Ch02-Number Theory.pdf#28"
+      ],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [
+        "Rule: y = y1 − q · y2",
+        "The last y is the inverse: −7, that is 19"
+      ],
+      "narration": "This is the typical question in an exam: find the multiplicative inverse of 11 in Z26. Start with r1 = 26, r2 = 11, y1 = 0 and y2 = 1. In every line, divide r1 by r2, and calculate y = y1 − q · y2. Then move everything one place to the left. 26 / 11 is 2, rest 4, and y = 0 − 2 · 1 = −2. 11 / 4 is 2, rest 3, and y = 1 − 2 · (−2) = 5. 4 / 3 is 1, rest 1, and y = −2 − 1 · 5 = −7. 3 / 1 is 3, rest 0: stop. The gcd is 1, so there is an inverse, and it is −7. We want a number from 0 to 25, so we add 26: 19. The check takes ten seconds: 11 · 19 = 209 = 8 · 26 + 1."
     },
     {
       "title": "Summary: extended Euclid and inverses",

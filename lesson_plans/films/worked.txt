@@ -1,0 +1,583 @@
+Worked examples, line by line, and a few animations for sections that had none. The tables come from the app's
+own calculators (the line "table <kind> | input | ..."), so their numbers are always right.
+
+# packet_delay/3 table | The four delays, with numbers
+columns delay | calculation | time
+cells processing | check, and look up | almost 0
+cells queueing | depends on the traffic | 0 to very long
+cells transmission | 1000 bits / 1 Mbps | 1 ms
+cells propagation | 2000 km / 200,000 km per s | 10 ms
+> A packet of 1000 bits, on a link of 1 megabit per second and 2000 kilometers. What takes how long?
+calc "L = 1000 bits, R = 1 Mbps, d = 2000 km" @1000
+> Processing is so fast that we leave it out. And queueing depends on the others: here, nobody is waiting.
+row 1 @Processing
+row 2 @queueing
+> Transmission is L divided by R: 1000 bits, divided by a million bits per second. That is 1 millisecond.
+row 3 @Transmission
+mark 3 3 "good" @millisecond
+> Propagation is the distance divided by the speed of the signal: 10 milliseconds.
+row 4 @Propagation
+mark 4 3 "good" @milliseconds
+> A faster link makes only the first of these two shorter. The trip stays 10 milliseconds, whatever you pay.
+calc "together: 11 ms" @trip
+
+# circuit_switching/2 network | 10 users, or 35?
+set {"chart":{"values":[2.5,9.7,18.4,22.5,20,13.8,7.6,3.5,1.4,0.5,0.1,0.03,0.01],"labels":["0","1","2","3","4","5","6","7","8","9","10","11","12"],"title":"percent of the time","unit":"","bars":true,"wide":1560,"top":34}}
+> A link of 1 megabit per second. Each user needs 100 kilobits, but only 10 percent of the time.
+rule "each user: 100 kbps, 10% of the time" @100
+> With circuit switching, 10 users fit, and that's it.
+rule "1 Mbps / 100 kbps = 10 users" @10
+> With packet switching, let's try 35 users. Usually, about 3 or 4 of them send at the same moment.
+rule "how many of the 35 users send at once?" @35
+chart 5 1.8 @Usually
+event 4 "usually" "good" @same
+> Sometimes it is 7 or 8. That still fits.
+chart 10 1.8
+> The link is too full only when more than 10 of them send. You can hardly see these bars: together, 0.0004.
+chart 13 1
+event 12 "too many" "bad" @full
+rule "all of these: 0.0004" @together
+> So 35 users can share a link that was made for 10, and almost nobody will ever notice.
+rule "35 users, not just 10" @share
+
+# persistent_http/9 table | The four ways, compared
+columns way | round trips | time
+cells one after the other | 11 x 2 | 2200 ms
+cells 5 at the same time | 2 + 2 + 2 | 600 ms
+cells persistent | 2 + 10 | 1200 ms
+cells persistent, pipelined | 2 + 1 | 300 ms
+> A page with 10 images. A round trip takes 100 milliseconds, and the files are so small that we don't count them. How long does it take?
+calc "1 page + 10 images"
+calc "1 page + 10 images, RTT = 100 ms" @100
+calc "1 page + 10 images, RTT = 100 ms, files: 0 ms" @small
+> Without persistent connections, each of the 11 objects costs two round trips. That makes 2200 milliseconds.
+cell 1 1 @Without
+cell 1 2 @11
+cell 1 3 @2200
+> With 5 connections at the same time: two for the page, two for five images, and two for the other five. 600.
+cell 2 1 @5
+cell 2 2 @page
+cell 2 3 @600
+> On one persistent connection: two for the page, and then only one for each image. 1200.
+cell 3 1 @persistent
+cell 3 2 @page
+cell 3 3 @1200
+> And with pipelining, one round trip is enough for all the images. 300 milliseconds, that's more than seven times faster.
+cell 4 1 @pipelining
+cell 4 2 @one
+cell 4 3 @300
+mark 4 3 "good" @faster
+
+# dns/1 network | Nobody has to know everything
+node root server .5 .1 | root server
+node com server .12 .54 | .com
+node org server .5 .54 | .org
+node edu server .88 .54 | .edu
+node ama server .02 1 | amazon.com
+node yah server .24 1 | yahoo.com
+node pbs server .5 1 | pbs.org
+node uma server .76 1 | umass.edu
+node nyu server .99 1 | nyu.edu
+link root com
+link root org
+link root edu
+link com ama
+link com yah
+link org pbs
+link edu uma
+link edu nyu
+> One server for all the names in the world? When it breaks, the whole Internet has no names any more. So the work is shared.
+light root
+note root "broken!" "bad" @breaks
+note root "" @shared
+light root com org edu @shared
+> At the top are the root servers. They only know who is responsible for com, for org, for edu and so on.
+light root
+light root com org edu root-com root-org root-edu @responsible
+> These are the top-level domain servers. The one for edu knows the servers of all the universities.
+light edu uma nyu edu-uma edu-nyu
+> And at the bottom, each organization has its own authoritative server. Only this one knows the real addresses.
+light ama yah pbs uma nyu
+> So every server only has to know the next one below it.
+send root edu "?" @every
+send edu uma "?" @next
+> And one big server would have more problems: all the questions of the world would arrive there, and for most people it would be far away.
+light root @big
+broadcast root "?" {"kind":"warn"} @questions
+note root "too much work" "bad" @arrive
+light ama nyu @far
+
+# p2p_file_distribution/3 table | For 10, 100 and 1000 people
+columns people | the server alone | with P2P
+cells 10 | 7,500 s | 7,500 s
+cells 100 | 50,000 s | 11,538 s
+cells 1,000 | 500,000 s | 14,563 s
+> A file of 15 gigabits. The server can send 30 megabits per second. Each peer can download 2, and upload 1.
+calc "file: 15 Gb" @15
+calc "file: 15 Gb, server: 30 Mbps" @30
+calc "file: 15 Gb, server: 30 Mbps, each peer: 2 down, 1 up" @2
+> With 10 people, both ways take 7500 seconds. Here, the slow download of the people is the limit.
+row 1 @10
+> With 100 people, the server alone needs 50,000 seconds. With P2P, it is not even a quarter of that.
+cell 2 1 @100
+cell 2 2 @50,000
+cell 2 3 @quarter
+> With 1000 people, the server alone would need almost 6 days. With P2P, it only takes a little longer than before, because every new peer helps.
+cell 3 1 @1000
+cell 3 2 @days
+cell 3 3 @little
+mark 3 3 "good" @helps
+
+# tcp_rtt_timeout/3 table | Five samples, worked out
+table tcp_rtt | 106, 120, 140, 90, 115 | 100 | 5 | 0.125 | 0.25 {"only":[2,4,3,5],"names":["sample","estimate","deviation","timeout"]}
+> TCP starts here with an estimate of 100 milliseconds, and a deviation of 5. Then the first sample comes: 106.
+calc "start: estimate 100, deviation 5" @estimate
+cell 1 1 @106
+> The estimate moves a little: 100.75. The deviation, too: 5.25. The timeout is the estimate plus 4 deviations.
+cell 1 2 @100.75
+cell 1 3 @5.25
+cell 1 4 @plus
+calc "timeout = 100.75 + 4 x 5.25 = 121.75" @plus
+> Then come 120 and 140. The samples jump, so the deviation grows, and the timeout goes up to about 171.
+row 2 @120
+row 3 @140
+mark 3 4 "warn" @timeout
+> 90 is a jump, too, only downwards. So the timeout stays high.
+row 4 @90
+> With 115, it gets calmer. The timeout comes down again, to about 165.
+row 5 @115
+mark 5 4 "good" @165
+
+# ip_subnetting/5 table | All about 200.23.16.42/23
+columns | the last two bytes, in bits | as an address
+cells address | 00010000 00101010 | 200.23.16.42
+cells mask | 11111110 00000000 | 255.255.254.0
+cells network | 00010000 00000000 | 200.23.16.0
+cells broadcast | 00010001 11111111 | 200.23.17.255
+> A typical exam question: a computer has the address 200.23.16.42/23. What is its network, and how many hosts fit into it?
+row 1 @200.23.16.42/23
+> The mask has 23 ones, and then 9 zeros. The first two bytes are all ones, so we only look at the last two.
+cell 2 1 @mask
+cell 2 2 @23
+cell 2 3 @last
+> Now address and mask. Where the mask has a 0, everything becomes 0. That is the network: 200.23.16.0.
+row 3 @becomes
+mark 3 3 "good" @network
+> Put a 1 in all 9 host places, and you get the broadcast address: 200.23.17.255.
+row 4 @9
+mark 4 3 "good" @broadcast
+> In between is room for 2^9 - 2 hosts. That is 510.
+calc "2^9 - 2 = 510 hosts" @2^9
+
+# dijkstra/2 table | The same as a table
+table dijkstra_table {"names":["step","done","v","w","x","y","z"]}
+> In the exam, you write it as a table. Each cell says how much it costs so far, and who is the router before it.
+calc "2,u  means:  cost 2, coming from u" @cell
+> Step 0: from u, v costs 2, w costs 5, and x costs 1. For y and z, we know nothing yet.
+row 1 @Step
+mark 1 5 "good" @x
+> x is the smallest, so it is done. Over x, w costs only 4, and y costs 2.
+row 2 @smallest
+mark 2 4 @4
+mark 2 6 @2
+> Now v and y both have 2. This time we take v, and nothing changes. The result will be the same.
+row 3 @take
+> Then y. Over y, w goes down to 3, and z costs 4.
+row 4 @y#1
+mark 4 4 @3
+mark 4 7 @4
+> At last w, and z. Now everybody is done.
+row 5 @w
+row 6 @z
+calc "v 2, w 3, x 1, y 2, z 4" @done
+
+# error_detection/3 table | CRC: a division, worked out
+columns  | bits
+cells the data, and 3 zeros | 101110000
+cells the generator | 1001_____
+cells XOR | __1010000
+cells the generator again | __1001___
+cells XOR | ____11000
+cells and again | ____1001_
+cells XOR | _____1010
+cells and again | _____1001
+cells what is left | ______011
+> CRC finds much more. Both sides know a generator, here the bits 1001. The sender has the data 101110, and adds 3 zeros.
+row 1 @data
+> Now it divides, but only with XOR: write the generator under the first 1. Equal bits give 0, and different bits give 1.
+row 2 @write
+row 3 @Equal
+> Go to the next 1, and do the same again.
+row 4 @next
+row 5 @same
+> And again, until only 3 bits are left.
+row 6 @again
+row 7 +1.2
+row 8 +2
+row 9 +2.8
+> These bits are the CRC: 011. They take the place of the 3 zeros.
+mark 9 2 "good" @CRC
+calc "sent: 101110 011" @place
+> The receiver divides everything by the same generator. If the remainder is 0, all is well. If not, something broke on the way.
+calc "101110011 / 1001: the remainder is 0" @remainder
+
+# packet_scheduling/3 board | WFQ: a bigger share for the important ones
+box q1 .5 .1 1500 90 | they arrive: 1 (A), 2 (B), 3 (A), 4 (A), 5 (B) {"size":34}
+box a .14 .55 240 120 | 1 | class A {"hidden":true,"kind":"accent"}
+box b .32 .55 240 120 | 3 | class A {"hidden":true,"kind":"accent"}
+box c .5 .55 240 120 | 2 | class B {"hidden":true,"kind":"good"}
+box d .68 .55 240 120 | 4 | class A {"hidden":true,"kind":"accent"}
+box e .86 .55 240 120 | 5 | class B {"hidden":true,"kind":"good"}
+> Round robin treats all classes in the same way. But what if one of them should get more? Then it gets a weight.
+light q1
+note q1 "A and B: the same" "" @same
+note q1 "A: weight 2,  B: weight 1" "" @weight
+> Class A has the weight 2, and class B has 1. So two packets of A go, and then one of B.
+light
+show a @two
+show b @A#2
+show c @B#2
+> And again from the front. A has only one left, and B follows.
+show d @one
+show e @follows
+> So A gets twice as much of the link, but B never has to starve.
+light a b d @twice
+light c e @B
+
+# divisibility_gcd/3 table | The gcd of 710 and 310
+table gcd | 710 | 310 {"names":["a","b","fits","left over"]}
+> Now two bigger numbers: 710 and 310. 310 fits 2 times into 710, and 90 is left over.
+cell 1 1 @710
+cell 1 2 @310
+cell 1 3 @fits
+cell 1 4 @90
+> Everything moves one place to the left. 90 fits 3 times into 310, and 40 is left over.
+fly 1 2 2 1 @moves
+fly 1 4 2 2 @place
+cell 2 3 @fits
+cell 2 4 @40
+> Again: 40 fits 2 times into 90, and 10 is left over.
+fly 2 2 3 1 @Again
+fly 2 4 3 2 +0.4
+cell 3 3 @fits
+cell 3 4 @10
+> 10 fits exactly 4 times into 40. Nothing is left, so we stop.
+fly 3 2 4 1
+fly 3 4 4 2 +0.4
+cell 4 3 @exactly
+cell 4 4 @Nothing
+> The last number we divided by is the answer: 10.
+mark 4 2 "good" @last
+calc "gcd(710, 310) = 10" @answer
+
+# extended_euclid_inverse/1 table | The table for 1759 and 550
+table extended_euclid | 1759 | 550 {"only":[2,3,4,5],"names":["r","q","x","y"]}
+> Every line says the same thing: r is 1759 times x, plus 550 times y. The first two lines are easy to write down.
+calc "r = 1759 · x + 550 · y" @r
+row 1 @first
+row 2 @two
+> Now divide: 550 fits 3 times into 1759, and 109 is left over.
+cell 3 2 @fits
+cell 3 1 @109
+> For x and y, calculate: two lines above, minus 3 times the line above. So x is 1, and y is -3.
+cell 3 3 @So
+cell 3 4 @-3
+calc "x = 1 - 3 · 0 = 1     y = 0 - 3 · 1 = -3" @minus
+> All the other lines are made in the same way.
+row 4 @other
+row 5 +1.1
+row 6 +2
+> Here r is 1, so the greatest common divisor is 1. And the line tells us how to build it.
+mark 6 1 "good" @1
+calc "1 = 1759 · (-111) + 550 · 355" @build
+> So 355 is the inverse of 550, modulo 1759.
+mark 6 4 "good" @355
+
+# fermat_euler/1 table | Is it true for 7 and 19?
+table modular_power | 7 | 18 | 19 {"names":["bit of 18","square","times 7","result"]}
+> Let's test Fermat: 7 to the power 18, modulo 19. The answer should be 1.
+calc "7^18 mod 19 = ?" @7
+> We go through the bits of 18: 1, 0, 0, 1, 0. For the first one, we start with 7.
+calc "18 = 1 0 0 1 0" @bits
+row 1 @start
+> The next bit is 0, so we only square. 49 modulo 19 is 11.
+row 2 @square
+> 0 again: 121 modulo 19 is 7.
+row 3 @121
+> Now a 1. The square is 11, and times 7, that is 77. The remainder is 1!
+row 4 @square
+mark 4 4 "good" @remainder
+> The last bit is 0, and 1 times 1 stays 1. Fermat was right.
+row 5 @0
+calc "7^18 mod 19 = 1" @Fermat
+
+# miller_rabin/2 table | 1729 takes the test
+columns step | power | mod 1729
+cells 0 | 671^27 | 1084
+cells 1 | squared | 1065
+cells 2 | squared again | 1
+> Is 1729 a prime? 1728 is 27 times 2 to the power 6. So we start with 27, and take the random number 671.
+calc "1728 = 27 · 2^6" @1728
+cell 1 1 @start
+cell 1 2 @671
+> 671 to the power 27 leaves 1084. A prime could show 1 here, or 1728. This is neither, so we go on, and square.
+cell 1 3 @leaves
+mark 1 3 @neither
+> 1065. Again, that is not a good sign.
+row 2 @1065
+mark 2 3 @good
+> And now a 1! But the number before it was not 1728. With a prime, that can never happen.
+row 3 @now
+mark 3 3 "bad" @1#1
+mark 2 3 "bad" @before
+light 2 3 @prime
+calc "1065 is not 1728" "bad" @never
+> So 1729 is certainly composite, although we don't know its divisors.
+calc "1729 is composite" @composite
+
+# polynomial_arithmetic/3 table | Multiplying two polynomials
+table gf2n_multiply | x^5 + x^2 + x | x^7 + x^4 + x^3 + x^2 + x {"only":[1,2,3],"names":["step","value","a 1 fell out?"]}
+> We multiply this polynomial by x^5 + x^2 + x. First we make a list: once, times x, times x^2, and so on.
+row 1 @list
+calc "x^5 + x^2 + x  times  1001 1110" @multiply
+> Times x means: shift to the left. Here a 1 has fallen out, so we XOR with 0001 1011.
+row 2 @shift
+> Shift again. This time only a 0 fell out, so there is nothing more to do.
+row 3 @again
+> And on it goes, up to x^5.
+row 4 @on
+row 5 +1
+row 6 @x^5
+> We only need three lines of this list: x, x^2 and x^5.
+mark 2 2 "good" @x
+mark 3 2 "good" @x^2
+mark 6 2 "good" @x^5
+> XOR them, and there is the result: x^5 + x^3 + x^2 + x + 1.
+calc "0010 1111  =  x^5 + x^3 + x^2 + x + 1" @result
+
+# aes_mixcolumns/2 table | One column, with real numbers
+table aes_mixcolumns | 87 6E 46 A6 {"only":[2,3,4],"names":["line of the matrix","multiply, then XOR","new byte"]}
+> A real column: 87, 6E, 46 and A6. The first line of the matrix is 2, 3, 1, 1.
+calc "87   6E   46   A6" @87
+cell 1 1 @2
+> Each byte is multiplied by its number, and the four results are XORed. Out comes 47.
+cell 1 2 @multiplied
+cell 1 3 @47
+> The next line of the matrix is the same, but moved by one place. Now the same bytes give 37.
+cell 2 1 @next
+cell 2 2 @bytes
+cell 2 3 @37
+> And the last two lines give 94, and ED.
+row 3 @94
+row 4 @ED
+> So four bytes went in, and four completely new ones came out.
+calc "47   37   94   ED" @new
+
+# prng_algorithms/1 table | A generator that repeats itself
+table lcg | 7 | 0 | 32 | 1 | 10 {"only":[2,3,4],"names":["X","calculate","next X"],"first":5}
+> The oldest generators are very simple: multiply, and take the remainder. Here: times 7, modulo 32. We start with 1.
+calc "next X  =  7 · X mod 32" @times
+cell 1 1 @start
+> 7 times 1 is 7.
+cell 1 2 @times
+cell 1 3 @7#2
+> 7 times 7 is 49, and modulo 32, that is 17.
+fly 1 3 2 1
+cell 2 2 @49
+cell 2 3 @17
+> 17 gives 23.
+fly 2 3 3 1
+cell 3 2 +0.9
+cell 3 3 @23
+> And 23 gives 1. But we have started with 1! So after only 4 numbers, everything begins again.
+fly 3 3 4 1
+cell 4 2 +0.9
+cell 4 3 @1
+mark 4 3 "bad" @started
+mark 1 1 "bad" @started
+light 1 @everything
+> With better numbers, the circle is longer. But there's a second problem.
+row 5 @longer
+calc "and it's predictable" "bad" @second
+
+# prng_algorithms/3 table | Blum Blum Shub
+table bbs | 383 | 503 | 101355 | 10 {"names":["i","X","bit"],"first":6}
+> And here is a safe one, with a funny name: Blum Blum Shub. It needs two secret primes, here 383 and 503.
+calc "Blum Blum Shub" "good" @Blum
+calc "n = 383 · 503 = 192649" @383
+> The first X is the seed, squared, modulo n. Our seed is 101355.
+row 1 @squared
+calc "101355² mod 192649 = 20749" @101355
+> Then we square again and again. From each number, only the last bit goes out: 1 when it is odd, and 0 when it is even.
+row 2 @square
+calc "n = 383 · 503 = 192649" @square
+row 3 @again#2
+mark 2 3 @1
+mark 3 3 @odd
+> Two even numbers now: two zeros. And then a 1 again.
+row 4 @even
+row 5 @two#2
+row 6 @1
+> Who wants to guess the next bit must split n into its two primes. With large primes, nobody can do that.
+mark 6 3 "good" @bit
+calc "bits: 1 1 0 0 1 ..." @bit
+
+# rc4/3 table | The key mixes the table
+table rc4_init | 1 2 3 6 | 1 2 2 2 | 8 {"only":[1,2,4],"names":["i","j","the table S after the swap"]}
+> Before the first byte, the key mixes the table. At the start it is in order: 0, 1, 2, up to 7. The key here is 1, 2, 3, 6.
+calc "S = 0 1 2 3 4 5 6 7" @order
+calc "key = 1 2 3 6" @key#2
+> Each line is one swap. i goes through all the places, one by one. And j jumps around, because of the key.
+calc "new j  =  j + S[i] + key[i]  mod 8" @Each
+row 1 @line
+row 2 @swap
+row 3 @goes
+row 4 @places
+row 5 @one#2
+row 6 @j
+row 7 @jumps
+row 8 @key
+> In the end, every number is still there exactly once. But the order depends on the whole key.
+mark 8 3 "good" @order
+
+# rsa/2 table | Which number undoes the 3?
+columns d | 3 · d | mod 40
+cells 7 | 21 | 21
+cells 13 | 39 | 39
+cells 27 | 81 | 1
+> We take e = 3, and phi of n is 40. Now we need d: 3 times d must leave 1, modulo 40.
+calc "3 · d mod 40 = 1" @3#2
+> Is it 7? That gives 21. No.
+row 1 @7
+> 13? That is 39. Close, but no.
+row 2 @13
+> 27? 81 is two times 40, and 1 is left. That's it!
+row 3 @81
+mark 3 3 "good" @left
+calc "d = 27" @That's
+> Nobody has to guess. The extended Euclidean algorithm finds it at once, even for numbers with hundreds of digits.
+mark 3 1 "good" @finds
+
+# rsa/3 table | Locking the message 9
+table modular_power | 9 | 3 | 55 {"names":["bit of 3","square","times 9","result"]}
+> A stranger wants to send you the number 9. Your public key is 3 and 55. So the stranger calculates 9 to the power 3, modulo 55.
+calc "9^3 mod 55 = ?" @calculates
+> 3 has two bits: 1 and 1. The first one: start with 9.
+row 1 @start
+> The second one: 81 modulo 55 is 26. Times 9 is 234, and modulo 55, that is 14.
+cell 2 1 @second
+cell 2 2 @26
+cell 2 3 @234
+cell 2 4 @14
+mark 2 4 "good" @14
+> So 14 goes over the line. Who sees it learns nothing.
+calc "c = 14" @14
+
+# rsa/4 table | Opening it again
+table modular_power | 14 | 27 | 55 {"names":["bit of 27","square","times 14","result"]}
+> You get 14, and you know the secret d: 27. So calculate 14 to the power 27, modulo 55.
+calc "14^27 mod 55 = ?" @calculate
+> 27 has five bits: 1, 1, 0, 1, 1. For the first one, start with 14.
+calc "27 = 1 1 0 1 1" @bits
+row 1 @start
+> A 1: square, and times 14. That is 49.
+row 2 @square
+> A 0: only square. 36.
+row 3 @square
+> Two more ones: 49, and then 9. The message is back!
+row 4 @49
+row 5 @9
+mark 5 4 "good" @message
+calc "m = 9" @back
+
+# rsa_computation/2 table | The course's example, in ten lines
+table modular_power | 7 | 560 | 561 {"names":["bit of 560","square","times 7","result"]}
+> 7 to the power 560, modulo 561. That sounds like 559 multiplications. But 560 has only ten bits, so ten lines are enough.
+calc "7^560 mod 561 = ?" @7
+calc "559 multiplications?" "warn" @559
+calc "560 = 1 0 0 0 1 1 0 0 0 0" @ten
+> The first bit is 1: start with 7. Then come three zeros, so we only square, three times.
+row 1 @start
+row 2 @zeros
+row 3 @zeros+1
+row 4 @only
+> Two ones: square, and times 7, both times.
+row 5 @square
+row 6 @times
+> And four zeros at the end: 298, 166, 67, and 1.
+row 7 @298
+row 8 @166
+row 9 @67
+row 10 @1
+mark 10 4 "good" @1
+> 9 squares and 2 multiplications, and no number was ever longer than six digits.
+calc "7^560 mod 561 = 1" @squares
+
+# transposition_ciphers/1 board | Rail fence: a zigzag
+set {"area":[130,200,1660,600]}
+grid r .02 .2 .0436 .24 64 84 | m _ e _ m _ a _ t _ r _ h _ t _ g _ p _ r _ y | _ e _ t _ e _ f _ e _ t _ e _ o _ a _ a _ t _ {"hidden":true,"size":36}
+box o1 .28 .85 780 100 | MEMATRHTGPRY {"hidden":true,"kind":"accent","size":44}
+box o2 .76 .85 700 100 | ETEFETEOAAT {"hidden":true,"kind":"good","size":44}
+> Rail fence is the easiest one. Write the text in a zigzag over two lines: one letter up, one letter down.
+show r1 +0.6
+show r25 +0.8
+show r3 +1.0
+show r27 +1.2
+show r5 +1.4
+show r29 +1.6
+show r7 +1.8
+show r31 +2.0
+show r9 +2.2
+show r33 +2.4
+show r11 +2.6
+show r35 +2.8
+show r13 +3.0
+show r37 +3.2
+show r15 +3.4
+show r39 +3.6
+show r17 +3.8
+show r41 +4.0
+show r19 +4.2
+show r43 +4.4
+show r21 +4.6
+show r45 +4.8
+show r23 +5.0
+> Then read it line by line. First the upper line,
+light r1 r3 r5 r7 r9 r11 r13 r15 r17 r19 r21 r23 o1
+show o1 @line#2
+> and then the lower one.
+light r25 r27 r29 r31 r33 r35 r37 r39 r41 r43 r45 o2
+show o2
+> No letter has changed. Only the order is new. And with two lines, there is nothing to guess: it is broken at once.
+light
+note o1 "only the order is new" "" @order
+note o2 "broken at once" "bad" @broken
+
+# transposition_ciphers/2 board | Row transposition: columns in the order of the key
+set {"area":[130,190,1660,620]}
+grid k .07 .06 .07 0 100 74 | 4 3 1 2 5 6 7 {"kind":"warn","size":38}
+grid m .07 .24 .07 .155 100 84 | a t t a c k p | o s t p o n e | d u n t i l t | w o a m x y z {"hidden":true,"size":38}
+box t1 .8 .14 560 84 | TTNA {"hidden":true,"kind":"accent","size":42}
+box t2 .8 .31 560 84 | APTM {"hidden":true,"kind":"accent","size":42}
+box t3 .8 .48 560 84 | TSUO {"hidden":true,"kind":"accent","size":42}
+box t4 .8 .7 560 130 | AODW COIX KNLY PETZ {"hidden":true,"kind":"accent","size":40}
+> A stronger one: write the message into a rectangle, line by line. The key gives every column a number.
+show m1 m2 m3 m4 m5 m6 m7 @line#1
+show m8 m9 m10 m11 m12 m13 m14 +2
+show m15 m16 m17 m18 m19 m20 m21 +2.7
+show m22 m23 m24 m25 m26 m27 m28 +3.4
+light k1 k2 k3 k4 k5 k6 k7 @key
+> Now read the columns, in the order of the numbers. Column 1 comes first: T, T, N, A.
+light k3 m3 m10 m17 m24 t1 @1
+show t1 @T
+> Then column 2: A, P, T, M. And column 3: T, S, U, O.
+light k4 m4 m11 m18 m25 t2 @2
+show t2 @A
+light k2 m2 m9 m16 m23 t3 @3
+show t3 @S
+> And so on, up to the last one. The letters are all still there, only their places have changed.
+light k1 m1 m8 m15 m22 k5 m5 m12 m19 m26 k6 m6 m13 m20 m27 k7 m7 m14 m21 m28 t1 t2 t3 t4
+show t4 +0.8
+light @letters
+> You can do it twice. Then the pattern of the columns is gone, and it is much harder to break.
+light t1 t2 t3 t4 @twice

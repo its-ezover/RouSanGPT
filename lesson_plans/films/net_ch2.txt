@@ -1,0 +1,1456 @@
+# app_architectures/0 board | Apps that need a network
+grid m .13 .1 .247 .24 380 100 | email the~web text~messages remote~login | file~sharing games stored~video phone~calls | video~meetings social~networks search _
+> How many of these did you use today? Email, the web, text messages, or a login on a computer that is far away.
+light m1 m2 m3 m4 @today
+light m4 @login
+> You share files from person to person, you play with others, and you watch films on YouTube, Hulu or Netflix.
+light m5 @share
+light m6 @play
+light m7 @films
+> You make calls with Skype, you meet in Zoom, you visit social networks, and you search. All of these are network apps.
+light m8 @Skype
+light m9 @Zoom
+light m10 @social
+light m11 @search
+light @All
+## board | Where does your program run?
+box ta .14 .04 380 84 | your laptop {"kind":"accent"}
+box tr .5 .04 380 84 | a router {"kind":"warn"}
+box tb .86 .04 380 84 | the web server {"kind":"accent"}
+box a5 .14 .22 380 84 | application
+box a4 .14 .37 380 84 | transport
+box a3 .14 .52 380 84 | network
+box a2 .14 .67 380 84 | data link
+box a1 .14 .82 380 84 | physical
+box r3 .5 .52 380 84 | network
+box r2 .5 .67 380 84 | data link
+box r1 .5 .82 380 84 | physical
+box b5 .86 .22 380 84 | application
+box b4 .86 .37 380 84 | transport
+box b3 .86 .52 380 84 | network
+box b2 .86 .67 380 84 | data link
+box b1 .86 .82 380 84 | physical
+> Now you want to write such an app. Your programs run on the end systems, and they talk over the network.
+light a5 b5 @programs
+send a5 b5 "hello" @talk
+> For example, the browser is one program, and the web server is the other one.
+light a5 @browser
+light b5 @server
+send b5 a5 "a page" "ack" @other
+> And the routers in the middle? Look, they have no application layer. They only pass packets on, so you write nothing for them.
+light tr r3 r2 r1 @routers
+light r3 @pass
+light a5 b5 @write
+> That's why new apps come so fast. You don't have to ask any network company. You just write it, and share it.
+light a5 @new
+send a5 b5 "new app!" "warn" @share
+
+# app_architectures/1 network | Two ways to build it
+node s server .2 .1 | server
+node a laptop 0 .9 | client
+node b phone .2 .95 | client
+node c laptop .4 .9 | client
+node p laptop .62 .15 | peer
+node q laptop 1 .15 | peer
+node r phone .81 .9 | peer
+link a s
+link b s
+link c s
+link p q
+link q r
+link p r
+> Before you write the first line, you must decide: who talks to whom? There are two ways to build it.
+light a-s b-s c-s @whom
+light p-q q-r p-r @two
+> On the left, everybody talks to one computer in the middle. That is client-server.
+light s a b c @left
+send a s "?" @middle
+send c s "?" @middle+0.4
+> On the right, there is no boss. Everybody talks to everybody. That is peer-to-peer, or P2P.
+light p q r @right
+send p q "?" {"kind":"second"} @Everybody
+send r p "?" {"kind":"second"} @peer-to-peer
+> Your choice decides which machine must never sleep, and who does the work when a million users come.
+light s @machine
+light p q r @sleep
+send b s "?" @does
+send q r "?" {"kind":"second"} @work
+
+# app_architectures/4 network | Napster had one weak place
+node s server .5 .1 | Napster server
+node a laptop 0 .95 | user
+node b laptop .5 .95 | user
+node c laptop 1 .95 | user
+link a s
+link b s
+link c s
+> The first famous program for sharing music was Napster. There was one client program, and it asked Napster's own servers.
+light s @Napster
+send a s "a song?" @asked
+send s a "ask user 3" {"kind":"ack"} @servers
+> So what happens if you switch the servers off? Everything stops.
+note s "off" "bad" @off
+send b s "a song?" {"lose":true} @Everything
+## network | Gnutella: ask your neighbours
+node a laptop 0 .5 | you
+node b laptop .3 .1 | peer
+node c laptop .3 .95 | peer
+node d laptop .64 .1 | peer
+node e laptop .64 .95 | peer
+node f laptop 1 .5 | peer
+link a b
+link a c
+link b d
+link c e
+link d f
+link e f
+> Gnutella has no server in the middle, and dozens of client programs: BearShare, Gnucleus, LimeWire, Morpheus, WinMX and XoloX.
+light a b c d e f @server
+light a-b a-c b-d c-e d-f e-f @client
+light a b c d e f @LimeWire
+> You want a song. You ask your neighbours, they ask their neighbours, and so on.
+broadcast a "song?" @neighbours
+send b d "song?" @neighbours#2
+send c e "song?" @neighbours#2
+send d f "song?" @on
+> A counter in the question, the time to live, stops it after 6 or 7 steps. By then it has reached 8000 to 10,000 computers.
+note a "time to live: 7" "warn" @counter
+note a "" @reached
+light a b c d e f @reached
+> And then somebody says: I've got it! Now you get the file directly from that peer.
+note f "I've got it!" "good" @got
+send f a "the song" {"kind":"ack","via":["f","a"],"time":2} @directly
+## table | Five little messages
+columns message | what it says
+cells Ping | who is on the network?
+cells Pong | I am here!
+cells Query | who has this file?
+cells Query Hit | I have it!
+cells Push, Get | send or receive the file
+> The peers use small messages, called descriptors. Ping looks for other computers, and Pong is the answer.
+calc "small messages = descriptors" @descriptors
+row 1 @Ping
+row 2 @Pong
+> Query searches for a file, and Query Hit is the answer to that. Push and Get move the file itself.
+row 3 @Query
+row 4 @Hit
+row 5 @Push
+> A peer here is a server and a client at the same time. So people made a funny word: servent.
+calc "server + client = servent" "good" @funny
+
+# processes_and_sockets/0 board | Programs talk, not computers
+box h1 .2 .04 620 84 | computer A {"kind":"accent"}
+box h2 .8 .04 620 84 | computer B {"kind":"accent"}
+box p1 .2 .25 520 100 | a browser | a process
+box p2 .2 .62 520 100 | a PDF reader | a process
+box s .8 .25 520 100 | a web server | a process
+> Computers don't talk to each other. The programs on them do. A program that is running is called a process.
+light h1 h2 @Computers
+light p1 p2 s @programs
+light p1 @running
+> Two processes on the same computer can talk, too. The operating system has rules for that: inter-process communication.
+light p1 p2 @Two
+arrow p1 p2 "inter-process" @system
+> But on different computers, they must send messages over the network.
+light p1 s @different
+arrow p1 s "messages" @messages
+> Somebody has to begin. The process that begins is the client. The process that waits for a call is the server.
+hide p2 @Somebody
+note p1 "client: begins" "good" @begins
+note s "server: waits" "warn" @waits
+> It's like a pizza shop. You call them. They sit there and wait, and they never call you first.
+send p1 s "one pizza" @call
+light s @wait
+## network | In P2P, everybody is both
+node a laptop .1 .5 | peer A
+node b laptop .9 .5 | peer B
+link a b
+> And in a P2P app? There, every computer has both kinds, a client process and a server process.
+light a b @every
+> When peer A asks, it is the client. When peer B asks a minute later, the roles change.
+note a "client" "good" @asks
+note b "server" "warn" @client
+send a b "part 7?" @client
+note a "server" "warn" @change
+note b "client" "good" @change
+send b a "part 9?" {"kind":"second"} @change
+
+# processes_and_sockets/3 table | Four things that a protocol must say
+columns the question | in HTTP
+cells 1. which messages? | request, response
+cells 2. how are they written? | method, URL, version
+cells 3. what do they mean? | 404 = not found
+cells 4. who speaks, and when? | first ask, then answer
+> Two processes can reach each other now. But if one speaks Arabic and the other one Chinese, that doesn't help. They need the same protocol.
+calc "same protocol = same language" @help
+calc "an application-layer protocol says 4 things" "good" @protocol
+> It says four things. First, the types of messages, for example a request and a response.
+cell 1 1 @First
+cell 1 2 @request
+> Second, the syntax. Which fields does a message have, and what stands between them?
+cell 2 1 @syntax
+cell 2 2 @fields
+> Third, the semantics. That is a big word for: what does it mean?
+cell 3 1 @semantics
+cell 3 2 @mean
+> And fourth, the rules. When may I send something, and how must the other side answer?
+cell 4 1 @rules
+cell 4 2 @answer
+## board | Open, or a secret of the owner?
+box o .24 .12 660 120 | open protocols | written down in RFCs {"kind":"good"}
+box p .76 .12 660 120 | proprietary protocols | they belong to one company {"kind":"warn"}
+box o1 .11 .55 300 96 | HTTP {"hidden":true}
+box o2 .37 .55 300 96 | SMTP {"hidden":true}
+box p1 .76 .55 300 96 | Skype {"hidden":true}
+> Some protocols are open. They're written down in documents called RFCs, and everybody can read them.
+light o @open
+show o1 o2 @documents
+light o o1 o2 @read
+> So a browser from one company understands a server from another one. HTTP and SMTP work like that.
+light o1 @browser
+send o1 o2 "it fits!" "ack" @understands
+light o1 o2 @work
+> Others belong to one company, like the one of Skype. Only its own programs can speak it.
+light p @belong
+show p1 @Skype
+light p p1 @own
+note p1 "only Skype talks to Skype" "warn" @own
+
+# processes_and_sockets/4 table | Famous doors
+columns program | port | program | port
+cells FTP | 20, 21 | HTTP | 80
+cells SSH | 22 | POP3 | 110
+cells Telnet | 23 | IMAP4 | 143
+cells SMTP | 25 | HTTPS | 443
+cells DNS | 53 | TFTP | 69
+> A server has 65,536 doors for TCP. Which one do you knock on? You can't try them all, so the common programs have fixed numbers.
+calc "ports: 0 to 65,535" @doors
+calc "well-known ports: the same everywhere" "good" @fixed
+> The smallest ones are for FTP: 20 and 21. Then SSH with 22, Telnet with 23, and SMTP, for mail, with 25.
+calc "" @smallest
+cell 1 1 @FTP
+cell 1 2 @20
+cell 2 1 @SSH
+cell 2 2 @22
+cell 3 1 @Telnet
+cell 3 2 @23
+cell 4 1 @SMTP
+cell 4 2 @25
+> The web has 80. POP3 has 110, IMAP 143, and the safe web, HTTPS, has 443.
+cell 1 3 @web
+cell 1 4 @80
+cell 2 3 @POP3
+cell 2 4 @110
+cell 3 3 @IMAP
+cell 3 4 @143
+cell 4 3 @HTTPS
+cell 4 4 @443
+> All of these run over TCP. Two others use UDP: DNS with 53, and TFTP with 69.
+calc "the last line: over UDP" "warn" @UDP
+row 5 @DNS
+mark 5 2 warn @53
+mark 5 4 warn @69
+## board | Two port numbers in every segment
+row source port:16 | destination port:16
+header {"y":320,"high":120}
+> Every segment carries two port numbers, 16 bits each. They stand at the very beginning, in TCP and also in UDP.
+field "destination port" "which program should get it" @two
+field "source port" "16 bits + 16 bits, in TCP and in UDP" @beginning
+> The destination port finds the right program. The source port is for the way back, so that the server can answer you.
+field "destination port" "80 = the web server" @destination
+field "source port" "where the answer must go" @source
+## terminal | Which doors are open on your computer?
+set {"title":"Command Prompt","prompt":"C:\\>"}
+> You can see this on your own computer. On Windows, open the command prompt, and type netstat, minus a, n.
+type "netstat -an" @netstat
+> Each line has your own address, the address of the other side, and a state.
+out "Proto  Local Address        Foreign Address      State" @line
+out "TCP    0.0.0.0:135          0.0.0.0:0            LISTENING" @own
+out "TCP    192.168.1.27:55936   51.103.5.186:443     ESTABLISHED" @other
+out "TCP    192.168.1.27:55233   23.46.164.10:443     CLOSE_WAIT" @state
+> Listening means: this door is open, and a program waits behind it.
+mark 3 warn @Listening
+> And established means that a connection is running right now. The other side has port 443, so it's a safe web page.
+mark 4 good @established
+light 4 @443
+
+# transport_for_apps/0 board | What does your app need?
+box a .24 .1 700 120 | 1. data integrity | every bit must be right {"hidden":true}
+box b .76 .1 700 120 | 2. timing | it must arrive soon {"hidden":true}
+box c .24 .56 700 120 | 3. throughput | enough bits per second {"hidden":true}
+box d .76 .56 700 120 | 4. security | nobody may read or change it {"hidden":true}
+> A file and a phone call both go over the network. But they want very different things. There are four kinds of needs.
+show a b @different
+show c d @four
+> First, data integrity. For a file, a web page or your bank, every single bit must arrive. But in a song, you don't even hear a tiny gap.
+light a @integrity
+note a "file, bank: 100%" "warn" @single
+note a "music: a little loss is ok" "good" @gap
+> Second, timing. If your friend hears you 2 seconds later, you can't really talk. And in a game, you're already dead.
+light b @timing
+note b "phone calls, games: low delay" "warn" @talk
+> Third, throughput. A video needs a minimum, or it stops all the time. Email is different: it simply takes what it gets.
+light c @throughput
+note c "video: needs a minimum" "warn" @minimum
+note c "email: takes what it gets" "good" @takes
+> Such apps, that can live with any speed, are called elastic, like rubber.
+light c @elastic
+note c "elastic apps" "good" @elastic
+> And fourth, security: the data should be encrypted, and nobody should be able to change it on the way.
+light d @security
+note d "encryption, integrity" "warn" @encrypted
+
+# transport_for_apps/1 table | Seven apps and their wishes
+columns app | loss? | throughput | time matters?
+cells file transfer | no loss | elastic | no
+cells email | no loss | elastic | no
+cells web pages | no loss | elastic | no
+cells live audio, video | ok | 5 kbps to 5 Mbps | 100s of msec
+cells stored audio, video | ok | the same | a few seconds
+cells games | ok | a few kbps or more | 100s of msec
+cells text messages | no loss | elastic | yes and no
+> Let's ask real apps what they want. Files, email and web pages may not lose anything. But they take any speed, and they can wait.
+row 1 @Files
+row 2 @email
+row 3 @web
+> Live audio and video, like in a call, may lose a little. But they need a minimum speed.
+cell 4 1 @Live
+cell 4 2 @lose
+cell 4 3 @minimum
+> For audio, that is 5 kbps to 1 Mbps. For video, it is 10 kbps to 5 Mbps.
+calc "audio: 5 kbps to 1 Mbps" @audio
+calc "video: 10 kbps to 5 Mbps" @video
+> And they can't wait. After a few hundred milliseconds, a conversation feels strange.
+calc "" @wait
+cell 4 4 @hundred
+mark 4 4 bad @strange
+> A film that is stored on a server needs the same speed. But it may start some seconds later, and nobody gets angry.
+cell 5 1 @film
+cell 5 2 @stored
+cell 5 3 @same
+cell 5 4 @seconds
+> Games need only a few kbps, but they are in a hurry, too.
+row 6 @Games
+mark 6 4 bad @hurry
+> Text messages may not lose a word. And the time? Yes and no: some seconds are fine, but an hour isn't.
+row 7 @Text
+mark 7 4 warn @no
+
+# transport_for_apps/2 table | TCP or UDP?
+columns what you get | TCP | UDP
+cells everything arrives | yes | no
+cells flow control | yes | no
+cells congestion control | yes | no
+cells a connection first | yes | no
+cells a time limit | no | no
+cells a minimum speed | no | no
+cells security | no | no
+> The Internet offers you two carriers: TCP and UDP. TCP is the careful one. What you send arrives, complete and in order.
+calc "two carriers: TCP and UDP" @carriers
+cell 1 1 @careful
+cell 1 2 @arrives
+> It has flow control, so a fast sender doesn't flood a slow receiver. And it has congestion control: when the network is full, it slows down.
+calc "" @flow
+cell 2 1 @flow
+cell 2 2 @flood
+cell 3 1 @congestion
+cell 3 2 @slows
+> But first, both sides must open a connection.
+cell 4 1 @both
+cell 4 2 @connection
+> And what does UDP give you? Nothing of all that. It throws your packet into the network, and says: good luck!
+cell 1 3 @Nothing
+cell 2 3 @Nothing+0.3
+cell 3 3 @throws
+cell 4 3 @luck
+> And some things you get from neither of them: no promise about the time, no minimum speed, and no security.
+row 5 @time
+row 6 @speed
+row 7 @security
+> So why is there a UDP at all? Because it starts at once, and nothing slows it down. For a phone call, that's perfect.
+calc "UDP: no waiting, no brakes" "good" @once
+mark 4 3 good @starts
+
+# transport_for_apps/3 table | Who takes which one?
+columns app | protocol | written in | runs over
+cells email | SMTP | RFC 2821 | TCP
+cells remote login | Telnet | RFC 854 | TCP
+cells the web | HTTP | RFC 2616 | TCP
+cells file transfer | FTP | RFC 959 | TCP
+cells streaming | HTTP or RTP | RFC 1889 (RTP) | TCP or UDP
+cells phone calls | SIP, RTP, Skype | some are secret | TCP or UDP
+> Now you know the two carriers. Who takes which one? For email, there is SMTP. For working on a computer far away, there is Telnet.
+row 1 @email
+row 2 @far
+> The web has HTTP, and files have FTP. For all four, every byte counts. So they all run over TCP.
+row 3 @web
+row 4 @files
+mark 1 4 good @TCP
+mark 2 4 good @TCP+0.2
+mark 3 4 good @TCP+0.4
+mark 4 4 good @TCP+0.6
+> Streaming can use HTTP, like YouTube does, or a protocol called RTP. It works over TCP or over UDP.
+cell 5 1 @Streaming
+cell 5 2 @YouTube
+cell 5 3 @RTP
+cell 5 4 @works
+> Phone calls use SIP and RTP, or something secret of the company, like Skype.
+cell 6 1 @Phone
+cell 6 2 @SIP
+cell 6 3 @secret
+cell 6 4 @Skype
+> They usually prefer UDP. A word that comes too late is as useless as a word that is lost.
+mark 6 4 warn @UDP
+calc "too late = lost" "bad" @useless
+
+# transport_for_apps/4 network | Without protection, everybody can read it
+node a laptop 0 .3 | you
+node r router .45 .3 | router
+node s server 1 .3 | your bank
+node t person .3 .95 | attacker
+link a r
+link r s
+link r t
+> One wish is still open: security. TCP and UDP don't encrypt anything. What you put in goes out exactly like that.
+light a r s @security
+send a s "password: cat123" {"kind":"warn"} @put
+> That is called cleartext. So anybody on the way can read your password.
+light r @cleartext
+send r t "password: cat123" {"kind":"bad"} @anybody
+note t "thank you!" "bad" @password
+## board | TLS sits between the app and TCP
+box a .3 .1 560 100 | your app | browser, mail, ...
+box l .3 .33 560 100 | TLS library | also called SSL {"kind":"good","hidden":true}
+box t .3 .56 560 100 | TCP | the operating system
+box n .3 .79 560 100 | the network
+box e1 .77 .1 560 96 | encryption {"kind":"good","hidden":true}
+box e2 .77 .33 560 96 | data integrity {"kind":"good","hidden":true}
+box e3 .77 .56 560 96 | who is the other side? {"kind":"good","hidden":true}
+> The answer is TLS, Transport Layer Security. An older name is SSL, Secure Sockets Layer.
+show l @TLS
+light l @SSL
+> It gives you three things: an encrypted TCP connection, data integrity, so that nobody can change the data,
+show e1 @encrypted
+light l e1 @encrypted
+show e2 @integrity
+light l e1 e2 @integrity
+> and authentication of the end points. That means: you know that it's really your bank.
+show e3 @authentication
+light l e1 e2 e3 @really
+> Where does it sit? In the application layer. The app gives its password to the TLS library, and the library talks to TCP.
+light a l @application
+send a l "cat123" "warn" @gives
+send l t "x7#k9q" "ack" @talks
+> The library has its own socket for that, with its own functions. And now the password crosses the Internet encrypted.
+light l @socket
+send t n "x7#k9q" "ack" @crosses
+
+# transport_for_apps/6 network | One Zoom meeting, two carriers
+node a laptop 0 .5 | you
+node z cloud .5 .5 | Zoom
+node b laptop 1 .15 | your friend
+node m phone 1 .95 | meeting room
+link a z
+link z b
+link z m
+> Can one app use both carriers? Yes, Zoom does it. A student of this course has looked it up.
+light a z b @Zoom
+> Your voice and your picture go over UDP, to port 8801. That's fast, and a lost packet doesn't matter.
+send a z "UDP 8801: voice" {"kind":"warn"} @voice
+send z b "voice" {"kind":"warn"} @port
+send a z "UDP 8801: picture" {"kind":"warn","lose":true} @lost
+> But joining the meeting, and the other control messages, go over TCP, to port 443. There, nothing may get lost.
+send a z "TCP 443: join" @joining
+send z a "TCP 443: ok" {"kind":"ack"} @443
+> Zoom also speaks SIP and H.323. These are for the video systems in real meeting rooms. The part that connects them is called Room Connector.
+light z m @SIP
+send m z "SIP, H.323" {"kind":"second"} @systems
+note m "Room Connector" "good" @Connector
+> And everything is encrypted, so that your meeting stays private.
+note z "encrypted" "good" @encrypted
+light a-z z-b z-m @private
+
+# http_overview/0 board | One page, many objects
+box h .5 .1 560 120 | index.html | the base file {"kind":"accent"}
+box a .13 .56 380 110 | cat.jpg | a picture {"hidden":true}
+box b .38 .56 380 110 | song.mp3 | a sound {"hidden":true}
+box c .63 .56 380 110 | game.class | a Java applet {"hidden":true}
+box d .88 .56 380 110 | dog.jpg | a picture {"hidden":true}
+> What does your browser get when you open a web page? Not one thing, but many. They are called objects.
+light h @open
+show a b c d @many
+light h a b c d @objects
+> First comes the base file, written in HTML. In it, there are only the names of the other objects.
+light h @base
+arrow h a "" @names
+arrow h b "" @names+0.2
+arrow h c "" @names+0.4
+arrow h d "" @names+0.6
+> These can be pictures, sounds, or little programs, like Java applets. The browser gets them one by one, and puts everything together.
+light a d @pictures
+light b @sounds
+light c @Java
+light h a b c d @together
+## board | The address of an object
+box u .5 .1 1100 100 | www.someschool.edu/someDept/pic.gif
+box n .25 .46 640 110 | www.someschool.edu | the host name {"kind":"accent","hidden":true}
+box p .75 .46 640 110 | /someDept/pic.gif | the path name {"kind":"good","hidden":true}
+> Every object has its own address, a URL. It has two parts.
+light u @address
+arrow u n "" @two
+arrow u p "" @two
+> The first part is the host name. It says which server you must ask.
+show n @host
+light n u @server
+note n "which server?" "warn" @server
+> The rest is the path name. It says which object you want from that server.
+show p @path
+light p u @object
+note p "which object there?" "warn" @object
+
+# http_overview/2 timeline | Four steps for one page
+host browser | Browser
+host server | Web server
+set {"slope":70,"gap":34}
+> A web page with missing letters is no fun. So HTTP uses TCP, where everything arrives. Four steps. One: the browser opens a connection to port 80.
+light 1 @TCP
+light 0 @browser
+send "TCP: port 80, please" @opens
+> Two: the server accepts it. Now both have an open line.
+ack "accepted" @accepts
+note 0 "a socket" @line
+> Three: now they exchange HTTP messages. The browser asks, and the web server answers.
+gap 26 @Three
+send "HTTP request" @asks
+ack "HTTP response" @answers
+> Four: the connection is closed again.
+gap 26 @Four
+send "TCP: bye" {"from":1,"to":0,"kind":"bad"} @closed
+> And then the server forgets you. It keeps nothing about old requests. That's what we call stateless.
+note 1 "who was that?" "bad" @forgets
+note 1 "stateless" "warn" @stateless
+> That sounds rude, but it makes the server simple. When a browser disappears, there is nothing to clean up.
+light 1 @simple
+note 0 "gone" @disappears
+note 1 "no problem" "good" @nothing
+
+# persistent_http/0 network | One object, or many?
+node a browser 0 .12 | browser
+node s server 1 .12 | server
+node b browser 0 .88 | browser
+node t server 1 .88 | server
+link a s
+link b t
+> A page with 10 pictures has 11 objects. Does the browser need a new TCP connection for each of them? That depends.
+light a s b t @page
+light a-s b-t @new
+> Above, you see non-persistent HTTP. At most one object goes over a connection, and then it's closed.
+light a-s @Above
+send s a "1 object" {"kind":"ack"} @most
+cut a s @closed
+note s "closed" "bad" @closed+0.3
+> For the next object, you must open a new one. So 11 objects need 11 connections.
+note a "10 more to open..." "warn" @new
+> Below is persistent HTTP. The connection stays open, and many objects use the same one.
+light b-t @Below
+note t "stays open" "good" @stays
+send t b "object" {"kind":"ack","count":4,"gap":0.5} @many
+> It's like a phone call. You don't hang up after every sentence, and then dial again, do you?
+light b-t @phone
+send b t "one more thing" @hang
+send t b "sure" {"kind":"ack"} @again
+
+# persistent_http/2 timeline | Close, read, and begin again
+host browser | browser
+host server | server
+set {"slope":66,"gap":30}
+> The server has sent the page. Now step 4: it closes the connection.
+ack "the page" @page
+gap 30 @closes
+send "TCP: bye" {"from":1,"to":0,"kind":"bad"} @closes
+> Step 5: the browser gets the page, shows it, and reads the HTML. And there it finds the names of 10 pictures.
+note 0 "shows the page" "good" @shows
+gap 60 @reads
+note 0 "10 more!" "warn" @10
+> So step 6: do steps 1 to 5 again, for the first picture. Open, ask, get, close.
+gap 30 @first
+send "open TCP" @first
+ack "OK" @Open
+send "GET picture 1" @ask
+ack "picture 1" @get
+gap 24 @close
+send "TCP: bye" {"from":1,"to":0,"kind":"bad"} @close
+> And again for the second one. And for the third one, and so on, 10 times.
+gap 30 @again
+send "open TCP" @again
+ack "OK" @second
+send "GET picture 2" @third
+ack "picture 2" @so
+gap 24 @times
+send "TCP: bye" {"from":1,"to":0,"kind":"bad"} @times
+> 11 connections for one page. You can already feel how much time goes into saying hello and goodbye.
+note 0 "11 connections" "bad" @connections
+
+# persistent_http/7 table | Formulas without persistence
+columns part | time
+cells the page | 2 RTT + Tbase
+cells one object | 2 RTT + Tobj
+cells N objects, one by one | N x (2 RTT + Tobj)
+cells N objects, n at a time | rounds x (2 RTT + Tobj)
+> In the exam, you'll need this as a formula. The page has N objects. Tbase is the time to send the page, and Tobj the time to send one object.
+calc "N objects" @objects
+calc "N objects, Tbase = send the page" @Tbase
+calc "N objects, Tbase = the page, Tobj = one object" @Tobj
+> The page itself costs 2 RTT: one to open TCP, one to ask. And then Tbase, to send it.
+row 1 @page
+mark 1 2 good @Tbase
+> Every object costs the same: 2 RTT plus Tobj. One after the other, that's N times.
+row 2 @object
+row 3 @times
+calc "T = 2 RTT + Tbase + N (2 RTT + Tobj)" "good" @times
+> With n connections at the same time, you need fewer rounds: N divided by n, and always rounded up. A bus that is only half full must drive, too.
+row 4 @connections
+calc "rounds = N / n, rounded up" "good" @rounded
+light 4 @bus
+> Here, we act as if each connection had the full speed for itself.
+calc "each connection: the full speed" "warn" @full
+## table | One page, five pictures
+columns how? | calculation | time
+cells the page | 0.2 + 0.008 | 0.208 s
+cells one round | 0.2 + 0.4 | 0.6 s
+cells one by one | 0.208 + 5 x 0.6 | 3.208 s
+cells 2 at a time | 0.208 + 3 x 0.6 | 2.008 s
+cells 6 at a time | 0.208 + 1 x 0.6 | 0.808 s
+> Now with numbers, from problem P10. The page has 1 kilobyte, and 5 pictures of 50 kilobytes each. The line has 1 Mbps, and the RTT is 100 milliseconds.
+calc "the page: 8,000 bits" @page
+calc "the page: 8,000 bits, a picture: 400,000 bits" @pictures
+calc "1 Mbps, RTT = 100 ms" @line
+> We don't count DNS and the headers. So the page costs 0.2 plus 0.008 seconds. And each picture costs 0.2 plus 0.4.
+calc "no DNS, no headers" "warn" @DNS
+calc "" @page
+row 1 @page
+row 2 @picture
+> One by one: 5 times 0.6, plus the page. That's 3.208 seconds.
+row 3 @One
+mark 3 3 bad @3.208
+> With 2 connections, 5 divided by 2 is 2.5, so you need 3 rounds. That makes 2.008 seconds.
+calc "5 / 2 = 2.5, so 3 rounds" @divided
+row 4 @rounds
+mark 4 3 good @2.008
+> Careful: on the slide for this, you find 3.208 again. That was calculated with 5 rounds, not with 3.
+calc "3.208 is with 5 rounds" "warn" @slide
+> And with 6 connections, all 5 pictures come in one round. Only 0.808 seconds!
+calc "" @6
+row 5 @one
+mark 5 3 good @Only
+
+# persistent_http/8 table | Formulas with persistence
+columns part | time
+cells the page | 2 RTT + Tbase
+cells one object | 1 RTT + Tobj
+cells N, one by one | N x (RTT + Tobj)
+cells N, pipelined | 1 RTT + N x Tobj
+> Now the same with a connection that stays open. The beginning doesn't change: 2 RTT plus Tbase.
+row 1 @beginning
+> But then the line is already open. So each object costs only one RTT, plus Tobj.
+row 2 @object
+mark 2 2 good @one
+> Without pipelining, you ask, and wait, and ask again. That happens N times.
+row 3 @ask
+calc "T = 2 RTT + Tbase + N (RTT + Tobj)" "good" @times
+> With pipelining, you ask for everything at once. All the objects together need only one RTT. But each of them must still go through the line.
+row 4 @everything
+mark 4 2 good @one
+calc "T = 3 RTT + Tbase + N x Tobj" "good" @still
+## table | The same page again
+columns how? | calculation | time
+cells one by one, closed each time | 0.208 + 5 x 0.6 | 3.208 s
+cells persistent | 0.208 + 5 x 0.5 | 2.708 s
+cells persistent, pipelined | 0.208 + 0.1 + 5 x 0.4 | 2.308 s
+> Let's take the page of P10 again, with 5 pictures. With a new connection for each, it took 3.208 seconds.
+row 1 @new
+mark 1 3 bad @3.208
+> With a persistent one, each picture costs 0.1 plus 0.4. Together, 2.708 seconds.
+cell 2 1 @persistent
+cell 2 2 @picture
+cell 2 3 @Together
+> And pipelined: 0.1 only once, and 5 times 0.4. That's 2.308 seconds.
+cell 3 1 @pipelined
+cell 3 2 @once
+cell 3 3 @2.308
+mark 3 3 good @seconds
+> In the notes of the lecture, Tobj is counted only once here. There, all the objects travel at the same time. So read the question well!
+calc "at the same time: 3 RTT + Tbase + Tobj" "warn" @once
+light 3 @travel
+
+# persistent_http/10 network | The old way: a new connection every time
+set {"chart":{"values":[0.6,2.4,4.7,5.9,7.9,9.2],"labels":["0","2","4","6","8","10"],"title":"seconds until everything is there","unit":"images","wide":1420,"top":10}}
+> That was only theory. Does it work in real life? Some researchers have measured it, with an RTT of about 70 milliseconds, and a slowest link of 1.5 megabits per second.
+chart 1 1 @measured
+event 1 "RTT 70 ms" "good" @RTT 8
+> Every image had 2544 bytes, so really small. With the old protocol, the time climbs with every image.
+chart 4 2 @image
+> With 10 images, you wait about 9 seconds. Time enough to make some tea.
+chart 6 1 @10
+event 6 "about 9 s" "bad" @9
+## network | The new way: one connection, pipelined
+set {"chart":{"values":[0.4,1.3,1.9,2.8,3.5,3.9],"labels":["0","2","4","6","8","10"],"title":"seconds until everything is there","unit":"images","wide":1420,"top":10}}
+> Now the new protocol with pipelining. It climbs, too, but much more slowly.
+chart 3 1.5 @pipelining
+chart 5 1.5 @climbs
+> With 10 images, it needs only about 4 seconds.
+chart 6 1 @10
+event 6 "about 4 s" "good" @4
+## network | All three, with 10 images
+set {"chart":{"values":[9.2,7,3.9],"labels":["old protocol","long-lived connections","with pipelining"],"title":"seconds for 10 images","unit":"","bars":true,"wide":1420,"top":11}}
+> And there was a third one: a connection that lives long, but without pipelining. It lies in the middle, with about 7 seconds.
+chart 1 0.6 @third
+chart 2 0.8 @lives
+> So pipelining was up to 2 times as fast as the old way.
+chart 3 0.8 @pipelining
+event 3 "up to 2x faster" "good" @fast
+
+# persistent_http/11 timeline | KeepAlive off
+host browser | browser
+host server | server
+set {"slope":56,"gap":26}
+> On a real web server, there is a switch for this. It's called KeepAlive. First, we turn it off.
+light 1 @switch
+note 1 "KeepAlive off" "bad" @off
+> Hello, says the browser. Hi, says the server. That's the TCP connection.
+send "Hello" @Hello
+ack "Hi" @Hi
+> Now it asks for index.php, and gets it. And the line is closed.
+send "I want index.php" @asks
+ack "here is index.php" @gets
+> For style.css, everything starts from zero: hello, hi, and only then the question.
+send "Hello" @zero
+ack "Hi" @hi
+send "I want style.css" @then
+note 0 "one more hello" "bad" @question
+## timeline | KeepAlive on
+host browser | browser
+host server | server
+set {"slope":60,"gap":28}
+> Now we turn it on. There is one hello, and one hi.
+note 1 "KeepAlive on" "good" @on
+send "Hello" @hello
+ack "Hi" @hi
+> The first request gets index.php.
+send "I want index.php" @first
+ack "here is index.php" @index.php
+> And the second request goes out at once, over the same connection. The second hello is simply gone.
+send "I want style.css" @second
+ack "here is style.css" @same
+note 0 "no second hello" "good" @gone
+
+# persistent_http/12 board | Five good things, and one bad
+box a .27 .06 780 84 | 1. less work for CPU and memory {"hidden":true}
+box b .27 .23 780 84 | 2. pipelining is possible {"hidden":true}
+box c .27 .4 780 84 | 3. less traffic in the network {"hidden":true}
+box d .27 .57 780 84 | 4. later requests are faster {"hidden":true}
+box e .27 .74 780 84 | 5. errors don't close the line {"hidden":true}
+box x .79 .23 600 120 | the price | places stay occupied {"kind":"bad","hidden":true}
+> So what do you win with persistent connections? Five things. One: fewer connections, so less work for the CPU, and less memory.
+show a @One
+light a @memory
+> Two: you can use pipelining, and send many requests at once. Three: the network is less crowded, because there are fewer TCP connections.
+show b @Two
+light b @many
+show c @Three
+light c @crowded
+> Four: the later requests are faster, without a new handshake. And five: the server can report an error, and doesn't have to close the line for that.
+show d @Four
+light d @faster
+show e @five
+light e @error
+> But there's a price. An open connection keeps its place, even when nobody says a word. And then this place is missing for others.
+show x @price
+light x @place
+note x "open, but silent" "warn" @nobody
+light x @place#2
+note x "others must wait" "bad" @missing
+> It's like a cafe, where somebody drinks one coffee and sits there for 5 hours. If all the tables are full of such guests, you stand outside.
+light x @coffee
+note x "all tables full!" "bad" @tables
+> Still, the good things win. Chrome, Firefox and Internet Explorer all use persistent connections.
+light a b c d e @win
+note x "" @win
+light @Chrome
+
+# http_messages/2 timeline | Two ways to send what you typed
+host browser | Browser
+host server | Web server
+set {"slope":90,"gap":44}
+> You type something into a search box, and press Enter. How does it get to the server? There are two ways.
+note 0 "monkeys, banana" @type
+light 1 @server
+> The first one is called the URL method. The browser uses a normal GET, and writes your words behind a question mark, into the URL.
+light 0 @first
+send "GET /animalsearch?monkeys&banana" @GET
+note 0 "in the URL" "warn" @words
+> Everybody can see that in the address bar. That's good for a bookmark, but bad for a password.
+note 0 "good: a bookmark" "good" @bookmark
+note 0 "never a password!" "bad" @password
+> The second way is POST. Here, your input isn't in the first line. It travels in the entity body, below the header.
+gap 40 @second
+send "POST /animalsearch + the body" @POST
+note 0 "in the body" "good" @body
+> So it can be long, and it doesn't stand in the address bar. That's why every login page uses POST.
+note 1 "monkeys, banana" "good" @long
+note 1 "for forms and logins" "good" @login
+
+# http_messages/3 table | What can you order?
+columns method | what the server does | since
+cells GET | sends the object | HTTP/1.0
+cells POST | takes your input | HTTP/1.0
+cells HEAD | sends only the header | HTTP/1.0
+cells PUT | puts a file at this URL | HTTP/1.1
+cells DELETE | deletes the file there | HTTP/1.1
+> The first word of a request is the method. You know GET and POST already. They were there in HTTP 1.0.
+calc "first word = the method" @method
+row 1 @GET
+row 2 @POST
+> HEAD was there, too. It says: send me the answer, but leave the object out. It's like reading only the label on a box.
+calc "" @HEAD
+row 3 @HEAD
+calc "no object in the answer" "warn" @leave
+mark 3 2 warn @label
+> That's useful. You can check if a page exists, or if it's new, and you don't have to load it.
+light 3 @check
+calc "quick check, no download" "good" @load
+> HTTP 1.1 has two more. PUT puts a file at exactly this URL. If something is there already, it's replaced. If not, it's new.
+calc "" @1.1
+row 4 @PUT
+mark 4 2 good @exactly
+calc "there already? Then it's replaced" "warn" @replaced
+> And DELETE does what you think: it deletes the file.
+row 5 @DELETE
+mark 5 2 bad @deletes
+## board | PUT or POST?
+box a .25 .1 640 120 | PUT | the client chooses the place {"kind":"accent"}
+box b .75 .1 640 120 | POST | the server chooses the place {"kind":"good"}
+box a2 .25 .56 640 100 | /photos/cat.jpg {"hidden":true}
+box b2 .75 .56 640 100 | /photos/ + ??? {"hidden":true}
+> Both can bring something new to the server. So what's the difference? It's the question: who chooses the address?
+light a b @Both
+light a @question
+light a b @address
+> With PUT, you choose it, the client. You say: put this at photos, cat.jpg.
+light a @PUT
+show a2 @photos
+arrow a a2 "" @photos
+light a a2 @cat.jpg
+> With POST, you only hand it over, and the server decides where it goes. It tells you the address later.
+light b @POST
+show b2 @decides
+arrow b b2 "" @decides
+light b b2 @address
+note b2 "the server: /photos/17" "warn" @later
+
+# http_messages/6 timeline | First only the label, then the box
+host browser | Client
+host server | host.test
+set {"slope":78,"gap":40}
+> Here are two real requests, one after the other, on the same connection. The first one is HEAD. It wants only the header.
+light 0 @two
+send "HEAD / HTTP/1.1, keep-alive" @HEAD
+> The answer says 200 OK, with the date and the name of the server. But there is no page in it.
+ack "200 OK, only the header" @200
+note 0 "no page" "warn" @no
+> Look at one of these lines: Keep-Alive. Timeout is 5, max is 100. After 5 silent seconds, the server hangs up.
+note 1 "timeout=5, max=100" @Timeout
+note 1 "5 s silent: bye!" "warn" @silent
+> The second request is GET, on the same line. Now the page comes, too. Content-Length says that it has 271 bytes.
+gap 60 @second
+send "GET / HTTP/1.1, keep-alive" @GET
+ack "200 OK, Content-Length: 271" @page
+note 0 "271 bytes of HTML" "good" @271
+> And the counter? It says max is 99. The server counts down, how many more requests it takes on this connection.
+note 1 "timeout=5, max=99" "warn" @99
+light 1 @counts
+> So an open line can't stay there forever. Either it's silent for too long, or the counter comes to zero.
+light 0 @line
+gap 60 @counter
+note 1 "0 left: bye!" "bad" @zero
+
+# http_messages/7 timeline | 401: who are you?
+host browser | Client
+host server | Server
+set {"slope":80,"gap":44}
+> Sometimes the server has your page, but it doesn't want to give it to you. You ask politely,
+light 1 @page
+send "GET /report" @ask
+> and you get 401 Unauthorized. That means: first show me who you are.
+send "401 Unauthorized" {"from":1,"to":0,"kind":"bad"} @401
+note 0 "who, me?" "warn" @show
+> The header line WWW-Authenticate says how you must prove it. Here, it's a method called NTLM.
+light 1 @header
+note 1 "prove it with NTLM" "warn" @NTLM
+> Even now, the line stays open. Timeout is 300, so the server waits up to 5 minutes.
+light 0 @open
+note 1 "timeout=300, max=99" "good" @Timeout
+> Why? Because you will answer at once. And a new handshake only for that would be a waste of time.
+gap 60 @answer
+send "GET /report + who I am" @once
+> There's one more line: Proxy-Support, session based authentication. That means that your proof counts for this whole connection. You don't show your passport again at every door.
+light 1 @line
+note 1 "valid on this line" "good" @proof
+light 0 @passport
+
+# cookies/1 board | A ticket with a number
+box s .84 .08 500 110 | the web server {"kind":"accent"}
+box b .16 .08 500 110 | your browser {"kind":"accent"}
+box f .16 .56 500 110 | 3. the cookie file | amazon: 1678 {"hidden":true}
+box d .84 .56 500 110 | 4. the database | 1678: one book {"hidden":true}
+> You give your coat to somebody at the theater, and you get a ticket with a number. Later, the number is enough. Cookies work like that.
+light b @coat
+light s @ticket
+light b s @number#2
+> It needs four parts. One: the server puts your number into its response, in a header line called set-cookie.
+light s @four
+arrow s b "1. set-cookie: 1678" "good" @response
+light s b @set-cookie
+> Two: with every request, your browser sends the number back, in a header line called cookie.
+send b s "2. cookie: 1678" "warn" @sends
+light b s @back
+> Three: it must not lose the number until then. So it writes it into a file on your computer.
+light b @lose
+show f @writes
+light b f @file
+arrow b f "" @file
+> And four: the number alone says nothing. So the website has a database behind it, and there it stands what belongs to your number.
+show d @database
+arrow s d "" @database
+light s d @belongs
+
+# cookies/3 board | What they are good for, and what they cost
+box a .27 .06 760 84 | you stay logged in {"hidden":true}
+box b .27 .23 760 84 | your shopping cart {"hidden":true}
+box c .27 .4 760 84 | "you may also like..." {"hidden":true}
+box d .27 .57 760 84 | your mail in the browser {"hidden":true}
+box p .78 .18 640 120 | your privacy | they learn a lot about you {"kind":"bad","hidden":true}
+> What can a website do when it knows your number? It knows that you've logged in, that's called authorization. And it keeps your shopping cart.
+show a @logged
+light a @authorization
+show b @cart
+> It can show you things that you might like. And with web mail, it remembers your session, so you don't log in for every single mail.
+show c @things
+light c @like
+show d @mail
+light d @session
+> But all this has a price, and you pay it with your privacy. What you look at, what you buy, at what time: everything lies under the same number.
+show p @price
+light p @privacy
+note p "1678 likes cats, buys at 3 am" "warn" @buy
+> And when you type in your name and your e-mail, the number has a face.
+note p "1678 = you!" "bad" @name
+light p @face
+## board | Where does the memory live?
+box l .26 .1 640 120 | way 1: the two ends | both remember the state {"hidden":true}
+box r .74 .1 640 120 | way 2: the messages | they carry the state {"kind":"good","hidden":true}
+box l2 .26 .56 560 100 | TCP {"hidden":true}
+box r2 .74 .56 560 100 | cookie: 1678 {"hidden":true}
+> How can a protocol remember something at all? There are two ways. One: sender and receiver both keep the state, over many messages. TCP does that.
+show l @sender
+light l @state
+show l2 @TCP
+> Two: the message carries it. That's the trick of cookies. HTTP still forgets everything, but every message brings the number again.
+show r @message
+light r @trick
+show r2 @cookies
+light r r2 @number
+
+# cookies/4 timeline | A small login page
+host browser | Browser
+host server | Web server
+set {"slope":88,"gap":44}
+> Here's a small login page. It has two fields. One is called uname, for the username, and one is called pass, for the password.
+note 0 "uname: candid" @uname
+gap 60 @password
+note 0 "pass: ****" @password
+> You click on Login. The browser sends both fields to a program on the server, with the name CookieController.
+light 0 @click
+send "POST: uname and pass" @sends
+note 1 "CookieController" "warn" @program
+> It uses POST. So the password is in the body, and you don't see it in the address bar.
+note 0 "not in the URL" "good" @address
+> The program checks the password. All right! And now it sends a cookie back.
+note 1 "candid? ok!" "good" @checks
+send "200 OK, set-cookie" {"from":1,"to":0,"kind":"ack"} @cookie
+> Without it, you would type your password again on every page. With it, each request says: it's me again.
+gap 30 @type
+send "GET next page, cookie" @request
+note 1 "ah, candid" "good" @me
+
+# web_caching/0 timeline | A shop around the corner
+host browser | browser
+host database | web cache
+host server | origin server
+set {"slope":62,"gap":28}
+> For milk, you go to the shop around the corner, and not to the farm. A web cache is such a shop. Another name is proxy server.
+light 1 @shop
+light 2 @farm
+light 1 @cache
+> The farm is the origin server. There, the object really lives. But your browser is set so that it asks the cache first, for everything.
+light 2 @origin
+send "GET cat.jpg" {"from":0,"to":1} @asks
+> The cache doesn't have it yet. So it gets it from the origin server, and gives it to you.
+note 1 "not here" "warn" @yet
+send "GET cat.jpg" {"from":1,"to":2} @gets
+send "cat.jpg" {"from":2,"to":1,"kind":"ack"} @origin
+send "cat.jpg" {"from":1,"to":0,"kind":"ack"} @gives
+> And it keeps a copy, because the next one will probably ask for the same.
+note 1 "a copy" "good" @copy
+> A minute later, somebody wants the cat again. Now the cache answers alone. The origin server doesn't even notice.
+gap 40 @minute
+send "GET cat.jpg" {"from":0,"to":1} @wants
+send "cat.jpg" {"from":1,"to":0,"kind":"ack"} @answers
+note 2 "asleep" @notice
+
+# web_caching/1 network | Two jobs at the same time
+node a browser 0 .5 | browser
+node c database .36 .5 | web cache
+node r router .68 .5 | router
+node s server 1 .5 | origin server
+link a c
+link c r | access link
+link r s
+> Is a cache a client or a server? It's both! For your browser, it's a server, because it answers.
+light c @cache
+note c "server" "good" @answers
+send a c "?" @browser
+send c a "!" {"kind":"ack"} @answers+0.4
+> And for the origin server, it's a client, because it asks.
+note c "client" "warn" @client
+send c s "?" @asks
+> Usually, your provider puts it there: a university, a company, or the ISP at your home. Why do they pay for it?
+light c @provider
+note c "from your ISP" @ISP
+> First, you get your page faster, because the cache is so near. Second, there's less traffic on the access link, the line that connects them to the Internet. And this line costs money.
+light a c a-c @near
+send c a "page" {"kind":"ack"} @near
+light c-r @access
+note c "this link costs money" "warn" @money
+## network | Even a small website gets big
+node h server 0 .5 | small website
+node c1 database .45 .02 | cache
+node c2 database .45 .52 | cache
+node c3 database .45 1 | cache
+node u1 phone 1 .02 | reader
+node u2 laptop 1 .52 | reader
+node u3 phone 1 1 | reader
+link h c1
+link h c2
+link h c3
+link c1 u1
+link c2 u2
+link c3 u3
+> The Internet is full of caches today. So even somebody with one small server can reach the whole world.
+light c1 c2 c3 @caches
+broadcast h "page" @small
+> The small server sends its page only a few times, and the caches do the rest. By the way, file sharing with P2P helps in the same way.
+light h @small
+send c1 u1 "page" {"kind":"ack","count":3,"gap":0.5} @caches
+send c2 u2 "page" {"kind":"ack","count":3,"gap":0.5} @caches+0.2
+send c3 u3 "page" {"kind":"ack","count":3,"gap":0.5} @caches+0.4
+
+# web_caching/3 table | Solution 1: buy a faster line
+columns | before | after
+cells access link | 1.54 Mbps | 154 Mbps
+cells it is busy | 97.4% | 0.97%
+cells waiting there | minutes | milliseconds
+cells in the Internet | 2 s | 2 s
+cells together | minutes | about 2 s
+> The slow link is the problem. So let's simply buy one that is 100 times faster: 154 Mbps instead of 1.54.
+cell 1 1 @link
+cell 1 2 @problem
+cell 1 3 @154
+> We still need 1.5 Mbps. Now the link is busy for less than 1 percent of the time. The slide says 9.7, but it's 0.97.
+cell 2 1 @busy
+cell 2 2 @busy
+cell 2 3 @1
+calc "1.5 / 154 = 0.97%" "good" @slide
+> So nobody has to wait there any more. Before, it took minutes, and now only milliseconds.
+calc "" @nobody
+cell 3 1 @wait
+cell 3 2 @minutes
+cell 3 3 @milliseconds
+> The way through the Internet stays the same: 2 seconds. So together, that's about 2 seconds.
+row 4 @Internet
+row 5 @together
+mark 5 3 good @about
+> Problem solved? Yes, but such a line is very expensive. It's like building a highway, only because everybody wants to buy milk at 8 o'clock.
+calc "works, but it's expensive!" "bad" @expensive
+light 1 @highway
+
+# email/1 timeline | SMTP: from server to server
+host server | mail server 1
+host server | mail server 2
+set {"slope":80,"gap":44}
+> Between the two mail servers, there's a protocol called SMTP, the Simple Mail Transfer Protocol. It uses TCP, port 25, because no letter may get lost.
+light 0 @SMTP
+send "TCP, port 25" @TCP
+ack "OK" @lost
+> The server that sends plays the client. The one that gets the mail plays the server. And there's normally nobody in between.
+note 0 "client" "good" @client
+note 1 "server" "warn" @server#2
+send "mail" @between
+> What if the other server is down? Then the mail stays in the queue, and the sender tries it again later.
+gap 40 @down
+note 1 "down" "bad" @down
+send "mail" {"lose":true} @down+0.4
+note 0 "in the queue" "warn" @queue
+gap 60 @tries
+send "mail" @again
+note 1 "got it!" "good" @later
+## board | A picture must become text
+box p .14 .16 380 110 | cat.jpg | a picture
+box t .5 .16 420 110 | /9j/4AAQSk... | 7-bit ASCII text {"kind":"warn","hidden":true}
+box q .86 .16 380 110 | cat.jpg | a picture {"hidden":true}
+box r .5 .6 1000 100 | the body: only 7-bit ASCII {"kind":"accent"}
+> SMTP is very old, and it has a rule from that time: the body of a mail may only be 7-bit ASCII. That means simple English letters, numbers and signs.
+light r @rule
+light r t @letters
+> So what about your cat picture? Before it's sent, the mail program writes it as text.
+light p @cat
+show t @writes
+arrow p t "" @writes
+light p t @text
+> At the other end, the text becomes a picture again. You never see any of this.
+show q @becomes
+arrow t q "" @becomes
+light t q @again
+
+# dns/0 network | The phone book of the Internet
+node a laptop 0 .75 | you
+node d server .5 .14 | DNS server
+node w server 1 .75 | gaia.cs.umass.edu
+link a d
+link a w
+> You type gaia.cs.umass.edu. But the routers don't understand names. They want an IP address.
+light a @type
+note a "gaia.cs.umass.edu" @type
+note w "128.119.245.12" "warn" @address
+> On your phone, you tap on "Mom", and the phone finds the number. DNS does the same for the Internet: a name goes in, and an address comes out.
+light d @DNS
+send a d "gaia...?" @name
+send d a "128.119.245.12" {"kind":"ack"} @address
+> And only then, your computer can talk to the web server.
+light a w @computer
+send a w "GET" @talk
+> DNS is two things. It's a database that is spread over many servers. And it's the protocol with which you ask them, over UDP, port 53.
+light d @database
+note d "a database + a protocol" "good" @protocol
+send a d "UDP, port 53" @UDP
+> Why UDP? One short question, one short answer. It would be silly to open a connection for that.
+send a d "?" @question
+send d a "!" {"kind":"ack"} @answer
+light a-d @silly
+## board | DNS can do more
+box a .27 .06 820 100 | short name → long, real name {"hidden":true}
+box b .27 .32 820 100 | domain → its mail server {"hidden":true}
+box c .27 .58 820 100 | one name → many addresses {"hidden":true}
+box c1 .8 .4 480 84 | 10.0.0.1 {"hidden":true}
+box c2 .8 .58 480 84 | 10.0.0.2 {"hidden":true}
+box c3 .8 .76 480 84 | 10.0.0.3 {"hidden":true}
+> DNS can do a few more tricks. A server can have a second, easier name, an alias. And DNS also knows which server takes the mail of a domain.
+show a @alias
+light a @alias
+show b @mail
+> The best trick is load distribution. A busy website has many servers, but only one name. DNS gives you all the addresses, each time in another order.
+show c @distribution
+light c @distribution
+show c1 c2 c3 @many
+arrow c c1 "" @addresses
+arrow c c2 "" @addresses
+arrow c c3 "" @addresses
+light c c1 c2 c3 @order
+> So the visitors spread over all the servers, and no server falls over.
+light c1 @visitors
+light c2 @spread
+light c3 @falls
+
+# dns/5 table | Four kinds of entries
+columns type | name | value
+cells A | gaia.cs.umass.edu | 128.119.245.12
+cells NS | umass.edu | dns.umass.edu
+cells CNAME | www.shop.com | server7.eu.shop.com
+cells MX | shop.com | mail.shop.com
+> How does a DNS server write all this down? In small entries, called resource records. Each one has 4 fields: name, value, type and TTL, how long you may keep it.
+calc "resource record" @resource
+calc "(name, value, type, TTL)" "good" @fields
+light 1 @keep
+> Type A is the one you know. The name is a computer, and the value is its IP address.
+row 1 @A
+mark 1 3 good @address
+> Type NS says who is responsible. For the domain umass.edu, go and ask this server.
+row 2 @NS
+mark 2 3 good @server
+> CNAME is for an alias. The left name is short and nice, and the value is the real, canonical name.
+row 3 @CNAME
+mark 3 3 good @canonical
+> And MX is for the mail. So a letter to this domain finds the right mail server.
+row 4 @MX
+mark 4 3 good @right
+
+# p2p_file_distribution/0 network | One game, a hundred players
+node s server .5 .05 | server
+node a laptop 0 .95 | 1
+node b laptop .3 .95 | 2
+node c laptop .7 .95 | 3
+node d laptop 1 .95 | ... 100
+link s a
+link s b
+link s c
+link s d
+> A new version of a game is out, and 100 people want it today. How long does it take until the last one has it? That's the distribution time.
+light s @game
+light a b c d @people
+note d "still waiting..." "warn" @last
+> One way: the server sends the file to everybody. That's client-server.
+broadcast s "file" @sends
+> The other way: whoever has a part, gives it to the others. That's P2P, and a computer that takes and gives is a peer.
+note d "" @other
+send a b "part" {"kind":"second","via":["a","b"]} @part
+send c d "part" {"kind":"second","via":["c","d"]} @gives
+send d c "part" {"kind":"second","via":["d","c"]} @takes
+## table | Five letters for the calculation
+columns letter | what it means
+cells F | size of the file, in bits
+cells N | how many peers
+cells us | upload speed of the server
+cells u | upload speed of a peer
+cells dmin | the slowest download
+> To calculate it, we need five letters. F is the size of the file, and N is the number of peers.
+row 1 @F
+row 2 @N
+> us is how fast the server can upload, and u is how fast each peer can upload.
+row 3 @server
+row 4 @peer
+> And dmin belongs to the poor person with the slowest download. Everybody has to wait for that one.
+row 5 @dmin
+mark 5 1 bad @slowest
+
+# p2p_file_distribution/4 table | Which piece first?
+columns piece | peer A | peer B | peer C
+cells 1 | has it | has it | has it
+cells 2 | has it | - | has it
+cells 3 | - | - | has it
+> The most famous program of this kind is BitTorrent. It cuts the file into pieces of 256 kilobytes, called chunks. When you have one chunk, you can already give it away.
+calc "the file is cut into pieces" @cuts
+calc "1 chunk = 256 KB" @chunks
+row 1 @one
+row 2 @give
+> Which chunk do you want first? Not the first one, but the rarest one. Look: only peer C has number 3.
+calc "rarest first" "good" @rarest
+row 3 @only
+mark 3 4 warn @3
+> Imagine that peer C goes home now. Then number 3 is gone, and nobody can ever finish the file. So copy it quickly!
+mark 3 4 bad @home
+calc "gone for ever?" "bad" @gone
+calc "copy it quickly!" "good" @quickly
+## network | Who gives, gets
+node a laptop .5 .1 | you
+node b laptop 0 .9 | peer 1
+node c laptop .25 .95 | peer 2
+node d laptop .5 .95 | peer 3
+node e laptop .75 .95 | peer 4
+node f phone 1 .9 | new peer
+link a b
+link a c
+link a d
+link a e
+link a f
+> Why should anybody upload at all? Because of a rule: tit for tat. You send to the 4 peers that send you the most.
+light a @upload
+send b a "chunk" {"kind":"ack"} @tat
+send e a "chunk" {"kind":"ack"} @tat+0.3
+send a b "chunk" @4
+send a c "chunk" @4+0.2
+send a d "chunk" @4+0.4
+send a e "chunk" @4+0.6
+> If you only take, and never give, you get very little. That's fair, isn't it?
+light b c d e @give
+note f "nothing for me?" "warn" @little
+> But a new peer has nothing to give yet. So every 30 seconds, you pick one by chance, and send it something for free. The name for that is optimistic unchoke.
+light f @new
+send a f "for free" {"kind":"warn"} @chance
+note f "thank you!" "good" @free
+light a-f @optimistic
+
+# video_streaming_cdn/0 network | The network must be faster than your eyes
+node s server 0 .6 | video server
+node p phone 1 .6 | your phone {"queue":6}
+link s p
+> Most of the data on the Internet is video. A video is only a row of pictures, 24 or 30 in each second.
+light s @video
+send s p "picture" {"count":5,"gap":0.35} @pictures
+queue p 3 @second
+> The pictures are compressed. The more you compress them, the fewer bits you need, and the worse they look. The bits for one second are called the bit rate.
+light s-p @compressed
+send s p "small" @fewer
+send s p "BIG" {"kind":"warn"} @bits#2
+> A poor picture needs about 100 kbps. High definition needs more than 3 Mbps.
+note s "poor: 100 kbps" "warn" @poor
+note s "HD: over 3 Mbps" "good" @High
+> Your phone keeps some pictures in advance. As long as they come in as fast as you watch, everything is fine.
+queue p 5 @advance
+send s p "picture" {"count":4,"gap":0.4} @fast
+note p "fine" "good" @fine
+> So the throughput must be at least the bit rate. If it's lower, the store gets empty. And then you see the famous circle that goes round and round.
+queue p 3 @lower
+queue p 0 @empty
+note p "please wait..." "bad" @circle
+
+# video_streaming_cdn/2 network | One place for the whole world?
+node c server .5 .1 | data center
+node a phone 0 .9 | Amman
+node b phone .5 .95 | Tokyo
+node d phone 1 .9 | Rio
+link c a
+link c b
+link c d
+> Could one huge data center send all the videos of the world? For most people, it's far away. And if it fails, the whole world is bored.
+broadcast c "video" @videos
+light a b d @far
+note c "broken!" "bad" @fails
+> So companies use a CDN, a content distribution network. It keeps copies in many places.
+note c "" @CDN
+light a b d @copies
+## network | Enter deep, or bring home?
+node i1 router 0 .1 | ISP 1
+node i2 router .3 .1 | ISP 2
+node x router .72 .1 | exchange point
+node i3 router 1 .55 | ISP 3
+node s1 database 0 .85 | copy
+node s2 database .3 .85 | copy
+node s3 database .72 .85 | copies
+link i1 s1
+link i2 s2
+link i1 i2
+link i2 x
+link x s3
+link x i3
+> Where do you put the copies? There are two ideas. Enter deep means: right into the networks of the ISPs, close to the people.
+light i1 i2 s1 s2 @deep
+send s1 i1 "video" {"kind":"ack"} @close
+send s2 i2 "video" {"kind":"ack"} @close
+> The way is very short. But you have thousands of small places, and somebody has to look after all of them.
+note s1 "short way" "good" @short
+note s2 "thousands!" "bad" @thousands
+> Bring home means: only a few big places, at the exchange points, where many ISPs meet.
+note s1 "" @home
+note s2 "" @home
+light x s3 @few
+send s3 i2 "video" {"kind":"ack"} @meet
+send s3 i3 "video" {"kind":"ack"} @meet+1
+> That's much easier to run, but the way to you is a little longer. And how do you find the right copy? You'll see in a moment: DNS does it.
+note s3 "easier" "good" @easier
+light x-i2 i2-i1 x-i3 @longer
+note s3 "DNS shows the way" "warn" @DNS
+
+# video_streaming_cdn/4 network | The nearest one isn't always the best
+node a laptop 0 .5 | you
+node d server .3 1 | local DNS
+node n database .55 .08 | near: 50 km
+node f database 1 .5 | another country
+link a d
+link a n
+link a f
+> KingCDN has many groups of servers. We say clusters. Which one is the best for you? The simple answer: the nearest one on the map.
+light n f @clusters
+light n @nearest
+send n a "video" {"kind":"ack"} @map
+> That's often right. But every evening, everybody at home watches films, and the short link is full. Then the cluster in another country is faster!
+note n "full!" "bad" @full
+send n a "video" {"kind":"bad","lose":true} @full
+send f a "video" {"kind":"ack"} @country
+note f "faster" "good" @faster
+> So many CDNs measure. They test the delay and the loss, from their clusters to the local DNS servers, all day long.
+light d @measure
+send n d "test" {"via":["n","d"],"kind":"warn"} @delay
+send f d "test" {"via":["f","d"],"kind":"warn"} @loss
+> There is one weak point. The CDN sees only your local DNS server, and not you.
+light d @sees
+note d "are you here?" "warn" @server
+> If you use a DNS server in another part of the world, you may get a cluster that is good for that server, but bad for you.
+light a d @another
+note d "good for me" "good" @good
+note a "bad for me" "bad" @bad
+
+# socket_programming/0 board | What is behind your door?
+box p .14 .3 380 110 | your program {"kind":"accent"}
+box s .45 .3 300 110 | the socket | a door {"kind":"warn"}
+box u .83 .08 520 120 | UDP | single packets {"hidden":true}
+box t .83 .56 520 120 | TCP | a stream of bytes {"hidden":true}
+> Now you'll write your own network program. In fact, you need two: a client on one computer, and a server on the other one.
+light p @program
+light s @two
+light p s @client
+light p @server
+> Your program never touches the network itself. It has a socket, and that's like a door. You push something out, and the operating system carries it away.
+light p @program
+light s @socket
+arrow p s "" @push
+light p s @push
+send p s "hello" @push
+light s @system
+> When you make a socket, you must decide what's behind the door. UDP is like postcards: every packet travels alone, with its own address, and maybe one gets lost.
+show u @UDP
+arrow s u "" @UDP
+send s u "postcard" @postcards
+note u "maybe one gets lost" "warn" @lost
+> TCP is like a phone call. First, you open a connection. Then everything arrives, and in the right order.
+show t @TCP
+arrow s t "" @TCP
+send s t "a, b, c" "ack" @connection
+note t "all of it, in order" "good" @order
+> We'll build the same little app with both. The client sends a line of text, and the server answers.
+light u t @both
+send p s "a line" @line
+light p s u t @answers
+
+# socket_programming/2 terminal | The server, in Python
+set {"title":"server.py"}
+> Here's a TCP server in Python. It makes a socket. Stream means TCP.
+out "import socket" @Python
+out "with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:" @socket
+light 2 @Stream
+> Bind gives it a place: port 65432, on this computer. 127.0.0.1 always means: myself. Listen opens the shop.
+out "    s.bind((“127.0.0.1”, 65432))" @Bind
+note 3 "myself" "warn" @myself
+out "    s.listen()" @Listen
+> And accept waits, until a client comes. Then it gives you a new socket, and the address of the client.
+out "    conn, addr = s.accept()" @accept
+mark 5 good @client
+> Now the server repeats three things. It takes up to 1024 bytes. If nothing comes, the client is gone, and we stop. And if there's something, it sends the same back.
+out "    while True:" @repeats
+out "        data = conn.recv(1024)" @1024
+out "        if not data: break" @gone
+out "        conn.sendall(data)" @something
+light 9 @back
+## terminal | The client is shorter
+set {"title":"client.py"}
+> The client doesn't bind, and it doesn't listen. It only calls connect, with the same address and port.
+out "import socket" @client
+out "with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as c:" @bind
+out "    c.connect((“127.0.0.1”, 65432))" @connect
+mark 3 good @port
+> Then it takes what you type, and sends it. Look: there's no address here, because the connection knows it already.
+out "    message = input(“Enter a message: ”)" @type
+out "    c.sendall(message.encode())" @sends
+note 5 "no address!" "warn" @address
+> At last, it waits for the answer, and prints it.
+out "    data = c.recv(1024)" @answer
+out "    print(“Received from server:”, data.decode())" @prints
+## terminal | Try it
+set {"title":"Terminal"}
+> The server must run first, in another window. Then you start the client, and you say hello.
+light 0 @server
+type "python3 client.py" @client
+out "Enter a message: hello" @hello
+> And hello comes back, like in the mountains. That's why it's called an echo server.
+out "Received from server: hello" @back
+mark 3 good @echo
+

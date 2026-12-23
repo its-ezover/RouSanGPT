@@ -1,0 +1,107 @@
+{
+ "topic": "Mail that only the reader can open: PGP and S/MIME",
+ "video_title": "Mail that only the reader can open: PGP and S/MIME",
+ "aliases": [
+  "PGP",
+  "OpenPGP",
+  "S/MIME",
+  "email encryption",
+  "end-to-end encryption",
+  "hybrid encryption",
+  "web of trust",
+  "radix-64",
+  "base64"
+ ],
+ "chapter": 19,
+ "course": "Network Security",
+ "map_id": "email_security",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "A mail stops many times",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "It is stored on several servers",
+    "TLS protects only the way between them"
+   ],
+   "narration": "A mail goes from your computer to your mail server, from there to the other one, and then to the reader. On each of these ways, there may be TLS today. But on the servers, the mail lies open. The provider can read it, and so can everybody who breaks in there. If only the reader should see it, you have to encrypt it before it leaves your computer."
+  },
+  {
+   "title": "Two ciphers work together",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "A new AES key for every mail",
+    "RSA only for this key"
+   ],
+   "narration": "A mail can be long, and RSA is slow. So PGP uses both. It makes a new random key for this one mail, and encrypts the text with AES. Then it encrypts only this short key, with the public key of Omar. Both go into the mail. Omar opens the key with his private key, and then the text with the key. This is hybrid encryption."
+  },
+  {
+   "title": "First sign, then pack, then encrypt",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Sign: the hash, with my private key",
+    "Pack: smaller, before encrypting",
+    "Encrypt: with the new key"
+   ],
+   "narration": "A complete mail goes through some steps. First, Sara signs the hash of the text with her private key. Then the text and the signature are packed together. This has to come before the encryption, because encrypted data look like chance, and nobody can pack chance. Then comes AES. And in the end, everything is turned into normal letters, because mail was made for text only."
+  },
+  {
+   "title": "Whose key is it, again",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "S/MIME: certificates from a CA",
+    "PGP: friends sign for friends"
+   ],
+   "narration": "The two systems are almost the same, but they answer one question differently: whose key is it? S/MIME uses certificates from a CA, like the web. Companies like it. PGP has no authority. Friends sign the keys of their friends, and you decide whom you trust. This is called the web of trust. It is free, but it takes work."
+  },
+  {
+   "title": "Why so few people use it",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Both sides must take part",
+    "The subject line stays readable"
+   ],
+   "narration": "It works, but few people use it for mail. Both sides need keys, and they must keep them for years. Whoever loses his key can't read his old mails any more. And the subject, the sender and the time usually stay readable. Messengers do it better: they make the keys by themselves, and new ones all the time."
+  },
+  {
+   "title": "Summary: PGP and S/MIME",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "TLS protects the way, PGP and S/MIME the mail itself.",
+    "AES for the text, the public key only for the AES key.",
+    "Sign, pack, encrypt, and turn into letters.",
+    "S/MIME trusts a CA, PGP trusts friends."
+   ],
+   "narration": "Only the reader should be able to open the envelope."
+  }
+ ],
+ "pause_question": {
+  "question": "Why doesn't PGP simply encrypt the whole mail with RSA?",
+  "answer": "RSA is slow, and it can only take a short text at once. So it encrypts just the small AES key, and AES encrypts the mail."
+ }
+}

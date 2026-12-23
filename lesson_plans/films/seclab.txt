@@ -1,0 +1,208 @@
+# wifi_security/0 network | Radio goes to everybody
+node a laptop .12 .3 | your laptop
+node ap router .5 .5 | access point
+node c laptop .88 .3 | a stranger
+link a ap
+> On a cable, a packet goes to one plug. With Wi-Fi, it goes through the air in all directions.
+send a ap "password: tiger" @directions
+> The access point gets it. But a stranger in a car outside gets it, too.
+note ap "gets it" "good" @gets
+send a c "password: tiger" @stranger
+note c "gets it, too" "bad" @too
+> Without encryption, he simply reads it. With encryption, he only sees letters that mean nothing.
+note a "encrypted" "good" @encryption#2
+send a c "x9$fQ2…" @sees
+note c "means nothing" @nothing
+
+# wifi_security/3 timeline | The four messages of WPA2
+host laptop | laptop
+host router | access point
+> Both know the password. So both have the same master key already.
+note 0 "master key" @master
+note 1 "master key" @master+0.3
+> Now they need a fresh key for today.
+mood thinking @fresh
+> The access point begins, with a random number.
+send "random number A" {"from":1,"to":0} @random
+> The laptop answers with its own random number, and with a proof that it has the right key.
+send "random number B + proof" {"from":0,"to":1} @number
+> Now both know both numbers. They mix them with the master key, and both get the same session key.
+note 0 "session key" "good" @session
+note 1 "session key" "good" @session+0.4
+> The access point proves that it knows the key, too. And it brings the key for broadcasts.
+send "proof + group key" {"from":1,"to":0} @proves
+> The laptop says: understood. From now on, everything is encrypted. And the password was never in the air.
+send "understood" {"from":0,"to":1} @understood
+
+# wifi_security/4 table | How long does a password last?
+columns the password | how many there are | at a million per second
+cells 8 digits | 10^8 | 100 seconds
+cells 8 small letters | 2 · 10^11 | 2.4 days
+cells 12 letters and digits | 3 · 10^21 | 100 million years
+> Somebody has recorded the four messages, and now he tries a million passwords in every second. A phone number with 8 digits lasts only 100 seconds.
+row 1 @phone
+mark 1 3 bad @100
+> Eight random small letters are better, but after two days and a half, he has tried them all.
+row 2 @Eight
+mark 2 3 bad @days
+> Now twelve random letters and digits. This takes a hundred million years. Length beats every trick.
+row 3 @twelve
+mark 3 3 good @hundred
+
+# wifi_security/5 terminal | Four packets, then only noise
+set {"prompt": "$"}
+> With the filter eapol, Wireshark shows only the handshake. In the small tool tshark, it looks the same.
+type "tshark -r wpa-Induction.pcap -Y eapol" @eapol
+out "Key (Message 1 of 4)" @handshake
+out "Key (Message 2 of 4)" @handshake+0.3
+out "Key (Message 3 of 4)" @handshake+0.6
+out "Key (Message 4 of 4)" @handshake+0.9
+> Without the password, all other packets only say Data. Nobody can read them.
+note 5 "the rest: only Data" "bad" @Data
+> With the password and the name of the network, Wireshark calculates the same key as the laptop. Now it can read everything.
+type "tshark -r wpa-Induction.pcap … wpa-pwd Induction:Coherer" @password
+note 6 "readable" "good" @read
+
+# network_access_control/1 board | A guard and an office
+box s .14 .35 330 130 | Supplicant | your laptop
+box a .5 .35 330 130 | Authenticator | switch or access point
+box r .86 .35 330 130 | Server | knows the names
+box n .5 .88 420 110 | the network
+> Your laptop wants to come in. Its role is called supplicant.
+light s @supplicant
+> At the door stands the authenticator, a switch or an access point.
+light a @authenticator
+arrow s a "let me in" @switch
+> It lets nobody in, but it doesn't know anybody, either.
+mood thinking @know
+> So it asks the office: the authentication server. There is the list with all names.
+light r @office
+arrow a r "who is this?" @list
+> The server says yes, and only then the guard opens the door.
+send r a "accept" @yes
+light a @guard
+arrow a n "open" @opens
+light n @opens
+
+# network_access_control/2 timeline | The door is closed at first
+host laptop | laptop
+host switch | switch
+host server | RADIUS server
+> You plug in the cable. The port is closed: only messages for the login get through.
+note 1 "port closed" @closed
+> The switch asks who you are, and your laptop answers with its name.
+send "who are you?" {"from":1,"to":0} @asks
+send "sara" {"from":0,"to":1} @name
+> The switch doesn't check it. It carries the name to the server.
+send "sara" {"from":1,"to":2} @carries
+> Now the server and the laptop talk to each other. The switch only passes the messages on, and it can't read them.
+send "TLS tunnel" {"from":2,"to":0} @talk
+send "proof" {"from":0,"to":2} @passes
+> The server says accept. Now the port opens, and Sara is in the network.
+send "accept, VLAN 20" {"from":2,"to":1} @accept
+gap 45 @opens
+note 1 "port open" "good" @opens
+
+# network_access_control/4 board | One answer, three networks
+box srv .14 .5 330 130 | Server | accept, but where to?
+box st .72 .12 430 110 | VLAN 20: students
+box te .72 .5 430 110 | VLAN 30: teachers
+box q .72 .88 430 110 | VLAN 99: quarantine
+> The answer of the server says more than yes. It also names the network.
+light srv @server
+> A student comes into VLAN 20, a teacher into VLAN 30. They can't see each other's machines.
+arrow srv st "Sara" @student
+arrow srv te "Dr. Omar" @teacher
+> And this laptop has no updates since last year. It comes into quarantine. There, it can load its updates, and nothing else.
+arrow srv q "old laptop" @quarantine
+light q @updates
+
+# pfsense_vpn/0 network | The kitchen is part of the office
+node h laptop .08 .5 | your laptop
+node i cloud .36 .5 | Internet
+node f firewall .64 .5 | pfSense
+node s server .92 .5 | 192.168.1.10
+link h i
+link i f
+link f s
+> Your files lie on a server in the office. From the Internet, nobody can reach it, and that's good.
+note s "your files" @files
+send h f "hello?" @Internet
+drop f @reach
+> With a VPN, your laptop first shows its certificate and its password to the firewall.
+send h f "certificate" @certificate
+note f "I know you" "good" @firewall
+> Then it gets an address of the tunnel. From now on, every packet travels encrypted to the firewall, and only there it is opened.
+note h "10.0.8.2" "good" @address
+send h f "encrypted" @encrypted
+send f s "open my file" @opened
+
+# pfsense_vpn/2 table | Which way does the packet take?
+columns your home | the office | where does 192.168.1.10 go?
+cells 192.168.0.0/24 | 192.168.1.0/24 | into the tunnel
+cells 192.168.1.0/24 | 192.168.1.0/24 | into your kitchen
+> In the first home, the router uses 192.168.0. The office uses 192.168.1.
+cell 1 1 @first
+cell 1 2 @office
+> They are different, so everything is fine.
+mark 1 1 good @different
+mark 1 2 good @different+0.4
+> A packet for 192.168.1.10 goes into the tunnel, and arrives in the office.
+cell 1 3 @tunnel
+mark 1 3 good @arrives
+> In the second home, the router also uses 192.168.1. Now two networks have the same numbers.
+cell 2 1 @second
+cell 2 2 @two
+> Your laptop looks for the server at home. It never sends the packet into the tunnel.
+cell 2 3 @home
+mark 2 3 bad @never
+
+# pfsense_vpn/4 terminal | Is it really encrypted?
+set {"prompt": "$"}
+> The VPN is on. We ping the machine in the office, and it answers.
+type "ping -c 1 192.168.1.10" @ping
+out "64 bytes from 192.168.1.10: icmp_seq=1 ttl=63" @answers
+> And what does somebody on the Internet side see? We listen there.
+type "tcpdump -n -i eth0" @listen
+out "IP 203.0.113.5.40112 > 198.51.100.7.1194: UDP, length 108" @listen+1
+out "IP 198.51.100.7.1194 > 203.0.113.5.40112: UDP, length 108" @listen+1.4
+> Only UDP packets to port 1194. No ping, no address of the office. That's the proof.
+light 4 @UDP
+note 4 "no ping to be seen" "good" @ping
+
+# security_policy/1 board | Four papers, four jobs
+box p .5 .08 620 105 | Policy | laptops must be encrypted
+box s .5 .37 620 105 | Standard | AES, 256 bits
+box r .5 .66 620 105 | Procedure | click here, then there
+box g .5 .95 620 105 | Guideline | better don't work on the train
+> The policy says what must be: laptops must be encrypted. The boss signs it, and it is true for years.
+light p @policy
+> The standard gives the exact numbers, for example AES with 256 bits.
+light s @standard
+> The procedure says how you do it, one click after the other. It changes with every new version.
+light r @procedure
+> And the guideline is only good advice. Nobody gets into trouble because of it.
+light g @guideline
+
+# security_policy/3 table | Can two people check it?
+columns the rule | can you check it?
+cells Passwords should be strong | no: what is strong?
+cells At least 14 characters | yes: count them
+cells Be careful with e-mails | no: how careful?
+cells Report every strange e-mail the same day | yes: with a date
+> "Passwords should be strong." For one person, summer2026 is strong. So nobody can check this rule.
+cell 1 1 @strong
+cell 1 2 @check
+mark 1 2 bad @check
+> "At least 14 characters." Everybody can count to 14, a computer, too.
+cell 2 1 @14
+cell 2 2 @count
+mark 2 2 good @count
+> "Be careful with e-mails" sounds nice, but how careful is careful enough?
+cell 3 1 @careful
+cell 3 2 @enough
+mark 3 2 bad @enough
+> "Report every strange e-mail on the same day." This is a rule, because it says who does what, and until when.
+cell 4 1 @Report
+cell 4 2 @rule
+mark 4 2 good @rule

@@ -1,0 +1,109 @@
+Questions about ideas for chapter 12 (message authentication codes). The format is explained in networks_1_3.txt.
+
+# message_authentication
+? A message is encrypted, but it has no tag. An attacker flips one bit of it. What does the receiver get?
++ a changed message, and no warning | With counter mode, the same bit of the text flips, and nothing tells him.
+- nothing, because decryption fails | Decryption always gives some result. It can't notice a change.
+- the right message | One bit of the text has changed, too.
+- the key of the attacker | The attacker has no key, and he doesn't need one.
+! Encryption hides a message. Does it also check it?
+? Sara says later: I never sent that order. What can prove that she did?
++ a digital signature | Only she has the private key.
+- a MAC | The receiver has the same key, so he could have made it himself.
+- encryption with a shared key | Both have this key, so it proves nothing about one of them.
+- a hash of the message | Everybody can calculate a hash.
+? Which attack does message authentication not stop?
++ somebody reads the message | For that, you need encryption.
+- somebody changes the amount | The tag would not fit any more.
+- somebody sends a message in her name | He can't make the right tag without the key.
+- somebody plays an old message again | With a number inside the message, this is noticed.
+
+# mac_basics
+? Trudy changes a message, and she doesn't have the key. Why does Omar notice it?
++ the old tag doesn't fit the new message | And without the key, she can't make a new one.
+- the message is encrypted | A MAC doesn't encrypt anything.
+- the tag names the sender | It is only a number, made from the message and the key.
+- the changed message is longer than before | Its length can stay the same.
+! What would she need to make the right tag?
+? What does a MAC have that a simple hash doesn't have?
++ a secret key | That is why only two people can make the right value.
+- a fixed length | A hash has that, too.
+- encryption | A MAC doesn't hide the message.
+- a random number | The same message and key always give the same tag.
+? Can Omar use a MAC to prove to a judge that Sara wrote the message?
++ no, he could have made the tag himself | Both have the same key.
+- yes, because only Sara has the secret key | Omar has it as well, or he couldn't check it.
+- yes, if the tag is long enough | The length doesn't matter here.
+- no, a judge can't read tags | He could check it. But it proves nothing.
+
+# mac_security
+? A MAC has a key of 128 bits, but a tag of only 16 bits. What does an attacker do?
++ he guesses the tag | There are only 65,536 of them.
+- he guesses the key | That would take 2^128 tries.
+- he gives up | The short tag is an open door.
+- he waits until the key is changed | He doesn't need the key at all.
+! He takes the easier way.
+? A MAC XORs all blocks of the message, and encrypts the result. Why is that bad?
++ other blocks can have the same XOR | A last block that fits gives the same tag, without the key.
+- the cipher is too weak | Even a perfect cipher doesn't help here.
+- XOR is too slow | XOR is the fastest thing a computer can do.
+- the tag would be as long as the message | It is as long as one block.
+? The key has 80 bits, and the tag has 32. The attacker knows one message with its tag, and tries all keys. What happens?
++ many keys fit, by chance | About 2^48 of them. He needs more messages.
+- exactly one key fits | The tag is much shorter than the key, so many fit.
+- no key fits | The right one always fits.
+- he finds the key at once | 2^80 tries, and still many are left.
+
+# hmac
+? Why is it not safe to simply hash the key and then the message?
++ an attacker can go on from the hash | He adds text at the end, and gets a right value without the key.
+- everybody could read the key in the hash | Nobody can calculate it back from the hash.
+- it takes too long | It is even faster than HMAC.
+- the hash gets too long | It always has the same length.
+! What is the hash, seen from the inside? The point where the calculation stopped.
+? How many times does HMAC use the hash function?
++ two times | Once inside with the message, and once outside with the result.
+- once | Then an attacker could go on from there.
+- 64 times | That is the number of rounds inside SHA-256.
+- once for every letter | It hashes the whole message at once.
+? What are ipad and opad?
++ two fixed bytes that are XORed with the key | 36 and 5C, repeated for a whole block.
+- two secret keys | They are public, everybody knows them.
+- the first and the last block of the message | The message isn't changed.
+- two different hash functions | It is the same function both times.
+
+# cmac
+? CMAC keeps only the last block of the chain. Why is that enough?
++ it depends on the key and on all blocks before | Every block was mixed into the next one.
+- the last block is longer than all the others | All blocks have the same length.
+- the other blocks are sent, too | They are thrown away.
+- an attacker never gets to see this last block | He can. The tag is sent with the message.
+! What is XORed into each block before it is encrypted?
+? What are K1 and K2 for?
++ they protect the last block | So nobody can put two messages together, and a filled block has its own key.
+- they are two keys that both sides must share | Both are calculated from the one key.
+- they encrypt the message | A CMAC doesn't encrypt the message.
+- one is for Sara, and one for Omar | Both sides use both.
+? Why does nobody use DAA any more?
++ key and tag are too short | It uses DES, with a key of 56 bits.
+- it is too slow | It is, but that is not the reason.
+- it needs the Internet | It is only a calculation.
+- it shows the message | It only makes a tag.
+
+# authenticated_encryption
+? You need encryption and a MAC. In which order is it easiest to get right?
++ encrypt first, then make the MAC | The receiver checks the tag first, and never decrypts false data.
+- make the MAC first, then encrypt both | Then he must decrypt before he can check, and that led to attacks.
+- only encrypt, that is enough | Then nobody notices a change.
+- hash the message, and encrypt both | WEP did something like this, and it was broken.
+! What should the receiver do first with a message that he doesn't trust yet?
+? What must never happen with AES-GCM?
++ the same nonce twice with the same key | Then the texts leak, and the attacker can make tags.
+- a message that is longer than 16 bytes | It works with any length.
+- the same key for two messages | That is fine, as long as the nonce is new.
+- somebody sees the nonce | It isn't secret. It is sent along.
+? What is associated data?
++ it is protected from changes, but not encrypted | For example a header that routers have to read.
+- it is encrypted two times, with two keys | It isn't encrypted at all.
+- it is the key | The key is never sent.
+- it is thrown away by the receiver | He needs it to check the tag.

@@ -1,0 +1,136 @@
+{
+ "topic": "Troubleshooting in Packet Tracer",
+ "video_title": "Troubleshooting in Packet Tracer",
+ "aliases": [
+  "troubleshooting in packet tracer",
+  "find the mistake in packet tracer",
+  "ping fails",
+  "destination host unreachable",
+  "request timed out",
+  "NES413 lab 10",
+  "networks lab 10"
+ ],
+ "chapter": 5,
+ "course": "Computer Networks Lab",
+ "map_id": "packet_tracer_faults",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "Somebody broke the network",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Don't look at everything",
+    "Follow one ping, step by step"
+   ],
+   "narration": "In this lab, you get a finished network with mistakes in it. Don't read all configurations from the beginning to the end. Take one ping that fails, and follow it: from the PC to its gateway, from router to router, to the other PC, and back. Ping each step. The mistake is between the last step that works, and the first one that doesn't."
+  },
+  {
+   "title": "What the answer of ping tells you",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Destination host unreachable: somebody has no route",
+    "Request timed out: it got lost, or the way back is missing"
+   ],
+   "narration": "Read the answer carefully. \"Destination host unreachable\" comes from a router that says: I have no line for this network in my table. The address in front tells you which router it was. Go there. \"Request timed out\" means that nothing came back. Often the packet has arrived, and only the way back is missing. So look at the other side: its gateway, and the routes of the last router.",
+   "code": [
+    "| Reply from 192.168.1.1: Destination host unreachable.",
+    "| Request timed out."
+   ]
+  },
+  {
+   "title": "The usual suspects",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Port off, wrong address, wrong mask",
+    "Wrong gateway, missing way back",
+    "Wrong VLAN, no trunk, no clock rate"
+   ],
+   "narration": "Almost all mistakes in this lab are from one short list. A port without \"no shutdown\". Two addresses that don't belong to the same network, for example 10.0.0.1/30 and 10.0.0.5/30. A mask that is different on both sides. A PC with a wrong gateway. A route in only one direction. After \"network\", a network that isn't there. A port in the wrong VLAN, a trunk that is still access, or a wrong number behind dot1Q. And on a serial cable, the missing clock rate."
+  },
+  {
+   "title": "Five commands that find them",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "show ip interface brief",
+    "show ip route",
+    "show vlan brief, show interfaces trunk",
+    "show running-config"
+   ],
+   "narration": "Begin with the ports: up or down, and which address. Then the table: is the network there? On a switch, look at the VLANs and at the trunks. Only then read the configuration, and only the part that you suspect. \"down\" in the second column often means that the other side is off, or that the clock rate is missing.",
+   "code": [
+    "$ R1# show ip interface brief",
+    "$ R1# show ip route",
+    "$ S1# show vlan brief",
+    "$ R1# show running-config | section router"
+   ]
+  },
+  {
+   "title": "Repair one thing, then test",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "One change, one ping",
+    "Write down what it was"
+   ],
+   "narration": "Change only one thing, and ping again. If you change five things at once, you never know which one it was, and you may break something new. When it works, write down what the mistake was, and how you found it. In the exam, exactly this is asked: which mistake, on which device, and with which command do you repair it."
+  },
+  {
+   "title": "In the lab, step by step",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Break it yourself, and let a friend repair it"
+   ],
+   "narration": "What you should see: the person who writes down the tests is faster than the one who guesses. With two mistakes, the ping still fails after the first repair, and many people then take their right repair back. For the report, write your search as a list: test, result, and what it rules out.",
+   "steps": [
+    "Build a network that works, and save a copy.",
+    "Put in one mistake: a wrong mask, a port that is off, a missing route.",
+    "Give it to a friend, and take his. You have ten minutes.",
+    "Write down every test, and what it tells you, before you change anything.",
+    "Do the same with two mistakes at the same time."
+   ]
+  },
+  {
+   "title": "Summary: find the mistake",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Follow one ping, there and back.",
+    "unreachable: a router has no route. timed out: lost, or no way back.",
+    "First the ports, then the table, then the VLANs.",
+    "One change, then one test."
+   ],
+   "narration": "You don't need luck. The answer of ping tells you where to look, and four commands show you the mistake."
+  }
+ ],
+ "pause_question": {
+  "question": "PC1 pings PC2 in another network and reads: Reply from 192.168.1.1: Destination host unreachable. What do you know now?",
+  "answer": "PC1 reaches its gateway, 192.168.1.1, so its address, cable and gateway are fine. This router has no route to the network of PC2. Look at show ip route there."
+ }
+}

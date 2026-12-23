@@ -1,0 +1,490 @@
+Questions about ideas, for the practice rounds (practice.py). Every choice has a reason.
+# topic    ? question    + the right answer | why    - a wrong answer | why    ! a hint
+The app mixes the order of the answers. The numbers in number questions come from practice_networks.py.
+
+# what_is_the_internet
+? Which sentence describes the Internet from the "nuts and bolts" side?
++ Billions of devices, connected by links and packet switches | These are its real parts: hosts, links, routers and switches.
+- A service that lets programs talk to each other | That is true too, but it is the service view.
+- One very big computer in the middle that all other devices ask | There is no centre. It is a network of networks.
+- All web pages in the world | The web is only one application that uses the Internet.
+! Nuts and bolts: what is it built from?
+? Your fridge sends its temperature to an app. What is the fridge, in the language of networks?
++ a host (an end system) | It runs a network application at the edge of the network.
+- a router (a switching device) | A router passes on packets of others. The fridge only sends its own.
+- a link | A link is the cable or the radio connection.
+- a protocol | A protocol is a set of rules, not a device.
+! Does it pass on packets for others, or does it run a program of its own?
+
+# protocols
+? What does a network protocol fix?
++ the format and the order of messages, and what to do when one is sent or received | All three belong to it: format, order and actions.
+- only the format of the messages: which field comes first, and how long it may be | The order and the actions belong to it as well.
+- how fast the cable is | That is the link, not the protocol.
+- which program you must use | Any program can use it, as long as it follows the rules.
+! Think of two people: "Hi" - "Hi" - "Got the time?" What is agreed there?
+? Two hosts use slightly different versions of the same rules. What happens?
++ They may not understand each other | Both sides must follow the same rules. That is why there are standards (RFCs).
+- The router translates between them | Routers pass on packets. They don't repair a protocol.
+- Nothing, the Internet fixes that | Nobody in the middle knows what the two wanted to say.
+- The faster host wins | Speed has nothing to do with it.
+
+# access_networks
+? In a cable network, the evening is slower than the morning. Why?
++ Homes share the cable to the headend | Many neighbours are online in the evening and use the same cable.
+- Each home has its own line to the central office | That is DSL. There, the neighbours do not share the line.
+- The signal is slower at night | Signals travel at the same speed all day.
+- The TV programs come first | They use other frequencies on the cable.
+! What do the homes of a street have in common in a cable network?
+? DSL is asymmetric. What does that mean for you?
++ Downloading is faster than uploading | The line has more room in the direction to your home.
+- Uploading is faster than downloading | The other way round: most people download more.
+- The speed changes every minute | Asymmetric means: different in the two directions.
+- Two homes share one line | With DSL, every home has its own line.
+
+# physical_media
+? Which cable carries bits as pulses of light and is not disturbed by electric noise?
++ fiber optic cable | Light in glass: very fast, with very few errors, over long distances.
+- twisted pair copper cable | Two copper wires: electric signals.
+- coaxial cable | Also copper: a wire inside a shield.
+- a radio channel | No cable at all, and easily disturbed.
+? Why are the two wires of a twisted pair twisted?
++ to pick up less noise from the wires next to them | The disturbance from outside cancels out for the most part.
+- to make the cable shorter | Twisting makes the wires longer.
+- so that they carry light | They carry electric signals.
+- because one is for sending and one for receiving | One pair together makes one connection.
+
+# packet_switching
+? What does "store and forward" mean?
++ A router waits for the whole packet before it sends the first bit on | So every link adds one full transmission delay.
+- A router keeps a copy of every packet, in case it is needed again | It forgets the packet as soon as it is sent.
+- A router sends each bit on at once | Then there would be no transmission delay at each link.
+- Packets are stored on the way until they are asked for | They are sent on as soon as the link is free.
+? What is the difference between forwarding and routing?
++ Forwarding moves a packet to the right output link, routing finds the paths | Local and fast, against network-wide and slow.
+- They are two words for the same thing | One happens in one router for each packet, the other plans the whole way.
+- Forwarding finds the best paths, routing moves the packet to the right output link | The other way round.
+- Routing is for cables, forwarding is for WiFi | Both happen everywhere.
+
+# circuit_switching
+? Many users share a link, and each one is active only now and then. What is the big advantage of packet switching?
++ More users fit on the same link | Nothing is reserved, so nobody blocks what he does not use.
+- Every user has a guaranteed rate | That is circuit switching.
+- No packet is ever lost | Packets can be lost when a queue is full.
+- There is no delay in the routers | There are queues, so the delay goes up and down.
+! What happens to the reserved part of a silent user in circuit switching?
+? How do FDM and TDM divide a link?
++ FDM by frequency, TDM by time | In FDM everyone gets a small band all the time. In TDM everyone gets the whole band for a short time.
+- FDM by time, TDM by frequency | The first letter tells you: F is frequency, T is time.
+- both by the size of the packets | There are no packets: these are circuits.
+- FDM by user, TDM by distance | Both serve several users at once, over any distance.
+
+# internet_structure
+? Why don't all access ISPs simply connect to each other directly?
++ With thousands of them, there would be far too many connections | N networks would need about N²/2 links.
+- Because it is not allowed | They may, and some do. It just does not work for all of them.
+- Because their addresses are different and would have to be translated | That is no problem: IP connects them.
+- Because the cables are too short | Distance is not the point.
+! Count the links for 5 networks, then think of thousands.
+? What is an IXP?
++ a meeting point where many ISPs exchange traffic | An Internet exchange point.
+- the fastest kind of ISP, which connects whole countries | That would be a tier-1 ISP.
+- a server that translates names | That is DNS.
+- a cable under the sea | An IXP is a building with switches.
+
+# packet_delay
+? A link is almost 100% busy. Which delay explodes?
++ the queueing delay | When packets come almost as fast as they can leave, the queue gets longer and longer.
+- the propagation delay | It depends only on the distance.
+- the transmission delay | L / R stays the same for every packet.
+- the processing delay | A router needs about the same time for every packet.
+! Which delay depends on the other packets?
+? You double the length of a cable. What changes?
++ only the propagation delay | It is distance divided by speed.
+- only the transmission delay | L / R does not contain the distance.
+- both of them | The transmission delay stays: the same number of bits at the same rate.
+- nothing | The signal has a longer way now.
+
+# loss_and_traceroute
+? When do routers lose packets?
++ when the queue is full and another packet arrives | There is no place to keep it, so it is dropped.
+- when the cable is too long for a small packet | A long cable makes packets late, not lost.
+- when the packets are too small | Size is not the reason.
+- when the destination is switched off | Then nobody answers, but the routers still pass the packets on.
+? In a traceroute, one router is slower than the next one behind it. How can that be?
++ The delays change from moment to moment, and the answers are measured one by one | Queues grow and shrink, and a router may answer late.
+- The second router is nearer | It comes later on the path.
+- Traceroute is broken | This is normal.
+- The packets skipped the first router on their way and went directly to the second one | They passed it.
+
+# throughput
+? What is a bottleneck link?
++ the link on the path that limits the throughput | The slowest place decides for the whole path.
+- the longest link on the way from the sender to the receiver | Length means delay, not throughput.
+- the link with the most routers | A link has no routers in it.
+- the first link of the path | It can be anywhere.
+? Your WiFi is twice as fast now, but the download is not faster. Why?
++ The bottleneck is somewhere else | Making another link faster changes nothing.
+- The server does not like your new WiFi | The server only sees packets.
+- WiFi never matters | It would, if it were the slowest link.
+- Downloads always have the same speed | They depend on the bottleneck.
+
+# protocol_layers
+? Why are networks built in layers?
++ Each part can be changed without changing the others | A new kind of cable needs no new browser.
+- It makes the packets smaller, so they are sent faster | It makes them bigger: every layer adds a header.
+- It makes sending faster | It costs a little time. The gain is order.
+- Otherwise the electricity would not flow | Layers are about programs and rules.
+? In which layer does TCP work?
++ the transport layer | It connects processes on two hosts.
+- the network layer | That is IP: it brings datagrams from host to host.
+- the application layer | That is where HTTP and DNS are.
+- the link layer | That is Ethernet and WiFi: one single link.
+
+# encapsulation
+? Which headers does a router on the way look at?
++ the link layer and the network layer headers | It takes off the frame, reads the IP address, and puts a new frame around.
+- all headers, from the frame up to the application | A router does not care what is inside the datagram.
+- only the TCP header | That one is for the destination host.
+- none, it only copies bits | Then it could not know where to send the packet.
+! Up to which layer must a router understand the packet?
+? A frame travels over three links. What stays the same on the whole way?
++ the IP datagram inside | Only the frame around it is new on every link.
+- the frame | Each link has its own frame.
+- the MAC addresses in the header | They change on every link.
+- nothing at all | The message must arrive as it was sent.
+
+# networks_under_attack
+? Thousands of hacked computers send requests to one server until it breaks down. What is this called?
++ a distributed denial of service attack (DDoS) | Many sources, one target, and nobody else gets served.
+- packet sniffing | That is secretly reading packets.
+- IP spoofing with many false source addresses | That is writing a false source address.
+- a worm | That is a program that spreads by itself.
+? You are in a café WiFi, and somebody reads all packets in the air. What helps?
++ encryption | They can still catch the packets, but not read them.
+- a longer name for the WiFi | The packets stay readable.
+- a faster connection | Then they just read faster.
+- closing the browser | Other programs send packets too.
+
+# r13_problem
+? 2 Mbps link, users need 1 Mbps when active. With packet switching and only two active users, why is there no queue?
++ Together they need exactly 2 Mbps, what the link has | The bits leave as fast as they come.
+- Packet switching never has a queue | It has one as soon as more comes in than goes out.
+- One of the two waits | There is room for both.
+- The router throws away the bits that are too much | Nothing is too much here.
+
+# p8_problem
+? 120 users share a link that can carry 20 active users at once. Each is active 10% of the time. Why does packet switching work well here?
++ More than 20 active users at the same time is very unlikely | On average, only 12 are active.
+- Every user has a reserved place, so nobody can disturb the others | Then only 20 users would fit.
+- The users take turns by agreement | Nobody plans it: it is chance.
+- 120 users need less than 20 | They would need much more, if all were active.
+! How many are active on average?
+
+# app_architectures
+? Which problem does P2P solve better than client-server?
++ Every new user also brings new upload capacity | So the system grows with its users.
+- There is always one address that never changes | That is the client-server advantage: a server that is always there.
+- It is easier to manage | Harder: peers come and go, with new addresses.
+- It needs no Internet | It does.
+? What is typical for a server?
++ It is always on and has a fixed address | So clients can find it at any time.
+- It starts the contact with its clients | The client starts. The server waits.
+- It is always one single machine | Big sites have thousands of them in data centers.
+- It has a new address every day | Then nobody would find it.
+
+# processes_and_sockets
+? What do you need to reach one program on another computer?
++ its IP address and its port number | The address finds the host, the port finds the program.
+- its IP address and its MAC address | Many programs run there. Which one do you mean?
+- only its port number | Port 80 exists on every computer.
+- its MAC address | That works only inside one network.
+! A big apartment house: what does the letter need besides the street address?
+? What is a socket?
++ the door between a program and the transport layer | The program pushes messages out and takes them in there.
+- a cable connector | In networks, it is something in software.
+- the address of the next router on the way to the server | It belongs to a program on a host.
+- a kind of packet | Packets go through it.
+
+# transport_for_apps
+? Which application can live with a few lost packets, but not with long delays?
++ an Internet phone call | A tiny gap is fine. A pause of a second is not.
+- the download of a big file | Every byte must arrive. A little waiting is fine.
+- email | It must arrive complete. Seconds don't matter.
+- online banking | No byte may be lost.
+? What does TCP not give an application?
++ a guaranteed minimum speed | TCP is reliable, but it promises no speed and no short delay.
+- data in the right order | It does give that.
+- data without gaps | It does give that.
+- care for a slow receiver | That is flow control: TCP has it.
+
+# http_overview
+? What does it mean that HTTP is stateless?
++ The server remembers nothing about earlier requests | Every request must contain all it needs.
+- The server is never switched off | That has nothing to do with it.
+- The connection is always closed after every single request | Persistent HTTP keeps it open, and is still stateless.
+- The pages never change | They can change at any time.
+? A page has 5 images. How many HTTP requests does the browser send?
++ 6 | One for the HTML file, and one for each image.
+- 5 | The HTML file itself must be asked for first.
+- 1 | Each object is asked for with its own request.
+- 10 | One request for each object is enough.
+
+# persistent_http
+? Why is persistent HTTP usually faster?
++ It saves the time to open a new connection for each object | One RTT less for each object.
+- It makes all images smaller before it sends them to the browser | The files stay the same.
+- It uses UDP | It still uses TCP.
+- It skips the HTML file | The browser needs it to know what else to load.
+
+# http_messages
+? You open a page and see "404". What does the server say?
++ I do not have this page | 404 Not Found.
+- The page has moved | That is 301 Moved Permanently.
+- I did not understand your request | That is 400 Bad Request.
+- Everything is fine | That is 200 OK.
+? How does an HTTP request say that its header is finished?
++ with an empty line | A carriage return and a line feed at the start of a line.
+- with the word END | HTTP has no such word.
+- the server counts the lines | The number of header lines is not fixed.
+- by closing the connection | Then the server could not answer.
+
+# cookies
+? HTTP is stateless. How does a shop still know what is in your cart?
++ The browser sends back a cookie with a number, and the shop looks it up | The state is on the server. The cookie only says who you are.
+- HTTP itself remembers the last page and everything that you did on it | It does not.
+- Your IP address is your name | Many people can share one address (NAT), and it can change.
+- The browser sends all old pages again | It sends only the cookie.
+? Who makes the cookie number?
++ the server | It comes in the header "Set-Cookie" of the first answer.
+- the browser | It only keeps it and sends it back.
+- the router | Routers do not look into HTTP.
+- the DNS server | It only translates names.
+
+# web_caching
+? What is a conditional GET good for?
++ It asks for an object only if it has changed | If not, the answer is a short "304 Not Modified" without the object.
+- It asks for only half of the object | That is something else.
+- It lets the server decide which page to send | The browser names the object.
+- It works only on certain days | The condition is the date of the copy: "If-Modified-Since".
+? Why can a cache be better than a faster access link?
++ It is cheaper, and many answers come from very near | Less traffic on the link and shorter delays.
+- It makes the access link faster, so more fits through it | The link stays as it is. It gets less to do.
+- It stores all pages of the world | Only those that someone asked for.
+- It never has old pages | It can. That is why it asks the server with a conditional GET.
+
+# email
+? Which protocol brings a mail from your mail server to the other mail server?
++ SMTP | It pushes mail from server to server.
+- IMAP | That is for reading: from the mailbox to your program.
+- HTTP | That is used between the browser and webmail, not between the mail servers.
+- DNS | It only helps to find the server's address.
+? What is the difference between SMTP and HTTP?
++ SMTP pushes, HTTP pulls | The sender's server sends the mail. A browser fetches a page.
+- SMTP uses UDP, HTTP uses TCP | Both use TCP.
+- SMTP is newer | It is older.
+- SMTP can carry only pictures | At first, it was made for simple text.
+
+# dns
+? Why does DNS have many servers and not one?
++ One server would be too far away, too busy, and a single point of failure | So the work is spread over a hierarchy.
+- One single server could not store the names of all computers in the world | Storage is not the main problem.
+- Names are different in every country | The name system is the same everywhere.
+- Because UDP is unreliable | That is true, but not the reason.
+? What does the local DNS server do with an answer it got?
++ It keeps it for a while | Its cache: the next question is answered at once. The TTL says how long.
+- It sends it to the root server | The root needs only the TLD servers.
+- It forgets it at once | Then every question would go the whole way.
+- It keeps it for ever | Addresses can change, so an entry runs out.
+
+# p2p_file_distribution
+? In BitTorrent, which chunk does a peer ask for first?
++ the rarest one | So rare pieces are copied more often and do not get lost.
+- the first one of the file | For downloading, the order does not matter.
+- the biggest one | All chunks have the same size.
+- a random one that everybody has | Those can be fetched at any time.
+? Why does a peer in BitTorrent also upload?
++ It sends to those who send most to it: tit for tat | Who gives more, gets more.
+- The server forces every peer to upload what it has got | There is no server that could do that.
+- Uploading costs nothing | It uses its upload rate.
+- It does not: it only downloads | Then almost nobody would send to it.
+
+# video_streaming_cdn
+? Who decides in DASH which quality is loaded next?
++ the client | It knows its own speed and how full its buffer is.
+- the server | It only stores the versions.
+- the router | It does not know about videos.
+- the CDN operator | It chooses the servers' places, not your quality.
+? Why does a CDN put copies of a video in many places?
++ So that each viewer gets it from a server nearby | A short way, and no single link gets too busy.
+- So that nobody can copy the video from the main server | Copying is not the point.
+- Because one disk is too small | One disk would be enough for a video.
+- Because the law says so | It is about speed.
+
+# socket_programming
+? What is missing in a UDP server that a TCP server has?
++ accept() and a new socket for each client | UDP has no connection: one socket serves all.
+- a port number | Both need one.
+- a loop that receives data from the clients | Both can receive.
+- an IP address | Both have one.
+! Which step sets up a connection?
+? In TCP, the client sends "HELLO" and then "WORLD". What can the server read?
++ "HELLOWORLD" in one piece, or in other pieces | TCP is a stream of bytes. It does not keep the borders of messages.
+- always exactly "HELLO" first, and then "WORLD" | That would be UDP: one message, one datagram.
+- "WORLD" before "HELLO" | TCP keeps the order.
+- only the last word | Nothing is lost.
+
+# transport_services
+? What does the transport layer add to what IP does?
++ It brings data from process to process, not only from host to host | IP finds the house. TCP and UDP find the person in it.
+- It finds the best way through the network, and it goes around broken links | That is the network layer.
+- It turns bits into signals | That is the physical layer.
+- It gives a host its address | That is DHCP or your own setting.
+? Where does TCP run?
++ only in the end systems | Routers pass on the datagrams and don't look at TCP.
+- in every router on the way | They work up to the network layer.
+- only in the server | Both sides need it.
+- in the cable | It is software in the operating system.
+
+# multiplexing
+? A web server has 1,000 visitors, all on port 80. How does TCP keep them apart?
++ by the source address and the source port as well | Four values together name one connection.
+- it can't, so it opens a new port for every visitor | All stay on port 80.
+- by the time they came | Time is not part of a segment.
+- by their names | TCP knows only addresses and ports.
+
+# udp
+? Why does DNS use UDP?
++ No connection to set up: one question, one answer | It is fast. If an answer is lost, it asks again.
+- UDP is more reliable than TCP for short messages | It gives no guarantee at all.
+- UDP encrypts the names | It does not.
+- TCP cannot carry text | It can.
+? What does UDP do when a checksum is wrong?
++ It throws the segment away (or warns the application) | It does not repair anything and does not ask for it again.
+- It asks the sender for a new copy of this segment at once | That would be TCP's way.
+- It repairs the bits | A checksum can only notice an error.
+- It slows down | UDP has no control of its speed.
+
+# rdt_basics
+? rdt2.0 sends ACK or NAK. What is its big mistake?
++ It does not think about a broken ACK or NAK | Then the sender does not know what happened, and a repeat may be a duplicate.
+- It has no checksum to find the bit errors | It has one. That is how the receiver notices errors.
+- It sends too many packets at once | It sends one, then waits.
+- It works only without bit errors | It was made for bit errors in the data.
+? Why does rdt2.1 give the packets the numbers 0 and 1?
++ so that the receiver can recognize a repeated packet | A second packet with the same number is a duplicate.
+- so that the receiver can sort the packets in the right order | Only one packet is on the way at a time.
+- to count lost packets | Loss comes only in rdt3.0.
+- because a computer knows only 0 and 1 | The numbers have a meaning: new or old.
+
+# rdt3_stop_and_wait
+? The timeout is too short, but nothing gets lost. What happens?
++ Packets are sent twice, but the data is still right | The receiver knows the number and throws the copy away.
+- The receiver gives the same data to the application twice | It sees the same sequence number.
+- The connection breaks | It works on, only slower.
+- Packets arrive in the wrong order | Only one packet is on the way at a time.
+? Why is stop-and-wait so slow on a long, fast link?
++ The sender mostly waits for the ACK | One packet goes out in microseconds, but the ACK needs a whole round trip.
+- The packets are too big | Bigger packets would even help a little.
+- The receiver needs a long time for each ACK | It answers at once.
+- Too many packets get lost | It is slow even without any loss.
+
+# go_back_n
+? What does the Go-Back-N receiver do with a packet that comes too early?
++ It throws it away | It keeps nothing: so it needs only one number in its memory.
+- It keeps it | That is Selective Repeat.
+- It sends a NAK | There are no NAKs.
+- It gives it to the application | Then the data would be in the wrong order.
+
+# selective_repeat
+? What does Selective Repeat need that Go-Back-N does not need?
++ a buffer at the receiver and a timer for each packet | In exchange, it repeats only what was really lost.
+- a checksum, so that broken packets can be found at all | Both need one.
+- sequence numbers | Both need them.
+- a second cable | No.
+
+# tcp_segments
+? What does the ACK number 500 mean in TCP?
++ I have everything up to byte 499, and I wait for byte 500 | It names the next byte.
+- I have got byte 500 | The number is the next one, not the last one.
+- I have got 500 segments up to now, please go on with the next | TCP counts bytes.
+- Send 500 more bytes | That would be the receive window.
+? What does "piggybacking" mean?
++ An ACK travels in a segment that carries data anyway | Nothing extra has to be sent.
+- Two segments are sent at the same time | That is pipelining.
+- A segment is sent twice, so that one of them arrives | That is a retransmission.
+- A router adds its own data | Routers don't touch the segment.
+
+# tcp_rtt_timeout
+? Why does TCP not measure the RTT of a retransmitted segment?
++ It cannot know which copy the ACK belongs to | So the sample could be totally wrong.
+- Retransmitted segments get no ACK | They do.
+- It would take too long to measure it a second time | The measuring costs nothing.
+- The RTT is always the same | It changes all the time.
+? The RTT jumps up and down a lot. What does the timeout do?
++ It gets longer | DevRTT grows, and the margin is 4 times DevRTT.
+- It gets shorter | Then there would be many needless repeats.
+- It stays the same | The margin follows the jumps.
+- It becomes the longest RTT ever seen | It uses averages, not the maximum.
+
+# tcp_reliable_transfer
+? What tells TCP to send a segment again before the timer runs out?
++ three duplicate ACKs | Fast retransmit: later segments arrived, so this one is most likely lost.
+- one duplicate ACK | Too early: the segments may just have changed their order.
+- a NAK | TCP has none.
+- a full receive window | That means: wait.
+
+# tcp_flow_control
+? Whom does flow control protect?
++ the receiver | The sender must not send faster than the application reads.
+- the network | That is congestion control.
+- the sender | It is the one who slows down.
+- the routers | They have nothing to do with it.
+? The receiver says rwnd = 0. How does the sender find out that there is room again?
++ It sends tiny segments with one byte now and then | Their ACKs carry the new window.
+- It waits until the receiver says something by itself | Then both would wait: a deadlock.
+- It asks the router | The router does not know the window.
+- It opens a new connection | The old one is still fine.
+
+# tcp_3_way_handshake
+? Why are two messages not enough to open a connection?
++ The server would not know if the client heard its answer, and an old SYN could open a false connection | The third message confirms it.
+- Three messages are more secure against hackers, because an attacker would have to catch all three of them | It is not about attacks.
+- Because TCP needs three segments for the data | The data comes later (or in the third one).
+- Two would be enough, the third is for politeness | Old, late SYNs would cause half-open connections.
+? Which bits are set in the server's answer to a SYN?
++ SYN and ACK | It confirms the client's number and sends its own.
+- only ACK | Then the client would not know the server's first number.
+- only SYN | Then the client's number would not be confirmed.
+- FIN and ACK | FIN closes a connection.
+
+# tcp_closing
+? The client has sent a FIN. May the server still send data?
++ yes | FIN means only: I have nothing more to send. The other direction stays open.
+- no, everything is closed now | Each side closes its own direction.
+- only one more segment | There is no such limit.
+- only after a new handshake | The connection is still there.
+? Why does the client wait for a while (TIME_WAIT) after the last ACK?
++ The last ACK could be lost, and then the FIN comes again | Then somebody must be there to answer.
+- To give the server enough time to send the rest of the data | The server has sent all of it: its FIN came after the last byte.
+- Because the buffer must be emptied | The data has already arrived.
+- To measure the RTT | Not at the end.
+
+# congestion_principles
+? What is the difference between flow control and congestion control?
++ Flow control cares for the receiver, congestion control for the network | One slow computer, against crowded routers.
+- They are the same | The reasons are different.
+- Flow control cares for the network, congestion control for the receiver | The other way round.
+- Flow control is for UDP | UDP has neither.
+? When a packet is dropped far down the path, what is wasted?
++ all the work of the routers before that place | They carried it for nothing.
+- nothing, it is just sent again | The second copy costs again.
+- only the work of the router that dropped the packet | The ones before it worked too.
+- only time at the receiver | The receiver never saw it.
+
+# tcp_congestion_control
+? Why does TCP react more strongly to a timeout than to three duplicate ACKs?
++ After duplicate ACKs, segments still arrive. After a timeout, nothing comes back | So the network is in worse trouble.
+- A timeout is a mistake in the program, and it must be punished harder than a lost segment | It is a sign of loss.
+- Duplicate ACKs come from the router | They come from the receiver.
+- It does not: both are treated the same | In TCP Tahoe they are. TCP Reno makes a difference.

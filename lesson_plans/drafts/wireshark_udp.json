@@ -1,0 +1,131 @@
+{
+ "topic": "Wireshark: UDP, the short header",
+ "video_title": "Wireshark: UDP, the short header",
+ "aliases": [
+  "udp in wireshark",
+  "sniffing udp",
+  "sniff udp traffic",
+  "udp header in wireshark",
+  "udp length",
+  "udp checksum",
+  "compare tcp and udp"
+ ],
+ "chapter": 4,
+ "course": "Computer Networks Lab",
+ "map_id": "wireshark_udp",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "Find it",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Filter: udp",
+    "DNS, DHCP, calls, games, and QUIC"
+   ],
+   "narration": "Write udp into the filter bar. You need no special program for that: your computer uses UDP all the time. Open a web page, and you see DNS on port 53. DHCP uses the ports 67 and 68. And if you see much traffic on UDP port 443, that is QUIC: many big websites use it today in place of TCP. To see only one of them, filter by the port.",
+   "code": [
+    "| udp                     everything over UDP",
+    "| udp.port == 53          only DNS",
+    "| udp && !(udp.port == 53)"
+   ]
+  },
+  {
+   "title": "Eight bytes, four fields",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Two ports, the length, the checksum",
+    "The length counts the header, too"
+   ],
+   "narration": "Click on a DNS question, and open the line User Datagram Protocol. There are only four fields, with two bytes each. The port of the sender, the port of the receiver, the length, and the checksum. Now calculate. In our example, the length is 38. The header needs 8 of them, so 30 bytes are left for the question itself. Wireshark shows the same number in the last line: UDP payload, 30 bytes. That is a typical question in the exam."
+  },
+  {
+   "title": "No hello, no goodbye",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The first packet is the question already",
+    "The answer comes back to the same port"
+   ],
+   "narration": "Compare it with TCP. There is no SYN, and no FIN. The first packet is already the question, and the second one is the answer. How does the answer find the right program? Look at the ports. The question goes from port 51514 to port 53. The answer goes from port 53 back to 51514. And how does your computer know which question it belongs to? That isn't the work of UDP. DNS writes a number into its own header, the Transaction ID, and the answer has the same one."
+  },
+  {
+   "title": "When a packet gets lost",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "UDP doesn't notice it",
+    "The program has to ask again"
+   ],
+   "narration": "Turn off your Wi-Fi for a moment while you ask for a name. In Wireshark, you see the same question several times, with the same Transaction ID, and longer and longer pauses between them. It is your computer that repeats it, not UDP. UDP has no numbers and no ACKs, so it can't even know that something is missing. You find such questions with a filter: DNS questions without an answer.",
+   "code": [
+    "| dns.flags.response == 0 && !dns.response_in"
+   ]
+  },
+  {
+   "title": "Side by side",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "TCP: at least 20 bytes, and three packets before the first data",
+    "UDP: 8 bytes, and data at once"
+   ],
+   "narration": "Now put both next to each other. Take one DNS question over UDP: two packets, and it's done. Then take a small web page over TCP. Three packets for the hello, the request, the answer, the ACKs, and three or four more for the goodbye. That is the price for a connection that loses nothing. In the menu Statistics, choose Protocol Hierarchy. There you see how much of your traffic is TCP, and how much is UDP."
+  },
+  {
+   "title": "In the lab, step by step",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Eight bytes, and nothing else"
+   ],
+   "narration": "What you should see: the length field counts the header, too, so it is always 8 more than the data. There is no handshake before the question, and no goodbye after the answer. For the report, answer the classic question: how large can the data in one UDP packet be at most, and which field sets this limit?",
+   "steps": [
+    "Start the capture, and ask for a name with nslookup.",
+    "Filter with udp.port == 53, and open the header of UDP.",
+    "Write down the four fields, and how many bytes each one has.",
+    "Compare the length field with the bytes of the data.",
+    "Compare this header with a header of TCP."
+   ]
+  },
+  {
+   "title": "Summary: UDP in Wireshark",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The header has 8 bytes: two ports, length, checksum.",
+    "Length minus 8 is the data.",
+    "Question and answer swap the ports. There is no handshake.",
+    "If something gets lost, the program asks again, not UDP."
+   ],
+   "narration": "Short, quick, and without any promise. What's missing, the program has to do itself."
+  }
+ ],
+ "pause_question": {
+  "question": "The field Length of a UDP packet says 38. How many bytes of data are in it?",
+  "answer": "30 bytes. The length counts the header, too, and the header of UDP always has 8 bytes."
+ }
+}

@@ -1,0 +1,1367 @@
+# transport_services/0 network | From program to program
+node a browser 0 .5 | your browser
+node h laptop .24 .5 | your laptop
+node r router .5 .5 | router
+node s server .76 .5 | server
+node p database 1 .5 | web program
+link a h
+link h r
+link r s
+link s p
+> The network can bring a packet from one computer to another. But on each computer, many programs are running. Who finds the right one?
+light h r s @network
+send h s "packet" @packet
+note s "for which program?" "warn" @Who
+> That's the job of the transport layer. It connects two programs, called processes, that run on different hosts.
+note s "" @job
+light a p @connects
+send a p "hello!" @processes
+> We call it a logical connection. For the two programs, it feels like one direct cable, although there are many links and routers between them.
+light a p @logical
+send a p "hello!" @direct
+light h r s @many
+note r "I'm here, too" @routers
+> The transport protocol only runs in the two end systems. The routers don't know anything about it.
+note r "" @protocol
+light h s @end
+note r "TCP? never heard of it" "bad" @routers
+
+## board | Big messages, small segments
+box m .16 .28 380 110 | a long message | from the program {"kind":"accent"}
+box s1 .5 .08 300 84 | segment 1 {"hidden":true}
+box s2 .5 .28 300 84 | segment 2 {"hidden":true}
+box s3 .5 .48 300 84 | segment 3 {"hidden":true}
+box g .84 .28 380 110 | the message again | for the other program {"kind":"good","hidden":true}
+box t .27 .78 520 110 | TCP | does a lot for you {"hidden":true}
+box u .73 .78 520 110 | UDP | does very little {"hidden":true}
+> The sender cuts the long message of the program into segments, and hands them to the network layer.
+light m @long
+show s1 @segments
+show s2 @segments+0.3
+show s3 @segments+0.6
+arrow m s1 "" @segments
+arrow m s2 "" @segments+0.3
+arrow m s3 "" @segments+0.6
+light s1 s2 s3 @network
+> The receiver puts the segments together again, and gives the whole message to its program.
+arrow s1 g "" @puts
+arrow s2 g "" @puts+0.2
+arrow s3 g "" @puts+0.4
+show g @whole
+light g @program
+> The programs can choose. On the Internet, there are two transport protocols: TCP and UDP.
+show t @TCP
+light t @TCP
+show u @UDP
+light u @UDP
+
+# transport_services/2 table | What do you get?
+columns the service | TCP | UDP
+cells everything arrives | yes | maybe
+cells in the right order | yes | maybe
+cells careful with the network | yes | no
+cells careful with the receiver | yes | no
+cells says hello first | yes | no
+cells promises a short delay | no | no
+cells promises a speed | no | no
+> With TCP, every byte arrives, and in the order in which it was sent. UDP promises neither of them.
+row 1 @arrives
+row 2 @order
+mark 1 3 bad @neither
+mark 2 3 bad @neither+0.3
+> TCP also slows down when the network is full. That's congestion control. And it never floods a slow receiver: flow control.
+row 3 @slows
+calc "congestion control" "good" @congestion
+row 4 @floods
+calc "flow control" "good" @flow
+> And before the first byte, TCP says hello. That's the connection setup. UDP just starts talking.
+calc "" @before
+row 5 @hello
+mark 5 2 good @setup
+mark 5 3 warn @starts
+> UDP is IP with almost nothing added. We call this best effort: it tries hard, but it promises nothing.
+light 1 @added
+calc "best effort: it tries, and promises nothing" "warn" @best
+> Two things you get from neither of them: a promise about the delay, and a promise about the bandwidth, the speed.
+calc "" @Two
+row 6 @delay
+row 7 @bandwidth
+mark 6 2 bad @speed
+mark 7 2 bad @speed+0.2
+> Why not? The routers would have to keep a place free for you. And the transport layer has no power over routers.
+calc "only the routers could promise that" "bad" @routers
+
+# multiplexing/0 network | Four programs, one cable
+node a phone 0 0 | SMTP
+node b browser 0 .33 | HTTP
+node c database 0 .67 | DNS
+node d router 0 1 | DHCP
+node h laptop .3 .5 | client
+node s server .7 .5 | server
+node e phone 1 0 | port 25
+node f browser 1 .33 | port 80
+node g database 1 .67 | port 53
+node i router 1 1 | port 67
+link a h
+link b h
+link c h
+link d h
+link h s
+link s e
+link s f
+link s g
+link s i
+> Four programs run on this client, all at the same time. SMTP for the mail, HTTP for the web, DNS for the names, and DHCP for the address.
+light a b c d @Four
+light a @SMTP
+light b @HTTP
+light c @DNS
+light d @DHCP
+> Two of them use TCP: SMTP with port 25, and HTTP with port 80. The other two use UDP: DNS with port 53, and DHCP with port 67.
+light a b @TCP
+send a h "TCP 25" "accent" @25
+send b h "TCP 80" @80
+send c h "UDP 53" {"kind":"second"} @53
+send d h "UDP 67" {"kind":"warn"} @67
+> But there is only one cable. So all the segments leave one after the other, mixed like cars on a road.
+light h-s @cable
+send h s "TCP 25" @segments
+send h s "UDP 67" {"kind":"warn"} @segments+0.45
+send h s "TCP 80" @segments+0.9
+send h s "UDP 53" {"kind":"second"} @segments+1.35
+note h "multiplexing" "good" @mixed
+> At the other end, every segment carries a label: its protocol, and its port. The label says which program gets it.
+light s @end
+note s "TCP or UDP? port?" "warn" @label
+send s e "TCP 25" @protocol
+send s f "TCP 80" @port
+send s i "UDP 67" {"kind":"warn"} @label#2
+send s g "UDP 53" {"kind":"second"} @program
+> Mixing many streams into one is called multiplexing. Sorting them out again is called demultiplexing.
+note s "" @Mixing
+light h @multiplexing
+light s @Sorting
+note s "demultiplexing" "good" @demultiplexing
+
+# multiplexing/2 table | The ports of YouTube and Zoom
+columns the app | protocol, port | what for?
+cells YouTube | UDP 443 | the video, with QUIC
+cells YouTube | TCP 443 | the web page, HTTPS
+cells Zoom | UDP 8801 to 8810 | sound and video
+cells Zoom | UDP 3478, 3479 | through firewalls and routers
+cells Zoom | TCP 443 | joining, control data
+cells Zoom | TCP 8801, 8802 | if UDP is blocked
+> Now two apps that you know. YouTube sends the video over UDP, port 443, with a protocol called QUIC.
+light 1 @YouTube
+row 1 @video
+mark 1 2 good @443
+> The web page around it comes over TCP, also port 443. That's normal HTTPS.
+row 2 @page
+mark 2 2 good @443
+> Why 443 again? It's the standard port for encrypted traffic. So almost every firewall lets it through.
+calc "443 = the port for encrypted traffic" "good" @standard
+light 2 @firewall
+> Zoom needs more ports. Sound and video use UDP, on the ports 8801 to 8810.
+calc "" @Zoom
+row 3 @Sound
+> With 3478 and 3479, it finds a way through firewalls and routers. And over TCP 443, you join the meeting.
+row 4 @3478
+light 4 @firewalls
+row 5 @TCP
+> And if your network blocks UDP? Then Zoom takes TCP, on 8801 and 8802. Slower, but better than silence.
+mark 3 2 bad @blocks
+row 6 @TCP
+mark 6 2 warn @Slower
+> Why so many? You only watch YouTube. In Zoom, sound, video and your screen run in both directions, live.
+light 1 @watch
+calc "live, and in both directions" "warn" @directions
+
+# multiplexing/3 board | Four numbers in every packet
+header {"high":80,"y":186}
+row | source IP address: 32
+row | destination IP address: 32
+row | source port: 16 | destination port: 16
+row | other header fields: 32
+row | data from the program: 32
+> A packet arrives. How does the computer find the right program? It looks at the numbers in the headers.
+light "data from the program" @program
+light "source IP address" "destination IP address" "source port" "destination port" @numbers
+> On the outside is the IP datagram. It has two addresses: who sent it, and who gets it.
+light "source IP address" "destination IP address" @addresses
+light "source IP address" @sent
+light "destination IP address" @gets
+> Each datagram carries one segment inside. And every segment begins with two port numbers, for TCP and for UDP, too.
+light "other header fields" "data from the program" "source port" "destination port" @segment
+field "source port" "each port: 16 bits, 0 to 65535" @port
+light "source port" "destination port" @UDP
+> With these numbers, the computer picks the right socket. The socket is the door to the program.
+light "source IP address" "destination IP address" "source port" "destination port" @numbers
+light "data from the program" @door
+> But not everybody looks at all four. UDP only needs the destination port. TCP uses all of them. You'll see both now.
+field "destination port" "UDP: only this one" @UDP
+light "source IP address" "destination IP address" "source port" "destination port" @all#2
+
+# multiplexing/6 terminal | Two clients in Python
+set {"title":"UDPClient.py","prompt":""}
+> The difference is in the code, too. Here is a UDP client. DGRAM means datagram, so that's a UDP socket.
+type "sock = socket(AF_INET, SOCK_DGRAM)" @client
+mark 1 warn @datagram
+> The user types a sentence. And with sendto, the client sends it. Look: it must write the name and the port of the server, 12000, on every single message.
+type "text = input(“a sentence: ”)" @sentence
+type "sock.sendto(text.encode(), (server, 12000))" @sendto
+mark 3 accent @name
+note 3 "address!" "warn" @every
+> Recvfrom waits for the answer, and also says who sent it. Then the socket is closed.
+type "answer, sender = sock.recvfrom(2048)" @waits
+light 4 @who
+type "print(answer.decode())" @Then
+type "sock.close()" @closed
+
+## terminal | The TCP client
+set {"title":"TCPClient.py","prompt":""}
+> Now the TCP client. STREAM means a stream of bytes. And there's a new line: connect. Here the client says who it wants to talk to, one time.
+type "sock = socket(AF_INET, SOCK_STREAM)" @TCP
+mark 1 warn @stream
+type "sock.connect((server, 12000))" @connect
+note 2 "address, once" "good" @one
+> After that, it only sends and receives. No address any more, because the connection knows both ends.
+type "text = input(“a sentence: ”)" @After
+type "sock.send(text.encode())" @sends
+type "answer = sock.recv(1024)" @receives
+note 4 "no address" "good" @No
+type "print(answer.decode())" @connection
+type "sock.close()" @both
+> One thing is the same in both: nobody writes the port of the client. The operating system gives it a free one.
+light 1 @same
+light 2 @port
+note 1 "my port? any free one" "good" @operating
+
+# multiplexing/9 network | One process, many threads
+node a laptop 0 .1 | host A
+node c laptop 0 .9 | host C
+node s server .55 .5 | server B
+link a s
+link c s
+> Until now, every connection had its own process. That's expensive. Think of a restaurant that hires a new cook for every guest.
+light s @process
+send a s "A:9157" @guest
+> So many servers have only one process, P4 here, and it works with threads. A thread is a small worker inside a program.
+table s "one process: P4" ["from","worker"] [] @P4
+note s "I hire waiters" "good" @worker
+> Three segments come: from A, port 9157, and from C, the ports 5775 and 9157.
+note s "" @Three
+send a s "A:9157" @9157
+row s ["A : 9157","thread 1"] @9157+1.2
+send c s "C:5775" {"kind":"second"} @5775
+row s ["C : 5775","thread 2"] @5775+1.2
+send c s "C:9157" {"kind":"warn"} @9157#2
+row s ["C : 9157","thread 3"] @9157#2+1.2
+> The four numbers are different each time. So there are still three sockets, one for each connection.
+mark s 0 @four
+mark s 1 @different
+light a c @three
+mark s 2 @one
+> But all of them belong to the same process. So remember: a socket isn't a process. One process can have many sockets.
+light s @same
+note a "1 process," "good" @many
+note c "3 sockets" "good" @many+0.3
+
+# udp/0 network | It just sends
+node a laptop 0 .5 | sender
+node r1 router .33 .12 | router
+node r2 router .33 .88 | router
+node r3 router .67 .12 | router
+node r4 router .67 .88 | router
+node b server 1 .5 | receiver
+link a r1
+link a r2
+link r1 r3
+link r2 r4
+link r3 b
+link r4 b
+> UDP is the simplest transport protocol of the Internet. It's from 1980, and its rules, RFC 768, fit on three pages.
+rule "RFC 768" @RFC
+light a b @transport
+> There's no hello. The sender doesn't ask, it just sends. We call that connectionless.
+send a b "1" {"via":["a","r1","r3","b"],"time":0.8} @just
+note a "no handshake" "good" @connectionless
+> Every segment travels alone, and knows nothing about the others. So number 3 can arrive before number 2.
+note a "" @Every
+send a b "2" {"via":["a","r2","r4","b"],"time":1.7,"kind":"second"} @travels
+send a b "3" {"via":["a","r1","r3","b"],"time":0.9} @travels+0.5
+note b "1, 3, 2" "warn" @before
+> And some never arrive at all. UDP doesn't care. That's best effort.
+send a r2 "4" @some
+send r2 r4 "4" {"lose":true} @never
+note b "where is 4?" "bad" @care
+
+## board | Who wants such a protocol?
+box s .18 .12 480 120 | live video, sound | lost? never mind {"hidden":true,"kind":"good"}
+box d .5 .12 460 120 | DNS | one question, one answer {"hidden":true,"kind":"good"}
+box n .82 .12 480 120 | SNMP | network management {"hidden":true,"kind":"good"}
+box r .5 .6 1100 120 | must everything arrive? | then your program repairs it, not UDP {"hidden":true,"kind":"warn"}
+> Who wants a protocol like that? Live video, for example. One lost picture is no problem, but the speed is.
+show s @video
+note s "fast is important" "good" @speed
+> DNS uses it, too, because it's only one short question. And SNMP, which looks after the machines in a network.
+show d @DNS
+light d @question
+show n @SNMP
+light n @machines
+> And if you need UDP, but nothing may get lost? Then your own program must count, and send again what's missing.
+show r @lost
+light r @program
+
+# udp/2 table | How to make the checksum
+columns what we do | the bits
+cells word 1 | _1110011001100110
+cells word 2 | _1101010101010101
+cells the sum | 11011101110111011
+cells plus the carry | _1011101110111100
+cells all bits flipped | _0100010001000011
+> Bits can flip on the way. So the sender puts a small test into the header: the checksum.
+light 1 @flip
+calc "did a bit flip?" "warn" @test
+> First, it cuts the whole segment into words of 16 bits. Here we take only two of them.
+row 1 @words
+row 2 @two
+> Then it adds them, just like you add numbers on paper.
+calc "" @adds
+light 1 @adds
+row 3 @numbers
+> But look: the sum has 17 bits. One too many! The first 1 doesn't fit.
+mark 3 2 bad @17
+calc "17 bits: one too many" "bad" @many
+> We don't throw it away. It goes around, and is added at the other end. This is called one's complement addition.
+calc "the first 1 goes to the end: + 1" "good" @around
+row 4 @added
+mark 4 2 good @complement
+> At last, turn every bit around: 0 becomes 1, and 1 becomes 0. This is the checksum, and it travels in the header.
+calc "0 → 1        1 → 0" "warn" @0
+row 5 @becomes
+mark 5 2 good @checksum
+
+# udp/4 board | A UDP message inside an IP packet
+header {"high":68,"y":180}
+row | version: 4 | header length: 4 | type of service: 8 | packet length: 16
+row | identifier: 16 | flags: 3 | offset: 13
+row | TTL: 8 | protocol 17: 8 | checksum: 16
+row | source IP address: 32
+row | destination IP address: 32
+row | the UDP message: 32
+> UDP can't travel alone. It sits inside an IP packet, like a letter inside a big envelope.
+light "the UDP message" @alone
+light "source IP address" "destination IP address" @envelope
+> On the envelope are the two IP addresses. They bring the packet to the right computer.
+light "source IP address" "destination IP address" @addresses
+light "destination IP address" @right
+> But what's inside? There's a small field for that, the protocol number. 17 means UDP.
+light "the UDP message" @inside
+field "protocol 17" "the protocol number: 17 = UDP" @number
+> So the receiver opens it, gives the inside to UDP, and UDP reads the port in its own header.
+light "the UDP message" @opens
+field "the UDP message" "UDP header: source port, destination port, length, checksum" @port
+> The IP address finds the computer. The port finds the program. Together, they go from one process to another.
+light "destination IP address" @computer
+light "the UDP message" @program
+light "source IP address" "destination IP address" "the UDP message" @Together
+
+# udp/5 timeline | Why Zoom takes UDP
+host laptop | you
+host server | Zoom
+> Why does a famous app choose such a simple protocol? Think of a live call. Your voice goes out in small pieces, over UDP, port 8801.
+note 0 "can you hear me?" @call
+note 0 "UDP, port 8801" "good" @UDP
+send "hello" @pieces
+send "can you" @pieces+0.5
+> Now one piece gets lost. Should it come again? It would be too late. The others are already three words further.
+send "hear" {"lose":true} @lost
+send "me?" @again
+note 1 "too late now" "bad" @late
+> So Zoom just goes on. You hear a tiny gap, and that's better than waiting.
+send "yes!" {"from":1,"to":0,"kind":"ack"} @goes
+note 0 "a tiny gap" "warn" @gap
+> But some things must arrive: joining the meeting, or muting somebody. For these, Zoom uses TCP, port 443.
+gap 20 @some
+send "join the meeting" {"kind":"warn"} @joining
+note 1 "TCP, port 443" "good" @TCP
+
+## network | More than laptops
+node a laptop 0 .5 | you
+node z cloud .5 .5 | Zoom
+node m phone 1 .5 | meeting room
+link a z
+link z m
+> Zoom also talks to the big screens in meeting rooms. They speak older languages, called SIP and H.323.
+light m z @rooms
+send m z "SIP" {"kind":"second"} @SIP
+send m z "H.323" {"kind":"second"} @H.323
+note m "Room Connector" "good" @H.323
+> And everything is encrypted, so nobody on the way can listen to you.
+send a z "x7 9f 2c" @encrypted
+send z m "x7 9f 2c" @way
+note z "nobody listens" "good" @listen
+
+# rdt_basics/0 board | A clean road over a bad road
+box a .13 .1 340 110 | your program {"kind":"accent"}
+box c .5 .1 660 110 | a perfect channel | nothing gets lost, everything in order {"kind":"good","hidden":true}
+box b .87 .1 340 110 | their program {"kind":"accent"}
+box r1 .13 .44 340 110 | rdt | the sending side {"hidden":true}
+box r2 .87 .44 340 110 | rdt | the receiving side {"hidden":true}
+box u .5 .78 900 110 | the real channel | loses packets, flips bits, mixes the order {"kind":"bad","hidden":true}
+> IP can lose packets, flip bits, and mix up the order. But when you download a game, every single byte is right. How can that be?
+show u @IP
+light u @flip
+light a b @download
+> The programs see a perfect channel. What goes in on one side, comes out on the other side.
+show c @perfect
+arrow a c "" @in
+arrow c b "" @out
+light a c b @other
+> But this channel is only an illusion. Below it, a protocol does the hard work. We call it rdt, reliable data transfer.
+light c @illusion
+show r1 @protocol
+show r2 @protocol+0.3
+arrow r1 u "" @rdt
+arrow u r2 "" @rdt+0.4
+light r1 r2 u @reliable
+> How hard is the work? That depends on the real channel. The worse it is, the more complicated the protocol must be.
+light u @hard
+light r1 r2 @complicated
+note r1 "poor me!" "warn" @must
+> You find this problem in three layers: application, transport and link. It's on the top ten list of all network topics.
+note r1 "" @problem
+light r1 r2 @three
+note c "layers: application, transport, link" "good" @application
+note u "top 10 of networking" "warn" @ten
+
+## board | Step by step
+box v1 .12 .2 330 120 | rdt1.0 | all is perfect {"kind":"good","hidden":true}
+box v2 .37 .2 330 120 | rdt2.0 | bits flip {"kind":"warn","hidden":true}
+box v3 .63 .2 330 120 | rdt2.1, 2.2 | broken ACKs, too {"kind":"warn","hidden":true}
+box v4 .88 .2 330 120 | rdt3.0 | packets get lost {"kind":"bad","hidden":true}
+> So we do it like in a game, level by level. First, a perfect channel. Then the bits flip.
+show v1 @First
+light v1 @perfect
+show v2 @Then
+arrow v1 v2 "" @flip
+light v2 @flip
+> Then even the answers get broken. And in the last level, packets disappear.
+show v3 @answers
+arrow v2 v3 "" @answers
+light v3 @broken
+show v4 @last
+arrow v3 v4 "" @last
+light v4 @disappear
+
+# rdt_basics/1 board | Four calls
+box a .2 .08 460 110 | the program {"kind":"accent"}
+box s .2 .44 460 110 | rdt, sending side
+box u .5 .8 1500 96 | the unreliable channel {"kind":"bad"}
+box r .8 .44 460 110 | rdt, receiving side
+box b .8 .08 460 110 | the other program {"kind":"accent"}
+> Before we start, four names. They're functions, and you'll see them in every picture from now on.
+light a s @four
+light r b @functions
+light a s u r b @every
+> One: rdt send. The program calls it from above, and hands over its data.
+light a s @send
+arrow a s "rdt_send( )" @calls
+> Two: udt send. With it, rdt puts a packet on the unreliable channel. The u stands for unreliable.
+light s u @send
+arrow s u "udt_send( )" @puts
+light u @stands
+> Three: rdt receive. It's called when a packet arrives on the other side.
+light u r @receive
+arrow u r "rdt_rcv( )" @arrives
+> Four: deliver data. Now rdt gives the data up to the program.
+light r b @deliver
+arrow r b "deliver_data( )" @gives
+> So the data goes down, across, and up again. The dangerous part is only in the middle.
+send a s "data" @down
+send s r "packet" "warn" @across
+send r b "data" "good" @up
+light u @dangerous
+
+# rdt_basics/3 board | rdt1.0: when nothing goes wrong
+box s .24 .1 640 100 | wait for data from above {"kind":"accent"}
+box s2 .24 .54 640 120 | packet = make_pkt(data) | udt_send(packet)
+box r .76 .54 640 100 | wait for a packet {"kind":"accent"}
+box r2 .76 .1 640 120 | extract(packet, data) | deliver_data(data)
+> Level one: the channel is perfect. No bit flips, and nothing gets lost. That's as easy as handing somebody a cup of tea.
+light s r @perfect
+light s2 r2 @easy
+> The sender has only one state: it waits. When the program brings data, it makes a packet, sends it, and waits again.
+light s @waits
+arrow s s2 "data" @brings
+light s2 @makes
+light s @again
+> The receiver has one state, too. It waits for a packet.
+arrow s2 r "" @receiver
+light r @waits
+> The packet comes. It takes the data out, and gives it to the program. Done.
+send s2 r "packet" @comes
+arrow r r2 "packet" @takes
+light r2 @gives
+light r @Done
+> No ACKs, no numbers, no timers. It's a dream. But real channels aren't like that, so let's wake up.
+light s r @dream
+note s2 "no ACK, no timer" "good" @timers
+note r2 "only a dream" "warn" @wake
+
+# rdt_basics/5 board | rdt2.0: the sender has two states
+box a .13 .4 330 180 | wait for data from above {"kind":"accent"}
+box b .87 .4 330 180 | wait for ACK or NAK {"kind":"warn"}
+box e1 .5 .08 700 104 | new data | make a packet with a checksum, send it
+box e2 .5 .4 700 104 | NAK comes | send the same packet again {"kind":"bad","hidden":true}
+box e3 .5 .72 700 104 | ACK comes | nothing to do {"kind":"good","hidden":true}
+> Now rdt2.0 as a state machine. The sender has two states. First, it waits for data.
+light a b @two
+light a @waits
+> Data comes. It makes a packet, this time with a checksum, and sends it. Now it's in the second state.
+light a e1 @comes
+arrow a e1 "" @makes
+arrow e1 b "" @sends
+light b @second
+> If a NAK comes back, it sends the same packet again, and stays where it is.
+show e2 @NAK
+light e2 b @NAK
+arrow b e2 "" @sends
+light b @stays
+> If an ACK comes, everything is fine. It goes back, and waits for new data.
+show e3 @ACK
+light e3 @ACK
+arrow b e3 "" @fine
+arrow e3 a "" @back
+light a @new
+> And while it waits for the answer, it takes nothing new. The program has to be patient.
+light b @answer
+note a "please wait!" "warn" @patient
+
+## board | rdt2.0: the receiver has only one
+box w .5 .08 700 110 | wait for a packet {"kind":"accent"}
+box n .23 .5 680 120 | broken | throw it away, send a NAK {"kind":"bad","hidden":true}
+box k .77 .5 680 120 | correct | give the data to the program, send an ACK {"kind":"good","hidden":true}
+> The receiver has only one state. For every packet, it asks one question: is the checksum right?
+light w @one
+note w "checksum right?" "warn" @checksum
+> No? Then it sends a NAK. Yes? Then it takes the data out, gives it to the program, and sends an ACK.
+note w "" @No
+show n @No
+arrow w n "" @No
+light n @NAK
+show k @Yes
+arrow w k "" @Yes
+light k @ACK
+
+# rdt_basics/6 timeline | rdt2.0, a good day
+host laptop | sender
+host server | receiver
+> Let's play it once, with no errors. At the start, both are waiting.
+note 0 "wait for data" @waiting
+note 1 "wait for a packet" @waiting+0.3
+> Data comes from above. The sender adds a checksum, sends the packet, and changes its state.
+note 0 "data!" "good" @Data
+send "data + checksum" @sends
+note 0 "wait for the answer" "warn" @changes
+> The receiver calculates the checksum. It's right! So the data goes up to the program.
+note 1 "checksum OK" "good" @right
+> And it sends an ACK.
+send "ACK" {"from":1,"to":0,"kind":"ack"} @ACK
+> The sender reads it, and goes back to the start. Now it can take the next data.
+note 0 "wait for data" "good" @back
+send "the next packet" @next
+
+# rdt_basics/10 board | rdt2.1: the receiver counts, too
+box a .13 .36 330 170 | wait for packet 0 {"kind":"accent"}
+box b .87 .36 330 170 | wait for packet 1 {"kind":"accent"}
+box e1 .5 .12 700 110 | packet 0, correct | deliver it, send an ACK {"kind":"good","hidden":true}
+box e2 .5 .6 700 110 | packet 1, correct | deliver it, send an ACK {"kind":"good","hidden":true}
+> The receiver of rdt2.1 has two states. It waits for number 0, or it waits for number 1.
+light a b @two
+light a @0
+light b @1
+> Suppose it waits for 0, and a good packet 0 comes. It delivers the data, sends an ACK, and now it waits for 1.
+light a @waits
+show e1 @good
+arrow a e1 "" @delivers
+arrow e1 b "" @ACK
+light b @1
+> Then the same with 1, and back to 0. Left, right, left, right, like walking.
+show e2 @same
+arrow b e2 "" @same
+arrow e2 a "" @back
+light a @Left
+light b @right
+light a @left#2
+
+## table | It waits for 0. What comes?
+columns it gets … | the data | the answer
+cells packet 0, correct | deliver it | ACK
+cells a broken packet | throw it away | NAK
+cells packet 1, correct | don't deliver it | ACK
+> A broken packet gets a NAK. That's easy.
+row 1 +0.1
+row 2 @broken
+mark 2 3 bad @NAK
+> Now the clever part. It waits for 0, but a good packet 1 comes. How is that possible? It already has number 1!
+cell 3 1 @comes
+calc "1? I have that already" "warn" @already
+> Its last ACK was damaged, so the sender sent the same packet again. It's a copy.
+light 3 @damaged
+calc "the ACK was broken, so this is a copy" "bad" @copy
+> The receiver doesn't deliver it twice. But it does send the ACK again, or the sender would never stop.
+cell 3 2 @twice
+mark 3 2 warn @twice+0.4
+cell 3 3 @ACK
+mark 3 3 good @again
+
+# rdt_basics/11 table | Why 0 and 1 are enough
+columns | the sender | the receiver
+cells checks | is the answer broken? | is it a copy?
+cells remembers | am I at 0 or 1? | do I want 0 or 1?
+cells states | 4, before only 2 | 2, before only 1
+cells doesn't know | was it 0 or 1 that broke? | did my last ACK arrive?
+> Only two numbers, 0 and 1. Why is that enough? Because only one packet is on the way at any time.
+calc "0, 1, 0, 1, 0, 1 …" "good" @0
+light 1 @one
+> The receiver only has one question: is this the next packet, or the last one again? Yes or no. One bit can answer that.
+calc "new, or the last one again? 1 bit!" "good" @question
+light 2 @bit
+> What must they do? The sender checks if the answer is broken. The receiver checks if the packet is a copy.
+calc "" @must
+cell 1 1 @checks
+cell 1 2 @answer
+cell 1 3 @copy
+> And both must remember where they are: at 0, or at 1. So there are twice as many states as before.
+cell 2 1 @remember
+cell 2 2 @0
+cell 2 3 @1
+row 3 @twice
+mark 3 2 warn @states
+mark 3 3 warn @states+0.3
+> One thing stays dark. The receiver never knows if its last answer has arrived. It can only wait for the next packet, and see.
+cell 4 1 @dark
+cell 4 3 @last
+mark 4 3 bad @arrived
+calc "no ACK for an ACK!" "warn" @wait
+
+# rdt_basics/12 timeline | rdt2.2: no more NAKs
+host laptop | sender
+host server | receiver
+> Do we need two kinds of answers? rdt2.2 does the same job with ACKs only. The trick: every ACK says a number.
+note 1 "NAK: not needed" "bad" @kinds
+light 1 @job
+note 1 "only ACKs" "good" @ACKs
+> Packet 0 arrives. ACK 0: I have number 0.
+send "packet 0" @Packet
+send "ACK 0" {"from":1,"to":0,"kind":"ack"} @ACK
+> Now packet 1 gets broken on the way. The receiver doesn't complain. It just repeats its last good news: ACK 0.
+send "packet 1" {"kind":"bad"} @packet
+note 1 "broken" "bad" @broken+0.4
+send "ACK 0" {"from":1,"to":0,"kind":"ack"} @news
+> The sender thinks: ACK 0, again? I sent packet 1! So packet 1 didn't make it.
+note 0 "ACK 0 again?" "warn" @again
+> The second ACK 0 means the same as a NAK. So it sends the current packet once more.
+note 0 "that's a NAK" "bad" @NAK
+send "packet 1" @current
+send "ACK 1" {"from":1,"to":0,"kind":"ack"} @more
+> One kind of message less, and everything is simpler. And later you'll see that TCP does it in just this way.
+note 1 "like TCP" "good" @TCP
+light 0 @kind
+
+# rdt_basics/13 board | rdt2.2: only these two states change
+box s .25 .08 660 100 | sender: wait for ACK 0 {"kind":"accent"}
+box s1 .12 .5 380 120 | broken, or ACK 1 | send packet 0 again {"kind":"bad","hidden":true}
+box s2 .38 .5 380 120 | ACK 0 | go on to packet 1 {"kind":"good","hidden":true}
+box r .75 .08 660 100 | receiver: wait for packet 0 {"kind":"accent"}
+box r1 .62 .5 380 120 | packet 0 | deliver it, ACK 0 {"kind":"good","hidden":true}
+box r2 .88 .5 380 120 | broken, or packet 1 | send the last ACK again {"kind":"bad","hidden":true}
+> What does that look like in the state machines? We only need a small piece of each one. The sender has sent packet 0, and waits for ACK 0.
+light s r @machines
+light s @sent
+> If the answer is broken, or if it's ACK 1, that's the wrong answer. So it sends packet 0 again.
+show s1 @broken
+arrow s s1 "" @broken
+light s1 @wrong
+note s1 "just like a NAK" "warn" @again
+> If it's ACK 0, everything is fine, and the sender goes on.
+note s1 "" @fine
+show s2 @ACK
+arrow s s2 "" @ACK
+light s2 @on
+> Now the receiver. It waits for packet 0. If it comes, and it's good, the program gets the data, and the sender gets ACK 0.
+light r @receiver
+show r1 @comes
+arrow r r1 "" @comes
+light r1 @data
+> And if the packet is broken, or if it's packet 1? Then the receiver sends its last ACK again. The sender sees it twice, and knows what to do.
+show r2 @broken
+arrow r r2 "" @broken
+light r2 @last
+light s1 @sees
+note s1 "aha, again!" "warn" @twice
+
+# rdt3_stop_and_wait/0 timeline | The channel swallows packets
+host laptop | sender
+host server | receiver
+> Now it gets really bad. The channel can swallow whole packets. Data packets, and ACKs, too.
+send "packet 0" {"lose":true} @swallow
+light 0 @ACKs
+> The receiver has seen nothing. So it says nothing: no ACK, no NAK. And the sender? It waits. And waits. Until next year.
+note 1 "what packet?" @nothing
+note 0 "waiting …" @waits
+note 0 "still waiting …" "bad" @Until
+> So the sender needs a clock. It waits for a reasonable time. No ACK until then? It sends the packet again.
+gap 40 @clock
+timer 0 @clock+0.05
+timeout @until
+send "packet 0" @again
+> But maybe the first packet wasn't lost, only slow. Then two of them arrive. Is that a problem? No! Both have the same number, so the receiver finds the copy.
+note 0 "maybe only slow?" "warn" @slow
+note 1 "0? I have that" "good" @copy
+
+## table | One tool for each problem
+columns the problem | the tool
+cells bits flip | a checksum
+cells did it arrive? | ACKs, with a number
+cells is it a copy? | sequence numbers
+cells it didn't arrive | send it again
+cells nobody answers | a countdown timer
+> So here's our toolbox for rdt3.0. A checksum finds broken packets. ACKs with a number say what has arrived.
+row 1 @checksum
+row 2 @ACKs
+> Sequence numbers find copies. What's missing is sent again. And the new tool is the timer.
+row 3 @Sequence
+row 4 @missing
+row 5 @new
+mark 5 2 good @timer
+
+# rdt3_stop_and_wait/1 board | The rdt3.0 sender has a clock
+box a .17 .08 480 110 | wait for data {"kind":"accent"}
+box b .83 .08 480 110 | wait for ACK 0 | the timer is running {"kind":"warn"}
+box c .83 .62 480 110 | wait for data {"kind":"accent"}
+box d .17 .62 480 110 | wait for ACK 1 | the timer is running {"kind":"warn"}
+> The sender has four states, and now also a clock. Data comes: it sends packet 0, and starts the timer.
+light a b c d @four
+light a @Data
+arrow a b "send packet 0, start timer" @starts
+light b @timer
+> Now it waits for ACK 0. If something broken comes, or an ACK 1, what does it do? Nothing at all.
+light b @ACK
+note b "broken? ACK 1? ignore it" "warn" @Nothing
+> Why not send again at once? Because the clock will do that anyway. Two reasons to resend would only make more copies.
+light b @once
+note b "" @clock
+note b "the clock will do it" "good" @clock+0.3
+> The time is up! It sends packet 0 again, and starts the timer again.
+note b "timeout: send again, start timer" "bad" @up
+light b @timer
+> A good ACK 0 comes. It stops the timer, and goes on.
+note b "" @good
+arrow b c "ACK 0: stop timer" @stops
+light c @on
+> Then everything once more with number 1, and back to the beginning. So this sender only repeats when the time is up.
+arrow c d "send packet 1, start timer" @more
+light d @1
+arrow d a "ACK 1: stop timer" @back
+light a @beginning
+light b d @repeats
+
+# rdt3_stop_and_wait/4 table | How slow is it?
+columns the question | the number
+cells the link, R | 1 Gbps
+cells one packet, L | 8000 bits
+cells the way there | 15 ms
+cells there and back, RTT | 30 ms
+cells to push it out, L / R | 8 microseconds
+cells what we get | 33 kB per second
+cells what the link can do | 125,000 kB per second
+> rdt3.0 works, always. But how fast is it? Take a link of 1 gigabit per second, and a packet of 8000 bits. That's 1 kilobyte.
+light 1 @fast
+row 1 @gigabit
+row 2 @8000
+> The way to the other side takes 15 milliseconds. So there and back, it's 30.
+row 3 @15
+row 4 @30
+> How long does the sender work? 8000 bits, divided by a billion bits per second. That's 8 microseconds.
+row 5 @work
+calc "8000 / 1,000,000,000 s = 8 microseconds" "good" @divided
+> And then it waits 30 milliseconds. So we get one kilobyte every 30 milliseconds. That's only 33 kilobytes per second!
+light 4 @waits
+calc "1000 bytes / 0.030 s = 33 kB per second" "bad" @every
+row 6 @only
+mark 6 2 bad @33
+> The link could carry 125 thousand. It's like a highway for just one bicycle. The link isn't slow. The protocol is.
+row 7 @125
+calc "the protocol is slow, not the link" "warn" @protocol
+
+# rdt3_stop_and_wait/6 wire | One packet, or three?
+set {"rows":[{"label":"stop-and-wait","nodes":[["laptop","sender"],["server","receiver"]],"trans":0.3,"prop":2.4},{"label":"pipelining, 3 packets","nodes":[["laptop","sender"],["server","receiver"]],"trans":0.3,"prop":2.4,"packets":3}]}
+> What if the sender didn't wait after every packet? Look at both at the same time.
+go 0 @What
+go 1 @both
+> On top, one packet travels alone. Below, three are on the way together. That's pipelining, like water in a pipe.
+go all @travels
+> The time for the round trip is the same. But three packets come through instead of one.
+go all @time
+> Our link from before: 1 gigabit per second, and 30 milliseconds there and back. Stop-and-wait uses 0.027 percent of the time.
+go 0 @link
+say 0 "busy: 0.027 % of the time" @0.027
+> With three packets, it's 0.08 percent. Three times more, and still almost nothing. So we could send thousands!
+go 1 @three
+say 1 "busy: 0.08 % of the time" @0.08
+go all @thousands
+
+# go_back_n/1 timeline | Three packets in the time of one
+host laptop | sender
+host server | receiver
+set {"slope":110,"gap":40}
+> Let's measure how much the pipeline helps. The first bit leaves at time 0. And the sender doesn't wait: it sends three packets in a row.
+note 0 "t = 0" @0
+send "packet 1" @sends
+send "packet 2" @three
+send "packet 3" @row
+> The last bit of the third packet is out after 3 times L over R.
+note 0 "t = 3 L / R" "good" @3
+> Every packet gets its ACK. The first ACK is back after one round trip plus L over R. That's exactly as before.
+ack "ACK 1" @first
+note 0 "t = RTT + L / R" "warn" @trip
+ack "ACK 2" @before
+ack "ACK 3" @before+0.3
+
+## table | What do we win?
+columns the method | busy | utilization
+cells stop-and-wait | 0.008 of 30.008 ms | 0.00027
+cells 3 packets at once | 0.024 of 30.008 ms | 0.0008
+> Alone, one packet kept the sender busy for 0.008 milliseconds in each round. Now it's 0.024.
+row 1 @one
+cell 2 1 @Now
+cell 2 2 @0.024
+> So the utilization is three times higher. With a hundred packets, it would be a hundred times higher.
+cell 2 3 @utilization
+mark 2 3 good @three
+calc "3 packets: x 3        100 packets: x 100" "good" @hundred
+> But it has a price. The numbers 0 and 1 aren't enough any more, because many packets are on the way. And somebody needs memory, a buffer.
+calc "more sequence numbers" "warn" @numbers
+light 2 @many
+calc "more sequence numbers, and a buffer" "warn" @memory
+> There are two ways to do this, and they have funny names: Go-Back-N, and selective repeat.
+light 1 @two
+calc "Go-Back-N, or selective repeat" "good" @names
+
+# go_back_n/2 table | The two ways side by side
+columns | Go-Back-N | selective repeat
+cells on the way, no ACK yet | up to N | up to N
+cells an ACK says | all up to this number | only this packet
+cells packets after a gap | no new ACK | an ACK for each one
+cells timers | one, for the oldest | one for each packet
+cells when the time is up | all of them again | only this one again
+> Both have a window. Up to N packets may be on the way, still without an ACK.
+light 1 @Both
+row 1 @N
+> The ACKs are different. In Go-Back-N, they're cumulative: I have everything up to here. In selective repeat, an ACK speaks only for one packet.
+cell 2 1 @ACKs
+cell 2 2 @cumulative
+calc "cumulative = all together" "good" @everything
+cell 2 3 @selective
+> What if there's a gap, because one packet is missing? The Go-Back-N receiver doesn't ACK what comes after it. The other one does.
+calc "" @gap
+cell 3 1 @gap
+cell 3 2 @receiver
+cell 3 3 @other
+> The clocks. Go-Back-N has one timer, for the oldest packet without an ACK. Selective repeat has a timer for every single packet.
+cell 4 1 @clocks
+cell 4 2 @one
+cell 4 3 @every
+> And when the time is up? Go-Back-N sends all of them again, selective repeat only the one that's missing. The names say it!
+cell 5 1 @time
+cell 5 2 @all
+mark 5 2 bad @again
+cell 5 3 @only
+mark 5 3 good @missing
+
+# go_back_n/5 timeline | One lost ACK, one lost packet
+host laptop | sender
+host server | receiver
+set {"window":{"size":4,"count":10},"got":true,"slope":62,"gap":26}
+> Now we play it with two accidents. The window is 4. The sender sends 0, 1, 2 and 3, and packet 2 gets lost.
+send "0" {"seq":0} @0
+send "1" {"seq":1} @1
+send "2" {"seq":2,"lose":true} @2
+send "3" {"seq":3} @3
+got 0 @2
+got 1 @3
+throw 3 @lost
+> The second accident: ACK 0 gets lost, too. Is that bad? No! ACK 1 arrives, and it means: everything up to 1 is here.
+ack "ACK 0" {"lose":true} @ACK
+ack "ACK 1" @ACK#2
+window 2 @everything
+note 0 "0 and 1: OK" "good" @everything
+> So the window moves two steps, and 4 and 5 go out. The receiver throws them away, because 2 is missing.
+send "4" {"seq":4} @4
+send "5" {"seq":5} @5
+throw 4 @throws
+throw 5 @throws+0.4
+> For each of them, it says ACK 1 again. The sender ignores these copies, and waits for its timer.
+timer 0 @each
+ack "ACK 1" @ACK
+ack "ACK 1" @ACK+0.35
+flash 2 5 @ignores
+light 0 @waits
+> Time's up for packet 2. The rule says: send number 2 again, and every higher number in the window. So 2, 3, 4 and 5.
+timeout @up
+send "2" {"seq":2,"again":true} @higher
+send "3" {"seq":3,"again":true} @higher+0.35
+send "4" {"seq":4,"again":true} @higher+0.7
+send "5" {"seq":5,"again":true} @higher+1.05
+flash 2 5 @So
+> Now everything is in order. The window jumps to 6. One packet was lost, and four had to travel again.
+got 2 @order
+got 3 @order+0.2
+got 4 @order+0.4
+got 5 @order+0.6
+ack "ACK 5" @order+0.7
+window 6 @6
+note 0 "4 packets again" "warn" @four
+
+# go_back_n/6 table | How big may the window be?
+columns bits for the number | how many numbers | Go-Back-N | selective repeat
+cells 2 | 4 | 3 | 2
+cells 3 | 8 | 7 | 4
+cells 8 | 256 | 255 | 128
+> The number of a packet stands in the header, and it has only a few bits. With 2 bits, there are just four numbers: 0, 1, 2 and 3. Then it starts again.
+light 1 @header
+cell 1 1 @2
+cell 1 2 @four
+calc "0 1 2 3 0 1 2 3 …" "warn" @starts
+> For Go-Back-N, the window may be one smaller than that. For selective repeat, only half.
+calc "" @window
+cell 1 3 @smaller
+cell 1 4 @half
+> With 8 bits, there are 256 numbers. So 255 for Go-Back-N, and 128 for selective repeat. That's a popular question in exams!
+row 2 @8
+cell 3 1 @bits
+cell 3 2 @256
+cell 3 3 @255
+mark 3 3 good @255
+cell 3 4 @128
+mark 3 4 good @128
+calc "2^m − 1        and        2^m / 2" "good" @popular
+
+## timeline | Why not all four?
+host laptop | sender
+host server | receiver
+set {"slope":66,"gap":30}
+> Why one smaller? Let's break the rule: four numbers, and a window of four. All four packets arrive.
+send "0" @four
+send "1" @four+0.3
+send "2" @four+0.6
+send "3" @four+0.9
+note 1 "now I want a new 0" "good" @arrive
+> But all the ACKs get lost. So the sender sends the old packet 0 again.
+ack "ACK 3" {"lose":true} @ACKs
+note 0 "no ACK at all" "bad" @lost
+send "0 (the old one)" {"kind":"bad"} @old
+> And the receiver is waiting for a number 0, a new one! It takes the old packet for a new one, and the program gets the same data twice.
+note 1 "0! thank you" "warn" @waiting
+note 1 "wrong data!" "bad" @twice
+> With a window of three, that can't happen. The receiver would want number 3 now. So the old 0 is only a copy.
+note 1 "I want 3, not 0" "good" @3
+light 1 @copy
+
+# selective_repeat/0 board | Don't throw good things away
+box e0 .1 .14 230 110 | 0 {"kind":"good"}
+box e1 .26 .14 230 110 | 1 {"kind":"good"}
+box e2 .42 .14 230 110 | 2 | missing {"kind":"bad"}
+box e3 .58 .14 230 110 | 3 | here {"kind":"accent"}
+box e4 .74 .14 230 110 | 4 | here {"kind":"accent"}
+box e5 .9 .14 230 110 | 5 | here {"kind":"accent"}
+box n2 .42 .14 230 110 | 2 {"kind":"good","hidden":true}
+box p .5 .68 620 110 | the program | wants everything in order {"kind":"warn"}
+> Go-Back-N throws good packets away, only because one before them is missing. Imagine you download a series. Part 2 is missing, but 3, 4 and 5 are here.
+light e3 e4 e5 @good
+light e2 @missing
+light e2 @2
+light e3 e4 e5 @3
+> Would you delete them? Of course not! You keep them, and you only ask for part 2. That's selective repeat.
+note e4 "keep them!" "good" @keep
+light e2 @ask
+note e2 "again, please" "warn" @selective
+> The receiver sends an ACK for every correct packet, one by one. And what comes too early waits in a buffer.
+note e2 "" @receiver
+note e4 "" @receiver
+light e3 e4 e5 @ACK
+note e3 "ACK 3" "good" @one
+note e4 "ACK 4" "good" @one+0.3
+note e5 "ACK 5" "good" @one+0.6
+> Why can't the program have them right now? Because it wants everything in the right order. So 3, 4 and 5 wait for number 2.
+note e3 "" @program
+note e4 "in the buffer" "warn" @program
+note e5 "" @program
+light p @order
+light e3 e4 e5 @wait
+> Then 2 arrives, and all of them go up together.
+hide e2 @arrives
+show n2 @arrives
+note e4 "" @arrives
+light n2 e3 e4 e5 p @arrives
+arrow n2 p "" @up
+arrow e3 p "" @up+0.15
+arrow e4 p "" @up+0.3
+arrow e5 p "" @up+0.45
+> The sender has a clock for each packet, and only sends again what has no ACK. And here, too, a window of N numbers in a row says what may be on the way.
+light n2 @clock
+note n2 "its own timer" "warn" @each
+light e0 e1 n2 e3 @window
+note n2 "" @window
+note e1 "window N = 4" "good" @N
+
+# selective_repeat/1 board | Two windows
+set {"area":[120,190,1680,680]}
+box F .5 .22 950 108 | {"size":20}
+box G .7076 .72 950 108 | {"size":20}
+box T1 .11 .03 340 60 | the sender {"kind":"accent"}
+box T2 .11 .53 340 60 | the receiver {"kind":"accent"}
+box a0 .05 .22 104 78 | 0 {"kind":"good"}
+box a1 .1192 .22 104 78 | 1 {"kind":"good"}
+box a2 .1884 .22 104 78 | 2 {"kind":"good"}
+box a3 .2576 .22 104 78 | 3 {"kind":"warn"}
+box a4 .3268 .22 104 78 | 4 {"kind":"good"}
+box a5 .396 .22 104 78 | 5 {"kind":"good"}
+box a6 .4652 .22 104 78 | 6 {"kind":"warn"}
+box a7 .5344 .22 104 78 | 7 {"kind":"warn"}
+box a8 .6036 .22 104 78 | 8
+box a9 .6728 .22 104 78 | 9
+box a10 .742 .22 104 78 | 10
+box a11 .8112 .22 104 78 | 11 {"kind":"bad"}
+box a12 .8804 .22 104 78 | 12 {"kind":"bad"}
+box a13 .9496 .22 104 78 | 13 {"kind":"bad"}
+box b0 .05 .72 104 78 | 0 {"kind":"good"}
+box b1 .1192 .72 104 78 | 1 {"kind":"good"}
+box b2 .1884 .72 104 78 | 2 {"kind":"good"}
+box b3 .2576 .72 104 78 | 3 {"kind":"good"}
+box b4 .3268 .72 104 78 | 4 {"kind":"good"}
+box b5 .396 .72 104 78 | 5 {"kind":"good"}
+box b6 .4652 .72 104 78 | 6 {"kind":"bad"}
+box b7 .5344 .72 104 78 | 7 {"kind":"accent"}
+box b8 .6036 .72 104 78 | 8
+box b9 .6728 .72 104 78 | 9
+box b10 .742 .72 104 78 | 10
+box b11 .8112 .72 104 78 | 11
+box b12 .8804 .72 104 78 | 12
+box b13 .9496 .72 104 78 | 13
+> Now both sides have a window. Here, each one is 8 numbers long. Let's read the sender's window first.
+light T1 T2 F G @both
+light F a3 a4 a5 a6 a7 a8 a9 a10 @sender's
+> It starts at send base, the oldest packet without an ACK. Here that's 3. The packets 4 and 5 are green: they already have their ACK.
+light F a3 @base
+note a3 "send_base" "warn" @base
+light F a4 a5 @green
+> 6 and 7 are on the way, without an ACK. And from here on, the numbers are free: 8, 9 and 10. Next seq num shows the first free one.
+light F a6 a7 @6
+light F a8 a9 a10 @free
+note a8 "nextseqnum" "good" @Next
+> The red ones, from 11, are outside. They must wait until the window moves.
+light a11 a12 a13 @red
+note a12 "not yet" "bad" @wait
+> Now the receiver. Its window starts at 6. That one is expected, but it hasn't come yet. 7 came too early, so it waits in the buffer, with an ACK. The others are welcome.
+light T2 G @receiver
+light G b6 @6
+note b6 "rcv_base" "bad" @expected
+light G b7 @7
+note b9 "7: in the buffer" "good" @buffer
+light G b8 b9 b10 b11 b12 b13 @others
+> Look: the windows aren't in the same place! The receiver has packet 3 for a long time, but its ACK got lost. Each side only knows what it has seen.
+light F G @windows
+light a3 b3 @3
+note a3 "no ACK yet" "bad" @lost
+note b3 "I have it!" "good" @lost
+light T1 T2 @side
+
+# selective_repeat/2 table | The rules of the sender
+columns what happens | what the sender does
+cells new data, number in the window | send it
+cells new data, window full | wait
+cells the timer of packet n runs out | send only n again, restart its timer
+cells ACK n comes | mark n as done
+cells and n was the oldest one | move the window to the next without ACK
+> The sender has a few simple rules. New data comes from above. Is the next number inside the window? Then it sends the packet. If not, the data must wait.
+row 1 @inside
+row 2 @wait
+mark 2 2 warn @wait
+> The clock of packet n runs out. It sends only packet n again, and starts its clock again.
+row 3 @clock
+mark 3 2 good @only
+> ACK n comes: this packet is done. And if it was the oldest one, the window moves on, to the next packet without an ACK.
+row 4 @done
+row 5 @oldest
+mark 5 2 good @moves
+
+## table | The rules of the receiver
+columns packet n is … | what the receiver does
+cells inside the window | ACK n, always
+cells … but too early | keep it in the buffer
+cells … and the next in order | deliver it, and all that follow; move on
+cells from the window before | ACK n again
+cells anywhere else | ignore it
+> Now the receiver. Every packet inside its window gets an ACK. If it's too early, it goes into the buffer.
+row 1 @inside
+row 2 @early
+> If it's the one that everybody is waiting for, it goes up to the program, together with all the packets that follow it. Then the window moves on.
+row 3 @waiting
+mark 3 2 good @together
+light 3 @moves
+> And now a strange rule. An old packet comes, from the window before. The receiver has it already. But it must send the ACK again! Why?
+row 4 @old
+mark 4 2 warn @again
+calc "why? I have it already!" "warn" @Why
+> Because the first ACK was probably lost. The sender is still waiting for it, and without it, its window would never move. All other packets are ignored.
+calc "the first ACK was lost" "bad" @lost
+light 4 @window
+row 5 @ignored
+
+# selective_repeat/4 table | The same accident, two endings
+columns packet 2 of 9 is lost | Go-Back-N | selective repeat
+cells 3, 4, 5 arrive | throws them away | keeps them
+cells the receiver says | ACK 1, 1, 1 | ACK 3, 4, 5
+cells after the timeout | 2, 3, 4, 5 again | only 2 again
+cells then the program gets | one after the other | 2, 3, 4, 5 at once
+cells sent twice | 4 packets | 1 packet
+cells the price | more traffic | buffer, many timers
+> Let's compare. Nine packets, a window of 4, and packet 2 gets lost. The same accident for both protocols.
+light 1 @compare
+calc "0 1 _ 3 4 5 6 7 8" "warn" @lost
+> Then 3, 4 and 5 arrive. Go-Back-N throws them away, and repeats ACK 1. Selective repeat fills its buffer, and says ACK 3, 4 and 5.
+calc "" @arrive
+cell 1 1 @arrive
+cell 1 2 @throws
+cell 2 1 @repeats
+cell 2 2 @repeats
+cell 1 3 @buffer
+cell 2 3 @says
+> The time is up. One sends four packets again, and the other one only one.
+cell 3 1 @time
+cell 3 2 @four
+mark 3 2 bad @four
+cell 3 3 @only
+mark 3 3 good @only
+> And then the buffer is empty at once: 2, 3, 4 and 5 go up together.
+row 4 @empty
+mark 4 3 good @together
+> So selective repeat saves a lot of traffic. The price is memory at the receiver, and many clocks at the sender. There's no free lunch.
+row 5 @traffic
+row 6 @price
+mark 6 3 warn @memory
+
+# selective_repeat/5 timeline | Four numbers, a window of three: all is well
+host laptop | sender
+host server | receiver
+set {"slope":66,"gap":30}
+> One question is still open. Why must the window be so small? Take the numbers 0, 1, 2 and 3, and a window of three. Packets 0, 1 and 2 arrive, and so do the ACKs.
+note 0 "window = 3" "warn" @window
+send "0" @Packets
+send "1" @Packets+0.3
+send "2" @Packets+0.6
+note 1 "next: 3, 0 or 1" "good" @arrive
+ack "ACK 0" @ACKs
+ack "ACK 1" @ACKs+0.3
+ack "ACK 2" @ACKs+0.6
+> The sender goes on: packet 3, which gets lost, and then a new packet 0. The receiver sees a 0, and takes it. That's right!
+send "3" {"lose":true} @3
+send "0 (new)" @new
+note 1 "0: new data!" "good" @takes
+
+## timeline | The same thing, and it goes wrong
+host laptop | sender
+host server | receiver
+set {"slope":66,"gap":30}
+> Now the same again. 0, 1 and 2 arrive, but this time, all three ACKs get lost.
+send "0" @0
+send "1" @1
+send "2" @2
+note 1 "next: 3, 0 or 1" "good" @arrive
+ack "ACK 0" {"lose":true} @ACKs
+ack "ACK 1" {"lose":true} @ACKs+0.3
+ack "ACK 2" {"lose":true} @ACKs+0.6
+> The sender's time is up. It sends the old packet 0 again. And the receiver? It sees a 0, and takes it as new data. Wrong!
+gap 30 @time
+note 0 "time is up" "bad" @time+0.05
+send "0 (old!)" {"kind":"bad"} @old
+note 1 "0: new data!" "warn" @takes
+note 1 "wrong!" "bad" @Wrong
+> The receiver can't see the other side. For it, both stories look exactly the same.
+light 1 @receiver
+note 1 "no difference!" @both
+
+## board | The way out
+box n .5 .08 1100 110 | 4 numbers: 0 1 2 3 {"kind":"accent"}
+box a .27 .5 680 120 | the window now | 0 1 2 {"kind":"warn","hidden":true}
+box b .73 .5 680 120 | the next window | 3 0 1 {"kind":"warn","hidden":true}
+box a2 .27 .5 680 120 | the window now | 0 1 {"kind":"good","hidden":true}
+box b2 .73 .5 680 120 | the next window | 2 3 {"kind":"good","hidden":true}
+> What's the problem? The old window and the next one have some numbers in common, here 0 and 1.
+show a @old
+show b @next
+light a b @common
+note b "0 and 1: old or new?" "bad" @0
+> So the window may have at most half of the numbers. With four numbers, that's two. Now nothing is in both windows, and every number is clear.
+note b "" @half
+hide a @half
+hide b @half
+show a2 @two
+show b2 @two
+light n a2 b2 @both
+note b2 "no number twice" "good" @clear
+
+# tcp_segments/0 network | This is TCP
+node a laptop .02 .5 | you
+node b server .98 .5 | server
+link a b
+> Now we meet a real protocol, the most important one on the Internet: TCP. It uses everything that we've learned. Its rules stand in several documents: RFC 793, 1122, 1323, 2018 and 2581.
+light a b @real
+send a b "TCP" @TCP
+rule "RFC 793, 1122, 1323, 2018, 2581" @793
+> TCP connects exactly two: one sender, one receiver. That's point-to-point. There's no group chat in TCP.
+rule "point-to-point" @two
+light a b @point-to-point
+note b "only you and me" "good" @group
+> It carries a stream of bytes, reliable and in order. But it doesn't know where your messages begin and end. You write 100 bytes, then 50. The other side may read 150 at once.
+rule "a stream of bytes" @stream
+note b "" @stream
+send a b "100 bytes" @100
+send a b "50 bytes" @50
+note b "150 bytes" "warn" @150
+> And data can go both ways in the same connection, at the same time. That's called full duplex.
+note b "" @both
+rule "full duplex" @duplex
+send a b "data" {"count":2,"gap":0.5} @both
+send b a "data" {"count":2,"gap":0.5,"kind":"ack"} @ways
+
+## board | Four more things
+box h .26 .12 640 120 | a hello first | connection-oriented {"kind":"accent","hidden":true}
+box w .74 .12 640 120 | a window | many segments on the way {"kind":"good","hidden":true}
+box f .26 .58 640 120 | flow control | never flood the receiver {"kind":"good","hidden":true}
+box m .74 .58 640 120 | MSS | the most data in one segment {"kind":"warn","hidden":true}
+> Before the first data, both sides say hello. This handshake prepares them: numbers, buffers, everything.
+show h @hello
+light h @handshake
+note h "the handshake" "good" @handshake
+> TCP is pipelined: many segments are on the way together. How many? Congestion control and flow control decide it.
+show w @pipelined
+light w @segments
+note w "set by congestion and flow control" "warn" @decide
+> Flow control means: the sender never sends more than the receiver can take. And TCP has a timer for data without an ACK.
+show f @Flow
+light f @never
+note f "+ a timer" "warn" @timer
+> And one segment carries at most one MSS, the maximum segment size. The header allows up to 2 to the 16 bytes. On a normal network, it's usually 1460.
+show m @MSS
+light m @maximum
+note m "at most 2^16 = 65,536 bytes" "warn" @16
+note m "usually 1460 bytes" "good" @1460
+
+# tcp_segments/2 board | Big header, small header
+header {"x":560,"w":1200,"y":172,"high":58}
+box t .155 .27 330 380 | TCP | 20 bytes, or more {"kind":"accent"}
+box u .155 .636 330 124 | UDP | 8 bytes {"kind":"good"}
+row | source port: 16 | destination port: 16
+row | sequence number: 32
+row | acknowledgement number: 32
+row | header length: 4 | reserved: 6 | flags: 6 | window: 16
+row | checksum: 16 | urgent pointer: 16
+row | options and padding: 32
+row | source port: 16 | destination port: 16
+row | segment length: 16 | checksum: 16
+> Here are both headers, one above the other, with the same scale. TCP has five lines, that's 20 bytes, and then maybe some options.
+light t u @both
+light t @20
+light "options and padding" @options
+> And UDP? Two lines, 8 bytes. That's all.
+light u @UDP
+light "source port" "destination port" "segment length" "checksum" @8
+> What do they have in common? The ports, and the checksum. Everybody needs these.
+light "source port" "destination port" @ports
+light checksum @checksum
+> Why is TCP so much bigger? Every extra field pays for a service. The sequence number and the ACK number make it reliable.
+light t @bigger
+light "sequence number" "acknowledgement number" @sequence
+> The window is for flow control. And the flags open and close the connection.
+light window @window
+light flags @flags
+field flags "SYN opens, FIN closes" @close
+
+# tcp_segments/4 table | Read a real segment
+columns the field | the bytes | what it means
+cells source port | 00 50 | 80: a web server
+cells destination port | be fa | 48890: the client
+cells sequence number | b5 36 ce 18 | 0, relative
+cells ACK number | e0 bb b5 58 | 1, relative
+cells header length | a | 10 x 4 = 40 bytes
+cells flags | 12 | SYN and ACK
+cells window | 16 a0 | 5792 bytes
+> Now you're a detective. This is a real segment, caught with Wireshark: packet 507, from 209.132.177.50 to our own computer.
+light 1 @detective
+calc "00 50 be fa b5 36 ce 18 e0 bb b5 58 a0 12 16 a0" "warn" @real
+calc "from 209.132.177.50 to 192.168.12.21" "good" @507
+> Everything is in hex. The first two bytes are 00 50. In binary, that's 64 plus 16, so 80. Port 80 is HTTP: a web server is talking to us.
+cell 1 1 @first
+cell 1 2 @00
+calc "50 hex = 101 0000 = 64 + 16 = 80" "good" @binary
+cell 1 3 @server
+> The next two are our own port, 48890. Then come the sequence number and the ACK number, 4 bytes each. Wireshark shows them as 0 and 1, counted from the start of the connection.
+calc "" @next
+row 2 @48890
+row 3 @sequence
+row 4 @ACK
+light 3 @0
+light 4 @1
+> The header length is the hex digit a, that's 10. Times 4, it's 40 bytes. A normal header has 20. So there are 20 bytes of options.
+row 5 @length
+light 5 @40
+calc "40 − 20 = 20 bytes of options" "good" @20
+> The flags are 12 in hex: SYN and ACK are on. So this is the second message of a handshake. The window is 5792 bytes, and after it comes the checksum.
+calc "" @flags
+row 6 @flags
+mark 6 3 good @SYN
+row 7 @window
+calc "the checksum: 99 db" @checksum
+
+# tcp_segments/5 timeline | TCP counts bytes, not segments
+host laptop | sender
+host server | receiver
+> TCP gives a number to every byte, not to every segment. The sequence number says which byte comes first in this segment.
+note 0 "byte 1000 …" @byte
+send "Seq = 1000, 500 bytes" @sequence
+> These are the bytes 1000 to 1499. So what's the next sequence number? 1500, of course.
+note 1 "has 1000 to 1499" "good" @1499
+send "Seq = 1500, 500 bytes" @1500
+> The ACK number says which byte the receiver wants next. ACK 2000 means: I have everything up to 1999. So it's cumulative.
+send "ACK = 2000" {"from":1,"to":0,"kind":"ack"} @ACK
+note 0 "all up to 1999" "good" @everything
+> But this number only counts when the ACK bit in the header is 1. And in almost every segment, it is.
+note 1 "ACK bit = 1" "good" @bit
+> And when segments come in the wrong order? The rules of TCP don't say what to do. Every programmer decides. Most of them keep the segments in a buffer.
+note 1 "wrong order?" "warn" @wrong
+note 1 "keep them, or not?" "warn" @say
+note 1 "most keep them" "good" @buffer
+
+## board | Four kinds of bytes at the sender
+box a .13 .3 370 130 | done | sent, with an ACK {"kind":"good"}
+box b .377 .3 370 130 | on the way | sent, no ACK yet {"kind":"warn"}
+box c .623 .3 370 130 | free | may go right now {"kind":"accent"}
+box d .87 .3 370 130 | not yet | outside the window {"kind":"bad"}
+box w .5 .68 790 96 | the window {"hidden":true}
+> So for the sender, there are four kinds of bytes. Some are done: sent, and with an ACK.
+light a b c d @four
+light a @done
+> Some are in flight: sent, but nobody has confirmed them yet. And some may be sent right now.
+light b @flight
+light c @right
+> The bytes on the way and the free ones together are the window. Everything behind it has to wait.
+show w @window
+arrow b w "" @window
+arrow c w "" @window+0.2
+light b c w @together
+light d @wait
+

@@ -1,0 +1,125 @@
+{
+ "topic": "SHA-512: inside one round",
+ "video_title": "SHA-512: inside one round",
+ "aliases": [
+  "round function of SHA-512",
+  "majority function",
+  "conditional function",
+  "maj and ch",
+  "message schedule",
+  "message scheduling",
+  "word expansion",
+  "how W60 is made",
+  "rotate function"
+ ],
+ "chapter": 11,
+ "course": "Cryptography",
+ "map_id": "sha512_round",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "Six registers only move on",
+   "slides": [
+    "Ch11-Cryptographic Hash Functions.pdf#29"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "a goes to b, b goes to c, c goes to d",
+    "e goes to f, f goes to g, g goes to h",
+    "Only a and e are new"
+   ],
+   "narration": "One round looks terrible in the figure, but most of it is very simple. The value of a moves to b, b moves to c, and c moves to d. On the other side, e moves to f, f moves to g, and g moves to h. So six of the eight registers are only copies. Only two values are really new: a and e. Everything else in the figure is there to calculate these two."
+  },
+  {
+   "title": "Majority: three registers vote",
+   "slides": [
+    "Ch11-Cryptographic Hash Functions.pdf#30",
+    "Ch11-Cryptographic Hash Functions.pdf#31"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "(A AND B) ⊕ (B AND C) ⊕ (C AND A)",
+    "7, A, E gives E"
+   ],
+   "narration": "The majority function takes a, b and c, and looks at one bit of each. The result is the bit that at least two of them have. It is a vote. Take the example from your slide, with the hex digits 7, A and E. In bits: 0111, 1010 and 1110. The first bits are 0, 1 and 1, so 1 wins. The second bits are 1, 0 and 1: 1 wins. The third bits are 1, 1 and 1. The last bits are 1, 0 and 0, so 0 wins. The result is 1110, and that is E."
+  },
+  {
+   "title": "Conditional: E decides",
+   "slides": [
+    "Ch11-Cryptographic Hash Functions.pdf#30",
+    "Ch11-Cryptographic Hash Functions.pdf#32"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "E is 1: take the bit of F",
+    "E is 0: take the bit of G",
+    "9, A, F gives E"
+   ],
+   "narration": "The conditional function is a switch. The bit of e decides. If it is 1, the result is the bit of f. If it is 0, the result is the bit of g. As a formula: (E AND F) ⊕ (NOT E AND G). Your slide takes the hex digits 9, A and F. In bits: 1001, 1010 and 1111. The first bit of e is 1, so take f: 1. The second one is 0, so take g: 1. The third one is 0, so take g: 1. The last one is 1, so take f: 0. The result is 1110, and that is E."
+  },
+  {
+   "title": "The new a and the new e",
+   "slides": [
+    "Ch11-Cryptographic Hash Functions.pdf#29",
+    "Ch11-Cryptographic Hash Functions.pdf#30",
+    "Ch11-Cryptographic Hash Functions.pdf#35"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "T1 = h + Ch(e, f, g) + Rotate(e) + Wt + Kt",
+    "T2 = Rotate(a) + Maj(a, b, c)",
+    "new e = d + T1, new a = T1 + T2"
+   ],
+   "narration": "Now we put the pieces together. The first sum T1 takes h, the conditional function, a rotated e, the word Wt and the constant Kt. The second sum T2 takes a rotated a and the majority function. The new e is d + T1. The new a is T1 + T2. All these additions are mod 2^64. To rotate means: turn the bits to the right by three different distances, and XOR the three results. Be careful with slide 30: it writes the distances 28, 34 and 29 for both. In the standard, they are 28, 34 and 39 for a, and 14, 18 and 41 for e. Only with these numbers you get the right hash."
+  },
+  {
+   "title": "Where the 80 words come from",
+   "slides": [
+    "Ch11-Cryptographic Hash Functions.pdf#33",
+    "Ch11-Cryptographic Hash Functions.pdf#34"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "W0 to W15: the block itself",
+    "Wt: from the words 16, 15, 7 and 2 places before it",
+    "W60: from W44, W45, W53 and W58"
+   ],
+   "narration": "A block has 1024 bits, and these are 16 words with 64 bits. They are W0 to W15. But 80 rounds need 80 words. So each new word is made from four words before it: 16, 15, 7 and 2 places back. For W60, that is W44, W45, W53 and W58. W45 and W58 are first turned and shifted: 1-8-7 for W45, and 19-61-6 for W58. Then the four are put together. Slide 33 draws this as an XOR. Slide 34 and the standard add them mod 2^64. So every bit of the block has an effect on many rounds."
+  },
+  {
+   "title": "Summary: SHA-512, inside one round",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Six registers only move on. Only a and e are new.",
+    "Majority: the bit that at least two of a, b and c have.",
+    "Conditional: e is 1, take f. e is 0, take g.",
+    "Wt comes from the words 16, 15, 7 and 2 places before it."
+   ],
+   "narration": "A round is small. It is strong because there are 80 of them."
+  }
+ ],
+ "pause_question": {
+  "question": "The first hex digits of A, B and C are 6, C and 5. What does the majority function give?",
+  "answer": "0110, 1100 and 0101. The votes are 0, 1, 0 and 0, so the result is 0100, and that is 4."
+ }
+}

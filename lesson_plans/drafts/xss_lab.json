@@ -1,0 +1,134 @@
+{
+ "topic": "Cross-site scripting (XSS)",
+ "video_title": "Cross-site scripting (XSS)",
+ "aliases": [
+  "cross-site scripting",
+  "xss",
+  "xsite",
+  "elgg",
+  "samy worm",
+  "content security policy",
+  "httponly",
+  "output escaping",
+  "NES553 lab 9",
+  "security lab 9"
+ ],
+ "chapter": 4,
+ "course": "Information Security Lab",
+ "map_id": "xss_lab",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "A page that shows what others write",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The server sends text",
+    "The browser sees code"
+   ],
+   "narration": "Think of a page with profiles, where everybody can write something about himself. The server stores the text, and puts it into the page for all visitors. But a page is also only text, with HTML in it. The browser can't know which part comes from the server, and which part from a stranger. If the stranger writes HTML into his profile, the browser of every visitor takes it for a real part of the page. And with HTML, there can also be JavaScript."
+  },
+  {
+   "title": "Test your own page",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Write some harmless HTML",
+    "Bold letters: not safe"
+   ],
+   "narration": "Test it with something harmless. Write a word between the signs for bold letters into the field, and look at your profile. If you see the signs exactly as you wrote them, everything is fine. If the word is bold, then the page puts foreign text in without checking it. Only test pages that belong to you, or the one in the lab.",
+   "code": [
+    "| <b>hello</b>"
+   ]
+  },
+  {
+   "title": "What a foreign script can do",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "It runs with your rights",
+    "It can read the page, and click for you"
+   ],
+   "narration": "The script runs in the browser of the visitor, as a part of the page. So it may do everything that the page may do: read what stands there, send forms, add friends, write messages in your name. If the cookie is not protected, it can also send it away, and somebody else is logged in as you. In 2005, a young man named Samy did this on MySpace. Whoever looked at his profile became his friend, and carried the script on. After one day, it was more than a million people."
+  },
+  {
+   "title": "Stored or reflected",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Stored: it stands in the database",
+    "Reflected: it stands in a link"
+   ],
+   "narration": "There are two kinds. When the text is stored, like in a profile or a comment, it hits everybody who opens the page. That is the dangerous one. When it is reflected, the text stands in a link, for example in the search word. The page shows it again: \"You searched for\". It only hits people who click on this link. That is why you look at links in e-mails twice."
+  },
+  {
+   "title": "How to stop it",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Turn < into &lt; when you show it",
+    "Cookie: HttpOnly",
+    "Content-Security-Policy: only my own scripts"
+   ],
+   "narration": "The most important protection is at the output. Before the page shows foreign text, it replaces the signs that mean something in HTML. The sign < becomes &lt; and the browser shows it, but doesn't run it. Modern frameworks do that by themselves, as long as you don't turn it off. Then there are two safety nets. With HttpOnly, no script can read the cookie. And with a Content-Security-Policy, the server says which scripts may run at all.",
+   "code": [
+    "| Set-Cookie: session=…; HttpOnly; Secure; SameSite=Lax",
+    "| Content-Security-Policy: script-src 'self'"
+   ]
+  },
+  {
+   "title": "In the lab, step by step",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "A harmless test, and three walls"
+   ],
+   "narration": "What you should see: a bold word means that the page takes your text as code, and that is the hole. With the protection, the source has &lt; in this place, and the browser shows the sign without obeying it. For the report, explain why the check must happen when the text is shown, and not only when it is saved.",
+   "steps": [
+    "Log in at the test page of the exercise, and write a bold word into your profile, with its HTML signs.",
+    "Look at your profile as another user. Do you see the signs, or a bold word?",
+    "Look at the source of the page with Ctrl and U. What stands there in place of the sign <?",
+    "Turn the protection of the page on, and do the same again.",
+    "Read the headers of the answer with F12, and look for Content-Security-Policy."
+   ]
+  },
+  {
+   "title": "Summary: cross-site scripting",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Foreign text in a page can become code.",
+    "The script runs in the browser of the visitor, with his rights.",
+    "Stored hits everybody, reflected hits those who click.",
+    "Replace the signs at the output, and protect the cookie."
+   ],
+   "narration": "Show foreign text as text, and never as code. This one rule stops almost all of it."
+  }
+ ],
+ "pause_question": {
+  "question": "A forum removes the word script from every post. Is it safe now?",
+  "answer": "No. There are many other ways to run code in HTML, and a list of forbidden words is never complete. The right way is to replace the special signs when the text is shown, so nothing in it can become code."
+ }
+}

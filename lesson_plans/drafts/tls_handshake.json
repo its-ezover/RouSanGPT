@@ -1,0 +1,110 @@
+{
+ "topic": "TLS: how the lock in your browser works",
+ "video_title": "TLS: how the lock in your browser works",
+ "aliases": [
+  "tls handshake",
+  "https",
+  "ssl",
+  "tls 1.3",
+  "client hello",
+  "server hello",
+  "cipher suite",
+  "how does https work",
+  "transport layer security"
+ ],
+ "chapter": 17,
+ "course": "Network Security",
+ "map_id": "tls_handshake",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "What TLS promises",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Nobody reads it",
+    "Nobody changes it",
+    "It's really this server"
+   ],
+   "narration": "TLS stands between the program and TCP. For the program, almost nothing changes: it writes its data, and TLS protects them. It gives three promises. Nobody on the way can read the data, nobody can change them, and you are really connected with the server in the address bar. HTTPS is simply HTTP inside TLS, on port 443."
+  },
+  {
+   "title": "Everything you know, in one handshake",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Diffie-Hellman: the secret",
+    "Certificate and signature: who is it?",
+    "AES-GCM: the data"
+   ],
+   "narration": "TLS invents almost nothing new. It puts the pieces from the last chapters together. Diffie-Hellman makes a secret. The certificate and a signature show who is on the other side. A hash turns the secret into keys. And AES in the mode GCM encrypts the data and protects them from changes. If you know these pieces, you know TLS."
+  },
+  {
+   "title": "The handshake of TLS 1.3",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Client Hello: ciphers and my public number",
+    "Server Hello: its number, then encrypted: certificate, signature",
+    "One round trip, then the page"
+   ],
+   "narration": "The browser begins with the Client Hello. In it stand the ciphers it knows, and already its public number for Diffie-Hellman. The server chooses a cipher and answers with its own number. Now both can calculate the keys, and from here on everything is encrypted. The server sends its certificate, and signs the whole conversation so far. The browser checks both, and asks for the page. All that takes one round trip. The old version, TLS 1.2, needed two."
+  },
+  {
+   "title": "What a listener still sees",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The addresses, and how much you send",
+    "Usually the name of the server"
+   ],
+   "narration": "TLS hides what you do, but not everything. Somebody in the same Wi-Fi still sees the IP addresses, the time and the amount of data. And the name of the server usually stands readable in the Client Hello, because one computer can have many websites, and has to choose the right certificate. So he knows that you visit a bank, but not what you do there."
+  },
+  {
+   "title": "What TLS doesn't do",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "A false shop can have a real lock",
+    "A mistake in the website stays a mistake",
+    "A forged RST still cuts the connection"
+   ],
+   "narration": "The lock doesn't say that a shop is honest. It also doesn't repair mistakes in the program of the website. And TLS stands above TCP, so the TCP header is not protected. Somebody on the way can still cut the connection with a forged reset. He just can't read or change anything."
+  },
+  {
+   "title": "Summary: TLS",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "TLS protects the data between a program and TCP.",
+    "Diffie-Hellman, certificate, signature, AES-GCM.",
+    "TLS 1.3 needs one round trip.",
+    "Addresses, sizes and usually the name stay visible."
+   ],
+   "narration": "The lock says: nobody listens, and it is really this name."
+  }
+ ],
+ "pause_question": {
+  "question": "In TLS 1.3, why does the server sign the handshake, although the certificate is already signed by a CA?",
+  "answer": "Everybody can copy a certificate. With the signature, the server proves that it has the private key, and that the Diffie-Hellman number is really from it."
+ }
+}

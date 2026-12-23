@@ -1,0 +1,697 @@
+# packet_tracer_start/0 network | A network on your screen
+node a laptop .06 .5 | PC {"hidden":true}
+node s switch .35 .5 | switch {"hidden":true}
+node r router .65 .5 | router {"hidden":true}
+node b server .94 .5 | server {"hidden":true}
+link a s
+link s r
+link r b
+> In this lab, you build networks. But you don't need a room full of machines. The program Packet Tracer puts them on your screen.
+show a @networks
+note a "all on one screen" "good" @machines
+light a @Packet
+> You drag a switch, a router and a computer into the window, and connect them with cables.
+note a "" @drag
+show s @switch
+show r @router
+show b @computer
+light a-s s-r r-b @connect
+> Then you configure them, with the same commands as on a real Cisco device. And if you break something, nobody has to pay for it.
+light s r @configure
+note r "real commands" "good" @commands
+send a b "hello" @break
+## board | Four steps to get it
+box n .5 .05 760 110 | netacad.com | Cisco Networking Academy {"kind":"accent"}
+box a .17 .42 480 110 | 1. an account | it costs nothing {"hidden":true}
+box c .5 .42 480 110 | 2. a free course | Getting Started … {"hidden":true}
+box d .83 .42 480 110 | 3. the download | inside the course {"hidden":true}
+box l .5 .78 1000 110 | 4. the first start: log in | with the same account {"kind":"good","hidden":true}
+> The program is free, but you need an account. You make it at Cisco Networking Academy, on netacad.com.
+show a @account
+arrow n a "" @make
+light n @netacad.com
+> There, take the free course with the name Getting Started with Cisco Packet Tracer. It leads you to the download.
+show c @course
+arrow a c "" @course
+light c @Getting
+show d @leads
+arrow c d "" @download
+light d @download
+> Install it and open it. At the first start, it wants you to log in. Take the same account again, not a new one.
+show l @first
+arrow d l "" @first
+light l @log
+light a l @same
+
+# packet_tracer_start/2 board | Give both PCs an address
+box p .14 .06 400 110 | PC1 | one click on it {"kind":"accent"}
+box d .45 .06 400 110 | Desktop | choose this tab {"hidden":true}
+box i .8 .06 480 110 | IP Configuration | open it {"hidden":true}
+box a .27 .42 700 110 | PC1: 192.168.1.10 | you write it {"hidden":true}
+box m .73 .42 700 110 | 255.255.255.0 | the mask comes by itself {"hidden":true}
+box b .27 .78 700 110 | PC2: 192.168.1.11 | the same way {"hidden":true}
+box g .73 .78 700 110 | gateway: empty | not needed yet {"hidden":true}
+> The cables are in, but the PCs have no addresses yet. Click on the first PC, and choose the tab Desktop. There, open IP Configuration.
+note p "no address yet" "bad" @addresses
+light p @first
+note p "" @first
+show d @Desktop
+arrow p d "" @Desktop
+show i @IP
+arrow d i "" @IP
+> Write 192.168.1.10. Then click into the field for the mask, and look: 255.255.255.0 is there at once.
+show a @Write
+light a @Write
+show m @mask
+light m @mask
+> The second PC gets 192.168.1.11. Only the last number is different.
+show b @second
+light b @second
+light a b @last
+> The first three numbers are the same: 192, 168, 1. So both PCs live in the same network, like two flats in one house.
+note a "192.168.1" "good" @three
+note b "192.168.1" "good" @three+0.4
+light a b m @network
+light a b @flats
+> And the gateway? That's the door to other networks. Nobody wants to go out yet, so leave this field empty.
+note a "" @gateway
+show g @gateway
+light g @door
+light a b @Nobody
+light g @empty
+
+# packet_tracer_start/3 terminal | Does it work? Ping!
+set {"title":"PC1: Command Prompt","prompt":"C:\\>"}
+> Now the exciting moment. On the first PC, open Desktop again, and then Command Prompt. It's a black window, like the one on Windows.
+type "" @moment
+note 1 "the tab Desktop" @Desktop
+note 1 "Desktop → Command Prompt" "good" @Command
+> Write ping, and the address of the other PC. Then press Enter.
+note 1 "" @ping
+type "ping 192.168.1.11" @ping
+> Four questions go out, and four replies come back. That's your first working network!
+out "Reply from 192.168.1.11: bytes=32 time<1ms TTL=128" @Four
+out "Reply from 192.168.1.11: bytes=32 time<1ms TTL=128" @Four+0.5
+out "Reply from 192.168.1.11: bytes=32 time<1ms TTL=128" @four
+out "Reply from 192.168.1.11: bytes=32 time<1ms TTL=128" @replies
+mark 6 good @working
+> Bytes is the size of the question, 32. And time is the whole way there and back: less than 1 millisecond.
+light 3 @size
+note 3 "there and back" "good" @back
+## table | "Request timed out"? Three things
+columns look at | it should be
+cells 1. the lights on the cables | green
+cells 2. both addresses | 192.168.1.10 and .11
+cells 3. the mask on both PCs | 255.255.255.0
+> But what if you read: Request timed out? Then no answer came. Don't delete everything. Check three things.
+calc "Request timed out" "bad" @Request
+light 1 @delete
+light 2 @three
+> First, the lights on the cables. Second, both addresses. And third, the mask.
+row 1 @lights
+row 2 @addresses
+row 3 @mask
+> Most of the time, it's only one wrong digit. Everybody has typed 129 for 192 before.
+mark 2 2 warn @digit
+calc "192, not 129" "warn" @129
+
+# packet_tracer_start/5 table | In the lab, step by step
+columns step | what you do | what you should see
+cells 1 | 2 PCs + 1 switch, straight-through | everything connected
+cells 2 | wait | all lights green
+cells 3 | an address for both, the same mask | the same network
+cells 4 | ping in both directions, save it | four replies
+cells 5 | PC2: another network, ping again | it fails. Why?
+> Your turn. Drag two PCs and one switch into the window, and connect them with straight-through cables.
+cell 1 1 @turn
+cell 1 2 @Drag
+cell 1 3 @connect
+> Wait until all lights are green. Then give both PCs an address from the same network, with the same mask.
+cell 2 1 @Wait
+cell 2 2 @Wait+0.2
+cell 2 3 @green
+cell 3 1 @give
+cell 3 2 @address
+cell 3 3 @same
+> Ping in both directions. If it works, save the file, with your name in it.
+cell 4 1 @Ping
+cell 4 2 @directions
+cell 4 3 @works
+calc "save it with your name" "good" @save
+> And now, break it on purpose. Give the second PC an address from another network, and ping again. It fails, but why?
+calc "" @now
+cell 5 1 @break
+cell 5 2 @second
+cell 5 3 @fails
+mark 5 3 bad @why
+## network | Why step 5 fails
+node a laptop .08 .5 | 192.168.1.10
+node s switch .5 .5 | switch
+node b laptop .92 .5 | 192.168.2.11
+link a s
+link s b
+> Watch it in slow motion, and you get a surprise. PC1 sends nothing at all, not even an ARP question.
+light a @slow
+note a "…" "warn" @nothing
+light a-s @ARP
+> It looks at the address, and sees: that's another network. For this, I need a gateway. But it has none.
+note a "another network!" "warn" @another
+light b @another
+note a "no gateway" "bad" @none
+> For your report, write exactly that, and not only: it doesn't work. This one sentence is the reason why we need routers.
+light a @report
+note s "we need a router" "good" @routers
+
+# packet_tracer_simulation/0 board | Two clocks
+box r .25 .08 640 120 | Realtime | over before you can look {"kind":"accent"}
+box s .75 .08 640 120 | Simulation | time waits for your click {"kind":"good","hidden":true}
+box b .75 .45 640 110 | bottom right: Simulation | click on it {"hidden":true}
+box e .25 .45 640 110 | the Event List opens {"hidden":true}
+box l .25 .8 1000 100 | one line = one packet at one device {"hidden":true}
+> Packet Tracer has two clocks. In Realtime, a ping is over before you can look, like a magic trick.
+light r @Realtime
+note r "ping … done!" "warn" @over
+> In Simulation, time stands still. You move it forward yourself, one step with every click.
+note r "" @Simulation
+show s @Simulation
+light s @still
+note s "click … click …" "good" @click
+> You find the button at the bottom right. Click on it, and a list opens: the Event List.
+note s "" @button
+show b @button
+light b @right
+arrow b e "" @list
+show e @list
+light e @Event
+> Every line in it is one packet, at one device. So you can read the whole trip, stop by stop.
+show l @line
+arrow e l "" @line
+light l @packet
+light e l @stop
+## board | Clean the list first
+box a .5 .05 900 100 | 1. Show All/None: nothing is selected {"hidden":true}
+box f .5 .27 900 100 | 2. Edit Filters: only what you need {"hidden":true}
+box g1 .2 .5 300 90 | ARP {"kind":"good","hidden":true}
+box g2 .4 .5 300 90 | ICMP {"kind":"good","hidden":true}
+box b1 .6 .5 300 90 | routing {"kind":"bad"}
+box b2 .8 .5 300 90 | switches {"kind":"bad"}
+box p .5 .78 1100 100 | 3. ping   4. Capture then Forward {"kind":"accent","hidden":true}
+> But look out: routers and switches talk all the time. Their messages fill your list, and you can't find your ping any more.
+light b1 @routers
+light b2 @switches
+light b1 b2 @fill
+note b1 "noise!" "bad" @find
+> So press Show All/None first. Now nothing is selected. Then press Edit Filters, and take only ARP and ICMP.
+note b1 "" @press
+show a @Show
+light a @Show
+hide b1 b2 @nothing
+show f @Edit
+light f @Edit
+show g1 @ARP
+show g2 @ICMP
+> Now open the Command Prompt on PC1, and ping PC2. Nothing seems to happen, because the time stands still.
+show p @Command
+light p @ping
+light g1 g2 @still
+> Press the button for one step. It's called Capture then Forward. With each click, see where the envelope goes.
+light p @button
+note p "click = one step" "good" @Capture
+light p @envelope
+
+# packet_tracer_simulation/2 board | Open the envelope
+box t .5 .05 900 100 | click on an envelope: a window opens {"kind":"accent"}
+box i .25 .28 620 90 | comes in {"hidden":true}
+box o .75 .28 620 90 | goes out {"hidden":true}
+box i2 .25 .5 620 90 | layer 2: Ethernet, MAC {"hidden":true}
+box o2 .75 .5 620 90 | layer 2: Ethernet, MAC {"hidden":true}
+box i1 .25 .7 620 90 | layer 1: the port {"hidden":true}
+box o1 .75 .7 620 90 | layer 1: the port {"hidden":true}
+> Every envelope can be opened. Just click on it. The first tab of the window shows the layers.
+light t @click
+note t "1st tab: the layers" "good" @tab
+> On the left, you see what comes in, and on the right, what goes out.
+note t ""
+show i @left
+light i @left
+show i2 i1 @comes
+show o @right
+light o @right
+show o2 o1 @goes
+> Click on a layer, and Packet Tracer tells you in one sentence what the device does there. It's like asking the switch: what are you doing?
+light i2 @layer
+note i1 "it explains itself" "good" @sentence
+light o2 @asking
+> This is a switch, so it has only the two lowest layers. It never looks at the IP address.
+note i1 "" @switch
+light i2 i1 o2 o1 @lowest
+note o1 "no layer 3, no IP" "warn" @never
+## board | The other tabs: every field
+header {"y":240,"high":110}
+row to MAC:16 | from MAC:16
+row TTL:8 | from IP:12 | to IP:12
+> The other tabs show the headers, with all their fields. That's a lot at first. So look for these ones.
+light "to MAC" "from MAC" @headers
+light TTL "from IP" "to IP" @fields
+> In the frame, there are two MAC addresses. They are only for this one cable.
+field "to MAC" "who gets it on this cable?" @two
+field "from MAC" "who sends it on this cable?" @cable
+> In the packet, there are two IP addresses. They stand for the whole trip, from the first computer to the last one.
+field "from IP" "the first computer" @IP
+field "to IP" "the last computer" @last
+> And there's the TTL, a small counter. Every router takes one away. When it reaches zero, the packet dies.
+field TTL "minus 1 at every router" @TTL
+light TTL @zero
+
+# packet_tracer_simulation/4 network | A red cross isn't always bad
+node a laptop .05 .28 | PC1
+node s switch .35 .28 | switch
+node c laptop .35 .95 | PC3
+node r router .67 .28 | R1
+node b laptop .96 .28 | PC2
+link a s
+link s c
+link s r
+link r b
+> Sometimes, an envelope gets a red cross. That means: this device throws it away. Is something broken? Not always!
+light c @envelope
+drop c "ARP?" @cross
+light c r @broken
+> Take an ARP question. It goes to everybody, because PC1 doesn't know where the other one is.
+send a s "ARP?" @ARP
+send s c "ARP?" @everybody
+send s r "ARP?" @everybody
+light a @know
+> PC3 isn't meant, so it throws the question away. A red cross, and everything is fine.
+drop c "ARP?" @throws
+note c "not for me: fine" "good" @fine
+> But now your ping gets a cross, and at the router. That's not fine. Click on this envelope.
+note c "" @now
+send a r "ping" @ping
+drop r "ping" @router+0.8
+light r @Click
+> In the tab with the layers, a sentence tells you why. For example: the routing table has no route to this address.
+note r "why?" "warn" @tells
+note r "no route to it" "bad" @route
+> You don't have to guess. This is the fastest way to find a mistake.
+light r @guess
+note r "found it!" "good" @fastest
+
+# packet_tracer_simulation/5 table | In the lab, step by step
+columns step | what you do | what you should see
+cells 1 | 3 PCs, 1 switch, simulation | time stands still
+cells 2 | filter ARP + ICMP, ping PC2 | PC3 gets the ARP, too
+cells 3 | open the MAC table after each step | a new line per sender
+cells 4 | ping a second time | no ARP any more
+cells 5 | put a router in between | new MAC, same IP
+> Build three PCs around one switch, and change to the simulation mode.
+cell 1 1
+cell 1 2 @three
+cell 1 3 @simulation
+> Leave only ARP and ICMP in the filters. Then ping from PC1 to PC2. PC3 also gets the first question, and throws it away.
+cell 2 1 @Leave
+cell 2 2 @ARP
+cell 2 3 @PC3
+mark 2 3 warn @throws
+> After each step, look at the MAC table of the switch. When does each line appear? It comes when a device sends something for the first time.
+cell 3 1 @step
+cell 3 2 @table
+light 3 @appear
+cell 3 3 @sends
+> Now ping again. Something is missing: ARP! Both PCs still remember the address of the other one.
+cell 4 1 @again
+cell 4 2 @again+0.3
+cell 4 3 @missing
+mark 4 3 good @remember
+> Last, put a router in between. Write down all four addresses, before it and after it.
+cell 5 1 @Last
+cell 5 2 @router
+light 5 @four
+calc "2 MAC + 2 IP: before and after" @before
+> Both MAC addresses are new, and both IP addresses are the same. Make a small table of it. It's the most important result of the whole week.
+cell 5 3 @new
+mark 5 3 good @same
+calc "for the report: a small table" "good" @table
+
+# lab_addressing/0 board | Ten minutes with a pencil
+box p .5 .05 900 100 | the exercise: a picture of a network {"kind":"accent"}
+box c .22 .3 600 100 | click at once {"hidden":true,"kind":"warn"}
+box f .22 .54 600 100 | a ping fails … {"hidden":true,"kind":"bad"}
+box h .22 .78 600 100 | 1 hour of searching {"hidden":true,"kind":"bad"}
+box t .78 .3 600 100 | 10 minutes: a pencil {"hidden":true,"kind":"good"}
+box a .78 .54 600 100 | every port, its address {"hidden":true}
+box w .78 .78 600 100 | typing is easy {"hidden":true,"kind":"good"}
+> In almost every exercise, you get a picture with routers, switches and PCs. And your fingers want to click.
+light p @picture
+show c @fingers
+arrow p c "" @fingers
+> Most students do that. Half an hour later, a ping fails. One of fifteen addresses is wrong, but which one?
+light c @students
+show f @fails
+arrow c f "" @fails
+light f @fifteen
+note f "which one?" "warn" @which
+> Now the search begins. And it takes an hour.
+note f "" @search
+show h @hour
+arrow f h "" @hour
+light h @hour
+> So take a pencil first. It takes ten minutes. Make a table, with every port and its address.
+show t @pencil
+arrow p t "" @pencil
+light t @ten
+show a @table
+arrow t a "" @table
+light a @port
+> After that, you only copy your table into the routers. These ten minutes save you the whole hour.
+show w @copy
+arrow a w "" @copy
+light w @copy
+light t h @hour
+
+# lab_addressing/3 table | One line for each port
+columns device | port | address | size | gateway
+cells R1 | g0/0 | 192.168.5.1 | /26 | -
+cells R1 | s0/0/0 | 192.168.5.97 | /30 | -
+cells R2 | s0/0/0 | 192.168.5.98 | /30 | -
+cells R2 | g0/0 | 192.168.5.65 | /27 | -
+cells PC1 | | 192.168.5.10 | /26 | 192.168.5.1
+cells PC2 | | 192.168.5.75 | /27 | 192.168.5.65
+> The networks are cut. Now give every port its own line. Choose a fixed rule, and then you never have to think about it again.
+light 1 @line
+calc "one rule for the whole semester" @rule
+light 4 @think
+> Our rule: the router always gets the first address of its network. On the left that's 1, and on the right it's 65.
+calc "router: the first address" @router
+row 1 @left
+mark 1 3 good @1
+row 4 @right
+mark 4 3 good @65
+> The cable between the routers has only two addresses: 97 and 98. One for each end.
+calc "" @cable
+row 2 @97
+row 3 @98
+> And the PCs begin at ten. So PC1 gets 10. The router of PC2 has 65. Ten more, and you have 75 for PC2.
+calc "PCs: from the tenth address on" @ten
+cell 5 1 @PC1
+cell 5 3 @10
+cell 5 4 @10+0.4
+cell 6 1 @PC2
+cell 6 3 @75
+cell 6 4 @75+0.3
+> For each PC, also write the gateway. It must be in the PC's own network. Never take the address on the other side of the router!
+calc "" @gateway
+cell 5 5 @gateway
+cell 6 5 @own
+mark 5 5 warn @Never
+mark 6 5 warn @Never+0.4
+calc "gateway = the port on MY side" "warn" @side
+
+# lab_addressing/4 network | Three checks before you type
+node a laptop .04 .5 | PC1
+node r1 router .33 .5 | R1
+node r2 router .67 .5 | R2
+node b laptop .96 .5 | PC2
+link a r1
+link r1 r2 "one cable"
+link r2 b
+> Your table is ready. But wait a moment before you type, and check three things on paper.
+light a r1 r2 b @table
+light r1-r2 @three
+> One: both ends of a cable must be in the same network, with the same mask.
+note r1 ".97 /30" "good" @ends
+note r2 ".98 /30" "good" @ends+0.4
+light r1 r2 r1-r2 @same
+> Two: no address may be there twice. Two computers with one address are like two houses with the same number. The postman goes crazy.
+note r1 "" @Two
+note r2 "" @Two
+note a ".10" "bad" @twice
+note b ".10?" "bad" @one
+light a b @crazy
+## table | Two addresses belong to nobody
+columns network | first: its name | for you | last: broadcast
+cells left side, /26 | .0 | .1 to .62 | .63
+cells right side, /27 | .64 | .65 to .94 | .95
+cells the cable, /30 | .96 | .97 and .98 | .99
+> Three: the first and the last address of every network belong to nobody. Don't give them to a PC.
+cell 1 1 @first
+cell 1 2 @first+0.4
+cell 1 4 @last
+mark 1 2 bad @nobody
+mark 1 4 bad @nobody+0.3
+> The first one is the name of the network. The last one is the broadcast, so it means: everybody here.
+light 1 @name
+cell 2 1 @network
+cell 2 2 @network+0.3
+cell 2 4 @broadcast
+cell 3 1 @everybody
+cell 3 2 @everybody+0.2
+cell 3 4 @everybody+0.4
+> Only the ones in between are for you. In the smallest network, that's just two: 97 and 98.
+cell 1 3 @between
+cell 2 3 @you
+cell 3 3 @97
+mark 3 3 good @98
+> With this paper next to you, typing is the easy part.
+calc "first the paper, then the keyboard" "good" @typing
+
+# cisco_shortcuts/2 terminal | Where am I?
+set {"title":"Router R1","prompt":"R1>"}
+> Before every command, the router writes a small sign. It tells you where you are. With the arrow, you may only look.
+type "enable" "R1>" @sign
+note 1 "only look" "warn" @look
+> After enable comes the hash sign, and you are the boss. Conf t brings you to the settings.
+type "conf t" "R1#" @hash
+note 2 "you are the boss" "good" @boss
+type "int g0/0" "R1(config)#" @settings
+note 3 "settings" @settings+1
+> And now you are inside of one port. In the first weeks, most errors are good commands in the wrong room. So read the sign first!
+type "do sh ip int br" "R1(config-if)#" @inside
+light 3 @errors
+light 4 @sign
+> See the little word do? Show commands only work outside of the settings. With do in front, they work here, too. That saves a lot of time.
+mark 4 good @do
+note 4 "do = from anywhere" "good" @front
+> And how do you get out? Exit goes one step back.
+type "exit" "R1(config-if)#" @Exit
+note 5 "one step back" @back
+> End goes back all the way. Ctrl and Z does the same.
+type "int g0/0" "R1(config)#"
+type "end" "R1(config-if)#" @all
+note 7 "all the way: Ctrl + Z" "good" @Ctrl
+type "" "R1#" @same
+
+# cisco_shortcuts/3 table | Take it back
+columns the mistake | what you do
+cells almost any line | the same line, with no in front
+cells a wrong address on a port | write the right one over it
+cells a wrong static route | first remove the old one
+cells you aren't sure | show run
+> You made a mistake? Welcome to the club. There's no undo key, but there's a small word: no.
+cell 1 1 @mistake
+light 1 @undo
+calc "no" "good" @no
+> Write the same line again, with no in front, and it's gone. That's the whole rule.
+cell 1 2 @same
+mark 1 2 good @gone
+> A port has only one address. So if it's wrong, just write the right one. The new one takes the place of the old one.
+calc "" @port
+cell 2 1 @wrong
+cell 2 2 @right
+light 2 @place
+> But a router can have many static routes. There, the old one stays next to the new one. So you must remove it.
+cell 3 1 @routes
+mark 3 1 warn @stays
+cell 3 2 @remove
+> And which lines are really there? Don't guess. Look with show run.
+cell 4 1 @really
+cell 4 2 @show
+## terminal | Away with the old route
+set {"title":"Router R1","prompt":"R1(config)#"}
+> So here's a route with a wrong next router. Write it once more, exactly as it was, but with no at the beginning.
+type "no ip route 10.0.2.0 255.255.255.0 10.0.12.3" @exactly
+note 1 "gone" "good" @beginning
+> Now write the right one. And then check with show run.
+light 1 @right
+type "do show run" @show
+
+# cisco_shortcuts/4 network | "Who is shwo?"
+node p person .06 .5 | you
+node r router .4 .5 | R1
+node a server .82 .1 | ?
+node b server .82 .9 | ?
+link p r
+link r a
+link r b
+> You wanted to write show, but your fingers wrote something else. And now, for half a minute, nothing works any more.
+send p r "shwo" @fingers
+note r "hmm …" "warn" @nothing
+light r @works
+> What is it doing? It doesn't know your word. So it thinks that this is the name of a computer, and it asks for its address.
+note r "a computer?" "warn" @thinks
+send r a "who is shwo?" "warn" @asks
+send r b "who is shwo?" "warn" @address
+> Of course, nobody answers. You can stop it with three keys together: Ctrl, Shift and 6.
+drop a "?" @nobody
+send p r "Ctrl+Shift+6" "bad" @three
+note r "ok, I stop" "good" @6
+## terminal | Better: turn it off
+set {"title":"Router R1","prompt":"R1(config)#"}
+> Better, turn it off at the beginning of every lab, with no ip domain-lookup. Then a typing mistake is only a mistake.
+type "no ip domain-lookup" @no
+note 1 "never ask again" "good" @only
+> There's a second small pain. While you type, the router writes a message, right into the middle of your line.
+light 1 @second
+light @message
+light 1 @middle
+> For that, go to the line of the console, and write logging synchronous.
+type "line console 0" @console
+type "logging synchronous" "R1(config-line)#" @logging
+> The message still comes. But after it, the router writes your half line again, and you go on as if nothing had happened.
+light 3 @message
+note 3 "your line comes back" "good" @again
+
+# packet_tracer_router/1 terminal | Talk to the router
+set {"title":"R1: the tab CLI","prompt":"Router>"}
+> The plan is ready, so let's talk to the router. Click on it, and choose the tab CLI. That's its command line.
+out "..." @router
+light 1 @choose
+note 1 "the tab CLI = its command line" "good" @CLI
+> It may ask if you want the initial configuration dialog. That's a long list of questions. Say no.
+out "Would you like to enter the initial configuration dialog? [yes/no]: no" @ask
+note 1 "" @ask
+mark 2 warn @long
+note 2 "no!" "bad" @no
+> The sign at the front shows what you may do. With the arrow, you can only look. Write enable.
+light 2 @sign
+type "enable" "Router>" @arrow
+note 3 "only look" "warn" @look
+> With the hash sign, you may do everything. And with the word config in it, you change the settings.
+type "configure terminal" "Router#" @hash
+note 4 "everything" "good" @everything
+type "hostname R1" "Router(config)#" @config
+note 5 "settings" "good" @change
+> Look, the router has a new name at once. It's R1 now. And this line stops it from looking up your typing mistakes.
+type "no ip domain-lookup" "R1(config)#" @name
+mark 6 good @R1
+note 6 "no long waiting" "good" @stops
+> You don't need whole words. En and conf t are enough. The Tab key finishes a word, and a question mark shows what can come next.
+note 3 "en" "good" @En
+note 4 "conf t" "good" @conf
+light 5 @Tab
+type "?" "R1(config)#" @question
+
+# packet_tracer_router/2 board | Three doors, three passwords
+box r .5 .4 420 130 | R1 {"kind":"accent"}
+box e .5 .08 760 100 | enable secret | the mode that may change everything {"hidden":true}
+box c .16 .4 440 110 | console 0 | the cable at the router {"hidden":true}
+box v .84 .4 440 110 | vty 0 4 | from the network {"hidden":true}
+box t .84 .74 440 100 | Telnet or SSH {"hidden":true}
+> The router works, but anybody can change it. So lock it. There are three doors, and each one needs a password.
+light r @anybody
+note r "open to everybody" "bad" @anybody+0.5
+light r @three
+> The most important door is the mode in which you may change everything. Its password is called enable secret, and it's stored as a hash.
+note r "" @important
+show e @mode
+arrow e r "" @mode
+light e @enable
+note r "secret = a hash" "good" @hash
+> The second door is the console. That's the cable that you plug into the router itself.
+note r "" @second
+show c @console
+arrow c r "" @console
+light c @cable
+> The third one is for people who come over the network, with Telnet or SSH. These lines are called vty 0 to 4, so five people can come at the same time.
+show v @third
+show t @Telnet
+arrow t v "" @Telnet
+arrow v r "" @lines
+light v @vty
+note t "0 1 2 3 4" "good" @five
+## terminal | The same in commands
+set {"title":"Router R1","prompt":"R1(config)#"}
+> The first password in one line. Here it's class, because this is only an exercise.
+type "enable secret class" @first
+note 1 "in real life: a long one" "warn" @exercise
+> Then the console. The password is cisco, and after it comes login. Never forget this word! Without it, the router doesn't ask for the password.
+type "line console 0" @console
+type "password cisco" "R1(config-line)#" @cisco
+type "login" "R1(config-line)#" @login
+mark 4 warn @Never
+note 4 "or it never asks" "bad" @Without
+> The same three lines for the network door.
+type "line vty 0 4" "R1(config-line)#" @same
+type "password cisco" "R1(config-line)#" @network
+type "login" "R1(config-line)#" @door
+type "exit" "R1(config-line)#" @door+0.9
+> But these line passwords are stored as plain text. Anybody who sees the settings can read them. This command hides them.
+light 3 @stored
+mark 3 bad @plain
+mark 6 bad @plain
+type "service password-encryption" @command
+> It's only a weak protection. It helps against somebody who looks over your shoulder, and not against an attacker with your file.
+note 9 "weak!" "warn" @weak
+light 9 @shoulder
+light 1 @attacker
+note 1 "this one is a hash" "good" @file
+
+# packet_tracer_router/5 terminal | Check it, then save it
+set {"title":"Router R1","prompt":"R1#"}
+> Both ports have an address. But is it true? Look at your ports first, with this command.
+type "show ip interface brief" @Look
+> You want to read up two times in each line. The first one is the port itself, and the second one is the talk with the other side.
+out "GigabitEthernet0/0  192.168.1.1  YES manual up  up" @up
+out "GigabitEthernet0/1  192.168.2.1  YES manual up  up" @up+0.4
+mark 2 good @port
+mark 3 good @side
+> Does it say administratively down? Then you forgot one line: no shutdown. That's the most famous mistake in this lab.
+light 2 @administratively
+note 2 "down? → no shutdown" "bad" @no
+> Then ping from left to right. The first ping is often lost, because the router must ask with ARP first. That's normal, so just ping again.
+note 2 "" @ping
+light 3 @lost
+note 3 "1st ping lost: normal" "good" @normal
+> Now the settings. This command shows all of them. But they are only in the memory, and after a restart, everything is gone.
+note 3 "" @settings
+type "show running-config" @shows
+note 4 "only in the memory!" "bad" @memory
+> So save your work. Running means: now. Startup means: after the next start. Copy the one to the other.
+type "copy running-config startup-config" @save
+light 5 @Startup
+note 5 "safe" "good" @Copy
+
+# packet_tracer_router/6 table | In the lab, step by step
+columns step | what you do | what you should see
+cells 1 | name, passwords, no ip domain-lookup | R1 in front of the line
+cells 2 | both ports: address, no shutdown | up and up
+cells 3 | the PCs: address and gateway | the router's port
+cells 4 | ping: gateway, other port, other PC | one may be lost
+cells 5 | save, turn it off and on | everything still there
+> Now build it yourself, in five steps. First the name, the passwords, and no ip domain-lookup.
+cell 1 1 @First
+cell 1 2 @name
+cell 1 3 @passwords
+> Second, both ports. Each one gets an address, and no shutdown. Third, the PCs get their addresses and their gateways.
+cell 2 1 @Second
+cell 2 2 @ports
+cell 2 3 @no
+cell 3 1 @Third
+cell 3 2 @PCs
+cell 3 3 @gateways
+> Fourth, ping in the right order. Your own gateway first, then the other port of the router, and then the other PC.
+cell 4 1 @Fourth
+cell 4 2 @order
+calc "gateway → other port → other PC" @gateway
+> The first ping through the router often loses one packet, because of ARP. You know that already, so stay calm.
+calc "" @first
+cell 4 3 @loses
+mark 4 3 good @calm
+> Fifth, save it, and turn the router off and on. Everything must still be there. If not, you forgot to copy running-config to startup-config.
+cell 5 1 @Fifth
+cell 5 2 @save
+cell 5 3 @still
+calc "gone? copy running-config startup-config" "bad" @forgot
+> For your report, take a picture of show ip interface brief. It proves all your ports at once.
+calc "report: show ip interface brief" "good" @report
+mark 2 3 good @proves

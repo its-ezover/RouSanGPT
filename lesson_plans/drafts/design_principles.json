@@ -1,0 +1,105 @@
+{
+ "topic": "How to build things that are hard to attack",
+ "video_title": "How to build things that are hard to attack",
+ "aliases": [
+  "security design principles",
+  "fail-safe defaults",
+  "open design",
+  "Kerckhoffs",
+  "separation of privilege",
+  "psychological acceptability",
+  "zero trust",
+  "trust model"
+ ],
+ "chapter": 1,
+ "course": "Network Security",
+ "map_id": "design_principles",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "Simple things have fewer holes",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Economy of mechanism: keep it small",
+    "Nobody can check a million lines"
+   ],
+   "narration": "These rules are about fifty years old, and they still hold. The first one: keep it simple. Every line of a program can have a mistake, and a small program can be checked by one person. That's why an SSH server should do only SSH, and nothing else."
+  },
+  {
+   "title": "If in doubt, no",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Fail-safe defaults: closed at the start",
+    "What happens when it breaks?"
+   ],
+   "narration": "A door should be closed until somebody opens it. A firewall drops everything, and then you allow a few things. Think also about the moment when something breaks. If the guard falls asleep, is the door open or closed? For a computer, it should be closed. For a fire exit, it should be open, because there, people are more important."
+  },
+  {
+   "title": "No secret but the key",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Open design: everybody may know how it works",
+    "A secret design is only hope"
+   ],
+   "narration": "The whole world knows how AES works, and it is still safe. Only the key is secret. This is an old rule by Kerckhoffs. If your system is only safe because nobody knows how it works, then one person who talks destroys everything. And you can change a key in a minute, but not a whole design."
+  },
+  {
+   "title": "Two keys, and every access checked",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Separation of privilege: two people, two keys",
+    "Complete mediation: check every time"
+   ],
+   "narration": "A bank safe has two keys, and two people have them. One thief alone gets nothing. In computers, we do the same with two factors, or when one person writes a program and another one checks it. And the guard must check every access, not only the first one. A user who lost his job this morning must not get in this afternoon."
+  },
+  {
+   "title": "Whom do you trust?",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The old way: inside is good, outside is bad",
+    "Zero trust: check everybody, also inside"
+   ],
+   "narration": "In the past, there was one wall around the network, and everybody inside was trusted. But then one laptop with a virus is enough, and it is inside. Today, many companies work with zero trust. It doesn't matter where a request comes from. Every request has to prove who sends it, and gets only what it needs. And one more rule: security must be easy to use. If it is too hard, people find a way around it."
+  },
+  {
+   "title": "Summary: Design principles",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Keep it simple, and closed at the start.",
+    "Only the key is secret, never the design.",
+    "Two keys are better than one, and check every time.",
+    "Zero trust: being inside is no proof."
+   ],
+   "narration": "Good security is boring: few doors, and all of them closed."
+  }
+ ],
+ "pause_question": {
+  "question": "A company says: our cipher is very safe, because we keep secret how it works. What do you answer?",
+  "answer": "That is a bad sign. A good cipher stays safe when everybody knows how it works, and only the key is secret. Nobody outside could check theirs."
+ }
+}

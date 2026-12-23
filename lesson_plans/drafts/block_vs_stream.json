@@ -13,7 +13,10 @@
   "scenes": [
     {
       "title": "Stream ciphers",
-      "slides": [],
+      "slides": [
+        "Ch04-Block Cipher Concepts.pdf#3",
+        "Ch04-Block Cipher Concepts.pdf#2"
+      ],
       "picture": "explainer:stream_cipher",
       "inputs": [],
       "calculator": "",
@@ -59,7 +62,8 @@
     {
       "title": "The ideal block cipher",
       "slides": [
-        "Ch04-Block Cipher Concepts.pdf#5"
+        "Ch04-Block Cipher Concepts.pdf#5",
+        "Ch04-Block Cipher Concepts.pdf#6"
       ],
       "picture": "course_slide",
       "inputs": [],

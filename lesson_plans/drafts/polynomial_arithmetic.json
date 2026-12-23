@@ -17,7 +17,9 @@
     {
       "title": "Three kinds of polynomial arithmetic",
       "slides": [
-        "Ch05-Finite Fields.pdf#11"
+        "Ch05-Finite Fields.pdf#11",
+        "Ch05-Finite Fields.pdf#12",
+        "Ch05-Finite Fields.pdf#14"
       ],
       "picture": "course_slide",
       "inputs": [],
@@ -86,7 +88,13 @@
     },
     {
       "title": "Multiplying ({a}) by ({b})",
-      "slides": [],
+      "slides": [
+        "Ch05-Finite Fields.pdf#25",
+        "Ch05-Finite Fields.pdf#27",
+        "Ch05-Finite Fields.pdf#28",
+        "Ch05-Finite Fields.pdf#29",
+        "Ch05-Finite Fields.pdf#30"
+      ],
       "picture": "anim_explainer:gf2n_multiply",
       "inputs": [
         "{a}",
@@ -107,6 +115,42 @@
         "{a_hex} x {b_hex} = {result_hex}"
       ],
       "narration": "Now let's multiply two bytes, as AES does, modulo the irreducible polynomial x^8 + x^4 + x^3 + x + 1. The bytes are {a_hex} and {b_hex}, which are {a} and {b}. The table starts with {b_hex}, and each row multiplies the row before it by x. Multiplying by x shifts all bits one place to the left. If a 1 falls off the left end, we have an x^8, which does not fit. Then we XOR with 00011011, because x^8 equals x^4 + x^3 + x + 1 modulo the polynomial. In the end we XOR the rows whose power of x appears in {a_hex}. In hexadecimal, {a_hex} times {b_hex} is {result_hex}, the polynomial {result}."
+    },
+    {
+      "title": "Add, multiply and divide",
+      "slides": [
+        "Ch05-Finite Fields.pdf#13",
+        "Ch05-Finite Fields.pdf#14",
+        "Ch05-Finite Fields.pdf#15",
+        "Ch05-Finite Fields.pdf#16"
+      ],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [
+        "f = x^3 + x^2 + 2, g = x^2 − x + 1",
+        "f + g = x^3 + 2x^2 − x + 3",
+        "f / g = x + 2, remainder x"
+      ],
+      "narration": "Let's do the first kind, as in school, with the two polynomials from your slide: f = x^3 + x^2 + 2, and g = x^2 − x + 1. To add them, add the numbers in front of equal powers: x^3 + 2x^2 − x + 3. To multiply them, multiply each part of f with each part of g, and collect: x^5 + 3x^2 − 2x + 2. To divide, ask how often x^2 fits into x^3: x times. Subtract x · g, and go on. The result is x + 2, and the remainder is x. The check: (x + 2) · g + x = f. But dividing doesn't always work with whole numbers. 5x^2 / 3x would need the number 5/3. In Z7, it works, because 3 has an inverse there: 3 · 5 = 15 = 1. So 5/3 = 5 · 5 = 25 = 4, and the result is 4x. That is why the numbers in front must come from a field."
+    },
+    {
+      "title": "The gcd of two polynomials",
+      "slides": [
+        "Ch05-Finite Fields.pdf#19",
+        "Ch05-Finite Fields.pdf#20"
+      ],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [
+        "The same algorithm as for numbers",
+        "gcd(a, b) = gcd(b, a mod b)",
+        "gcd = x^3 + x^2 + 1"
+      ],
+      "narration": "Euclid's algorithm also works for polynomials. You divide, you keep the remainder, and you go on until the remainder is 0. Your slide takes a = x^6 + x^5 + x^4 + x^3 + x^2 + x + 1 and b = x^4 + x^2 + x + 1, both over GF(2). First, divide a by b: the quotient is x^2 + x, and the remainder is x^3 + x^2 + 1. Then divide b by this remainder: the quotient is x + 1, and nothing is left. So the last remainder that is not 0 is the gcd: x^3 + x^2 + 1. If the gcd is 1, the two polynomials share nothing, and one of them has an inverse modulo the other one."
     },
     {
       "title": "Summary: polynomial arithmetic",

@@ -2,11 +2,13 @@
 
 <p align="center"><img src="web/logo.png" alt="RouSanGPT logo" width="160"></p>
 
-<p align="center"><b>An AI teaching assistant for Computer Networks and Cryptography,<br>
+<p align="center"><b>An AI teaching assistant for Computer Networks, Cryptography and Network Security,<br>
 built on your own course slides.</b></p>
 
 Course project for **NES 312 Computer Networks** (Instructor: Dr. Rousan).
 Author: AbdulAzez Sawalma
+
+<p align="center"><img src="docs/pictures/lesson.jpg" alt="Four lessons in four looks: Go-Back-N, TLS, NAT and RSA" width="820"></p>
 
 ---
 
@@ -19,31 +21,39 @@ Author: AbdulAzez Sawalma
    - [From the source code (developers)](#from-the-source-code-developers)
    - [Android](#android)
 4. [First steps](#first-steps)
-5. [How it works](#how-it-works)
-6. [The tools we use](#the-tools-we-use)
-7. [Project structure](#project-structure)
-8. [Tests and quality](#tests-and-quality)
-9. [Privacy and security](#privacy-and-security)
-10. [Known limitations](#known-limitations)
+5. [Add a course](#add-a-course)
+6. [How it works](#how-it-works)
+7. [The tools we use](#the-tools-we-use)
+8. [Project structure](#project-structure)
+9. [Tests and quality](#tests-and-quality)
+10. [Privacy and security](#privacy-and-security)
+11. [Known limitations](#known-limitations)
+
+More to read: [how to add a whole course](docs/add-a-course.md), [how to add lessons, animations and questions](docs/lessons.md),
+[how the saved videos are made](docs/saved-videos.md), [the overhaul plan](docs/overhaul-plan.md).
 
 ---
 
 ## What is RouSanGPT?
 
-RouSanGPT is a tutor that a student installs on their own computer. You give it your
-course files (lecture slides, textbooks, homework) and then ask it anything about the
-course, in **English or Arabic**, by typing or speaking. It answers **from your own
-slides**, and it says which slide or page it used.
+RouSanGPT is a tutor that a student installs on their own computer. It knows three
+courses before you add a single file: **Computer Networks**, **Cryptography** and **Network
+Security**. Their three labs are courses of their own: the **Computer Networks Lab**, the
+**Information Security Lab** and the **Network Security Lab**. It has a written lesson,
+pictures and questions for 246 topics, and 69 of them are practical. You give it your course files
+(slides, textbooks, homework), and then you ask it anything, in **English or Arabic**, by typing or speaking.
 
 A general chatbot guesses numbers and invents diagrams. RouSanGPT does not:
+- **The explanation starts from the course's own lesson**, and from your slides. It says
+  which slide or page it used.
 - **Calculations** go through exact calculators: subnetting, delays, CRC, checksums,
   Dijkstra, number theory, finite fields, ciphers.
-- **Pictures** are drawn by real drawing code: diagrams, animations, narrated videos.
+- **Pictures** are drawn by real drawing code.
 - **The app checks the AI's work** before you see it: quiz answers, known course
   mistakes, graphs against the slide, the language of the answer, and homework rules.
 
-It is built **only with free tools**: the free Gemini API, or a local model with no
-internet. It runs on **Windows**, **Linux** and **Android**.
+It uses **only free tools**: the free Gemini API, or a local model with no internet. It
+runs on **Windows**, **Linux** and **Android**.
 
 ---
 
@@ -51,18 +61,30 @@ internet. It runs on **Windows**, **Linux** and **Android**.
 
 | | |
 |---|---|
-| **Answers from your course** | Searches your slides, books and homework (keywords and meaning together) and shows the sources. "Chapter 5 slide 14" opens that exact slide, and Gemini sees its picture. |
+| **Course guide** | All 246 topics of the three courses and the three labs, in the order of the chapters: a clear explanation, moving pictures, the slides it belongs to, the common mistake, a question at the end. It tells you what to read first, remembers what you know, and brings a topic back after a few days, so you don't forget it. |
+| **An animated lesson for every topic** | 246 animated lessons, 16 hours in all. 172 of them are spoken by a natural voice; most of the networks course and of its lab still play with animations and text only. Most of them take two to six minutes. They follow the chapters and their slides, idea by idea, with 1,411 animations. They start at once, everything moves on the exact word, worked examples are written out line by line, and each lesson asks you a question. *Full screen* shows only the lesson. You can save one as an MP4. |
+| **A whole chapter as one lesson** | "Make a video about chapter 3", or "about the whole networks lab", or the button in the course guide: all topics in detail, one after the other (from 4 minutes to an hour and a half, a whole lab one to two hours). Stop whenever you like, and go on there the next day. |
+| **Three labs, each one a whole course** | Every topic of the official course lists, and more, with what to type and what you should see. **Computer Networks Lab** (NES 413): Packet Tracer from the first router to BGP and NAT, VLANs, spanning tree and access lists, Wireshark, GNS3 with MikroTik, and real routers. **Information Security Lab** (NES 455): how to write a report, Linux and permissions, encryption modes, keys that nobody can guess, the stack and its protections, buffer overflow, race conditions, SQL injection, XSS, CSRF. **Network Security Lab** (NES 456): firewall, Snort, your own certificate authority, ARP, TCP and DNS attacks and how to stop them, DNSSEC, Wi-Fi security, 802.1X, a VPN with pfSense, a security policy. The crypto course has OpenSSL, CrypTool, GPG and Python. |
+| **Your slides, next to every topic** | Add your professor's slides under *Materials*. Every page of the course guide then shows the slides that talk about the same thing, and "Explain it" asks the tutor about them. The tutor searches them for every question. |
+| **A lesson that doesn't exist yet** | "Make a lesson about QUIC": when a topic is not in the guide, the AI writes a new lesson from its knowledge and your files. The app checks it, animates it and speaks it, and keeps it under *Your own lessons*. |
+| **A chapter, slide by slide** | Write "explain chapter 6". The tutor shows one of your slides, explains it completely (the idea, an example with the slide's own numbers, what the phrases mean, what to know for the exam, a small question), and asks if you want the next one. You can ask something in between, go back, jump to a slide, or go on another day. Without your slides, it goes through the course guide in the same way. |
+| **Past exams** | Add old exams under *Materials*, or write a question in the chat ("this came in the midterm 2023: ..."). Your slides then show what they asked, highlighted, and how often. "What is important for the exam?" gives you a list. |
+| **Mark it and ask** | Mark any words in an answer or in the course guide, and a small bar appears: *Explain*, *Simpler*, *Example*, *More*, or *Ask…* for your own question. The tutor answers about exactly these words. |
+| **Answers that teach** | The answer comes first, then one example from start to end. The picture or animation stands next to the step it shows, and plays inside the chat, also when the tutor makes a new one with your numbers. Choose your level: *New to this*, *Normal* or *Exam review*. |
+| **Practice** | Questions with new numbers every time. A wrong choice is a mistake that students really make, and the app says which one you made. One round for a topic, a chapter, or the whole course. For *Exam practice* you pick the course and the chapters. |
+| **Try it yourself** | 18 small labs. Networks: lose a packet in Go-Back-N, drive TCP's congestion window, find where a packet waits, cut a network into subnets, plan the addresses for three offices, find routes, watch a switch learn, follow a packet through NAT, configure two Cisco routers on a real command line, find a password in a Wireshark capture. Security: break a cipher, build RSA keys, see a picture through ECB, set the rights of a file, fill a stack until the canary dies, win a race, send a name that is a command, build a firewall. Each has 3 missions. |
 | **Exact calculators** | Subnetting (CIDR), transmission and propagation delay, bandwidth-delay product, CRC, Internet checksum, Dijkstra, a safe calculator. |
-| **Cryptography solvers** | Euclid and extended Euclid, modular inverse and powers, Euler's totient, Miller-Rabin, CRT, primitive roots, discrete logs, GF(p) and GF(2^n) polynomials (AES), and the classical ciphers (Caesar, affine, Vigenère, Playfair, Hill, Vernam, rail fence, transposition). Each one shows its working the way the slides do. |
-| **Diagrams** | Message sequences (TCP handshake, DNS…), network layouts, flowcharts and packet headers, with 34 device icons. |
-| **The slides' figures** | 40 figures from the lectures (Go-Back-N, congestion window, CRC division, fragmentation, a router's queues and HOL blocking, switching fabrics, output port scheduling, IPv6 tunneling, NAT, extended Euclid, Playfair…), with every number calculated. Each one is a picture or an animation that builds step by step. |
-| **Narrated videos** | 1–3 minute lessons with a voice, slides, animations, your own lecture slides, captions, a talking mascot, a "pause and think" question, and buttons to jump to each scene. You approve the plan first, and you can redo one scene. |
+| **Cryptography solvers** | Euclid and extended Euclid, modular inverse and powers, Euler's totient, Miller-Rabin, CRT, primitive roots, discrete logs, GF(p) and GF(2^n) polynomials (AES), and the classical ciphers. Each one shows its working the way the slides do. |
+| **Pictures on request** | "Draw the TCP three-way handshake": message sequences, network layouts, flowcharts, packet headers, and 40 figures from the lectures, with your own numbers. |
 | **Quizzes** | Multiple choice, fill in the blank and Wireshark-style packet questions from your materials, graded by the app, not the AI. |
-| **Hint mode** | Homework gets hints and similar practice problems, never the final answer. Answer keys are hidden from the tutor, and no video solves one of the course's own exercises: it offers videos about the ideas behind it. |
-| **Voice** | Ask by speaking in English or Arabic. Listen to any answer, with a Jordanian voice for Arabic. |
+| **Hint mode** | Homework gets hints and similar practice problems, never the final answer. Answer keys are hidden from the tutor. |
+| **Voice** | Listen to any answer with a natural voice that is made on your own computer. Ask by speaking, in English or Arabic. |
 | **Your own tools** | Describe a formula in words, and the AI turns it into a calculator that the tutor can use. |
-| **Two AIs** | Google Gemini (online, free key), or a local model with Ollama (offline). It switches automatically when one is unavailable. |
-| **Five looks** | Minimal, Frutiger Aero, Classic, Cybercore and Y2K, in light and dark. Each look changes the whole app and every picture, animation and video. |
+| **Several AIs** | Google Gemini (online, free key), Groq as a backup, or a local model with Ollama or LM Studio (offline). |
+| **Packo** | The mascot is a data packet with a graduation cap. In a lesson he bounces along with every word, watches what moves, uses his hands on the right word, and gets a fright when a packet is lost. On the pages he looks where you point and type, reads an RFC, juggles packets, claps for a right answer, and falls asleep when you leave. Touch him. In the chat he looks over the edge of the message box, and now and then he sends a sticker that fits what you wrote. (**Settings → Look** turns this off.) |
+| **Five looks** | Minimal, Frutiger Aero, Classic, Cybercore and Y2K, light and dark. Each one changes the whole app, every picture and animation, and Packo. |
+
+<p align="center"><img src="docs/pictures/mascot.png" alt="Packo, the mascot, in the five looks" width="820"></p>
 
 ---
 
@@ -72,7 +94,8 @@ internet. It runs on **Windows**, **Linux** and **Android**.
 - **A free Gemini API key.** Open https://aistudio.google.com/apikey, sign in with a
   Google account and press **Create API key**. The app asks for it the first time.
   Without a key you can still use a local model, see [Gemini or a local model](#gemini-or-a-local-model).
-- **An internet connection** for Gemini, voice input and read-aloud.
+- **An internet connection** for Gemini and voice input. The course guide, the live lessons,
+  practice and the labs work without it.
 - **Your course files** (PDF, PPTX, PPT or TXT). They are not in this repository
   (they are copyrighted). You add them in the app.
 
@@ -224,54 +247,90 @@ materials. See `android/README.md`. The APK is on the Releases page.
 ## First steps
 
 1. **The first start** asks for your Gemini API key. The app tests it with Google
-   and stores it only on your computer.
-2. **Add your course files:** drag files or a whole folder onto the window, or open
-   **Materials**. Each file shows its progress, and you can keep chatting meanwhile.
-3. **Ask anything.** Some examples:
+   and stores it only on your computer. No key yet? Press **Look around first**: the course
+   guide, the lessons, the practice and the labs work without one.
+2. **Get the natural voice** for the answers: **Settings → Voice** (about 190 MB, once).
+   Until then the app reads them with Microsoft's online voice. The spoken lessons bring
+   their own voice, so they need no download.
+3. **Add your course files:** drag files or a whole folder onto the window, or open
+   **Materials**. You can keep chatting meanwhile.
+4. **Learn a topic:** open the **Course guide** and pick one. Press **Play the lesson**, read
+   what you want to know more exactly, then press **Practise**.
+5. **Or ask anything.** Some examples:
+   - "How does Go-Back-N work?"
    - "What is the difference between TCP and UDP?"
    - "شو الفرق بين TCP و UDP؟"
    - "Explain chapter 5 slide 14"
    - "Split 192.168.1.0/24 into 4 subnets"
    - "Find the inverse of 17 mod 3120"
    - "Draw the TCP three-way handshake"
-   - "Show Dijkstra on A-B 2, A-C 5, B-C 1"
    - "Make a video about how ARP works"
+   - "Make a video about the whole chapter 3"
+   - "Make a lesson about QUIC" (not in the course: the AI makes a new one)
+   - "How do I configure a static route in Packet Tracer?"
    - "Quiz me on subnetting with 3 questions"
-4. **Under every answer:** which AI answered, the tools it used, the course sources,
-   **Listen** and **Copy**.
-5. **Settings:** the look, light and dark, the language, the AI, the local model,
-   and the video options (detail, quality, resolution, captions, mascot, ask before
-   making a video).
+6. **Something isn't clear?** Mark the words, in an answer or in the course guide, and choose
+   *Explain*, *Simpler*, *Example*, *More* or *Ask…*.
+7. **Under the newest answer** are buttons to go on: *Example*, *Simpler*, *Go deeper*,
+   *Practise*, *Course guide* and *Try it yourself*. The small line below it has
+   **Listen**, **Copy** and the sources.
 
-**A video, step by step:**
-1. Ask "make a video about OSPF".
-2. A **plan card** shows each scene and its picture (for example "lecture slide 45"),
-   the question at the end, and the **Detail** level with about how long the video
-   will be:
-   - **Quick:** one sentence per step, the shortest videos.
-   - **Normal:** one or two sentences per step.
-   - **Detailed** (the default): every step explained fully, with what is on screen,
-     the operation and its numbers, and why.
-   - **Full details:** everything and extras, with no limits of any kind: every
-     sub-topic of the course material, at least two worked examples, common mistakes,
-     real uses and comparisons; as many scenes as it needs (a whole chapter is one
-     video), no word limit, steps never grouped. An hour or more is fine. Choose it in
-     **Settings → Videos → Detail** before asking (or ask for "full details"): it
-     plans more scenes than the other levels.
+**Lessons and videos.** "Make a video about NAT" opens the topic's lesson at once, and "make a
+video about chapter 4" the whole chapter. "Make a
+**detailed** video about NAT" makes a longer one from your slides, the older way: a plan to
+approve first, then a few minutes of waiting. "Make scene 3 simpler" redoes only that scene.
 
-   Next to it, **Length**:
-   - **Keep to time** (the default): short scenes; a whole chapter in about 5 minutes.
-   - **No limit:** every scene explains everything it shows, however long it takes.
-     Choosing Detailed on the card, or asking for a detailed video, picks it.
+---
 
-   Every picture is built step by step, and each step waits on screen until the
-   voice has explained it. The defaults are in **Settings → Videos → Detail** and
-   **Length**.
-3. Press **Change** and type "add a scene about areas", or just say it in the chat
-   ("explain it in more detail" only changes the level).
-4. Press **Make video**. After a few minutes (longer at Detailed) the video appears,
-   with a row of scene buttons under it.
-5. Later, "make scene 3 simpler" redoes only that scene. The old video is kept.
+## Add a course
+
+You can add your own course, for example Wireless Networks or Digital Forensics. A course is **one folder with
+four text files**. You don't touch the code. From these files, the app makes the pages of the
+course guide, the spoken lessons, the practice rounds, and what the chat needs.
+
+### Let an AI agent do it
+
+Give this text to an agent that can work with files, like Claude Code, Codex or Cursor. Put your
+syllabus and your slides into a folder first, and fill in the four places with `<...>`:
+
+```text
+Add a course to RouSanGPT for me.
+
+Project:   https://github.com/its-ezover/RouSanGPT
+Course:    <name and number, for example "Wireless Networks, NES 999">
+Syllabus:  <link or file of the official syllabus of my university>
+Slides:    <the folder with my slides and lab sheets>
+Chapters:  <all of them, or only 1 to 3>
+
+Read docs/add-a-course.md in the project completely. It is your plan. Follow its 8 steps in
+their order, and follow its rules for good texts and for what must not go in.
+
+- The official syllabus decides what is in the course. If my slides say something else, ask me.
+- First show me the list of topics (step 3), and wait for my answer.
+- Then write ONE topic completely, run "python add_course.py check", look at its animation in a
+  browser, and show it to me. Go on with the others only when I say that the level is right.
+- Use simple English and short sentences. Explain everything in your own words. Never copy text
+  or pictures from the slides or the book.
+- Work out every number with a program, not in your head. If you aren't sure about a fact, tell me.
+- Change only the folder of the new course. Don't change the code of the app.
+- You are finished when "python add_course.py check" finds nothing wrong, the pictures are
+  checked, the voice is recorded, and you have told me what I should compare with the book.
+```
+
+### Or do it yourself
+
+```bash
+python add_course.py new "Wireless Networks"        # makes courses/wireless_networks with four files
+python add_course.py check wireless_networks        # says what is missing or wrong, with the line
+python tests/check_pictures.py                      # looks at every drawing in a browser
+python lesson_player.py record                      # records the voice of the new lessons
+```
+
+[docs/add-a-course.md](docs/add-a-course.md) explains every step and every line of the four files.
+`courses/_example` shows how it looks when it is finished: two topics about Wi-Fi. It is only a
+sample to copy from, and the app doesn't show it. Start the app
+again, and your course is in the Course guide. You can share it: send a pull request, or give the
+folder to a friend.
 
 ---
 
@@ -280,15 +339,15 @@ materials. See `android/README.md`. The APK is on the Releases page.
 ### The big picture
 ```mermaid
 flowchart LR
-    U[You] -->|type or speak| P[Web page<br/>web/index.html]
+    U[You] -->|type or speak| P[The page<br/>web/]
     P -->|HTTP on 127.0.0.1| S[Server<br/>server.py, FastAPI]
     S --> A[Tutor<br/>agent.py]
-    A -->|hybrid search| DB[(Course materials<br/>SQLite keywords + ChromaDB meaning)]
-    A -->|question + excerpts + tools| G[Gemini<br/>online]
-    A -->|question + excerpts + tools| L[Ollama<br/>local model]
-    G -->|tool calls| T[Tools: calculators, diagrams,<br/>animations, videos, quizzes]
-    L -->|tool calls| T
-    T -->|files| M[(diagrams, animations, videos)]
+    S --> CG[Course guide, practice,<br/>lessons, labs]
+    CG --> LP[(lesson_plans/<br/>lessons, animations, questions)]
+    A -->|the lesson of this topic| LP
+    A -->|hybrid search| DB[(Your materials<br/>SQLite keywords + ChromaDB meaning)]
+    A -->|question + lesson + excerpts + tools| G[Gemini, Groq,<br/>Ollama or LM Studio]
+    G -->|tool calls| T[Calculators, diagrams,<br/>animations, videos, quizzes]
     A --> C[The app's checks]
     S --> H[(chats.db)]
     LA[launcher.py] -->|starts| S
@@ -296,279 +355,68 @@ flowchart LR
     W --- P
 ```
 
-Everything runs on your computer. The server only listens on `127.0.0.1`. Only two
-things leave your computer:
-- requests to Gemini: your question, the matching course excerpts, and voice
-  recordings;
-- text sent to Microsoft's free read-aloud voice.
+Everything runs on your computer. The server only listens on `127.0.0.1`.
 
 ### One question, step by step
-1. **The page** sends your message to `POST /api/chat`. The server works on it in
-   the background and returns a job number at once, so a long job such as a video
-   never times out. The page checks `/api/result/<job>` and shows progress
-   ("Writing the script…", "Scene 2 of 5 ready").
-2. **The tutor** (`agent.py`) searches your course materials and builds the prompt:
-   - the best excerpts;
-   - a map of this chat (which earlier message the new one continues);
-   - a language note ("reply in Jordanian Arabic…");
-   - only the tools the question's subject needs, which keeps the request small.
-3. **The AI answers.** It never calculates or draws by itself: it **calls tools**,
-   which are ordinary Python functions. They return exact results and files, and the
-   AI explains them.
-4. **The app checks the answer**:
-   - a known course mistake is corrected;
-   - an answer in the wrong language is translated;
-   - homework results are taken out in hint mode;
-   - a drawing of the wrong topic is refused;
-   - "I made a video" with no file gets a note.
-5. **The answer is saved** in `chats.db` with its tools, sources and media. The page
-   shows it with the pictures and videos inside.
+1. **The page** sends your message to `POST /api/chat`. The server works on it in the
+   background, and the page shows the answer while it is being written.
+2. **The topic** (`topic_pack.py`): the app finds which of the 246 topics the question is
+   about, also from everyday words ("why three messages?"). The tutor gets the course's own
+   lesson about it, with the calculators' numbers and the pictures that are ready.
+3. **Your materials** (`knowledge.py`): the best pieces of your slides, books and homework.
+4. **The rules** (`tutor_rules.py`): under 900 words, plus the shape that fits this kind of
+   question. "What is", "how", "why", "compare" and "calculate" each get their own.
+5. **The AI answers.** It never calculates by itself: it calls tools, which are ordinary
+   Python functions with exact results. Where a picture helps, it writes `[[picture 1]]`,
+   and the page puts the moving picture there.
+6. **The app checks the answer:** known course mistakes, the language, homework results in
+   hint mode, a drawing of the wrong topic, "I made a video" with no file.
+7. **The check question** at the end counts. The next message is graded with the course's own
+   answer, and a wrong one puts the topic on your list.
 
-### Course knowledge (retrieval-augmented generation)
-- **Reading files** (`ingest_lib.py`):
-  - PDF page by page (pypdf), PPTX slide by slide (python-pptx), old PPT through
-    LibreOffice, TXT a few lines at a time;
-  - cut into overlapping pieces of 800 characters;
-  - kept in `course_materials.db` (SQLite with an FTS5 keyword index).
-- **Meaning search:** the same pieces as vectors in ChromaDB (`course_db/`), from a
-  small local model (all-MiniLM-L6-v2) that runs offline.
-- **Hybrid search:** every question is searched both ways, and the two lists are
-  merged (reciprocal rank fusion). Contents and outline slides are skipped. Every
-  question gets some slides, some homework and some book pieces, so one big
-  textbook cannot crowd out the slides.
-- **The kind of file comes from its name:**
-  - `.ppt` and `.pptx` files are slides;
-  - names with "hw" or "homework" are homework;
-  - names with "solution" or "answer" are **answer keys**, never searched.
-- **Slides by number and follow-ups:** "chapter 5 slide 14", "next slide", or
-  "explain the process" after a slide all find the right slide. Gemini also gets a
-  picture of it (LibreOffice turns `.pptx` into PDF once, in the background), so it
-  can read graphs and figures.
-- **Long chats:** Gemini gets the last 60 messages, the local model the last 20.
-  Only the newest question keeps its course excerpts and slide pictures in Gemini's
-  memory. In a 12-question test, what was sent levelled off around 50 000 characters
-  (about 13 000 tokens), and the tutor still remembered the student's name and first
-  question at the end.
+### The lessons
+A lesson is text: what the voice says, and what happens on which word. The page draws it live
+on a canvas (`web/player/`), and the sound is the clock, so picture and voice can't drift
+apart. The voice was recorded once and comes with the app. **Save as MP4** sends every
+picture to the app, and FFmpeg joins them with the voice.
 
-### Videos
-A video is made from scenes. Each scene is a slide, a diagram, an animation or one
-of your lecture slides, with a narration.
+The animations of the course guide (`lesson_plans/films/`) are the building blocks.
+`short_lessons.py` turns the animations of a topic, one of its questions and its summary into a
+lesson. Three topics have a file of their own (`lesson_plans/live/`):
+encapsulation, Go-Back-N and TCP congestion control. The tables of the worked examples come from
+the app's calculators. [docs/lessons.md](docs/lessons.md) shows how to write new ones.
 
-**What the videos do now:**
-- **No padding** (`teaching_style.VIDEO_RULES`, checked in `video_beats.padding` for any
-  topic): at most one "why it matters" sentence a scene; no analogies unless the slide
-  uses one; no definitions of basic course words (packet, protocol, router, switch, host,
-  IP address, header) unless the video is about that word; no generic consequences
-  ("routers would crash").
-- **On the topic** (`topic_scope.py`): every scene is about the requested topic. What it
-  builds on is a reminder of at most 2 sentences, never a scene; a neighbouring topic (DHCP
-  in a subnetting video, encapsulation or ICANN in a DNS video) is sent back to the AI,
-  then left out.
-- **Slides from the topic's own section:** the topic's chapter is the one whose headings
-  name it most; its section is the slides of that chapter whose title names the topic (or
-  its headings' and key facts' words), or whose text says it twice. A slide from elsewhere
-  that only mentions the word is used at most once, and only for a scene about exactly
-  what it shows; otherwise the section's best slide is shown, or bullets.
-- **Replies:** a message exchange shows the reply to every request (a forwarded query is
-  answered back along its path). A long exchange (5 arrows or more, such as the DNS query
-  from the host to the root, TLD and authoritative servers) says one sentence per arrow.
-- **Chapter series:** "explain chapter 4" makes Part 1 of a series of videos of about
-  5 minutes each. Each part opens with its own title ("Part 3: Switching and
-  scheduling") and ends with what the next part covers.
-- **Step highlights in sync with the voice:** each table row, header field, message
-  arrow or part of a figure is lit while its sentence is spoken. A box or an
-  arrow, never both.
-- **Lecture slides, zoomed in line by line:** the slide's text lines and where they are
-  come from its PDF page (`slide_lines.py`; text that is only a picture on the slide is
-  read by Gemini once and kept). Each sentence names the line it explains; the camera
-  zooms smoothly to that line (its text about 24 px at 720p), a box goes
-  around that line only, and the camera zooms back out at the end of the scene. No
-  arrows, and never a tint or a box over the whole slide. The narration says only
-  numbers written on the slide (rounded the same way: 97.4% as 97 percent), or worked
-  out by code.
-- **Numbers from code:** `course_facts.py` works out the course's examples (web caching:
-  utilization 0.97 without a cache, about 2 s with a 154 Mbps link, 0.58 and about 1.2 s
-  with a cache) and the script is told to use them exactly, never to compute or round
-  numbers itself.
-- **Key facts are said, not only left uncontradicted:** `key_facts.json` lists, per topic,
-  the facts a video must SAY and the scene each belongs to (web caching: 1.50 Mbps, 97%,
-  a delay of minutes; about 2 s with a 154 Mbps link, but expensive; 0.9 Mbps, 0.58 and
-  about 1.2 s with a cache). They are checked in the script and again in the narration;
-  a missing one is asked from Gemini (once more if needed), and if it still is not said
-  the app puts in the fact's own sentence.
-- **What it means:** every worked example ends with a sentence that starts with "So"
-  ("So the cache is faster than the 154 Mbps link, about 1.2 seconds versus 2, and much
-  cheaper").
-- **Predict:** a video that works out a result asks the student to guess it first: a
-  "Predict" card with a 3-2-1 countdown, then the reveal, just before that scene.
-- **Never how the video is made:** no "line 4", "row 9", "the box" or "zooming in" is said.
-- **Zoom only inside the card:** the title, the captions and the mascot's corner never
-  move; a line is shown whole with about 40 px around it, its text 18 to 28 px tall.
-- **One opening question, a short summary:** the first scene asks one question, then
-  explains each of its bullets in one sentence; no later scene asks it again or repeats
-  an earlier sentence. The summary is one sentence per bullet and one closing sentence
-  (about 20 to 25 seconds).
-- **The picture from the first second:** a scene with a picture opens on it (a table's
-  headers and empty rows, a diagram's parties), never on a lone bullet slide.
-- **A talking mascot** in the corner, whose mouth follows the voice.
-- **Captions** of at most two lines, always in the strip kept for them at the bottom
-  (a long sentence is cut into short ones, and a long caption into pieces).
-- **Transitions** between scenes, chosen by the look.
-- **New drawings:** router architecture, HOL blocking, IPv6 tunneling, NAT, the DHCP
-  message animation, the SDN match-plus-action table, switching fabrics (memory, bus,
-  crossbar), output port scheduling (FIFO, priority, round robin, WFQ), and the IP
-  address figure with its network bits, host bits, mask, network address, broadcast
-  address and host range lit in turn.
+**A whole chapter** is made from the same pieces. `chapter_lessons.py` gives the page the
+lessons of the chapter, and for each one the details that the short lesson leaves out
+(`lesson_plans/more/`), also spoken. `web/player/chapter.js` puts them together.
 
-1. **The script:** Gemini writes a storyboard with structured JSON (Pydantic
-   schemas) from the course excerpts: titles, bullets, narration, a picture for each
-   scene, and a question for the end. It is told which of *your* slides match the
-   topic and can show one, whole or zoomed in.
+**When there is no lesson** (plan B), `own_lessons.py` asks the AI for one: a plan in a fixed
+form, with scenes of a few kinds that the player can draw. The app repairs or refuses what
+doesn't fit, asks once more if needed, records the voice on your computer, and saves the lesson
+in your data folder. It is marked as made by the AI, because nobody has checked it. If it
+doesn't work out, you get a written answer.
 
-   **A whole chapter** ("explain chapter 4", "the transport layer"):
-   - The chapter's section headings come from the course materials: its slide
-     titles, or its notes' headings.
-   - Gemini groups them into main sections. Neighbours about the same thing are
-     joined, and a section with too many headings is split.
-   - **One picture topic per scene.** Each section is split into topics, one for each
-     picture it names (a heading's own words, or the bold labels in its notes: the
-     "IPv6" notes give its datagram format and tunneling). A heading that names no
-     picture goes with the topic before it, as context. Every scene gets its planned
-     picture (if Gemini draws another, the planned one replaces it); the overview of
-     the network layer is forwarding vs routing.
-   - The video gets a short intro, one scene for each topic and a summary
-     (8 scenes, about 5 minutes, 2 or 3 bullets each). The middle scenes share one
-     budget of spoken words (about 440, an address counted as the words the voice
-     says): each gets its share of what its picture needs (a header of 14 fields more),
-     and never less than one short sentence for each step, part and bullet. Steps are
-     never cut; sentences are kept short. With Length set to No limit there is no
-     word limit.
-   - **A series** when there are more topics than 6 scenes hold. Gemini groups the
-     whole topics (in the lecture's order) into the chapter's main areas: "the IP
-     datagram, then fragmentation", "addressing, then DHCP, then NAT". A topic the notes
-     give 3 or more headings is always an area of its own. Part 1 has the first topic of
-     each area (the big subjects first when there are more than 6; never two pictures of
-     the same sort, such as two headers) and is made at once. Its summary ends with
-     "Part 2 covers: ...", and the tutor offers Part 2. "Part 2" in the student's words
-     makes it. The parts are kept (`videos/chapter_series.json`), so Part 2 is always
-     what Part 1 promised. A topic whose picture looks deeper into a device another
-     topic draws (switching fabrics and output port scheduling, inside the router) is
-     planned with the topic before it, so Parts 1 and 2 do not change, and is made in a
-     short last part. Chapter 4 of Networks:
-     Part 1 is forwarding vs routing, the router, input queues (HOL blocking), the IPv4
-     header, IP addressing and IPv6 tunneling. Part 2 is longest prefix matching,
-     fragmentation, DHCP, NAT, the IPv6 header and generalized forwarding (match plus action).
-     Part 3 is switching fabrics (memory, bus, crossbar) and output port scheduling (FIFO,
-     priority, round robin, WFQ).
-   - Two chapters fit (both courses have a chapter 4): the student is asked which one.
-2. **The checks** (`video_rules.py`) catch:
-   - a sentence that tells how to read the picture ("each arrow is one message", "the
-     parties are the columns", "time goes down") instead of what each step does: sent
-     back once, then left out;
-   - message names that are not among the participants;
-   - a graph without its start node;
-   - header fields that do not fit in 32-bit rows;
-   - a missing lecture slide, or one out of range;
-   - the same picture twice;
-   - narrations too short to explain their scene, and an intro longer than 2 sentences;
-   - filler sentences ("the backbone of the internet");
-   - two scenes on the same topic;
-   - a bullet-only scene about something that can be drawn (a router, a header, a table);
-   - a flowchart or network narration that names a shape or direction the picture does not have,
-     or says what a flowchart's shapes mean ("diamonds show a decision", "the oval ends the flow");
-   - **the wrong picture or the wrong numbers:** every number the student gives for a scene
-     must be in its figure's inputs (never the slides' example in silence); GF(2^8) values
-     are read as hexadecimal ({57}, 0x57); an inverse in GF(2^8) is `gf2n_inverse` (never an
-     integer inverse modulo 256); RSA encryption and decryption are `modular_power` with the
-     exact exponent (d = 27 for p = 5, q = 11, e = 3), never gcd; polynomial arithmetic is a
-     polynomial example; ARP is a broadcast request to FF-FF-FF-FF-FF-FF and a unicast
-     reply; a title that names another figure. When Gemini cannot fix it, a known fix is
-     made (the right figure with the student's numbers) before falling back to bullets;
-   - a picture part never explained (every field of a header, every marked part of a figure);
-   - a bullet never taught (see "taught" below): a passing mention is not enough;
-     short names count ("NAT");
-   - a chapter scene that leaves out most of its section's headings (with Length set
-     to No limit: any of them);
-   - a chapter scene sentence about another scene's topic (it names it: "DHCP",
-     "generalized forwarding") that its picture does not show. The beats are checked
-     the same way, and such a sentence (or bullet) is left out at the end;
-   - known course mistakes.
+### The course guide on the web
+`python site/build.py` makes `site/out/`: a folder with the course guide, the lessons, the
+practice and the labs that runs in any browser, also on a phone. It needs no server and no key.
+What you know is kept in the browser. The tutor is only in the app.
 
-   Gemini fixes only those scenes. What is still wrong becomes a plain bullet slide.
-   **Every chapter** gets its pictures from its headings: Networks 1 packet vs circuit
-   switching and delay; Networks 2 HTTP response time and a DNS query; Networks 3
-   stop-and-wait, Go-Back-N, Selective Repeat, RTT, the 3-way handshake and congestion
-   control; Networks 6 CRC, ALOHA, ARP and switch learning; Crypto 1 the CIA triad and
-   passive vs active attacks; Crypto 4 a Feistel round and a stream cipher; Crypto 5
-   GF(p), GF(2^n) multiplication and inverses. A section with no planned picture may
-   draw a flowchart, a message exchange or a network.
-3. **The plan** (on by default) is shown as a card first. Changes rewrite it with
-   the same rules and checks.
-4. **The voice:** each narration is spoken by edge-tts (`en-US-AvaMultilingualNeural`),
-   which also gives the time of every word.
-5. **Pictures follow the voice** (`video_beats.py`). One more Gemini request writes
-   the narration as beats: one sentence for each step of the picture. Then:
-   - each arrow, Dijkstra step or bullet appears when its sentence starts;
-   - effects (fade, wipe, typewriter, pulse, count-up) and pointers (an arrow,
-     circle, spotlight or magnifier at the part being named) are drawn by
-     `video_fx.py`. The spotlight darkens everything outside the part.
-   - **A box OR an arrow, never both.** A header's field and a figure's part get a box
-     around them (the box hugs a thin part, such as a header row, instead of covering
-     half the rows next to it); a table built row by row highlights its own row. Even at
-     Quick, a short table (6 rows or fewer: longest prefix matching, fragmentation, the
-     match-plus-action rules) is built row by row, each row lit while its sentence is
-     said, then the winning row is outlined; and a short message exchange (DHCP) draws
-     each arrow when its sentence starts, inside the picture card. Arrows are only for
-     pictures without highlights (bullets, message diagrams, networks, slides):
-     at most 2 a scene, only on a sentence that points ("look", "here", "this",
-     "notice"), and only once the target is on screen (a bullet after it appears, a
-     figure's part from the step that draws it). An arrow that would cross another
-     label becomes a circle around the target. An arrow at a bullet ends at the
-     middle of the right side of the whole bullet (all its lines).
-   - every sentence has at most about 20 words: a longer one is sent back once, then
-     cut where it reads well ("X, which Y" becomes "X. This Y"); a box on a header field
-     stays on through both halves. At Quick, a picture built step by step gets at most
-     one sentence before its first step, so its empty table never waits long;
-   - **a long run of steps** (letters, bits, table rows): only the first 3 are told; the
-     rest are shown quickly without words (about 1 second each, at most 12 seconds, with
-     the row as a caption), then the result is told. There is no length limit:
-     a scene takes the time its picture needs (video_rules.VIDEO_RULES);
-   - GF values are said as hex digits ("hex 8 A"); a caption never starts with a
-     step's number;
-   - addresses and bit strings are said in parts ("200 dot 23 dot 16 dot 0 slash
-     21"), while the captions show them as written.
-   - the beats are checked again: every part of the picture named, every bullet
-     taught; if not, Gemini is asked once more, and the answer that leaves out the
-     least is kept. Then:
-     - a header field still not explained gets its own sentence from the course's
-       meaning of that field, in its place and pointing at it;
-     - a bullet still not taught is taken off the screen (beside a picture), so the
-       video never shows what it does not explain.
-   - "taught" depends on the detail level: at Quick, one sentence ABOUT the bullet
-     (it is the subject); at Normal and Detailed, at least 2 sentences. A bullet of
-     two topics ("fragmentation and reassembly") needs both.
-6. **The mascot** (`mascot.py`): a robot in the corner whose mouth follows the
-   loudness of the voice. It blinks, changes mood, and points at what the narration
-   talks about. It is a small 12-frames-a-second strip that FFmpeg lays over the
-   scene, so it costs little time.
-7. **Drawing:**
-   - Pillow draws every frame and pipes it into FFmpeg (x264, `veryfast`);
-   - every finished scene is kept in `videos/.cache/`, so remaking a video, or
-     changing one scene, takes seconds;
-   - the scenes are made in parallel.
-8. **Joining:**
-   - FFmpeg joins the scenes with transitions (the look chooses which), and adds a
-     title card, a "pause and think" question with a 3-2-1 countdown (only drawn: a
-     countdown written into the question or its answer is taken out), and an end card;
-   - captions are burned in (libass) and also saved as an `.srt` file. A caption wider
-     than two lines (measured in the caption font) is cut into pieces, after a comma
-     where one is near, each shown for its share of the sentence's time. Two captions are
-     never on screen at once (at a transition the clips overlap): libass would push the
-     new one up over the picture for all its time;
-   - a thumbnail (`.poster.jpg`) and each scene's start time are saved for the
-     chat's scene buttons.
-9. **Never broken:** if any extra fails (transitions, captions, mascot, a slide, a
-   card), the video is made without it.
+### The natural voice
+`natural_voice.py` runs [Kokoro](https://github.com/hexgrad/kokoro), a small open model, on
+your processor: no graphics card, no internet, no key. Before that, `spoken.py` turns the text
+into what a teacher would say: "RTT = 30 ms" becomes "the round-trip time is thirty
+milliseconds", and "200.23.16.0/21" is read in parts. Arabic is read by Microsoft's online voice.
+
+### Course knowledge (your files)
+- **Reading** (`ingest_lib.py`): PDF page by page, PPTX and old PPT slide by slide (PPT needs
+  LibreOffice), TXT. Cut into pieces of 800 characters, kept in SQLite.
+- **Search:** by words (SQLite FTS5) and by meaning (ChromaDB with a small local model), and
+  the two lists are merged. Every question gets some slides, some homework and some book
+  pieces, so one big textbook cannot crowd out the slides.
+- **The kind of file comes from its name:** `.pptx` is slides, "hw" is homework, and names with
+  "solution" or "answer" are **answer keys**, which are never searched.
+- **Slides by number:** "chapter 5 slide 14" or "next slide" finds that slide, and Gemini also
+  gets a picture of it.
 
 ### Groq backup (optional)
 Gemini stays the main AI. Groq is a free backup that answers only when Gemini is busy,
@@ -593,8 +441,13 @@ Gemini only.
   key can use, tests new ones, and puts newer models first. A model that is busy or
   out of free requests is skipped for a while, and the next one is used.
 - **Ollama** (offline). **Settings → Local model** shows whether it is running,
-  recommends a model for your computer's memory, downloads it with a progress bar,
-  and starts or stops `ollama serve` if needed.
+  recommends a model for your computer, downloads it with a progress bar, and starts
+  or stops `ollama serve` if needed. It prefers **MoE models** (mixture of experts):
+  they know as much as a large model, but only a small part of them works for each
+  word, so they answer as fast as a small one. It takes the **Q4** version of a model: a quarter
+  of the size, and almost as good. The app looks at the graphics card and
+  the memory: `granite4:tiny-h` (4 GB) for most laptops, `gpt-oss:20b` (14 GB) for a
+  graphics card with 16 GB, `gemma4:26b` and `qwen3.6:35b` for stronger computers.
 - **Auto** uses Gemini, and falls back to the local model without internet or a key.
   Both share the same chat memory.
 
@@ -615,7 +468,7 @@ missing program gives a clear message, not a crash.
 ### The installers
 - **Linux (`install.sh`):**
   - checks the system programs;
-  - copies the app (Python files, `web/`, `icons/`, `assets/`, `study_notes/`) to
+  - copies the app (Python files, `web/`, `icons/`, `assets/`, `courses/`, `study_notes/`) to
     `~/.local/share/RouSanGPT/app`;
   - makes a virtual environment and installs `requirements.txt` (with uv when it
     can, which is faster, otherwise pip);
@@ -637,62 +490,57 @@ voice are free services.
 
 | Part | Tool | Used for |
 |---|---|---|
-| AI (online) | [Google Gemini API](https://ai.google.dev/) through `google-genai` | answers, tool calls, storyboards (structured JSON), speech-to-text |
-| AI (offline) | [Ollama](https://ollama.com/) (`ollama`) | local models such as Qwen 2.5 |
-| Data shapes | [Pydantic](https://docs.pydantic.dev/) | the JSON Gemini must return (storyboards, quizzes, beats) |
-| Server | [FastAPI](https://fastapi.tiangolo.com/), [Uvicorn](https://www.uvicorn.org/), python-multipart | the local web server and uploads |
-| Interface | HTML, CSS and JavaScript in one file (`web/index.html`) | the chat, plan cards, scene buttons, settings |
+| AI (online) | [Google Gemini API](https://ai.google.dev/) through `google-genai` | answers, tool calls, structured JSON, speech-to-text |
+| AI (offline) | [Ollama](https://ollama.com/), [LM Studio](https://lmstudio.ai/) | local models |
+| Voice out | [Kokoro-82M](https://github.com/hexgrad/kokoro) with [ONNX Runtime](https://onnxruntime.ai/), and the word list of [misaki](https://github.com/hexgrad/misaki) (both Apache 2.0) | the natural voice, on your computer |
+| | [edge-tts](https://github.com/rany2/edge-tts) | Arabic, and English until the natural voice is installed |
+| Voice in | the browser's microphone + FFmpeg + Gemini | asking by speaking |
+| Data shapes | [Pydantic](https://docs.pydantic.dev/) | the JSON Gemini must return |
+| Server | [FastAPI](https://fastapi.tiangolo.com/), [Uvicorn](https://www.uvicorn.org/) | the local web server and uploads |
+| Page | HTML, CSS and JavaScript, without a library; the [Inter](https://rsms.me/inter/) font (OFL) | the chat, the guide, the lessons, the labs |
 | App window | Edge, Chromium or Firefox in app mode | a desktop window without browser bars |
-| Keyword search | SQLite FTS5 | finding pieces of the course by their words |
-| Meaning search | [ChromaDB](https://www.trychroma.com/) + all-MiniLM-L6-v2 (ONNX) | finding pieces by meaning |
+| Search | SQLite FTS5, [ChromaDB](https://www.trychroma.com/) + all-MiniLM-L6-v2 | finding pieces of the course by words and by meaning |
 | Reading files | pypdf, pypdfium2, python-pptx, LibreOffice *(optional)* | slides, PDFs, slide pictures |
-| Pictures | [Pillow](https://python-pillow.org/), [matplotlib](https://matplotlib.org/), [Graphviz](https://graphviz.org/), NumPy | frames, diagrams, network layouts, the mascot's mouth |
-| Video | [FFmpeg](https://ffmpeg.org/) (x264, xfade, libass captions) | encoding, transitions, captions, thumbnails |
-| Voice out | [edge-tts](https://github.com/rany2/edge-tts) | the narration and **Listen** (with word timings) |
-| Voice in | the browser's microphone + FFmpeg + Gemini; sounddevice in the terminal | asking by speaking |
+| Pictures and videos | [Pillow](https://python-pillow.org/), [matplotlib](https://matplotlib.org/), [Graphviz](https://graphviz.org/), [FFmpeg](https://ffmpeg.org/) | diagrams on request, saved videos |
 | Installers | Inno Setup 6, the embeddable Python, uv | `RouSanGPT-Setup.exe`, `install.sh` |
 | Phone app | Flet (`android/`) | the Android app |
-| Tests | Playwright (Chromium), ruff, GitHub Actions | browser tests, code checks, Linux and Windows CI |
+| Tests | Playwright, ruff, GitHub Actions | browser tests, code checks, Linux and Windows |
 
 ---
 
 ## Project structure
 
-| File | Purpose |
+| Files | Purpose |
 |---|---|
-| `launcher.py` | the desktop app: one copy only, the server, the app window, stopping by itself |
-| `server.py` | the web server (FastAPI): chats, answers, materials, voice, settings, video plans |
-| `web/index.html` | the whole interface |
-| `chat.py` | the terminal app |
-| `agent.py` | the tutor: prompts, Gemini, Ollama and LM Studio, tools, media, checks |
-| `teaching_style.py` | how RouSanGPT explains, in one place: for a complete beginner, every term explained, a topic taught as a small lesson (chat and videos) |
-| `plain_words.py` | how easy a text is to read (reading grade, long sentences): a too-hard answer is made simpler |
-| `knowledge.py`, `ingest_lib.py`, `ingest.py` | course materials: reading files, hybrid search |
-| `followups.py`, `slide_images.py` | the chat map, follow-ups, pictures of slides for Gemini |
-| `gemini_models.py`, `gemini_client.py`, `local_ai.py` | choosing Gemini models, the connection, Ollama |
-| `tools.py`, `more_tools.py`, `extra_tools.py` | exact networking calculators |
-| `number_theory_tools.py`, `finite_field_tools.py`, `cipher_tools.py` | exact cryptography solvers |
-| `formula_tools.py` | your own formula tools (safe evaluator, AI drafts) |
-| `diagram_tools.py`, `animation_tools.py` | diagrams and animations |
-| `explainers.py`, `net_visuals.py`, `crypto_visuals.py`, `hierarchy_visuals.py`, `visual_kit.py` | the slides' figures, as pictures and animations |
-| `device_icons.py`, `looks.py`, `rich_text.py`, `ui_icons.py` | icons, the five looks, math in pictures |
-| `video_tools.py` | the video maker: script, plan, scenes, joining, redoing a scene |
-| `video_script.py` | the script made better after it is written, pass by pass in a fixed order (`polish`): must-cover scenes, slides, terms, repeats, the numeric question |
-| `video_beats.py`, `video_fx.py` | pictures that follow the voice; effects and pointers |
-| `providers.py` | Gemini first, Groq as the optional backup (or first, chosen at the top): model ranking, rests after 429, JSON and pictures |
-| `lmstudio.py` | LM Studio as a local model, chosen at the top of the window |
-| `slide_lines.py`, `course_facts.py`, `key_facts.json` | a lecture slide's text lines and their boxes (for zooming in); numbers worked out by code; what a topic's video must say and cover |
-| `video_cards.py`, `mascot.py` | intro, question and end cards; the talking mascot (`assets/mascot/`) |
-| `video_rules.py` | checks a storyboard before it is made |
-| `quiz.py`, `quiz_rules.py` | quizzes and grading |
-| `fact_check.py`, `drawing_check.py`, `graph_check.py`, `slide_graph.py`, `homework.py`, `reply_check.py`, `tool_choice.py` | the app's checks on the AI |
-| `tts.py`, `voice.py` | read-aloud and speech-to-text |
-| `history_store.py`, `recipes.py`, `settings.py`, `app_paths.py`, `binaries.py` | chats, redrawing in another look, settings, folders, external programs |
-| `install.sh`, `uninstall.sh` | the Linux installer |
-| `windows/` | the Windows setup: `build.ps1`, `RouSanGPT.iss`, `check_bundle.py` |
-| `android/` | the phone app |
-| `art/`, `logo.svg`, `icons/` | the logo and mascot art sources |
-| `tests/` | the automatic tests |
+| `launcher.py`, `server.py`, `chat.py` | the desktop app, the web server, the terminal app |
+| `agent.py` | the tutor: one conversation with Gemini, Groq, Ollama or LM Studio, its tools and checks |
+| `tutor_rules.py`, `topic_pack.py` | how the tutor writes; the course's lesson and pictures for a question |
+| `course_map.json`, `course_map.py` | the 246 topics and their names |
+| `lesson_plans/` | the written lessons, `films/` (animations), `live/` (three lessons with a file of their own, and the voice of all lessons), `more/` (what Packo says about a section without an animation), `questions/` |
+| `course_guide.py`, `needs.py`, `guide_films.py`, `progress.py` | the pages of the course guide, what to read before a topic, its animations, what the student knows |
+| `courses.py`, `add_course.py`, `courses/` | courses that students add: reading them, checking them, and an example |
+| `marked.py`, `stickers.py` | questions about marked words; which sticker fits a message |
+| `slide_tour.py`, `your_slides.py`, `past_exams.py` | a chapter slide by slide in the chat; the student's own slides next to a topic of the guide; what past exams asked, and the highlight |
+| `native_animations.py` | the animations that the tutor makes in an answer |
+| `practice.py`, `practice_networks.py`, `practice_crypto.py` | practice questions and typical mistakes |
+| `short_lessons.py`, `lesson_player.py`, `lesson_video.py` | the lessons: putting them together; reading, checking and recording them; saving one as MP4 |
+| `chapter_lessons.py`, `own_lessons.py` | a whole chapter as one lesson; lessons that the AI makes about something new |
+| `natural_voice.py`, `spoken.py`, `tts.py`, `voice.py` | the natural voice, what is said for what is written, choosing the voice, speech-to-text |
+| `web/index.html` | the page: chat, settings, materials |
+| `web/guide/` | the course guide, practice, the labs (`netsim.js` has the rules of the routers, the packet filter and the firewall), and pictures inside answers |
+| `web/player/` | the lessons on the page: engine, stages, the colours of every look, and Packo: `mascot.js` draws him, `acting.js` decides what he does |
+| `site/` | builds the course guide for the web |
+| `studio/` | records the voices of all lessons on GitHub's computers, many at the same time |
+| `knowledge.py`, `ingest_lib.py`, `ingest.py`, `slide_images.py` | your materials: reading, searching, pictures of slides |
+| `followups.py`, `homework.py`, `quiz.py`, `quiz_rules.py` | follow-up questions, hint mode, quizzes |
+| `fact_check.py`, `drawing_check.py`, `graph_check.py`, `slide_graph.py`, `reply_check.py`, `tool_choice.py` | the app's checks on the AI |
+| `gemini_models.py`, `gemini_client.py`, `providers.py`, `local_ai.py`, `lmstudio.py` | choosing and calling the AI models |
+| `tools.py`, `more_tools.py`, `extra_tools.py`, `number_theory_tools.py`, `finite_field_tools.py`, `cipher_tools.py`, `cipher_steps.py`, `formula_tools.py` | the exact calculators, and your own formula tools |
+| `diagram_tools.py`, `animation_tools.py`, `explainers.py`, `*_visuals.py`, `visual_kit.py`, `device_icons.py`, `looks.py` | pictures and animations on request, in the five looks |
+| `video_*.py`, `lesson_plans.py`, `mascot.py`, `notebook.py`, `slide_lines.py`, `teaching_style.py` | the saved videos ([docs/saved-videos.md](docs/saved-videos.md)) |
+| `history_store.py`, `settings.py`, `recipes.py`, `app_paths.py`, `binaries.py` | chats, settings, redrawing in another look, folders, external programs |
+| `install.sh`, `windows/`, `android/` | the installers and the phone app |
+| `tests/`, `docs/`, `art/` | the tests, more documents, the scripts that draw the mascot's pictures and make the capture of the Wireshark lab |
 
 ---
 
@@ -704,41 +552,30 @@ where needed.
 
 | Test | What it checks |
 |---|---|
+| `tests/check_pictures.py` | draws every animation and every lesson in a real browser, in a light and a dark look: no text cut off, too small or covered, nothing that stands still for long |
+| `node tests/test_packo.js` | the mascot: every pose in every look, gestures on the right word, his own life while he waits |
+| `tests/test_guide.py`, `node tests/test_labs.js` | the course guide, all 246 lessons and their voice, the worked examples, 117 kinds of number questions (50 of each), progress, the numbers behind the labs, the routers, and 44 display filters that must find the same packets as the real Wireshark |
+| `tests/test_chapters.py`, `test_own_lessons.py` | which chapter a request means, whole chapters without a gap in the voice; lessons made by the AI, also when it answers badly |
+| `tests/test_your_slides.py`, `test_slide_tour.py` | the right slides for a topic, a chapter slide by slide, what past exams asked, animations inside an answer; never an answer key |
+| `tests/test_add_course.py` | the example course is complete, twelve kinds of mistakes in a course file are named, and the app shows an added course |
+| `tests/test_marked.py`, `test_stickers.py`, `test_local_ai.py` | questions about marked words, when a sticker comes (never beside something serious), which local model fits a computer |
+| `tests/test_tutor.py` | the right lesson for a question, the rules stay short, pictures at their place, check questions |
+| `tests/test_overhaul.py`, `test_speech.py` | the natural voice, what is said for numbers and abbreviations |
+| `tests/ask_questions.py` | not a test that runs by itself: it asks the real AI 30 questions with your key, and saves the answers for you to judge |
+| `tests/test_backend.py`, `test_course_map.py`, `test_topic_calculators.py` | calculators and crypto tools give the textbook answers; search; settings |
+| `tests/test_video.py` and the other video tests | make real videos with FFmpeg, offline, and check them |
+| `tests/test_fixes.py`, `test_checks.py`, `test_chat_map.py`, `test_graphs_and_tools.py`, `test_teaching.py`, `test_plain.py` | slides and follow-ups, quizzes, language and homework checks |
+| `tests/test_models.py`, `test_groq.py`, `test_lmstudio.py`, `test_cancel.py`, `test_edge.py` | choosing models, the backups, the Stop button, broken files and bad requests |
+| `tests/ui_test.py` | the page in a real browser: drag and drop, chats, a narrow window, refusing other web sites |
 | ruff | real mistakes in the code (misspelled names, missing imports) |
-| `tests/test_backend.py` | calculators and crypto tools give the textbook answers; every tool can be given to Gemini and Ollama; search; settings |
-| `tests/test_video.py` | makes real videos with FFmpeg, offline, and checks them: storyboard checks, scene cache, quality, transitions, timing to the words, effects, pointers, captions (including braces and backslashes), the mascot, lecture slides, cards, plans, redoing a scene, scene start times and thumbnails |
-| `tests/test_fixes.py`, `test_checks.py`, `test_chat_map.py`, `test_models.py`, `test_graphs_and_tools.py` | slides and follow-ups, quiz, language and homework checks, the chat map, choosing Gemini models, graphs |
-| `tests/ui_test.py` | the page in a real browser, light and dark: drag and drop, chats, plan cards, a narrow window, refusing other web sites |
-| `tests/test_topic_videos.py` | padding, scenes on the topic, slides from the topic's own section, the DNS key facts, reply arrows |
-| `tests/test_review_fixes.py` | the right figure with the student's numbers, GF values in hex, RSA's exact exponent, ARP, pictures for every chapter, the new crypto drawings, long step runs shown quickly, captions and summary slides above the caption strip, fact rules |
-| `android/tests/` | the phone app and the files it shares with the PC app |
-| Windows setup (GitHub) | builds the setup, installs it on a fresh Windows, adds a course file, updates the running app, uninstalls it |
 
 Run them yourself (they use a temporary data folder):
 ```bash
 python tests/test_backend.py
-python tests/test_video.py
+python tests/test_guide.py
 pip install playwright && playwright install chromium
-python tests/ui_test.py
+python tests/check_pictures.py
 ```
-
-**Speed** (`tests/bench_video.py`, a 6-scene, 70-second video with every feature on):
-
-| Computer | Time to make | Peak memory | Again from the scene cache |
-|---|---|---|---|
-| 12-core laptop, Normal quality | 16 s | 1.1 GB | 4 s |
-| 2 cores (`--cores 2`), Light quality | 28 s | 0.7 GB | 12 s |
-| 2 cores, Normal quality | 35 s | 0.7 GB | 12 s |
-
-**Tested with the real Gemini** (by hand, December 2026):
-- an Arabic question got a Jordanian Arabic answer;
-- a homework problem got hints only;
-- subnet facts were right;
-- a 60 000-character message was answered;
-- a 12-question chat remembered its start;
-- videos picked the right lecture slide (for example Chapter 6, slide 45 for ARP)
-  and passed every automatic check (picture and sound in sync, no black frames,
-  captions in order).
 
 ---
 
@@ -746,22 +583,29 @@ python tests/ui_test.py
 - The server listens only on `127.0.0.1`. It refuses requests from other web sites
   open in your browser, and DNS-rebinding tricks, so a web page cannot read your
   chats or add files.
-- Your API key is stored only in `settings.json` in your data folder (or your own
-  `.env` in dev mode), readable only by your user. It is never in the repository or
-  in the installed program.
-- Your questions, the matching course excerpts and voice recordings go to Google
-  Gemini. With the local model, nothing leaves your computer except text you choose
-  to have read aloud.
+- Your API key is stored only in your data folder (or your own `.env` in dev mode),
+  readable only by your user. It is never in the repository or in the installed program.
+- With Gemini or Groq, your questions, the matching course excerpts and voice recordings go
+  to that service. With a local model and the natural voice, nothing leaves your computer.
+- What you know and practised is kept only on your computer. **Settings → Your progress**
+  clears it.
 - Course materials are copyrighted and are not in this repository.
 
 ## Known limitations
-- Videos are narrated in English (the answers and read-aloud also do Arabic).
-- Gemini, voice input and read-aloud need the internet. The free Gemini tier has a
-  few requests a minute, so when it is busy the tutor switches models and can be
-  slower.
-- The local model is slower than Gemini, needs several GB of disk and memory, and
-  its answers are simpler.
+- **74 lessons have no voice yet** (58 of the networks course, 16 of the networks lab). They show every
+  animation and every word as text. A whole chapter is silent when one of its lessons is.
+- For chapters 5, 6 and 8 of the crypto course and for TCP in chapter 3 of the networks course, every picture
+  on the slides was compared with the lessons. For the other chapters, the text of the slides was.
+- A lesson that the AI makes about something new is not checked by a person. Compare it with
+  your book.
+- The labs copy the important commands of Cisco's routers and of Wireshark's display filter, not
+  all of them. For attacks, the app explains how they work and how to stop them. The commands are
+  in the lab sheets of the course, for the virtual machines of the lab.
+- Lessons, videos and the course guide are in English. The answers also do Arabic.
+- Gemini and voice input need the internet. The free Gemini tier has a few requests a
+  minute, so when it is busy the tutor switches models and can be slower.
+- A local model is slower than Gemini, needs several GB of disk and memory, and its
+  answers are simpler.
 - Hint mode depends on your homework files and on what you say, so it reduces
   cheating but cannot prevent it completely.
-- The mascot's pictures are placeholders (`art/mascot_art.py`). Replace the PNGs in
-  `assets/mascot/` with your own drawing (same names and sizes).
+- The phone app still has the older tutor, without the course guide and the lessons.

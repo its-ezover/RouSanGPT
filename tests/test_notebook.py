@@ -93,13 +93,13 @@ check("frames: the page never comes before NOT_BEFORE (the Predict card shows th
                              lambda t: blank, card)[1](notebook.NOT_BEFORE - 0.01) == 0)
 
 # ---------- the setting ----------
-check("setting: on by default", settings.notebook() is True)
-settings.save({"notebook": False})
+check("setting: off by default (the page cut off the slide's text at the left)", settings.notebook() is False)
 check("setting: off -> the scene is made without it",
       video_tools._with_notebook(video_tools.Scene.model_validate({**video_tools._BLANK_SCENE, "title": "x", "diagram_type": "none",
                                                                    "beats": [b.model_dump() for b in worked]}),
                                  times, frame_fn, None)[0] is frame_fn)
-settings.save({"notebook": True})
+settings.save({"notebook_page": True})
+check("setting: \"notebook_page\": true turns it back on", settings.notebook() is True)
 check("setting: the scene cache knows it (a clip made without it is not reused)",
       '"notebook": settings.notebook()' in (ROOT / "video_tools.py").read_text())
 

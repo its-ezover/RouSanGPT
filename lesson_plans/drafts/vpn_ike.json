@@ -1,0 +1,106 @@
+{
+ "topic": "VPNs, and how IPsec gets its keys",
+ "video_title": "VPNs, and how IPsec gets its keys",
+ "aliases": [
+  "vpn",
+  "virtual private network",
+  "IKE",
+  "IKEv2",
+  "site-to-site vpn",
+  "remote access vpn",
+  "wireguard",
+  "openvpn",
+  "vpn tunnel"
+ ],
+ "chapter": 20,
+ "course": "Network Security",
+ "map_id": "vpn_ike",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "One company, two cities",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Office in Irbid, office in Amman",
+    "A private line is expensive, the Internet is cheap"
+   ],
+   "narration": "A company has an office in Irbid and one in Amman. They want to work as if it were one network. A cable of their own would cost far too much. So they take the normal Internet, and dig a tunnel through it. That is a virtual private network. The routers at both ends do the work, and the laptops notice nothing."
+  },
+  {
+   "title": "A packet goes through the tunnel",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Inside: 10.1.0.5 to 10.2.0.8",
+    "Outside: router to router"
+   ],
+   "narration": "Sara's laptop in Irbid sends a packet to a server in Amman. Both have private addresses that don't exist on the Internet. The router in Irbid encrypts the whole packet, and puts it into a new one with public addresses. The Internet carries it to the router in Amman. That one unpacks it, checks the tag, and gives it to the server."
+  },
+  {
+   "title": "IKE: first the keys",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Diffie-Hellman, then prove who you are",
+    "Then the keys for the packets"
+   ],
+   "narration": "Where do the keys come from? A protocol of its own makes them: IKE, the Internet key exchange. First, both routers make a secret with Diffie-Hellman. With it, they encrypt the rest of the talk. Then each one proves who it is, with a certificate or a password that both know. At the end, they agree on the keys for the packets. After some hours, they make new ones."
+  },
+  {
+   "title": "From home into the office",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The laptop is one end of the tunnel",
+    "All traffic, or only that for the office"
+   ],
+   "narration": "You can also use it alone. Then your laptop is one end of the tunnel, and the gate of the university is the other one. You get an address from inside, and you can use the library as if you were there. You may send everything through the tunnel, or only the traffic for the university. Newer programs such as WireGuard do the same with much less code."
+  },
+  {
+   "title": "What a VPN doesn't do",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "It moves the trust to somebody else",
+    "After the end, the way goes on open"
+   ],
+   "narration": "Advertising says that a VPN makes you anonymous. That isn't true. In the Wi-Fi of a café, nobody can listen any more, and that's good. But the provider of the VPN sees now what the café saw before. And after the end of the tunnel, your packet goes on normally. Against a false website or a virus, a VPN doesn't help at all."
+  },
+  {
+   "title": "Summary: VPN",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "A tunnel through the Internet connects private networks.",
+    "The whole packet is encrypted and goes inside a new one.",
+    "IKE makes the keys, with Diffie-Hellman.",
+    "A VPN protects the way, not both ends."
+   ],
+   "narration": "A tunnel is only as good as the person at the other end."
+  }
+ ],
+ "pause_question": {
+  "question": "Two offices use private addresses. Why can their packets cross the Internet through a VPN?",
+  "answer": "The router puts the whole packet into a new one with public addresses. The private ones are inside, and only the other router sees them again."
+ }
+}

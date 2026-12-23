@@ -1,0 +1,122 @@
+{
+ "topic": "Attacks on hash functions: the birthday attack",
+ "video_title": "Attacks on hash functions: the birthday attack",
+ "aliases": [
+  "birthday attack",
+  "birthday paradox",
+  "attacks on hash functions",
+  "brute-force attack on a hash",
+  "yuval",
+  "collision attack",
+  "level of effort"
+ ],
+ "chapter": 11,
+ "course": "Cryptography",
+ "map_id": "hash_attacks",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "Two kinds of attack",
+   "slides": [
+    "Ch11-Cryptographic Hash Functions.pdf#15",
+    "Ch11-Cryptographic Hash Functions.pdf#20"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Brute force: only the length counts",
+    "Cryptanalysis: a weakness inside"
+   ],
+   "narration": "There are two ways to attack a hash function. With brute force, you try one message after the other. It doesn't matter how the function works inside. Only the number of bits counts. With cryptanalysis, you look for a weakness inside, and use it to be faster than brute force. A hash function is good when nobody knows anything faster than brute force."
+  },
+  {
+   "title": "A message for one given hash",
+   "slides": [
+    "Ch11-Cryptographic Hash Functions.pdf#16"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "m bits: the effort is about 2^m",
+    "On average, half of it: 2^(m−1)"
+   ],
+   "narration": "Somebody gives you a hash of m bits, and you look for a message that fits. You take a message, hash it, and compare. Then you take the next one. There are 2^m possible hashes, so the effort grows with 2^m. Your slides say that on average, you have to try half of them: 2^m / 2 = 2^(m−1). For 64 bits, that is 2^63 tries. It is the same when you have a message and look for a second one."
+  },
+  {
+   "title": "Any two messages: the birthday attack",
+   "slides": [
+    "Ch11-Cryptographic Hash Functions.pdf#17"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "23 people: a common birthday is likely",
+    "A collision takes about 2^(m/2) tries"
+   ],
+   "narration": "How many people do you need in a room, until two of them probably have the same birthday? Only 23. Most people guess a much higher number, because they think of their own birthday. But here, any two may match, and 23 people make 253 pairs. This is called the birthday paradox. It is the same with hashes. To find any two messages that match, you only need about √(2^m) = 2^(m/2) tries. For a hash of 64 bits, that is 2^32, about 4 billion. A good graphics card does that in a few seconds."
+  },
+  {
+   "title": "How to steal a signature",
+   "slides": [
+    "Ch11-Cryptographic Hash Functions.pdf#18",
+    "Ch11-Cryptographic Hash Functions.pdf#19"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [],
+   "narration": "This is the plan of Yuval. The signature fits, because a signature only signs the hash, and both letters have the same one. Trudy never needed the private key. And how does she make so many versions? Your slides do it with spaces that nobody sees. If there are two choices in 32 places of the letter, that makes 2^32 versions.",
+   "steps": [
+    "Trudy writes a good letter x, and makes 2^(m/2) versions of it. All of them say the same.",
+    "She keeps all these versions and their hashes in a list.",
+    "She writes a bad letter y that Alice would never sign.",
+    "She makes version after version of y, until one of them has a hash from her list.",
+    "Alice signs the good letter. Trudy puts this signature under the bad one."
+   ]
+  },
+  {
+   "title": "How long must a hash be?",
+   "slides": [
+    "Ch11-Cryptographic Hash Functions.pdf#17",
+    "Ch11-Cryptographic Hash Functions.pdf#19",
+    "Ch11-Cryptographic Hash Functions.pdf#22"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Preimage and second preimage: 2^m",
+    "Collision: 2^(m/2)"
+   ],
+   "narration": "Against collisions, only half of the bits count. So a hash must be twice as long as you would think. MD5 has 128 bits: only 2^64 tries. SHA-1 has 160 bits: 2^80 tries. SHA-256 needs 2^128, and SHA-512 needs 2^256. And cryptanalysis made it even worse for the old ones. For MD5 and for SHA-1, people have already published two different files with the same hash. So don't use them for anything new."
+  },
+  {
+   "title": "Summary: Attacks on hash functions",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Brute force only depends on the number of bits.",
+    "A message for a given hash: about 2^m tries.",
+    "Any two messages with the same hash: about 2^(m/2) tries.",
+    "Yuval uses a collision to put a signature under another letter."
+   ],
+   "narration": "Any two may match. That is why a collision is so much easier to find."
+  }
+ ],
+ "pause_question": {
+  "question": "A hash has 128 bits. About how many tries does it take to find any two messages with the same hash?",
+  "answer": "About 2^64. Any two may match, so only half of the bits count. For one given hash, it would take about 2^128 tries."
+ }
+}

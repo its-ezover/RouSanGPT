@@ -3,7 +3,7 @@ http://127.0.0.1:1234/v1 by default), chosen as "LM Studio" at the top of the wi
 
 Models are downloaded and loaded in LM Studio itself (it loads one when asked for it).
 The model used: the one chosen in Settings, else the Ollama model name when LM Studio has
-it too, else the first LM Studio lists. Answers come back in Ollama's shape
+it too, else the one that is loaded, else a mixture of experts with 4 bits (Q4). Answers come back in Ollama's shape
 (response.message.content and .tool_calls[i].function.name/.arguments), so agent.py
 uses the same tool loop for both.
 """
@@ -17,6 +17,7 @@ from pathlib import Path
 
 import binaries
 import cancel
+import local_ai
 import settings
 
 DEFAULT_URL = "http://127.0.0.1:1234/v1"
@@ -63,6 +64,18 @@ def models(timeout=1.5):
     return [m["id"] for m in data if m.get("id") and "embed" not in m["id"].lower()]
 
 
+def details(timeout=1.5):
+    """{model: {"name", "quant", "moe", "loaded"}} from LM Studio's own list, {} when it is an older version without one."""
+    try:
+        base = url().removesuffix("/v1")
+        with _open(base + "/api/v0/models", timeout=timeout) as r:
+            data = json.loads(r.read().decode()).get("data", [])
+    except Exception:
+        return {}
+    return {m["id"]: {"name": m["id"], "quant": m.get("quantization") or "", "moe": local_ai.is_moe(m["id"], m.get("arch") or ""), "loaded": m.get("state") == "loaded"}
+            for m in data if m.get("id") and m.get("type") != "embeddings"}
+
+
 def running():
     try:
         _get("/models")
@@ -72,12 +85,17 @@ def running():
 
 
 def model(available=None):
-    """The model to use, or "" when LM Studio has none."""
+    """The model to use, or "" when LM Studio has none: the chosen one, then the one that is loaded already, then a mixture
+    of experts with 4 bits (Q4)."""
     available = models() if available is None else available
     for wanted in (settings.get("lmstudio_model"), settings.get("local_model")):
         if wanted and wanted in available:
             return wanted
-    return available[0] if available else ""
+    if len(available) < 2:
+        return available[0] if available else ""
+    known = details()
+    loaded = [m for m in available if known.get(m, {}).get("loaded")]
+    return local_ai.best([known.get(m, {"name": m}) for m in loaded or available]) or available[0]
 
 
 def lms():
@@ -110,7 +128,7 @@ def start():
 def status():
     """For the window and Settings."""
     available = models()
-    return {"running": bool(available) or running(), "installed": installed(), "models": available,
+    return {"running": bool(available) or running(), "installed": installed(), "models": available, "details": details() if available else {},
             "model": model(available), "chosen": settings.get("lmstudio_model") or "", "url": url()}
 
 

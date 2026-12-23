@@ -50,32 +50,16 @@ long_one = " ".join(["the message goes on and on"] * 6) + "."
 check("long sentences: caught when many are too long",
       "words" in plain_words.too_hard(" ".join([long_one] * 4) + " " + EASY))
 
-# the tutor makes a too-hard answer simpler, only when the simpler one keeps every number
 import agent  # noqa: E402
 
-simple = ("CIDR is a way to write how big a network is. 200.23.16.0/23 means the first 23 bits name the "
-          "network. Think of it like a street name. The other 9 bits number the houses.")
-hard_answer = HARD + " For example 200.23.16.0/23 keeps 23 network bits and 9 host bits."
-fake = SimpleNamespace(_rewrite=lambda instruction: simple)
-check("tutor: a too-hard answer is made simpler",
-      agent.Session._check_plain(fake, hard_answer, "english", True) == simple)
-fake = SimpleNamespace(_rewrite=lambda instruction: "CIDR is easy. It is like a street name. Bits name networks.")
-check("tutor: never when the simpler one loses a number",
-      agent.Session._check_plain(fake, hard_answer, "english", True) == hard_answer)
-check("tutor: an easy answer is left as it is",
-      agent.Session._check_plain(SimpleNamespace(_rewrite=lambda i: "x"), EASY, "english", True) == EASY)
-check("tutor: the beginner style is part of its instructions",
-      "Never\nassume any prior knowledge" in agent.TUTOR_PERSONALITY or "Never assume any prior knowledge"
-      in " ".join(agent.TUTOR_PERSONALITY.split()))
+# the student picks the level (tests/test_tutor.py): no second AI rewrites every answer for a child
+check("tutor: an answer is not rewritten for a child of 12", not hasattr(agent.Session, "_check_plain"))
 
-
-# videos are made from the tutor's own explanation (one teaching style for chat and video)
+# the old video scripts keep their own style (the live lessons are written by hand)
 import teaching_style  # noqa: E402
 import video_tools  # noqa: E402
 
-check("one style: the tutor and the video script rules use the same teaching style",
-      teaching_style.BEGINNER in agent.TUTOR_PERSONALITY and teaching_style.BEGINNER in
-      video_tools._script_rules("IP subnetting"))
+check("video scripts: the beginner style is part of their rules", teaching_style.BEGINNER in video_tools._script_rules("IP subnetting"))
 
 # the whole answer is shown: what the tutor wrote before it called a tool is kept
 P = lambda **k: SimpleNamespace(**{"text": None, "function_call": None, "function_response": None, "thought": False, **k})

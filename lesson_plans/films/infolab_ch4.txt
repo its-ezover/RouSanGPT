@@ -1,0 +1,355 @@
+# sql_injection/0 board | A sentence with a gap
+box w .14 .16 380 120 | the website | a form for a name
+box d .86 .16 380 120 | the database {"kind":"good"}
+box a .2 .55 520 100 | SELECT … WHERE name = ' | “the beginning”
+box n .5 .55 240 100 | sara {"kind":"warn","hidden":true}
+box e .72 .55 200 100 | ' | “the end”
+box s .5 .82 1100 90 | SELECT name FROM users WHERE name = 'sara' {"kind":"accent","hidden":true}
+> Behind most websites, there is a database. You type a name into a form.
+light w @websites
+light d @database
+show n @name
+> The program puts your name into a sentence, in the language SQL, and sends it to the database.
+send w d "sara" @program
+light d @sends
+> The simplest way is to glue the pieces together: the beginning, then your name, and then the end.
+light a @beginning
+light n @name
+light e @end
+show s @end+0.6
+> That works, day after day. Until somebody types something that isn't a name.
+light s @works
+note n "not a name?" "bad" @isn't
+
+# sql_injection/2 table | A condition that is always true
+columns the user | the condition | does it fit?
+cells sara | name = 'nobody' OR true | yes
+cells omar | name = 'nobody' OR true | yes
+cells admin | name = 'nobody' OR true | yes
+> Now somebody writes a name with a second part behind it. It says: or 1 equals 1.
+calc "… name = 'nobody' OR '1'='1'" "warn" @second
+light 1 @equals
+> 1 is always 1. So this condition is true for every line in the table, and the database gives back all users.
+row 1 @always
+mark 1 3 bad @true
+row 2 @every
+mark 2 3 bad @every+0.4
+row 3 @table
+mark 3 3 bad @all
+> At a login, somebody could get in without any password. And if the program has the right for it, he can also change or delete data.
+calc "a login without a password" "bad" @login
+calc "change or delete data" "bad" @change
+> Did the database make a mistake? No! It got a correct sentence, and it did what it said. The mistake is in the program that glued it together.
+calc "the database did nothing wrong" @Did
+light 1 @sentence
+calc "the mistake: glued together" "bad" @glued
+
+# sql_injection/4 board | More walls
+box p .5 .1 900 100 | the real repair: a prepared statement {"kind":"good"}
+box r .18 .45 500 120 | few rights | this user can't delete tables {"kind":"accent","hidden":true}
+box l .5 .45 440 120 | errors go into a log | not to the visitor {"kind":"accent","hidden":true}
+box w .82 .45 500 120 | looking for bad words | helps very little {"kind":"warn","hidden":true}
+box o .82 .8 500 90 | Mister O'Brien {"hidden":true}
+> You know the real repair already. But some more walls behind it are a good idea.
+light p @repair
+note p "wall 1" "good" @walls
+> The website has its own user in the database. Give this user only the rights that it needs. Then it can't delete any tables.
+note p "" @website
+show r @user
+arrow p r @needs
+light r @delete
+> An error message goes into a log, and not to the visitor. It would tell him a lot about your database.
+show l @error
+arrow p l @log
+light l @tell
+> And what about a list of bad words? That doesn't help much. There are too many ways to write the same thing.
+show w @list
+arrow p w @bad
+light w @many
+> And some people really are called O'Brien. They want to log in, too.
+show o @O'Brien
+arrow w o @log
+
+# sql_injection/5 table | In the lab, step by step
+columns step | what you do | what you should see
+cells 1 | read the employees with SELECT | a normal table
+cells 2 | find the line that builds the sentence | the pieces are glued
+cells 3 | type the name O'Brien | an error in the SQL
+cells 4 | where does the text end? | after the O
+cells 5 | a prepared statement, O'Brien again | nobody, or Mister O'Brien
+> Log in to the database of the exercise, and read the table of the employees.
+row 1 @employees
+> Then find the line in the source of the page that builds the sentence, and copy it on paper.
+row 2 @source
+> Now put names into the gap. First a normal one. Then O'Brien. That's the best test, because it's a real name, and completely harmless.
+row 3 @normal
+mark 3 3 bad @O'Brien
+calc "harmless, and still an error" "warn" @harmless
+> Why the error? For the database, the text ends after the O. And the rest, Brien, makes no sense to it.
+row 4 @ends
+calc "'O'   Brien'  ← what is this?" "bad" @rest
+> Now change the page, so that it uses a prepared statement, and try again. The error is gone.
+row 5 @prepared
+mark 5 3 good @gone
+> For the report, put both versions of the line next to each other, and say what the database gets each time.
+calc "report: both lines, side by side" "good" @both
+
+# xss_lab/0 network | Who wrote this page?
+node s person 0 .15 | a stranger
+node w server .5 .5 | the page
+node a laptop 1 .1 | visitor 1
+node b laptop 1 .9 | visitor 2
+link s w
+link w a
+link w b
+> Think of a page with profiles. Everybody can write something about himself. The server stores it, and shows it to all visitors.
+send s w "I like cats" @write
+send w a "I like cats" @stores
+send w b "I like cats" @visitors
+> But a page is only text, with HTML in it. And the browser can't know which part comes from the server, and which part comes from a stranger.
+note w "all just text" "" @text
+note a "who wrote what?" "warn" @browser
+note b "who wrote what?" "warn" @stranger
+> What if the stranger writes HTML into his profile? Then every browser takes it for a real part of the page.
+send s w "HTML" {"kind":"bad"} @HTML
+send w a "HTML" {"kind":"bad"} @every
+send w b "HTML" {"kind":"bad"} @every+0.3
+> And with HTML, there can also be JavaScript. So his program runs in the browser of every visitor.
+note a "his program runs" "bad" @JavaScript
+note b "his program runs" "bad" @runs
+
+# xss_lab/1 board | A harmless test
+box i .5 .1 900 100 | you write:   <b>hello</b>
+box g .24 .5 560 130 | <b>hello</b> | you see the signs {"kind":"good","hidden":true}
+box f .76 .5 560 130 | hello, in bold letters | the signs were obeyed {"kind":"bad","hidden":true}
+box o .5 .82 1000 90 | only your own page, or the page of the lab {"kind":"warn","hidden":true}
+> You can test a page with something completely harmless. Write a word between the signs for bold letters into your profile.
+light i @harmless
+note i "b = bold" "" @bold
+> Now look at your profile. Do you see the signs, exactly as you wrote them? Then everything is fine.
+note i "" @look
+show g @signs
+arrow i g @signs
+light g @fine
+> But if the word is bold, the page puts foreign text in, without checking it. That's the hole.
+show f @bold
+arrow i f @bold
+note f "the hole" "bad" @hole
+> And only test pages that belong to you, or the one in the lab.
+show o @belong
+light o @lab
+
+# xss_lab/3 network | Stored, or in a link
+node s person 0 .1 | a stranger
+node w server .45 .5 | the page
+node a laptop 1 0 | visitor 1
+node b laptop 1 .5 | visitor 2
+node c laptop 1 1 | visitor 3
+link s w
+link w a
+link w b
+link w c
+> There are two kinds. In the first one, the text is stored on the server, like in a profile or a comment.
+send s w "a comment" {"kind":"bad"} @first
+note w "stored" "bad" @stored
+> So it hits everybody who opens the page. That's the dangerous kind.
+send w a "" {"kind":"bad"} @everybody
+send w b "" {"kind":"bad"} @everybody+0.25
+send w c "" {"kind":"bad"} @everybody+0.5
+## network | Reflected
+node s person 0 .5 | a stranger
+node a laptop .5 .5 | you
+node w server 1 .5 | the page
+link s a | an e-mail
+link a w
+> In the second kind, nothing is stored. The text stands in a link, for example in the search word. You get this link in an e-mail.
+send s a "a link" {"kind":"warn"} @link
+note a "click?" "warn" @get
+> You click on it. The page shows the word again, "you searched for", and it comes back to you as a part of the page.
+send a w "search = …" {"kind":"warn"} @click
+send w a "you searched for …" {"kind":"bad"} @searched
+note a "it runs here" "bad" @part
+> So this kind only hits people who click. That's why you look at links in e-mails twice.
+note a "look twice!" "good" @twice
+
+# xss_lab/5 table | In the lab, step by step
+columns step | what you do | what you should see
+cells 1 | <b>hello</b> into your profile | –
+cells 2 | look at it as another user | hello, in bold: a hole
+cells 3 | Ctrl+U: the source | <b>, as you wrote it
+cells 4 | protection on, once more | &lt;b&gt; and the signs
+cells 5 | F12: the headers | Content-Security-Policy
+> Log in at the test page, and write a bold word into your profile, with its HTML signs.
+row 1 @bold
+> Then look at it as another user. If the word is bold, the page took your text as code.
+row 2 @another
+mark 2 3 bad @code
+> With Ctrl and U, you see the source of the page.
+row 3 @source
+> Now turn on the protection, and do the same again. In the source, there is "and l t" in place of the sign. So the browser shows it, and doesn't obey it.
+row 4 @protection
+mark 4 3 good @shows
+> With F12, look at the headers of the answer, and find the Content-Security-Policy.
+calc "F12, Network" "" @F12
+row 5 @headers
+mark 5 3 good @find
+> For the report: why must the check happen when the text is shown, and not only when it's saved? Because old texts are already in the database, and there are many ways into it.
+calc "check when it is SHOWN" "good" @shown
+calc "old texts are already in there" "warn" @old
+
+# csrf_lab/0 network | A wristband that shows itself
+node a laptop .1 .5 | your browser
+node b server .9 .5 | the page
+link a b
+> You log in to a page, with your name and your password.
+send a b "name, password" @log
+> The page gives your browser a cookie. That's like a wristband at a festival.
+send b a "cookie" {"kind":"good"} @cookie
+note a "wristband" "good" @wristband
+> From now on, the browser shows it with every request, and doesn't ask you. That's comfortable, because you don't have to log in again for each click.
+send a b "click + cookie" {"kind":"good"} @shows
+send a b "click + cookie" {"kind":"good"} @comfortable
+send a b "click + cookie" {"kind":"good"} @again
+> But it shows it always, no matter where the request came from. And that's the problem.
+send a b "??? + cookie" {"kind":"bad"} @always
+note a "from another page?" "bad" @where
+note b "the cookie is right" "warn" @problem
+
+# csrf_lab/2 table | XSS and CSRF
+columns  | XSS | CSRF
+cells the foreign code | runs inside the real page | is on another page
+cells it can do things for you | yes | yes
+cells it can read the page | yes, everything | no, nothing
+cells a secret number in the form | doesn't help | helps
+> Many people mix up the two. So put them next to each other. With XSS, a foreign script runs inside the real page.
+cell 1 1 @next
+cell 1 2 @script
+> With CSRF, nothing foreign runs there. Another page only sends a request, in your name.
+cell 1 3 @nothing
+cell 2 1 @request
+cell 2 2 @request+0.3
+cell 2 3 @name
+> Can it read something? The script inside the page can read everything. But the other page never sees the answer.
+cell 3 1 @read
+cell 3 2 @everything
+mark 3 2 bad @everything+0.4
+cell 3 3 @never
+mark 3 3 good @answer
+> So a secret number in the form stops CSRF, because the other page can't read it.
+cell 4 1 @secret
+cell 4 3 @stops
+mark 4 3 good @stops+0.4
+> But it doesn't help against XSS. The script is inside the page, so it simply reads the number.
+cell 4 2 @help
+mark 4 2 bad @reads
+
+# csrf_lab/4 table | In the lab, step by step
+columns in the request | does a stranger know it?
+cells the address | yes, it's the same for all
+cells the friend's number | yes, he can guess it
+cells the cookie | no, but the browser adds it
+cells the secret number (new) | no!
+> Log in at the test page, and open the tools of the browser with F12. Go to Network, and add a friend.
+calc "F12, Network" "" @Network
+> Look at the request: the address, the values, and the cookie. Which of them does a stranger know before?
+cell 1 1 @address
+cell 2 1 @values
+cell 3 1 @cookie
+> The address is the same for everybody. The number of the friend can be guessed. And the cookie? He doesn't know it. But he doesn't have to, because your browser adds it.
+cell 1 2 @same
+mark 1 2 bad @same+0.4
+cell 2 2 @guessed
+mark 2 2 bad @guessed+0.4
+cell 3 2 @cookie
+mark 3 2 bad @adds
+> Now turn on the protection. There is a new value: a long number, and it's different for every user. Load the page once more, and see if it changes.
+calc "protection: ON" "good" @turn
+cell 4 1 @new
+cell 4 2 @different
+mark 4 2 good @different+0.4
+calc "load it again: a new number?" "" @Load
+> For your report: why can't a foreign page read this number, although your browser knows it? Because the browser doesn't let one page look into another one.
+light 1 @report
+calc "the browser knows the number …" "warn" @number
+light 4 @knows
+calc "one page can't look into another one" "good" @look
+
+# shellshock/0 terminal | A mistake that was 25 years old
+set {"title":"What Bash gets when it starts","prompt":"$"}
+> In September 2014, people found a mistake in Bash, the program behind the Linux terminal. It had been in there for 25 years!
+out "Bash: the program behind this window" @Bash
+note 1 "a mistake inside!" "bad" @behind
+out "1989 … 2014" @25
+mark 2 bad @25+0.5
+> When Bash starts, it gets a list of small notes. They're called environment variables. The name of the user, for example, or the language.
+clear @starts
+out "USER=sara" @name
+out "LANG=en_US" @language
+> Such a note could also have a function in it. Then Bash took it over.
+out "hello=() { echo hello; }" @function
+note 3 "a function" "good" @took
+> And here's the mistake. If there was more text behind the end of the function, Bash simply ran it, as a command.
+out "hello=() { echo hello; };  more text …" @text
+mark 4 bad @ran
+note 4 "it runs!" "bad" @command
+> So whoever could write one of these notes could give orders to the computer.
+light 4 @orders
+
+# shellshock/2 terminal | Is this computer affected?
+set {"title":"Terminal","prompt":"$"}
+> Every Linux system that got its updates after September 2014 is repaired. So first, look at the version.
+type "bash --version" @version
+> Then look into the list of the changes. You search for the letters CVE: that's the number of a known hole.
+type "apt changelog bash | grep -i cve | head" @list
+note 2 "cve = a known hole" "good" @hole
+> The danger is in old devices: routers, cameras, machines in a factory. They run for years, and nobody updates them.
+out "router: 2011     camera: 2012     machine: 2009" @devices
+mark 3 bad @nobody
+> In the lab, you use an old copy of Bash on purpose. It's inside a virtual machine. Never leave such a machine open to the network!
+note 3 "only in the virtual machine" "warn" @virtual
+light 3 @Never
+
+# shellshock/3 board | Four walls for a server
+box u .27 .16 620 120 | 1. install updates | boring, and the best one {"kind":"good"}
+box s .73 .16 620 120 | 2. no shell for a web page | call the program directly {"kind":"accent","hidden":true}
+box r .27 .52 620 120 | 3. a user with few rights {"kind":"accent","hidden":true}
+box l .73 .52 620 120 | 4. read the log files {"kind":"accent","hidden":true}
+box w .5 .82 1100 90 | a header with brackets and semicolons? {"kind":"warn","hidden":true}
+> How do you protect a server? The first wall is boring, and it's the best one: install the updates.
+light u @first
+note u "the best one" "good" @best
+> The second one: don't start a shell for a web page. Modern servers call the program directly.
+show s @shell
+light s @directly
+> The third: the web server runs as a user with almost no rights. If a stranger gets in, he can't do much.
+show r @user
+light r @much
+> And the fourth: look into your log files.
+show l @log
+> Is there a strange header, with brackets and semicolons in it? Then somebody has tried it with you.
+show w @header
+arrow l w @brackets
+light w @tried
+
+# shellshock/5 terminal | In the lab, step by step
+set {"title":"Terminal","prompt":"$"}
+> In the exercise, there are two versions of Bash, an old one and a repaired one. First, look at both version numbers.
+out "old: 4.2.0        repaired: 5.0.17" @versions
+> Then make a function in your terminal, export it, and start a child.
+type "greet() { echo hello; }; export -f greet" @function
+type "bash -c greet" @child
+> The child knows the function. So it must have come over in a note.
+out "hello" @knows
+mark 4 good @note
+> With env, you see this note. Look how Bash writes a function as a text.
+type "env" @env
+note 5 "find greet in it" "" @text
+> Now open the test page. Your browser sends its name in a header, and on the server, it turns up as such a note!
+clear @test
+out "User-Agent: MyBrowser" @header
+out "HTTP_USER_AGENT=MyBrowser" @server
+mark 2 warn @note
+> So a stranger can write into the environment of a program, without any login. That's the main sentence of your report. The mistake in Bash is repaired, but this way still exists.
+note 2 "written by a stranger" "bad" @stranger
+light 1 2 @report
+note 1 "this way still exists" "warn" @still

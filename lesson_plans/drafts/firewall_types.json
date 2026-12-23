@@ -1,0 +1,107 @@
+{
+ "topic": "Firewalls: from the packet to the program",
+ "video_title": "Firewalls: from the packet to the program",
+ "aliases": [
+  "types of firewalls",
+  "application gateway",
+  "proxy firewall",
+  "circuit-level gateway",
+  "DMZ",
+  "demilitarized zone",
+  "stateful inspection",
+  "next generation firewall"
+ ],
+ "chapter": 21,
+ "course": "Network Security",
+ "map_id": "firewall_types",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "One door for the whole network",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "All traffic must go through it",
+    "Only what is allowed may pass",
+    "It must be safe itself"
+   ],
+   "narration": "A firewall stands between your network and the rest of the world. It only works when three things are true. All traffic goes through it, in both directions. Only what your rules allow may pass. And the firewall itself can't be broken into. If somebody opens a second door, for example with his own phone as a hotspot, the best firewall is worth nothing."
+  },
+  {
+   "title": "Four kinds, from fast to exact",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Packet filter: addresses and ports",
+    "Stateful: it remembers connections",
+    "Application gateway: it understands the content"
+   ],
+   "narration": "There are several kinds. A packet filter looks at each packet alone, at the addresses and the ports. It is fast, but it has no memory. A stateful firewall remembers which connections are open, so it knows if a packet is an answer. An application gateway goes further. It talks to both sides itself and reads the content, for example of a web page. That is exact, but slow. And a circuit gateway only connects two TCP connections, without looking inside."
+  },
+  {
+   "title": "Rules, from top to bottom",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The first rule that fits decides",
+    "At the end: everything else is forbidden"
+   ],
+   "narration": "A firewall reads its rules from the top, and the first one that fits decides. So the order is important. A general rule at the top can make all the others useless. And at the bottom always stands the same rule: whatever is left is forbidden."
+  },
+  {
+   "title": "A room between two doors: the DMZ",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The web server must be reachable",
+    "But not the computers behind it"
+   ],
+   "narration": "Your web server has to talk to strangers. So sooner or later, somebody could break into it. That's why it doesn't stand in the inner network. It gets a room of its own between two doors, the DMZ. From outside, you may come into this room, but not further. And from this room, almost nothing may go inside."
+  },
+  {
+   "title": "What a firewall doesn't see",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "What comes in through an allowed door",
+    "Attacks from inside"
+   ],
+   "narration": "A firewall doesn't stop everything. If port 443 is open, an attack on the website comes in through it, and encrypted, too. It doesn't see what two computers inside do with each other. And it doesn't help against a USB stick with a virus. So you need something that also looks inside: intrusion detection."
+  },
+  {
+   "title": "Summary: Firewalls",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "All traffic goes through one door with rules.",
+    "Packet filter, stateful, application gateway: more exact, but slower.",
+    "Servers for strangers stand in the DMZ.",
+    "It doesn't see attacks from inside, or through open doors."
+   ],
+   "narration": "A firewall is a good first wall, but only the first one."
+  }
+ ],
+ "pause_question": {
+  "question": "Why does the web server stand in the DMZ, and not in the inner network?",
+  "answer": "Strangers must be able to reach it, so it can be broken into. From the DMZ, an attacker doesn't get to the inner computers so easily."
+ }
+}

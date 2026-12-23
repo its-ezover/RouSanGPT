@@ -184,6 +184,11 @@ video_tools.make_video("cache", 4)
 check(f"cache: another look makes every scene again ({len(voiced)})", len(voiced) == 4)
 settings.save({"look": before})
 settings._look_cache[0] = 0.0
+keys = [video_tools._voice_key("Hello."), video_tools.scene_key(four.scenes[0], 1, 4)]
+real_reader, video_tools.tts.reader = video_tools.tts.reader, lambda text="": "another voice"
+check("cache: another voice means new narrations and new scenes, so one video never has two voices",
+      all(a != b for a, b in zip(keys, [video_tools._voice_key("Hello."), video_tools.scene_key(four.scenes[0], 1, 4)])))
+video_tools.tts.reader = real_reader
 check("cache: the key changes with the quality and the mascot settings",
       len({video_tools.scene_key(four.scenes[0], 1, 4)} | {
           (settings.save({k: v}), video_tools.scene_key(four.scenes[0], 1, 4), settings.save({k: None}))[1]
@@ -308,9 +313,10 @@ for quality in ("normal", "light"):
     moved = corner_moves(out)
     seconds = binaries.media_seconds(out)
     if quality == "normal":
-        check(f"zoom: in Normal quality a still slide slowly zooms in ({moved})", moved > 0)
+        zoomed = moved
+        check(f"zoom: in Normal quality a still slide slowly zooms in ({moved})", moved > 100_000)
     else:
-        check(f"zoom: in Light quality it stays still ({moved})", moved == 0)
+        check(f"zoom: in Light quality it stays still, up to the noise of the compression ({moved})", moved < zoomed / 100)
     check(f"zoom: the slide is as long as its narration and pause ({quality}: {seconds:.2f} s)",
           abs(seconds - 1.8) < 0.15)
 settings.save({"video_quality": "normal"})
@@ -692,8 +698,14 @@ tip = mascot.hand_tip(up)
 check(f"mascot: it points up-left or left, and its hand is in its corner ({up}, {left}, {tip})",
       up == "point_up_left" and left == "point_left" and mascot.hand_tip("arm_rest") is None
       and x0 <= tip[0] <= 1280 and y0 <= tip[1] <= 720)
-eyes = mascot.look_toward((0, 0))
-check(f"mascot: its eyes look toward what it points at {eyes}", eyes[0] < 0 and eyes[1] < 0)
+own_look, drawn = settings.look(), {}
+for name in mascot.info()["looks"]:
+    settings.save({"look": name})
+    settings._look_cache[0] = 0.0
+    drawn[name] = mascot.picture(mood="happy").tobytes()
+settings.save({"look": own_look})
+settings._look_cache[0] = 0.0
+check(f"mascot: it has its own colours in every look ({len(drawn)})", len(set(drawn.values())) == len(drawn) == len(settings.LOOKS))
 
 wide_png = Path(tempfile.mkdtemp()) / "wide.png"
 Image.new("RGB", (2400, 500), "navy").save(wide_png)

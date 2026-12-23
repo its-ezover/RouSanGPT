@@ -1,0 +1,135 @@
+{
+ "topic": "802.1X: show your card before you come in",
+ "video_title": "802.1X: show your card before you come in",
+ "aliases": [
+  "network access control",
+  "NAC",
+  "802.1x",
+  "radius server",
+  "eap",
+  "eap-tls",
+  "peap",
+  "wpa2 enterprise",
+  "wpa enterprise",
+  "eduroam",
+  "supplicant",
+  "authenticator",
+  "port security 802.1x"
+ ],
+ "chapter": 4,
+ "course": "Network Security Lab",
+ "map_id": "network_access_control",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "One password for 500 people?",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Somebody leaves, and still knows it",
+    "Nobody knows who did what"
+   ],
+   "narration": "At home, one Wi-Fi password is fine. But imagine a university with 5,000 students and one password. On the first evening, it stands in every group chat. And when somebody leaves, you would have to change it for all of them. What we want is this: everybody comes in with his own name, and the network knows who it is. This is called network access control."
+  },
+  {
+   "title": "Three roles",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Supplicant: your laptop, it wants to come in",
+    "Authenticator: the switch or the access point, the door",
+    "Authentication server: it knows the names"
+   ],
+   "narration": "The standard for this is 802.1X, and it has three roles. The supplicant is your laptop. The authenticator is the switch or the access point. It works like a guard at the door: it lets nobody in, but it doesn't know anybody, either. So it asks the third one, the authentication server. That is the office with the list of names. Usually, it speaks the protocol RADIUS."
+  },
+  {
+   "title": "The door is closed at first",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Before the login, only login messages pass",
+    "EAP carries the proof",
+    "Then the server says accept or reject"
+   ],
+   "narration": "When you plug in your cable, the port is closed. It lets through only one kind of message, those for the login. The switch asks: who are you? Your laptop answers with its name. The switch doesn't check it. It only carries the messages back and forth between you and the server. Then the server says accept or reject, and only now the port opens. On Wi-Fi, the server also sends a fresh key for this one laptop."
+  },
+  {
+   "title": "How do you prove it?",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "EAP-TLS: with a certificate, the strongest way",
+    "PEAP: with a password, inside a TLS tunnel",
+    "Always check the certificate of the server"
+   ],
+   "narration": "EAP is only the envelope. What is inside, you can choose. With EAP-TLS, both sides show a certificate, and nobody can guess anything. With PEAP, your laptop first builds a TLS tunnel to the server, and then sends the proof of your password through it. This is safe only if your laptop checks whose certificate it is. Otherwise, a false access point with the same name can collect your password. So never click a warning away when you join eduroam."
+  },
+  {
+   "title": "More than yes and no",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The server can choose the VLAN",
+    "Students, teachers and printers are kept apart",
+    "A sick computer goes into quarantine"
+   ],
+   "narration": "The answer of the server can say more than yes. It can also name the VLAN: students into one, teachers into another. Some systems also look at the health of the computer first. Is the virus scanner running? Are the updates installed? If not, it comes into a quarantine network, where it can load its updates and nothing else."
+  },
+  {
+   "title": "In the lab: build it small",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Packet Tracer has a server with RADIUS",
+    "An access point with WPA2-Enterprise"
+   ],
+   "narration": "The secret word is not a password of a user. With it, the router and the server know each other.",
+   "steps": [
+    "Put a server, an access point with a router (WRT300N) and a laptop into Packet Tracer. Give the server a fixed address.",
+    "On the server, open Services, AAA. Switch it on, and add the router as a client with its address and a secret word.",
+    "Add two users with their passwords.",
+    "On the router, open Wireless Security. Choose WPA2 Enterprise, and type in the address of the server and the same secret word.",
+    "On the laptop, choose the same kind, and log in as one of the users.",
+    "Now try a wrong password, and then the wrong secret word on the router. Write down what is different."
+   ]
+  },
+  {
+   "title": "Summary: a guard and an office",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Everybody has his own name, so one person can be locked out.",
+    "The guard at the door only carries messages; the server decides.",
+    "The port stays closed until the server says accept.",
+    "Check the certificate of the server, or you tell your password to a stranger."
+   ],
+   "narration": "The laptop asks, the switch carries, and the server decides. That's 802.1X."
+  }
+ ],
+ "pause_question": {
+  "question": "Why does the switch never see your password with PEAP, although all messages go through it?",
+  "answer": "The laptop builds a TLS tunnel to the authentication server. The switch only carries the encrypted messages, and at the end, it hears accept or reject."
+ }
+}

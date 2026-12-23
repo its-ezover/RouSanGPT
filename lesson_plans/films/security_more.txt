@@ -1,0 +1,621 @@
+# attack_surface/0 board | The steel door and the open window
+box a .1 .5 260 120 | attacker {"kind":"bad"}
+box c .5 .14 520 120 | the cipher: AES {"kind":"good"}
+box p .5 .44 520 100 | a stolen password {"kind":"warn"}
+box m .5 .7 520 100 | a mistake in a program {"kind":"warn"}
+box s .9 .5 240 120 | your data {"kind":"accent"}
+> Nobody breaks AES. Trying all keys would take longer than the universe is old.
+arrow a c "" @Nobody
+note c "no chance" "good" @keys
+> So the attacker looks for another way. He steals a password.
+arrow a p "" @steals
+arrow p s "" @password
+> Or he finds a mistake in a program.
+arrow a m "" @finds
+arrow m s "" @program
+> A thief doesn't break the steel door when a window is open. In this course, we look at the windows.
+light p m @window
+
+# attack_surface/2 board | Everything he can touch
+box n .17 .16 430 120 | network | 14 open ports {"kind":"bad"}
+box s .5 .16 430 120 | software | 9 programs {"kind":"bad"}
+box p .83 .16 430 120 | people | 40 users {"kind":"bad"}
+box n2 .17 .62 430 120 | network | 2 open ports {"kind":"good","hidden":true}
+box s2 .5 .62 430 120 | software | 3 programs {"kind":"good","hidden":true}
+box p2 .83 .62 430 120 | people | they know the tricks {"kind":"good","hidden":true}
+> The attack surface is everything that an attacker can touch. On the network, it's every open port.
+light n @network
+> In the software, it's every place where data comes in from outside. And then there are the people.
+light s @software
+light p @people
+> You can't make it perfect. But you can make it small.
+light n s p @small
+> Turn off what you don't need. A service that isn't running can't be attacked.
+arrow n n2 "turn off" @off
+show n2 @off
+arrow s s2 "remove" @service
+show s2 @service
+arrow p p2 "teach" @attacked
+show p2 @attacked
+
+# attack_surface/4 network | Several walls, one behind the other
+node a laptop .06 .5 | attacker
+node f firewall .28 .5 | firewall
+node u server .5 .5 | updates
+node r laptop .72 .5 | few rights
+node b database .94 .5 | backup
+link a f
+link f u
+link u r
+link r b
+> Every wall has holes. So we build several of them, one behind the other.
+light f u r b @several
+> The firewall keeps most strangers out.
+send a f "attack 1" {"kind":"bad"} @strangers
+note f "stopped" "good" @out
+> If one gets through, the program is up to date, and his attack doesn't work.
+send a u "attack 2" {"kind":"bad"} @through
+note f "" @through
+note u "stopped" "good" @work
+> If it does work, the program has few rights, and he can't do much.
+send a r "attack 3" {"kind":"bad"} @does
+note u "" @does
+note r "stopped" "good" @much
+> And if everything goes wrong, there's a backup. This is called defence in depth.
+note r "" @everything
+note b "still there" "good" @backup
+
+# design_principles/0 table | How many mistakes are inside?
+columns program | lines | mistakes (1 in 1000 lines)
+cells a small one | 2,000 | 2
+cells a normal one | 100,000 | 100
+cells a huge one | 5,000,000 | 5,000
+> Every line of a program can have a mistake. Let's say it's only one in a thousand lines.
+cell 1 1
+cell 1 2 @line
+cell 1 3 @thousand
+> Then a small program has 2, and one person can find them.
+mark 1 3 good @2
+> A huge one has 5,000. Nobody can check that.
+cell 2 1
+cell 2 2
+cell 2 3
+row 3 @huge
+mark 3 3 bad @5,000
+> So keep it small. A program that does one job has fewer holes than a program that does everything.
+light 1 @small
+
+# design_principles/1 table | What happens if something breaks?
+columns the guard falls asleep | the door is... | why
+cells a firewall | closed | better no guest than a thief
+cells a login | closed | nobody comes in without a check
+cells a fire exit | open | people are more important
+> A door should be closed until somebody opens it. A firewall drops everything, and then you allow a few things.
+cell 1 1 @firewall
+cell 1 2 @drops
+cell 1 3 @allow
+> And what if something breaks? If the login has an error, the answer must be no.
+cell 2 1 @login
+cell 2 2 @no
+cell 2 3 @no+0.4
+> There is one exception. A fire exit must open, because there, people are more important than things.
+cell 3 1 @exit
+cell 3 2 @open
+cell 3 3 @people
+mark 3 2 warn @open
+
+# design_principles/2 board | What may everybody know?
+box a .25 .2 640 120 | the design | how AES works
+box k .75 .2 640 120 | the key | 128 bits
+box a2 .25 .66 640 120 | public | tested by the whole world {"kind":"good","hidden":true}
+box k2 .75 .66 640 120 | secret | changed in a minute {"kind":"accent","hidden":true}
+> The whole world knows how AES works, and it's still safe.
+arrow a a2 "" @world
+show a2 @safe
+> Only the key is secret. This is an old rule by Kerckhoffs.
+arrow k k2 "" @key
+show k2 @secret
+> Why? If somebody tells the key, you make a new one in a minute.
+light k k2 @new
+> But if your safety is a secret design, one person who talks destroys everything. You can't change a whole design.
+light a @design
+note a "one person talks..." "bad" @talks
+
+# design_principles/4 network | Trust nobody, not even inside
+node o laptop .06 .2 | outside
+node w firewall .34 .2 | the wall
+node i laptop .34 .85 | a laptop inside
+node s server .7 .5 | files
+link o w
+link w s
+link i s
+> In the past, there was one wall. Outside was bad, and inside was good.
+send o w "hello" {"kind":"bad"} @wall
+drop w "no" @bad
+note i "good" "good" @good
+> But then one laptop inside catches a virus. And it can go everywhere.
+note i "virus!" "bad" @virus
+send i s "give me all" {"kind":"bad"} @everywhere
+> Zero trust means: it doesn't matter where you come from. Every request has to prove who sends it.
+note s "who are you?" "warn" @prove
+> And everybody gets only what he needs, also inside.
+note i "only my files" "good" @only
+
+# blind_trust/0 timeline | Nobody asks: is that true?
+host laptop | laptop
+host server | Internet
+> The Internet began with a few universities. Everybody knew everybody.
+note 1 "friends" "good" @knew
+> So the big question was: how do we make it work at all? And the protocols simply believe what they hear.
+send "I am 10.0.0.5" {"from":0,"to":1} @believe
+send "ok!" {"from":1,"to":0,"kind":"ack"} @hear
+> Nobody asked: what if somebody lies?
+send "I am the router" {"from":0,"to":1,"kind":"bad"} @somebody
+gap 30 @lies+0.2
+send "ok!" {"from":1,"to":0,"kind":"ack"} @lies+1
+> All the attacks of the network security lab begin right here.
+note 1 "believes everything" "bad" @begin
+
+# blind_trust/2 network | One lie, and the traffic turns
+node s laptop .1 .2 | Sara
+node r router .9 .2 | router
+node t person .5 .85 | neighbour
+link s r
+link s t
+link t r
+> Sara's laptop has a small list: the router has this address.
+note s "router = AA" "good" @list
+send s r "mail" @address
+> Now the neighbour says: the router, that's me. Nobody has asked him.
+send t s "router = BB" {"kind":"bad"} @me
+> And ARP believes it. It always believes the last one who speaks.
+note s "router = BB" "bad" @believes
+> From this moment, Sara's packets go to him first.
+send s t "mail" {"kind":"bad"} @packets
+send t r "mail" {"kind":"bad"} @first
+
+# blind_trust/4 table | The old protocols, and their new guards
+columns protocol | believes | its guard today
+cells ARP | every answer | the switch checks it
+cells DNS | the first answer | DNSSEC: signed
+cells TCP | the right number | TLS: encrypted
+cells IP | the sender's address | IPsec: a tag
+> You can't change the whole Internet at once. So every old protocol got a guard.
+cell 1 1 @protocol
+cell 1 2 @protocol
+cell 2 1 @protocol+0.3
+cell 2 2 @protocol+0.3
+cell 3 1 @guard
+cell 3 2 @guard
+cell 4 1 @guard+0.3
+cell 4 2 @guard+0.3
+> For ARP, a good switch compares every answer with its own list. DNS answers get a signature.
+cell 1 3 @switch
+cell 2 3 @signature
+> TLS protects what is inside TCP, and IPsec protects whole packets.
+cell 3 3 @TLS
+cell 4 3 @IPsec
+> All of them use what you know already: keys, MACs and signatures.
+mark 2 3 good @signatures
+mark 3 3 good @keys
+mark 4 3 good @MACs
+
+# diffie_hellman/0 network | How do you send a key?
+node s laptop .1 .3 | Sara
+node o laptop .9 .3 | Omar
+node t person .5 .85 | listener
+link s o
+> Sara and Omar want to use AES. For that, both need the same key.
+note s "key?" "warn" @same
+note o "key?" "warn" @key
+> She can't simply send it. Everybody on the way would read it.
+send s o "the key: 4711" {"kind":"bad"} @send
+note t "4711, thanks!" "bad" @read
+> In 1976, Diffie and Hellman found a way. Both say something in public, and in the end, both know the same secret.
+send s o "public number" @public
+send o s "public number" @public+0.4
+note s "secret" "good" @secret
+note o "secret" "good" @secret
+> And the one who listens knows everything that was said, but not the secret.
+note t "???" @not
+
+# diffie_hellman/3 table | Two ways to the same number
+columns who | starts with | does this | gets
+cells Sara (6) | Omar's 19 | 19^6 mod 23 | 2
+cells Omar (15) | Sara's 8 | 8^15 mod 23 | 2
+cells Trudy | 8 and 19 | ? | nothing
+> Sara's secret is 6. She takes Omar's public number, 19, and raises it to the 6.
+cell 1 1 @6
+cell 1 2 @19
+cell 1 3 @raises
+> Omar's secret is 15. He takes Sara's 8, and raises it to the 15.
+cell 2 1 @15
+cell 2 2 @8
+cell 2 3 @raises
+> Both get 2. That's no accident: in both cases, it's 5 to the 90, only in another order.
+cell 1 4 @2
+cell 2 4 @2
+mark 1 4 good @order
+mark 2 4 good @order
+> Trudy has heard the 8 and the 19. But without the 6 or the 15, they don't help her.
+cell 3 1 @Trudy
+cell 3 2 @19
+cell 3 3 @without
+cell 3 4 @help
+mark 3 4 bad @help
+
+# diffie_hellman/4 board | From the secret to the work
+box s .1 .3 260 120 | the secret | very long {"kind":"warn"}
+box h .38 .3 260 120 | hash {"kind":"accent"}
+box k1 .7 .12 380 100 | key for AES {"hidden":true,"kind":"good"}
+box k2 .7 .48 380 100 | key for the MAC {"hidden":true,"kind":"good"}
+box w .5 .84 1100 100 | from now on: only AES, a thousand times faster {"hidden":true}
+> In real life, the secret is a very long number. Nobody uses it directly.
+light s @long
+> It goes into a hash function, and out come the keys: one for AES, and one for the MAC.
+arrow s h "" @hash
+arrow h k1 "" @AES
+show k1 @AES
+arrow h k2 "" @MAC
+show k2 @MAC
+> From then on, they only use AES, because it's so much faster. Public-key cryptography opens the door, and AES carries the load.
+show w @only
+light w @load
+
+# dh_man_in_the_middle/0 network | A secret, but with whom?
+node s laptop .08 .3 | Sara
+node t person .5 .3 | Trudy
+node o laptop .92 .3 | Omar
+link s t
+link t o
+> Diffie-Hellman makes a secret with somebody. But it doesn't say with whom.
+note s "a secret with...?" "warn" @whom
+> Trudy sits in the middle. She plays Omar for Sara.
+send s t "my number" @middle
+send t s "I'm Omar" {"kind":"bad"} @Omar
+note s "secret 1" "good" @Sara
+> And she plays Sara for Omar.
+send t o "I'm Sara" {"kind":"bad"} @Sara
+send o t "my number" @Omar+1.3
+note o "secret 2" "good" @Omar+0.8
+> Now she has two secrets, and reads everything. And both of them think that they're safe.
+note t "both!" "bad" @two
+
+# dh_man_in_the_middle/3 table | What if a key is stolen in five years?
+columns today | the old way | new numbers every time
+cells the key | the same for years | new for every connection
+cells after the talk | it stays on the disk | it's thrown away
+cells stolen in 2031 | opens all old messages | opens nothing
+> You could keep the same secret number for years. It would stay on the disk.
+row 1 @same
+cell 2 1 @disk
+cell 2 2 @disk
+> But what if somebody records everything today, and steals this number in five years? Then he reads all the old messages.
+cell 3 1 @steals
+cell 3 2 @reads
+mark 3 2 bad @old
+> So both choose new numbers for every connection, and throw them away.
+light 1 @new
+cell 2 3 @away
+> A key that nobody has any more can't be stolen. This is called forward secrecy, and TLS 1.3 always has it.
+cell 3 3 @stolen
+mark 3 3 good @forward
+
+# elliptic_curves/2 table | Forwards easy, backwards hard
+columns steps | where you are | who can see it?
+cells 1 | G | everybody
+cells 2 | 2G | everybody
+cells 3 | 3G | everybody
+cells ??? | this point here | nobody knows the steps
+> Start at a point G, and add it again and again.
+row 1 @G
+row 2 @again#1
+row 3 @again#2
+> The points jump around without any order.
+light 2 @jump
+light 1 @order
+> If I tell you the number of steps, you can calculate where I am. That's fast, even for a giant number.
+light 3 @steps
+mark 3 2 good @where
+> But if I only show you the point, you can't see how many steps I made.
+row 4 @point
+mark 4 1 bad @steps
+> Easy in one direction, and hard in the other. That's the same trick as before.
+light 3 @Easy
+mark 4 3 bad @hard
+
+# digital_signatures/0 board | Two people, one key
+box s .14 .2 300 120 | Sara | has the key
+box o .86 .2 300 120 | Omar | has the same key
+box m .5 .2 520 120 | "I'll pay 500" + MAC {"kind":"accent"}
+box j .5 .7 760 120 | judge: who wrote it? {"kind":"warn","hidden":true}
+> Sara orders something, and she protects the order with a MAC. Omar can check it.
+arrow s m "" @order
+arrow m o "" @check
+> Later, Sara says: that wasn't me. And now they stand in front of a judge.
+show j @judge
+arrow m j "" @judge
+> Omar has the same key. So he could have written it himself. The MAC proves nothing here.
+light o s @same
+note j "could be both" "bad" @proves
+> For a contract, we need something that only one person can make, and that everybody can check.
+light m @contract
+
+# digital_signatures/1 table | RSA, turned around
+columns job | first key | second key
+cells hide a message | Sara's public key | Sara's private key
+cells sign a message | Sara's private key | Sara's public key
+> To hide a message for Sara, you take her public key. Only she can open it, with her private one.
+cell 1 1 @hide
+cell 1 2 @public
+cell 1 3 @private
+> For a signature, we turn it around. Sara begins with her private key, and nobody else has it.
+cell 2 1 @signature
+cell 2 2 @private
+mark 2 2 good @nobody
+> And everybody can check it with her public key.
+cell 2 3 @public
+mark 2 3 good @check
+
+# digital_signatures/4 table | What does it prove?
+columns the question | MAC | signature
+cells Was it changed? | yes, it tells | yes, it tells
+cells Who made it? | one of two | only Sara
+cells Can she deny it? | yes | no
+cells Is it hidden? | no | no
+> Both a MAC and a signature notice when somebody changes the message.
+row 1 @changes
+> But only the signature says exactly who made it.
+row 2 @who
+mark 2 3 good @who
+> So Sara can't say later that it wasn't her. This is called non-repudiation.
+row 3 @later
+mark 3 3 good @non-repudiation
+> And one thing, neither of them does: they don't hide the message. If it's secret, encrypt it as well.
+row 4 @hide
+mark 4 2 warn @encrypt
+mark 4 3 warn @encrypt
+
+# key_distribution/2 board | One key for keys, one key for talking
+box m .14 .24 320 120 | master key | lives long {"kind":"warn"}
+box s1 .5 .1 420 96 | session key: Monday {"kind":"accent"}
+box s2 .5 .38 420 96 | session key: Tuesday {"kind":"accent"}
+box s3 .5 .66 420 96 | session key: Wednesday {"kind":"accent"}
+box c1 .87 .1 300 96 | one talk
+box c2 .87 .38 300 96 | one talk
+box c3 .87 .66 300 96 | one talk
+> There are two kinds of keys. The master key lives long, and it only protects other keys.
+light m @master
+arrow m s1 "" @other
+arrow m s2 "" @other+0.2
+arrow m s3 "" @other+0.4
+> A session key is for one conversation. After that, it's thrown away.
+arrow s1 c1 "" @one
+arrow s2 c2 "" @conversation
+arrow s3 c3 "" @away
+> If an attacker finds the key of Tuesday, he can read Tuesday. Everything else stays closed.
+light s2 c2 @Tuesday
+note c2 "stolen" "bad" @read
+note c1 "safe" "good" @closed
+note c3 "safe" "good" @closed
+
+# key_distribution/3 network | A key is easy to publish, and easy to fake
+node s laptop .1 .2 | Sara
+node t person .1 .85 | Trudy
+node b database .5 .5 | public list
+node o laptop .9 .5 | Omar
+link s b
+link t b
+link b o
+> A public key isn't secret. So Sara can simply publish it.
+send s b "Sara: key A" @publish
+> But Trudy can do that, too. She writes Sara on her own key.
+send t b "Sara: key B" {"kind":"bad"} @writes
+> Now Omar looks for the key of Sara. Which one is really hers?
+send b o "A or B?" @key
+note o "???" "warn" @Which
+> He needs a letter of proof, one that everybody can carry with him. This is the certificate.
+note o "certificate?" "good" @certificate
+
+# key_distribution/4 board | The life of a key
+box a .1 .25 270 120 | made | with real chance {"kind":"good"}
+box b .37 .25 270 120 | shared
+box c .63 .25 270 120 | used | for one job
+box d .9 .25 270 120 | changed
+box e .9 .72 270 120 | destroyed {"kind":"bad"}
+box x .36 .72 820 120 | where it goes wrong {"hidden":true,"kind":"warn"}
+> A key has a life. It must be made with real chance, and brought to the right place.
+light a @made
+arrow a b "" @brought
+light b @right
+> It's used for only one job, and it's changed in time.
+arrow b c "" @used
+light c @one
+arrow c d "" @changed
+> And at the end, it must really be destroyed.
+arrow d e "" @destroyed
+light e @destroyed
+> Most problems come from here, not from the cipher. A key in a public program, or a backup that somebody forgot.
+show x @problems
+note c "in a public program" "bad" @public
+note e "forgotten" "bad" @forgot
+
+# certificates_pki/0 board | A passport for a key
+box p .3 .42 640 420 |  {"kind":""}
+box pt .3 .84 420 90 | certificate {"kind":"accent"}
+box n .3 .24 520 84 | name: shop.example {"hidden":true}
+box k .3 .42 520 84 | public key: 04 a7 … {"hidden":true,"kind":"accent"}
+box v .3 .6 520 84 | valid until March {"hidden":true}
+box c .82 .24 380 120 | CA | checks the name {"kind":"warn"}
+box s .82 .66 380 110 | signature of the CA {"kind":"good","hidden":true}
+> A certificate is a passport for a public key.
+light p @passport
+> In it stand the name, the public key, and until when it is valid.
+show n @name
+show k @key
+show v @valid
+> An authority checks that all of this is true. It's called a CA, a certificate authority.
+light c @authority
+arrow p c "" @checks
+> And then it signs. So whoever trusts the CA can trust this key.
+arrow c s "" @signs
+show s @signs
+arrow s p "" @trust
+
+# certificates_pki/3 table | A stolen key: call it back, or wait?
+columns a certificate lives for | the key is stolen on day 1 | the thief can use it for
+cells 2 years | list, questions | up to 729 days
+cells 90 days | list, questions | up to 89 days
+cells 6 days | not needed | up to 5 days
+> What if the private key of a website is stolen? The certificate must be called back.
+cell 1 1
+cell 1 2 @back
+> But many browsers don't ask every time, because it takes too long. So the thief can use it for years.
+cell 1 3 @years
+mark 1 3 bad @years
+> Another idea is simpler. Give certificates a short life. After some weeks, they are worthless anyway.
+row 2 @short
+row 3 @weeks
+mark 3 3 good @worthless
+> A program gets the new one by itself, so nobody has to remember it.
+light 3 @program
+
+# certificates_pki/4 network | One bad authority is enough
+node g server .1 .2 | CA 1
+node b server .1 .85 | CA 2: broken into
+node l database .55 .85 | public log
+node w laptop .9 .3 | your browser
+node o person .9 .85 | owner of the name
+link g w
+link b w
+link b l
+link l o
+> Your browser trusts a whole list of authorities. And every one of them may sign for every name.
+send g w "shop.example" {"kind":"ack"} @every
+> If only one of them is broken into, there are false passports.
+note b "broken into" "bad" @broken
+send b w "shop.example" {"kind":"bad"} @false
+> That really happened in 2011, with a CA called DigiNotar.
+note b "DigiNotar, 2011" "bad" @DigiNotar
+> So today, every new certificate must stand in a public log.
+send b l "new: shop.example" @log
+> And the owner of the name can see it, and say: this one isn't mine!
+send l o "look!" {"kind":"ack"} @see
+note o "not mine!" "warn" @mine
+
+# replay_nonces/0 timeline | Is it really Sara?
+host laptop | somebody
+host server | Omar
+> Somebody says: I'm Sara. That proves nothing, everybody can say it.
+send "I'm Sara" {"from":0,"to":1} @Sara
+note 1 "???" "warn" @nothing
+> Then with her address? An address can be false.
+gap 50
+send "from 10.0.0.5" {"from":0,"to":1} @address
+note 1 "false?" "warn" @false
+> Then with her password! But somebody could listen.
+gap 50
+send "my password: tiger" {"from":0,"to":1,"kind":"bad"} @password
+note 1 "heard by all" "bad" @listen
+> So we go on step by step, until it is safe.
+mood thinking @step
+
+# replay_nonces/3 timeline | Both ask, both answer
+host laptop | Sara
+host server | Omar
+> Omar asks Sara a question, and she proves who she is. But who tells Sara that this is Omar?
+send "question 1" {"from":1,"to":0} @question
+note 0 "are you Omar?" "warn" @tells
+> So she answers, and she sends a question of her own.
+send "answer 1 + question 2" {"from":0,"to":1,"kind":"ack"} @answers
+> Now Omar has to answer, too. Both have proved who they are.
+send "answer 2" {"from":1,"to":0,"kind":"ack"} @answer
+note 0 "it's Omar" "good" @proved
+note 1 "it's Sara" "good" @proved
+> Be careful: the two answers must look different. Otherwise Trudy can send Omar's own question back to him, and let him answer it.
+mood worried @careful
+
+# replay_nonces/4 table | A number or a clock?
+columns how do I know it's new? | good | bad
+cells a random number | no clock needed | one more message
+cells the time | saves a message | all clocks must agree
+> With a random number, you see that an answer is new. But the number has to be sent first, and that is one more message.
+cell 1 1 @random
+cell 1 2 @new
+cell 1 3 @more
+> You can also write the time into the message. Everything older than five minutes is thrown away.
+cell 2 1 @time
+cell 2 2 @away
+> But now all clocks must agree. Kerberos does it this way, so a wrong clock is a common reason why nobody can log in.
+cell 2 3 @agree
+mark 2 3 bad @wrong
+
+# kerberos/0 network | Fifty services, one password
+node s laptop .1 .5 | Sara
+node k server .4 .12 | Kerberos
+node a database .9 .1 | files
+node b laptop .9 .5 | calendar
+node c server .9 .9 | mail
+link s k
+link s a
+link s b
+link s c
+> A company has fifty services. Fifty passwords? Nobody can remember that.
+note s "50 passwords?" "bad" @passwords
+> One password for all of them? Then every service gets to see it.
+send s a "tiger" {"kind":"bad"} @every
+send s b "tiger" {"kind":"bad"} @service
+send s c "tiger" {"kind":"bad"} @see
+> With Kerberos, Sara logs in only once, in the morning.
+send s k "good morning" @once
+note s "logged in" "good" @morning
+> After that, she shows tickets. No service ever sees her password.
+send s a "ticket" {"kind":"ack"} @tickets
+send s b "ticket" {"kind":"ack"} @tickets+0.3
+send s c "ticket" {"kind":"ack"} @tickets+0.6
+
+# kerberos/1 board | It works like a cinema
+box a .12 .2 320 120 | the entrance | shows her card once
+box b .5 .2 320 120 | the counter | shows the day pass
+box c .88 .2 320 120 | the door | shows the ticket
+box p1 .31 .66 300 100 | day pass {"kind":"accent","hidden":true}
+box p2 .69 .66 300 100 | ticket: film 7 {"kind":"good","hidden":true}
+> Think of a big cinema. At the entrance, you show your card once, and you get a day pass.
+light a @card
+arrow a p1 "" @pass
+show p1 @pass
+> With the day pass, you go to the counter, and get a ticket for one film.
+arrow p1 b "" @counter
+light b @counter
+arrow b p2 "" @ticket
+show p2 @ticket
+> At the door, you only show the ticket.
+arrow p2 c "" @show
+light c @ticket
+> The man at the door doesn't know you. But he knows the stamp, and that's enough.
+note c "right stamp" "good" @stamp
+
+# kerberos/4 network | Everything hangs on one computer
+node k server .5 .15 | Kerberos
+node a laptop .1 .8 | Sara
+node b laptop .37 .8 | Omar
+node c laptop .63 .8 | Lina
+node d person .9 .8 | attacker
+link a k
+link b k
+link c k
+link d k
+> Everything hangs on one computer. If it's down, nobody can log in.
+note k "down!" "bad" @down
+note a "locked out" "bad" @nobody
+note b "locked out" "bad" @nobody+0.2
+note c "locked out" "bad" @nobody+0.4
+> All clocks have to agree, within about five minutes.
+note k "12:00" @clocks
+note a "12:01" "good" @agree
+note b "12:02" "good" @agree
+note c "12:09" "bad" @five
+> And an attacker can ask for the first answer, and take it home. It's locked with a key from the password.
+send k d "locked answer" {"kind":"bad"} @answer
+> There, he tries one password after the other. So good passwords are still needed.
+note d "tiger? lion?" "bad" @tries

@@ -1,0 +1,654 @@
+Silent animations for chapter 11 of the cryptography course (hash functions). The format: docs/lessons.md.
+
+# hash_functions/0 table | Any length in, 256 bits out
+columns message | length | SHA-256 | hash
+cells A | 1 byte | 559aead08264… | 256 bits
+cells Pay Bob 100 JD | 14 bytes | 71a13920… | 256 bits
+cells Pay Bob 900 JD | 14 bytes | 0d77089b… | 256 bits
+cells a whole film | 4 GB | … | 256 bits
+> A hash function takes any message. One letter gives 256 bits.
+cell 1 1
+cell 1 2 +0.2
+cell 1 3 @gives
+cell 1 4 @256
+> A short sentence gives 256 bits, too.
+cell 2 1
+cell 2 2 +0.2
+cell 2 3 @gives
+cell 2 4 @256
+> Now change one digit: 100 becomes 900. The new hash has nothing in common with the old one.
+cell 3 1
+cell 3 2 +0.2
+mark 3 1 warn @900
+cell 3 3 @hash
+cell 3 4 @hash+0.4
+mark 3 3 warn @common
+> And even a whole film gets only 256 bits. It is a fingerprint, and there is no key.
+row 4
+mark 4 4 @256
+
+# hash_functions/3 board | What really goes into the function
+set {"area":[150,200,1620,560]}
+box m .27 .14 700 120 | message M | any length
+box p .67 .14 330 120 | padding P {"hidden":true,"kind":"warn"}
+box l .92 .14 200 120 | length L {"hidden":true,"kind":"accent"}
+box h .5 .56 420 120 | hash function H {"kind":"accent"}
+box v .5 .96 420 110 | hash value h | always the same size {"hidden":true,"kind":"good"}
+> A hash function works on blocks of one fixed size. But the message can have any length.
+light h @blocks
+light m @message
+> So it is filled up, until it is a whole number of blocks. This is the padding.
+show p @filled
+light p @padding
+> At the very end stands the original length of the message, in bits.
+show l @end
+light l @length
+> All of that goes into the function, and out comes a short value of fixed size.
+arrow m h
+arrow p h +0.2
+arrow l h +0.4
+arrow h v @out
+show v @short
+
+# hash_uses/0 network | A naked hash doesn't stop Trudy
+node a person .05 .3 | Alice
+node t person .5 .3 | Trudy
+node b person .95 .3 | Bob
+link a t
+link t b
+> Alice sends a message, and its hash next to it.
+send a t "M + H(M)" @message
+> But Trudy sits in the middle. She writes her own message, and calculates a new hash for it.
+note t "new message" "bad" @writes
+note t "new hash: easy!" "bad" @calculates
+> She sends both on to Bob.
+send t b "M' + H(M')" {"kind":"bad"} @sends
+> Bob hashes the message and compares. Everything fits, and he notices nothing.
+note b "H(M') fits" "warn" @compares
+note b "looks good to me" "bad" @nothing
+> The hash itself must be protected, with a key or with a secret.
+note a "needs a key" "good" @key
+
+# hash_uses/1 table | Four ways to protect the hash
+columns way | what Alice sends | secret? | protected?
+cells a | E(K, [M ‖ H(M)]) | yes | yes
+cells b | M ‖ E(K, H(M)) | no | yes
+cells c | M ‖ H(M ‖ S) | no | yes
+cells d | E(K, [M ‖ H(M ‖ S)]) | yes | yes
+> Way a: the hash comes behind the message, and both are encrypted. It's secret, and nobody can change it.
+cell 1 1
+cell 1 2 @hash
+cell 1 3 @secret
+cell 1 4 @change
+> Way b: only the hash is encrypted. That's enough when the message is no secret.
+cell 2 1
+cell 2 2 @hash
+cell 2 3 @enough
+cell 2 4 @secret
+> Way c: nothing is encrypted. Both know a secret S, and it's hashed together with the message. S is never sent.
+cell 3 1
+cell 3 2 @secret
+cell 3 3 @hashed
+cell 3 4 @hashed+0.4
+mark 3 2 good @never
+> This is the fastest way, so it's used most. Way d is the same, with encryption around it.
+note 3 "used most" "good" @most
+cell 4 1 @Way
+cell 4 2 @Way+0.4
+cell 4 3 @encryption
+cell 4 4 @encryption+0.4
+
+# hash_uses/2 board | Sign the hash, not the message
+set {"area":[150,190,1620,600]}
+box m .08 .2 240 120 | message M
+box h .37 .2 240 120 | hash H(M) {"hidden":true}
+box e .66 .2 300 120 | encrypt | private key of Alice {"hidden":true,"kind":"warn"}
+box s .93 .2 220 120 | signature {"hidden":true,"kind":"good"}
+box m2 .08 .85 240 120 | message M {"hidden":true}
+box h2 .37 .85 240 120 | Bob's hash {"hidden":true}
+box d .93 .85 300 120 | decrypt | public key of Alice {"hidden":true,"kind":"accent"}
+box c .66 .85 240 120 | the same? {"hidden":true}
+> Alice hashes her message. The hash is short, so everything that follows is fast.
+arrow m h @hashes
+show h @hashes+0.3
+> She encrypts it with her private key. That's her signature.
+arrow h e @encrypts
+show e @encrypts+0.3
+arrow e s @signature
+show s @signature+0.3
+> Bob gets the message and the signature. He hashes the message himself.
+show m2 @message
+arrow m2 h2 @hashes
+show h2 @hashes+0.3
+> Then he decrypts the signature with her public key, and compares the two.
+arrow s d @decrypts
+show d @decrypts+0.3
+arrow d c @compares
+arrow h2 c @compares+0.2
+show c @compares+0.4
+> If they are equal, Alice has signed exactly this message. Nobody else has her private key.
+light c @equal
+note c "signed by Alice" "good" @signed
+
+# simple_hashes/0 board | XOR the letters of CAT
+set {"area":[150,170,1620,620]}
+box lc .06 .08 200 100 | C | 43
+box la .06 .34 200 100 | A | 41
+box lt .06 .6 200 100 | T | 54
+box lh .06 .96 200 100 | hash | 56 {"hidden":true,"kind":"good"}
+grid c .22 .08 .104 0 130 96 | 0 1 0 0 0 0 1 1 {"kind":""}
+grid a .22 .34 .104 0 130 96 | 0 1 0 0 0 0 0 1 {"kind":""}
+grid t .22 .6 .104 0 130 96 | 0 1 0 1 0 1 0 0 {"kind":""}
+grid h .22 .96 .104 0 130 96 | 0 1 0 1 0 1 1 0 {"hidden":true,"kind":"good"}
+> The word CAT, with one letter in each block. Every letter has eight bits.
+light lc c1..c8 @CAT
+light la a1..a8 @CAT+0.5
+light lt t1..t8 @CAT+1
+> Now we XOR every column. In the first column, there are three zeros, so the result is 0.
+light c1 a1 t1 @column
+show h1 @result
+> In the second one, there are three ones. That's an odd number, so the result is 1.
+light c2 a2 t2 @second
+show h2 @result
+> It's the same for all other columns. The hash of CAT is 56 in hex.
+light
+show h3..h8 @columns
+show lh @hash
+light h1..h8 lh @56
+
+# simple_hashes/1 table | The order doesn't count
+columns word | letters in hex | XOR of all
+cells CAT | 43 41 54 | 56
+cells ACT | 41 43 54 | 56
+cells AMMAN | 41 4D 4D 41 4E | 4E
+> CAT gives 56. Now we mix the letters up: ACT.
+row 1
+cell 2 1 @mix
+cell 2 2 @mix+0.4
+> It has the same hash, because for XOR, the order doesn't count.
+cell 2 3 @same
+mark 2 3 bad @same+0.3
+mark 1 3 bad @order
+> And equal letters cancel each other out. In AMMAN, the two As are gone, and the two Ms are gone.
+cell 3 1 @AMMAN
+cell 3 2 @AMMAN+0.4
+> Only the N is left: 4E.
+cell 3 3 @left
+mark 3 3 bad @4E
+
+# simple_hashes/2 table | With a turn after every block
+columns block | XOR | turned by one place
+cells C = 43 | 43 | A1
+cells A = 41 | A1 ⊕ 41 = E0 | 70
+cells T = 54 | 70 ⊕ 54 = 24 | 12
+> A small change makes it better: after each block, all bits move one place to the right. The last bit comes in again on the left.
+cell 1 1
+cell 1 2 @block
+cell 1 3 @right
+mark 1 3 @left
+> Now comes the next letter. A1 XOR 41 is E0, and turned, it is 70.
+cell 2 1
+cell 2 2 @XOR
+cell 2 3 @turned
+> The last letter gives 24, and turned, it is 12.
+cell 3 1
+cell 3 2 @24
+cell 3 3 @turned
+> For ACT, the same steps give D2. So now, the order counts.
+mark 3 3 good
+calc "CAT → 12, ACT → D2" "good" @D2
+
+# simple_hashes/3 table | How Trudy repairs the hash
+columns message | XOR hash
+cells 100 JD | 1F
+cells 900 JD | 17
+cells 900 JD + one block 08 | 1F
+> The real message says 100 JD. Its hash is 1F.
+cell 1 1
+cell 1 2 @1F
+> Trudy writes 900. Now the hash is 17, and Bob would notice it.
+cell 2 1
+cell 2 2 @17
+mark 2 2 bad @notice
+> So she calculates what is missing: 1F XOR 17 is 08.
+calc "1F ⊕ 17 = 08" "warn" @1F
+> She adds one block with 08, and the hash is 1F again. She only needed a pencil.
+cell 3 1 @adds
+cell 3 2 @again
+mark 3 2 bad @again+0.3
+mark 1 2 bad @again+0.3
+
+# hash_requirements/1 board | 16 messages, 4 hashes
+set {"area":[150,170,1620,640]}
+grid m .05 .08 .125 .22 150 86 | 0000 0001 0010 0011 | 0100 0101 0110 0111 | 1000 1001 1010 1011 | 1100 1101 1110 1111 {"kind":""}
+grid h .72 .08 0 .22 170 86 | 00 | 01 | 10 | 11 {"kind":"accent"}
+box q .92 .4 250 120 | 16 / 4 = 4 | each hash {"hidden":true,"kind":"warn"}
+> There are 16 messages with four bits, but only four hashes with two bits.
+light m1..m16 @16
+light h1..h4 @four#2
+> So the messages have to share. On average, four of them get the same hash.
+arrow m4 h1 @share
+arrow m8 h2 @share+0.3
+arrow m12 h3 @share+0.6
+arrow m16 h4 @share+0.9
+show q @average
+> With b bits in the message and n bits in the hash, that makes 2^(b−n) for each.
+note q "2^(b−n) = 2²" "warn" @makes
+> There are always collisions. The question is only if somebody can find one.
+light h1 @collisions
+light h1..h4 @find
+
+# hash_requirements/2 table | Three jobs for the attacker
+columns job | he has | he looks for | promise
+cells 1 | a hash h | x with H(x) = h | preimage
+cells 2 | a message x | y with H(y) = H(x) | second preimage
+cells 3 | nothing | any x and y with the same hash | collision
+> Job one: he only has a hash, and needs a message that fits. That's a preimage.
+cell 1 1
+cell 1 2 @hash
+cell 1 3 @message
+cell 1 4 @preimage
+> Job two: he has a message, and needs another one with the same hash.
+cell 2 1
+cell 2 2 @message
+cell 2 3 @another
+cell 2 4 @hash
+> Job three: he may choose both messages himself. They only have to match.
+cell 3 1
+cell 3 2 @choose
+cell 3 3 @both
+cell 3 4 @match
+> This is the easiest job for him. So collision resistance is the hardest promise to keep.
+mark 3 1 bad @easiest
+mark 3 4 warn @hardest
+
+# hash_requirements/4 table | Which use needs which promise?
+columns use | preimage | second preimage | collision
+cells password file | yes | – | –
+cells virus detection | – | yes | –
+cells signature, MAC | yes | yes | yes
+> A thief has the password file, so he has the hashes, and wants the passwords. That's the preimage.
+cell 1 1
+cell 1 2 @preimage
+cell 1 3 @preimage+0.4
+cell 1 4 @preimage+0.6
+> A virus wants to change a file, but its hash must stay the same. That's the second preimage.
+cell 2 1
+cell 2 2 @second
+cell 2 3 @second+0.3
+cell 2 4 @second+0.6
+> For a signature, an attacker could prepare two letters with the same hash. So here, you need all three.
+cell 3 1
+cell 3 4 @two
+cell 3 2 @all
+cell 3 3 @all+0.3
+mark 3 4 warn @three
+
+# hash_attacks/2 table | How many people until two share a birthday?
+columns people in the room | chance that two share a birthday
+cells 5 | 3 %
+cells 10 | 12 %
+cells 23 | 51 %
+cells 50 | 97 %
+> With 5 people in a room, two of them hardly ever have the same birthday.
+row 1
+> With 10 people, it is already 12 percent.
+row 2
+> And with only 23 people, it is more likely than not. Most people guess a much higher number.
+row 3
+mark 3 2 warn @likely
+note 3 "only 23!" "warn" @Most
+> With 50 people, it is almost certain. Because any two may match, the number of pairs grows very fast.
+row 4
+mark 4 2 bad @certain
+note 4 "pairs: 1225" "warn" @pairs
+> It is the same with hashes. A hash of 64 bits needs only about 2^32 tries, until two messages match.
+calc "64 bits → 2^(64/2) = 2^32 tries" "warn" @only
+
+# hash_attacks/3 board | Trudy steals a signature
+set {"area":[150,170,1620,640]}
+box x .13 .08 380 120 | good letter x | 2^(m/2) versions {"kind":"good"}
+box y .13 .62 380 120 | bad letter y | version after version {"hidden":true,"kind":"bad"}
+box l .5 .08 380 120 | list of hashes {"hidden":true}
+box q .5 .62 380 120 | the same hash! {"hidden":true,"kind":"warn"}
+box s .88 .08 340 120 | Alice signs x | her signature {"hidden":true,"kind":"good"}
+box f .88 .62 340 120 | signature under y | it fits {"hidden":true,"kind":"bad"}
+> Trudy writes a good letter, in very many versions. All of them say the same.
+light x
+note x "one space or two" "" @versions
+> She keeps the hash of each version in a list.
+arrow x l @hash
+show l @list
+> Then she writes a bad letter, version after version, until one of the hashes is in her list.
+show y @bad
+arrow y q @until
+arrow l q @list
+show q @list+0.4
+> Alice reads the good letter, and signs it. But a signature only signs the hash.
+arrow l s @signs
+show s @signs+0.3
+> So the same signature fits under the bad letter. Trudy never needed the private key.
+arrow s f @signature
+arrow q f @fits
+show f @fits+0.3
+light y f @letter
+note f "stolen!" "bad" @never
+> How do you make a million versions of one letter? Put a space here, and two spaces there. Or say the same thing with other words.
+light x @versions
+note x "32 places, 2 choices: 2^32" "good" @spaces
+
+# hash_attacks/4 table | Only half of the bits count
+columns hash | bits | a given hash | any collision
+cells MD5 | 128 | 2^128 | 2^64
+cells SHA-1 | 160 | 2^160 | 2^80
+cells SHA-256 | 256 | 2^256 | 2^128
+cells SHA-512 | 512 | 2^512 | 2^256
+> For a message that fits a given hash, all bits count. For any collision, only half of them count.
+cell 1 1
+cell 1 2 +0.2
+cell 1 3 @given
+cell 1 4 @collision
+> So SHA-1 with its 160 bits only gives 2 to the 80.
+cell 2 1
+cell 2 2 @160
+cell 2 3 @160+0.3
+cell 2 4 @gives
+> For MD5 and SHA-1, there is something even faster than brute force. People have found real collisions.
+mark 1 4 bad @faster
+mark 2 4 bad @faster+0.3
+note 1 "broken" "bad" @real
+note 2 "broken" "bad" @real+0.3
+> SHA-256 and SHA-512 are safe.
+row 3
+row 4 +0.4
+mark 3 4 good @safe
+mark 4 4 good @safe
+
+# hash_structure/0 board | One step, again and again
+set {"area":[150,200,1620,520]}
+box v .07 .78 200 120 | IV | n bits {"kind":"warn"}
+box f1 .3 .78 160 130 | f {"kind":"accent"}
+box f2 .54 .78 160 130 | f {"kind":"accent"}
+box f3 .78 .78 160 130 | f {"kind":"accent"}
+box m1 .3 .14 220 110 | block Y0 | b bits
+box m2 .54 .14 220 110 | block Y1 | b bits
+box m3 .78 .14 250 110 | last block | and the length
+box h .96 .78 150 120 | hash {"hidden":true,"kind":"good"}
+> The message is cut into blocks. The last one also has the length of the message.
+light m1
+light m2 @blocks
+light m3 @last
+> One function f does all the work. It takes a start value, the IV, and the first block.
+light f1 f2 f3 @function
+arrow v f1 @start
+arrow m1 f1 @first
+> Out comes a new value. It goes into the next step, together with the next block.
+arrow f1 f2 "CV1" @next
+arrow m2 f2 @block
+light f2 @block+0.3
+> And so on. This value from step to step is the chaining variable.
+arrow f2 f3 "CV2" @step
+arrow m3 f3 @step+0.4
+light f3 @chaining
+> What comes out after the last block is the hash. If f is good, the whole hash is good.
+arrow f3 h @out
+show h @hash
+light f1 f2 f3 @good
+
+# hash_structure/3 table | A small family and a big one
+columns name | hash | block | word | message
+cells SHA-1 | 160 | 512 | 32 | < 2^64
+cells SHA-256 | 256 | 512 | 32 | < 2^64
+cells SHA-384 | 384 | 1024 | 64 | < 2^128
+cells SHA-512 | 512 | 1024 | 64 | < 2^128
+> The small family: SHA-1 and SHA-256. Their blocks have 512 bits, and their words 32.
+cell 1 1
+cell 1 2 +0.3
+cell 2 1 @SHA-256
+cell 2 2 @SHA-256+0.3
+cell 1 3 @blocks
+cell 2 3 @blocks
+cell 1 4 @words
+cell 2 4 @words
+> A message must be shorter than 2 to the 64 bits.
+cell 1 5 @shorter
+cell 2 5 @shorter
+> In the big family, everything is doubled: blocks of 1024 bits, and words of 64.
+cell 3 1
+cell 4 1 +0.2
+cell 3 2 +0.5
+cell 4 2 +0.7
+cell 3 3 @blocks
+cell 4 3 @blocks
+cell 3 4 @words
+cell 4 4 @words
+cell 3 5 @64
+cell 4 5 @64
+> The name tells you the length of the hash. Only SHA-1 is different: it has 160 bits.
+mark 2 2 good @name
+mark 3 2 good @name+0.2
+mark 4 2 good @name+0.4
+mark 1 2 warn @different
+
+# sha512_blocks/1 board | 2590 bits need 354 bits of padding
+set {"area":[150,200,1620,560]}
+box m .34 .14 1020 120 | message | 2590 bits
+box p .775 .14 330 120 | 1000 … 0 | 354 bits {"hidden":true,"kind":"warn"}
+box l .945 .14 180 120 | length | 128 bits {"hidden":true,"kind":"accent"}
+box t .5 .5 1000 110 | 3 blocks of 1024 bits = 3072 bits {"hidden":true}
+box a .22 .93 460 110 | 2590 + 128 = 2718 {"hidden":true}
+box b .72 .93 520 110 | 3072 − 2718 = 354 {"hidden":true,"kind":"good"}
+> The message has 2590 bits. SHA-512 needs whole blocks of 1024 bits.
+light m
+note m "how many blocks?" "warn" @whole
+> At the end, 128 bits are for the length. Together, that makes 2718.
+show l @length
+light l
+show a @Together
+> The next multiple of 1024 is 3072. So there will be three blocks.
+show t @3072
+light t @three
+> 3072 minus 2718 is 354. So many bits are missing.
+show b @354
+light b
+> These are the padding: a one, and then 353 zeros.
+show p @padding
+light p @zeros
+
+# sha512_blocks/2 table | At least 1 bit, at most 1024
+columns message | + 128 | next multiple | padding
+cells 895 bits | 1023 | 1024 | 1 bit
+cells 896 bits | 1024 | 2048 | 1024 bits
+cells 1000 bits | 1128 | 2048 | 920 bits
+> With 895 bits, only one bit is missing.
+cell 1 1
+cell 1 2 +0.4
+cell 1 3 +0.8
+cell 1 4 @one
+> With 896, everything already fits. But there is always padding.
+cell 2 1
+cell 2 2 @fits
+mark 2 2 warn @always
+> So we go on to the next multiple, and add 1024 bits. This is the trap in many exams.
+cell 2 3 @next
+cell 2 4 @add
+mark 2 4 bad @trap
+> Now you: a message has 1000 bits. How many are missing?
+cell 3 1
+cell 3 2 @bits
+> The answer is 920.
+cell 3 3
+cell 3 4 @920
+mark 3 4 good @920
+
+# sha512_blocks/4 board | One block, 80 rounds
+set {"area":[150,170,1620,650]}
+box h .5 .06 460 110 | a b c d e f g h | 8 × 64 = 512 bits {"kind":"accent"}
+box r0 .5 .33 420 96 | round 0
+box r1 .5 .56 420 96 | round 1
+box r9 .5 .84 420 96 | round 79
+box w .13 .33 300 96 | word W0 {"hidden":true}
+box w1 .13 .56 300 96 | word W1 {"hidden":true}
+box w9 .13 .84 300 96 | word W79 {"hidden":true}
+box k .87 .33 300 96 | constant K0 {"hidden":true,"kind":"warn"}
+box k1 .87 .56 300 96 | constant K1 {"hidden":true,"kind":"warn"}
+box k9 .87 .84 300 96 | constant K79 {"hidden":true,"kind":"warn"}
+> Eight registers with 64 bits each are the memory of SHA-512.
+light h
+> For every block, there are 80 rounds. Each round gets one word from the block, and one constant.
+arrow h r0 @80
+light r0 @round
+show w @word
+arrow w r0 @word+0.3
+show k @constant
+arrow k r0 @constant+0.3
+> Where do the constants come from? From the cube roots of the first 80 prime numbers. So everybody can check that there's no secret trick in them.
+note k "from the 1st prime: 2" "warn" @cube
+light k @check
+> The next round gets the next word and the next constant, and so on, 80 times.
+note k "" @next
+arrow r0 r1
+show w1 @word
+arrow w1 r1 @word+0.3
+show k1 @constant
+arrow k1 r1 @constant+0.3
+arrow r1 r9 @on
+show w9 @80
+arrow w9 r9 @80+0.3
+show k9 @80
+arrow k9 r9 @80+0.3
+> At the end, the old values from the start are added. Without that, somebody could calculate everything backwards.
+light h r9 @added
+note r9 "+ old a to h" "good" @added
+
+# sha512_round/0 board | Only a and e are new
+set {"area":[150,220,1620,480]}
+grid o .06 .1 .125 0 150 110 | a b c d e f g h {"kind":""}
+grid n .06 .92 .125 0 150 110 | a b c d e f g h {"hidden":true,"kind":""}
+> Eight registers before the round. Most of them only move one place.
+light o1..o8
+> a goes to b, b goes to c, and c goes to d.
+arrow o1 n2
+show n2
+arrow o2 n3 @b
+show n3 @b
+arrow o3 n4 @d
+show n4 @d
+> On the other side, e goes to f, f goes to g, and g goes to h.
+arrow o5 n6 @f
+show n6 @f
+arrow o6 n7 @g
+show n7 @g
+arrow o7 n8 @h
+show n8 @h
+> So only two values are really new: a and e. For them, the round does all its work.
+show n1 @a
+light n1 n5 @new
+show n5 @e
+
+# sha512_round/1 board | Majority: three registers vote
+set {"area":[150,170,1620,640]}
+box a .16 .08 260 110 | A = 7
+box b .16 .32 260 110 | B = A (hex)
+box c .16 .56 260 110 | C = E (hex)
+box r .16 .94 260 110 | result {"hidden":true,"kind":"good"}
+grid x .4 .08 .15 0 190 100 | 0 1 1 1 {"kind":""}
+grid y .4 .32 .15 0 190 100 | 1 0 1 0 {"kind":""}
+grid z .4 .56 .15 0 190 100 | 1 1 1 0 {"kind":""}
+grid m .4 .94 .15 0 190 100 | 1 1 1 0 {"hidden":true,"kind":"good"}
+> Three hex digits, 7, A and E, written in bits. In each column, the three bits vote.
+light x1..x4 a
+light y1..y4 b @A
+light z1..z4 c @E
+> First column: 0, 1 and 1. Two of them say 1, so 1 wins.
+light x1 y1 z1
+show m1 @wins
+> Second column: 1, 0 and 1. Again, 1 wins. In the third one, all of them say 1.
+light x2 y2 z2
+show m2 @wins
+light x3 y3 z3 @third
+show m3 @all
+> Last column: 1, 0 and 0. Now 0 wins.
+light x4 y4 z4
+show m4 @wins
+> The result is 1110, and that is E.
+light m1..m4 r
+show r
+
+# sha512_round/2 board | Conditional: E decides
+set {"area":[150,170,1620,640]}
+box a .16 .08 260 110 | E = 9 | the switch {"kind":"warn"}
+box b .16 .32 260 110 | F = A (hex)
+box c .16 .56 260 110 | G = F (hex)
+box r .16 .94 260 110 | result {"hidden":true,"kind":"good"}
+grid x .4 .08 .15 0 190 100 | 1 0 0 1 {"kind":"warn"}
+grid y .4 .32 .15 0 190 100 | 1 0 1 0 {"kind":""}
+grid z .4 .56 .15 0 190 100 | 1 1 1 1 {"kind":""}
+grid m .4 .94 .15 0 190 100 | 1 1 1 0 {"hidden":true,"kind":"good"}
+> Here, the register E is a switch. A 1 means: take the bit of F. A 0 means: take the bit of G.
+light x1..x4 a
+light y1..y4 b @F
+light z1..z4 c @G
+> The first bit of E is 1. So we take the bit of F, and that's a 1.
+light x1 y1
+show m1 @that's
+> The next two bits of E are 0. So we take the bits of G: 1 and 1.
+light x2 x3 z2 z3 @0
+show m2 m3 @G
+> The last bit of E is 1. So we take F again, and there is a 0.
+light x4 y4
+show m4 @there
+> The result is 1110, and that is E in hex.
+light m1..m4 r
+show r
+
+# sha512_round/3 board | The two new values
+set {"area":[150,170,1620,650]}
+box s1 .23 .1 720 130 | T1 | h + Ch(e, f, g) + Rotate(e) + Wt + Kt {"kind":"accent"}
+box s2 .8 .1 560 130 | T2 | Rotate(a) + Maj(a, b, c) {"kind":"warn"}
+box d .06 .55 160 110 | d
+box e .28 .88 320 120 | new e | d + T1 {"hidden":true,"kind":"good"}
+box a .74 .88 320 120 | new a | T1 + T2 {"hidden":true,"kind":"good"}
+> The first sum takes h, the conditional function, a rotated e, one word of the block, and one constant.
+light s1
+> The second sum takes a rotated a, and the majority function.
+light s2
+> The new e is the old d, plus the first sum.
+arrow d e @old
+arrow s1 e @plus
+show e @sum
+> The new a is both sums together. Every addition is modulo 2 to the 64.
+arrow s1 a @both
+arrow s2 a @both+0.3
+show a @together
+light a e @modulo
+
+# sha512_round/4 board | How W60 is made
+set {"area":[150,190,1620,590]}
+box a .08 .1 260 120 | W44 | 16 places back
+box b .37 .1 260 120 | W45 | 15 places back
+box c .64 .1 260 120 | W53 | 7 places back
+box d .9 .1 260 120 | W58 | 2 places back
+box x .37 .48 300 100 | turn: 1-8-7 {"hidden":true,"kind":"warn"}
+box y .9 .48 300 100 | turn: 19-61-6 {"hidden":true,"kind":"warn"}
+box w .36 .94 340 120 | W60 {"hidden":true,"kind":"good"}
+> The block gives only 16 words. The other 64 are made from older ones. Let's make W60.
+light a b c d @older
+> We go back 16, 15, 7 and 2 places.
+light a @16
+light b @15
+light c @7
+light d @2
+> That gives W44, W45, W53 and W58.
+light a b c d @W58
+> Two of them are turned first: the one 15 places back, and the one 2 places back.
+arrow b x @15
+show x @15+0.3
+arrow d y @2
+show y @2+0.3
+> Then the four are put together, and W60 is ready.
+arrow a w @four
+arrow x w @four+0.2
+arrow c w @four+0.4
+arrow y w @four+0.6
+show w @W60

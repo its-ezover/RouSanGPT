@@ -1,0 +1,438 @@
+# symmetric_cipher_model/3 board | Safe forever, or safe enough
+box u .22 .12 620 120 | unconditionally secure | endless time doesn't help {"kind":"good"}
+box c .78 .12 620 120 | computationally secure | too slow, too expensive {"kind":"accent"}
+box o .22 .52 520 100 | only the one-time pad {"hidden":true}
+box a .78 .46 520 90 | AES and all the others {"hidden":true}
+box t .78 .78 720 90 | 1000 years for tomorrow's plan {"kind":"warn","hidden":true}
+> When is a cipher safe? There are two levels. The first one: the ciphertext simply doesn't have enough information inside.
+light c @safe
+light u c @two
+light u @first
+note u "the text isn't in there" "good" @information
+> Then even endless time and all the computers of the world don't help. Only one cipher can do this: the one-time pad.
+light u @endless
+note u "" @Only
+show o @one-time
+arrow u o "" @one-time
+light u o @pad
+> Every other cipher can be broken in theory, by trying all the keys. So we ask a practical question.
+light c @other
+show a @keys
+arrow c a "" @keys
+> Does it cost more than the secret is worth? Or does it take longer than the secret stays important?
+light c a @cost
+note c "more than it's worth, or too late" "good" @longer
+> A plan for tomorrow is worthless the day after. So if it takes a thousand years, the cipher is good enough.
+show t @tomorrow
+light t @thousand
+note t "good enough" "good" @enough
+
+# symmetric_cipher_model/4 table | Three questions about every cipher
+columns the question | either | or
+cells What happens to the letters? | replaced: substitution | moved: transposition
+cells How many keys? | one: symmetric | two: asymmetric
+cells How does it go through the text? | a block at once | bit by bit: a stream
+> You can describe every cipher with three questions. First: what happens to the letters?
+cell 1 1 @letters
+> Either they are replaced by others, or they only change their places. Real ciphers do both, many times.
+cell 1 2 @replaced
+cell 1 3 @places
+mark 1 2 good @both
+mark 1 3 good @both
+> How many keys are there? One for both sides, or two different ones: one public, one secret.
+cell 2 1 @many
+cell 2 2 @One
+cell 2 3 @two
+> And how does it go through the text? A whole block at once, or one bit after the other, like a stream.
+cell 3 1 @through
+cell 3 2 @block
+cell 3 3 @bit
+
+# caesar_cipher/1 table | Send "meet me" with a shift of 3
+columns | m | e | e | t | m | e
+cells its number | 12 | 4 | 4 | 19 | 12 | 4
+cells plus 3 | 15 | 7 | 7 | 22 | 15 | 7
+cells the letter | P | H | H | W | P | H
+> Give every letter a number: a is 0, b is 1, and z is 25. So m is 12, and e is 4.
+row 1 @m
+> Now add the key. Here, it's 3.
+row 2 @3
+> And read the letters again. The m becomes a P, and the e becomes an H.
+row 3 @letters
+mark 3 2 good @P
+mark 3 3 good @H
+> As a formula: C is p plus k, modulo 26. The modulo brings you back to the beginning after the z.
+calc "C = (p + k) mod 26" "good" @formula
+light 2 @modulo
+calc "y = 24:  24 + 3 = 27, so 1 = B" "warn" @beginning
+> And to decrypt, you go back: p is C minus k. The empty spaces are left out, so that they don't help anybody.
+calc "p = (C - k) mod 26" "good" @decrypt
+light 1 @spaces
+
+# caesar_cipher/2 terminal | 25 keys, one second
+> How long does it take to break it? You only need to try all the keys, and there are 25.
+type "break PHHWPH" @try
+out "key 1: oggvog" @25
+> Key 1 gives nonsense, and key 2, too.
+out "key 2: nffunf" @2
+> But key 3 gives real words: meet me.
+out "key 3: meetme" @3
+mark 4 good @words
+out "key 4: lddsld ..." @me
+> Why was that so easy? Everybody knows the method, there are only 25 keys, and we recognize the language at once.
+light 1 @method
+light 2 @25
+light 4 @language
+note 4 "English!" "good" @language
+> So a good cipher needs an enormous number of keys. And it helps if the text isn't easy to recognize, for example because it's compressed.
+light 2 @enormous
+note 2 "only 25" "bad" @enormous
+light 4 @recognize
+
+# playfair_cipher/2 board | Three rules, four pairs
+grid m .06 .06 .062 .165 92 96 | M O N A R | C H Y B D | E F G I/J K | L P Q S T | U V W X Z
+box a .54 .08 200 96 | ar {"kind":"accent"}
+box a2 .88 .08 200 96 | RM {"kind":"good","hidden":true}
+box b .54 .3 200 96 | mu {"kind":"accent"}
+box b2 .88 .3 200 96 | CM {"kind":"good","hidden":true}
+box c .54 .52 200 96 | hs {"kind":"accent"}
+box c2 .88 .52 200 96 | BP {"kind":"good","hidden":true}
+box d .54 .74 200 96 | ea {"kind":"accent"}
+box d2 .88 .74 200 96 | IM {"kind":"good","hidden":true}
+> Here is the square with the word monarchy. The first pair is a and r. Both stand in the same row, so each takes its right neighbour.
+light a m4 m5 @pair
+light a a2 m5 m1 @right
+arrow a a2 "same row" @right
+show a2 @neighbour
+> The r is at the end, so it goes back to the beginning: M. So ar becomes RM.
+light m5 m1 a2 @end
+> The m and the u stand in the same column. So each takes the letter below.
+light b m1 m21 @m
+arrow b b2 "same column" @column
+light b m6 m1 b2 @below
+show b2 @below
+> The h and the s make a rectangle. Each stays in its own row, and takes the column of the other one. So we get BP.
+light c m7 m19 @h
+arrow c c2 "rectangle" @rectangle
+light c m9 m17 c2 @column
+show c2 @column
+> And the last pair, e and a, is a rectangle, too. It becomes IM, or JM, as you like.
+light d m11 m4 @e
+arrow d d2 "rectangle" @rectangle
+light d m14 m1 d2 @becomes
+show d2 @becomes
+
+## table | The example of your slide: move forward
+columns the pair | the rule | the result
+cells mo | same row | ON
+cells ve | rectangle | UF
+cells fo | same column | PH
+cells rw | rectangle | NZ
+cells ar | same row | RM
+cells dx | rectangle | BZ
+> Now a whole message: move forward. It has 11 letters, so we add an x at the end.
+light 1 @message
+> The m and the o stand in the same row: ON. The v and the e make a rectangle: UF.
+row 1 @m
+row 2 @v
+> The f and the o stand in the same column: PH. And r and w give NZ.
+row 3 @f
+row 4 @r
+> The last two are ar, and d with our x. So the ciphertext is ON UF PH NZ RM BZ.
+row 5 @ar
+row 6 @x
+mark 6 1 warn @x
+
+# playfair_cipher/3 board | Better, but not good enough
+box a .2 .12 440 110 | Caesar | 26 letters
+box p .75 .12 640 110 | Playfair | 26 × 26 = 676 pairs {"kind":"accent"}
+box w .2 .52 520 110 | the British Army | used it in World War I {"kind":"warn","hidden":true}
+box t .75 .52 640 110 | th → PD, th → PD, th → PD {"kind":"bad","hidden":true}
+> Is it stronger than Caesar's cipher? Yes. The attacker can't count 26 letters any more. There are 676 pairs.
+light a @26
+light p @676
+> So he needs a much bigger table, and much more ciphertext. For a long time, people thought that nobody could break it.
+note p "much more to count" "good" @bigger
+light p @nobody
+> The British Army still used it in the First World War.
+show w @Army
+light w @World
+> But the same pair always gives the same result. And in English, some pairs come all the time, like th.
+show t @same
+light t @English
+note t "always the same!" "bad" @time
+> So a few hundred letters are enough to break it.
+note p "a few hundred letters are enough" "bad" @hundred
+light p t @break
+
+# hill_cipher/2 board | The way back, and the weak point
+box c .12 .14 280 110 | ciphertext
+box k .46 .14 440 110 | × inverse of K {"kind":"accent"}
+box p .84 .14 300 110 | plaintext {"kind":"good","hidden":true}
+box e .3 .56 620 120 | known text + ciphertext | give equations {"kind":"warn","hidden":true}
+box s .8 .56 440 120 | the key K {"kind":"bad","hidden":true}
+> How does Bob get the text back? He multiplies by the inverse matrix. It undoes what the key matrix did.
+arrow c k "" @multiplies
+light c k @inverse
+arrow k p "" @undoes
+show p @undoes
+> But not every matrix has an inverse. So you can't take just any numbers as a key.
+light k @every
+note k "not every matrix has one" "bad" @just
+> If the attacker has only the ciphertext, this cipher is strong. The frequencies of the letters are gone.
+note k "" @attacker
+light c @only
+note c "no pattern" "good" @frequencies
+> But it only multiplies and adds. Suppose he knows some text, and its ciphertext. Then every pair gives him equations.
+light c p @knows
+show e @pair
+arrow p e "" @equations
+arrow c e "" @equations
+light e @equations
+> With a few of them, he solves the equations, like in school. And then he has the key.
+arrow e s "" @solves
+show s @key
+light s @key
+
+# vigenere_cipher/1 table | Five letters, five shifts
+columns | s | e | n | d | m | o | r | e
+cells the key | d | e | c | k | d | e | c | k
+cells the text | 18 | 4 | 13 | 3 | 12 | 14 | 17 | 4
+cells plus the key | 3 | 4 | 2 | 10 | 3 | 4 | 2 | 10
+cells the sum | 21 | 8 | 15 | 13 | 15 | 18 | 19 | 14
+cells ciphertext | V | I | P | N | P | S | T | O
+> Let's encrypt: send more. The keyword is deck, and we write it again and again under the text.
+row 1 @deck
+> Now every letter has its own key letter. Take their numbers.
+row 2 @letter
+row 3 @numbers
+> And add them. s is 18, d is 3, so together 21. That's a V.
+row 4 @add
+cell 5 1 @21
+cell 5 2 @21
+mark 5 2 good @V
+> In the same way, we get all the others. If a sum is bigger than 25, subtract 26.
+row 5 @others
+calc "C = (p + k) mod 26" "good" @subtract
+> Now look at the two e's. One became an I, and the other one an O. The same letter, two different results.
+mark 5 3 warn @I
+mark 5 9 warn @O
+light 5 @different
+
+# vigenere_cipher/2 table | The keyword repeats
+columns place | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9
+cells the key | d | e | c | d | e | c | d | e | c
+cells the text | r | e | d | a | n | d | r | e | d
+cells ciphertext | U | I | F | D | R | F | U | I | F
+> Is this cipher safe now? No, because the keyword repeats. Here is the text: red and red.
+row 1 @repeats
+row 2 @text
+> Both times, the word red meets the same key letters. So both times, it becomes UIF.
+row 3 @becomes
+mark 3 2 bad @UIF
+mark 3 8 bad @UIF
+> The attacker sees that. The distance is 6, so the keyword has 6 letters, or 3, or 2.
+calc "distance 6: the keyword has 2, 3 or 6 letters" "bad" @distance
+> Suppose it's 3. Then the letters 1, 4 and 7 all have the same shift. That's just a Caesar cipher, and we can count the letters again.
+light 3 @Suppose
+mark 1 2 warn @1
+mark 1 5 warn @4
+mark 1 8 warn @7
+calc "places 1, 4, 7: one Caesar cipher" "bad" @Caesar
+
+## table | Autokey: the text is the key
+columns | w | e | a | r | e | s | a | f | e
+cells the key | d | e | c | k | w | e | a | r | e
+cells from | word | word | word | word | text | text | text | text | text
+> How can we stop the repeating? With an autokey: after the keyword, the text itself becomes the key.
+cell 1 1 @autokey
+cell 1 2 @keyword
+cell 1 3 @keyword
+cell 1 4 @keyword
+cell 1 5 @keyword
+cell 2 2 @keyword+0.3
+cell 2 3 @keyword+0.3
+cell 2 4 @keyword+0.3
+cell 2 5 @keyword+0.3
+cell 1 6 @text
+cell 1 7 @text
+cell 1 8 @text
+cell 1 9 @text
+cell 1 10 @text
+cell 2 6 @key
+cell 2 7 @key
+cell 2 8 @key
+cell 2 9 @key
+cell 2 10 @key
+> Now nothing repeats. But the key is English, too. So many e's still meet many e's, and the attacker can use that.
+light 1 @repeats
+calc "text and key are both English: still not safe" "bad" @English
+
+# one_time_pad/0 table | One operation, there and back
+columns what | bits
+cells the text | 1 0 1 1 0 0 1 0
+cells the key | 1 1 0 1 0 1 0 0
+cells ciphertext: XOR | 0 1 1 0 0 1 1 0
+cells the key again | 1 1 0 1 0 1 0 0
+cells XOR again | 1 0 1 1 0 0 1 0
+> Computers don't have letters, they have bits. In 1918, Gilbert Vernam built a cipher for bits, with only one operation: XOR.
+row 1 @bits#2
+> XOR compares two bits. If they are equal, you get 0. If they are different, you get 1.
+row 2 @compares
+row 3 @different
+calc "equal: 0      different: 1" "good" @different
+> And why is it so practical? Do it a second time with the same key, and you have the text back.
+row 4 @second
+row 5 @back
+mark 5 2 good @back
+> Vernam's key was a long paper tape. But it was a circle, so after some time, the key came again. And we know from Vigenere what that means.
+light 2 @tape
+light 4 @again
+calc "a key that repeats can be found" "bad" @means
+
+# one_time_pad/2 board | Perfect, and nobody uses it
+box r .24 .12 620 120 | 1. real chance | millions of letters a day {"kind":"warn"}
+box d .76 .12 620 120 | 2. bring the key | as long as the message {"kind":"warn"}
+box q .76 .56 700 110 | a safe way? | then send the message there! {"kind":"bad","hidden":true}
+box h .24 .56 620 110 | a hotline | between two governments {"kind":"good","hidden":true}
+> If it's perfect, why doesn't everybody use it? There are two problems. The key must be really random.
+light r @random
+> A big company needs millions of random letters every day. It's hard to make so many.
+note r "where from?" "bad" @hard
+> And both sides need the key. For every message, a key that's just as long.
+light d @both
+note d "1 GB of film, 1 GB of key" "bad" @long
+> But if you have a safe way to send the key, then why don't you send the message that way?
+note d "" @safe
+show q @send#2
+arrow d q "" @send#2
+light d q @message
+> So it's only used for short messages that must be very, very safe. For example, on a hotline between two governments.
+show h @short
+light h @hotline
+
+# transposition_ciphers/4 board | Two weak ciphers make a strong one
+box s .2 .1 520 110 | substitution | hides which letter it was {"kind":"accent"}
+box t .8 .1 520 110 | transposition | hides where it stood {"kind":"warn"}
+box ss .2 .44 520 90 | 2 × substitution = 1 bigger one {"hidden":true}
+box tt .8 .44 520 90 | 2 × transposition = 1 bigger one {"hidden":true}
+box p .5 .78 900 110 | product cipher | one after the other: DES, AES {"kind":"good","hidden":true}
+> Replacing letters isn't safe, and moving letters isn't safe. The language always shows through.
+light s @Replacing
+light t @moving
+note s "count the letters" "bad" @language
+note t "look for pairs" "bad" @language+0.4
+> So why don't we use two ciphers, one after the other? Two substitutions are only one bigger substitution.
+note s "" @two
+note t "" @two
+show ss @bigger
+light s ss @bigger
+> And two transpositions are only one bigger transposition.
+show tt @bigger
+light t tt @bigger
+> But a substitution, and then a transposition: that's something new, and it's much harder to break.
+light s @substitution
+light s t @transposition
+show p @new
+arrow ss p "" @new
+arrow tt p "" @new
+light s t p @harder
+> This is a product cipher. DES and AES do exactly that, again and again.
+light p @product
+note p "round after round" "good" @again
+
+# steganography/0 board | Two ways to keep a secret
+box a .25 .1 640 110 | cryptography | you see it, but you can't read it {"kind":"accent"}
+box b .75 .1 640 110 | steganography | you don't even see it {"kind":"good"}
+box a1 .25 .42 640 100 | PHHW PH DW HLJKW {"hidden":true}
+box b1 .75 .42 640 100 | Meet every evening, take my easel. {"hidden":true,"size":32}
+box b2 .75 .76 640 100 | M e e t   m e {"kind":"warn","hidden":true}
+> Cryptography makes a message unreadable. But everybody sees at once that there is a secret.
+light a @Cryptography
+show a1 @sees
+light a a1 @sees
+note a1 "aha, a secret!" "bad" @secret
+> Steganography hides that there is a message at all. This looks like a normal sentence.
+light b @Steganography
+show b1 @looks
+light b b1 @normal
+note b1 "how boring" "good" @sentence
+> But take the first letter of every word. M, e, e, t, m, e: meet me.
+note b1 "" @first
+show b2 @M
+arrow b1 b2 "" @M
+light b1 b2 @meet
+
+# steganography/1 table | Four old tricks
+columns the trick | what you do | how you see it
+cells marked letters | write over some letters with a pencil | hold it at an angle to the light
+cells invisible ink | write with lemon juice | warm it up
+cells pin holes | tiny holes on some letters | hold it in front of a light
+cells correction ribbon | type between the lines | only under a strong light
+> People had clever tricks for this. You write over some letters with a pencil, and you only see it when the light comes from the side.
+cell 1 1 @tricks
+cell 1 2 @pencil
+cell 1 3 @light
+> Or you use invisible ink, for example lemon juice. When it gets warm, the text appears.
+cell 2 1 @invisible
+cell 2 2 @lemon
+cell 2 3 @warm
+> You can make tiny holes on some letters with a pin. Hold the paper in front of a lamp, and you see them.
+cell 3 1 @holes
+cell 3 2 @pin
+cell 3 3 @lamp
+> And with the correction ribbon of an old typewriter, you can type between the lines. Only a strong light shows it.
+cell 4 1 @ribbon
+cell 4 2 @between
+cell 4 3 @strong
+
+# steganography/2 table | A letter inside a photo
+columns the pixel | before | your bit | after
+cells red: 200 | 1100 1000 | 1 | 1100 1001
+cells green: 143 | 1000 1111 | 0 | 1000 1110
+cells blue: 58 | 0011 1010 | 1 | 0011 1011
+> Today, we use photos. Every pixel has three numbers: red, green and blue.
+cell 1 1 @red
+cell 2 1 @green
+cell 3 1 @blue
+cell 1 2 @blue+0.3
+cell 2 2 @blue+0.5
+cell 3 2 @blue+0.7
+> Now put one bit of your message into the last bit of each number.
+cell 1 3 @one
+cell 2 3 @message
+cell 3 3 @last
+cell 1 4 @last+0.4
+cell 2 4 @last+0.6
+cell 3 4 @last+0.8
+mark 1 4 good @number
+> 200 becomes 201. No eye in the world can see that.
+light 1 @200
+calc "200 → 201: nobody sees it" "good" @eye
+> A photo with a million pixels has room for three million bits. That's a whole book.
+calc "1,000,000 pixels = 3,000,000 bits" "good" @three
+
+# steganography/3 board | Is it a good idea?
+box g .25 .1 640 120 | the good side | nobody knows that you talk in secret {"kind":"good"}
+box b .75 .1 640 120 | the bad side | a lot of data for a few bits {"kind":"bad"}
+box e .25 .5 640 110 | encryption says: | "this is important!" {"hidden":true,"kind":"warn"}
+box w .75 .5 640 110 | trick known = worthless {"hidden":true}
+box t .5 .84 900 90 | first encrypt it, then hide it {"hidden":true,"kind":"accent"}
+> The good side: it's for people who are in danger if somebody finds out that they talk in secret at all.
+light g @good
+note g "nobody asks any questions" "good" @secret
+> Encryption can't do that. It tells everybody: look, this is important, and somebody has something to hide.
+note g "" @Encryption
+show e @tells
+light e @important
+> The bad side: you need a lot of data to hide only a few bits.
+light b @bad
+note b "8 bits of photo for 1 bit" "warn" @few
+> And as soon as somebody knows the trick, it's worthless.
+note b "" @soon
+show w @knows
+light b w @worthless
+> So do both. First encrypt it, and then hide it. Whoever finds it still can't read it.
+show t @encrypt
+light t @hide
+note t "found, but unreadable" "good" @finds

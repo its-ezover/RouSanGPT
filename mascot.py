@@ -1,18 +1,17 @@
-"""The talking mascot in the videos (plan phase D).
+"""The talking mascot in the saved videos: Packo, a data packet that became a teacher. (The live
+lessons draw it themselves, web/player/mascot.js; the same drawing made these pictures.)
 
-The pictures are in assets/mascot/: 600 x 600 transparent PNGs, stacked arm -> body ->
-face -> brows -> mouth -> effects, described by mascot.json (made by art/mascot_art.py,
-a placeholder: replace the PNGs with your own drawing, same names and size).
+assets/mascot/<look>.webp is one sheet for each look with every pose, mascot.json says where each
+one is (both made by art/make_mascot.py).
 
-For each scene the mascot is drawn on a small strip (STRIP x STRIP pixels, 12 pictures
-a second) that FFmpeg lays over the bottom-right corner of the scene (overlay filter),
-instead of redrawing whole frames:
-- D1: the mouth follows the loudness of the narration (closed, half, open), the
-  antenna glows and it bobs 4 px while talking, it blinks every 3 to 5 seconds, and
-  its mood (calm, happy, thinking, surprised, nervous, proud) follows the beats.
-  In the Light video quality it only blinks.
-- D2: while a pointer is shown, the arm points (up-left or left), the eyes look at the
-  target, and the arrow starts at the hand (hand_tip).
+For each scene the mascot is drawn on a small strip (STRIP x STRIP pixels, 12 pictures a second)
+that FFmpeg lays over the bottom-right corner of the scene (overlay filter), instead of redrawing
+whole frames:
+- its mouth follows the loudness of the narration (closed, half, open), its header lights up and it
+  bobs 4 px while talking, it blinks every 3 to 5 seconds, and its mood (calm, happy, thinking,
+  surprised, nervous, proud) follows the beats. In the Light video quality it only blinks.
+- while a pointer is shown, it looks and points there (up-left or left), and the arrow starts at its
+  hand (hand_tip).
 """
 import json
 import random
@@ -23,6 +22,7 @@ import numpy as np
 from PIL import Image
 
 import binaries
+import looks
 import settings
 from app_paths import CODE_DIR
 
@@ -41,11 +41,7 @@ def info():
 def available():
     """True when the mascot's pictures are there (the videos work without them)."""
     try:
-        data = info()
-        names = ["body", data["blink"], data["talking_extra"], *data["arms"], *data["mouths"].values()]
-        for mood in data["moods"].values():
-            names += [mood["face"], mood["brows"], *mood["fx"]]
-        return all((FOLDER / f"{n}.png").is_file() for n in names)
+        return all((FOLDER / f"{look}.webp").is_file() for look in info()["looks"])
     except (OSError, ValueError, KeyError):
         return False
 
@@ -55,10 +51,6 @@ def enabled():
     return settings.mascot() and available()
 
 
-def size():
-    return int(info().get("video_height_px", 200))
-
-
 def place():
     """Where the strip's top-left corner is in the video: bottom-right, the mascot's
     feet just above the bottom edge."""
@@ -66,71 +58,47 @@ def place():
 
 
 def _offset():
-    """Where the 600 x 600 canvas (shrunk to size()) sits inside the strip."""
-    return (STRIP - size()) // 2, STRIP - size() - 4
+    """The corner of the strip that slides and pictures leave free (it only reaches out of it to point)."""
+    return 30, 56
 
 
-@lru_cache(maxsize=64)
-def _layer(name):
-    img = Image.open(FOLDER / f"{name}.png").convert("RGBA")
-    return img.resize((size(), size()), Image.Resampling.LANCZOS)
+@lru_cache(maxsize=2)
+def _sheet(look):
+    data = info()
+    return Image.open(FOLDER / f"{look if look in data['looks'] else data['looks'][0]}.webp").convert("RGBA")
 
 
 @lru_cache(maxsize=512)
-def picture(mood="calm", mouth="closed", arm="arm_rest", blink=False, talking=False, look=(0, 0), bob=0):
-    """The mascot on its strip (RGBA, STRIP x STRIP)."""
+def _picture(look, mood, mouth, arm, blink, bob):
     data = info()
-    m = data["moods"].get(mood, data["moods"]["calm"])
-    scale = size() / data["canvas"]
-    shift = (int(round(look[0] * scale)), int(round(look[1] * scale)))
-    canvas = Image.new("RGBA", (size(), size()), (0, 0, 0, 0))
-    if talking:
-        canvas.alpha_composite(_layer(data["talking_extra"]))
-    canvas.alpha_composite(_layer(arm))
-    canvas.alpha_composite(_layer("body"))
-    canvas.alpha_composite(_layer(data["blink"] if blink else m["face"]), dest=(max(0, shift[0]), max(0, shift[1])),
-                           source=(max(0, -shift[0]), max(0, -shift[1])))
-    canvas.alpha_composite(_layer(m["brows"]), dest=(max(0, shift[0]), max(0, shift[1])),
-                           source=(max(0, -shift[0]), max(0, -shift[1])))
-    canvas.alpha_composite(_layer(data["mouths"][mouth]))
-    for name in m["fx"]:
-        canvas.alpha_composite(_layer(name))
+    (w, h), (x, y), moods, arms, mouths = data["cell"], data["at"], data["moods"], data["arms"], data["mouths"]
+    n = ((moods.index(mood if mood in moods else moods[0]) * len(arms) + arms.index(arm)) * len(mouths)
+         + mouths.index(mouth)) * 2 + int(blink)
+    column, row = n % data["columns"], n // data["columns"]
     strip = Image.new("RGBA", (STRIP, STRIP), (0, 0, 0, 0))
-    ox, oy = _offset()
-    strip.alpha_composite(canvas, (ox, oy + bob))
+    strip.paste(_sheet(look).crop((column * w, row * h, column * w + w, row * h + h)), (x, y + bob))
     return strip
+
+
+def picture(mood="calm", mouth="closed", arm="arm_rest", blink=False, bob=0):
+    """The mascot on its strip (RGBA, STRIP x STRIP), in the app's look."""
+    return _picture(looks.current(), mood, mouth, arm, blink, bob)
 
 
 def hand_tip(arm, bob=0):
     """Where the pointing finger is, in video pixels (None for the resting arm)."""
-    tip = info()["anchors"]["hand_tip"].get(arm)
+    tip = info()["hand_tip"].get(arm)
     if not tip:
         return None
-    scale = size() / info()["canvas"]
     x0, y0 = place()
-    ox, oy = _offset()
-    return x0 + ox + tip[0] * scale, y0 + oy + bob + tip[1] * scale
+    return x0 + tip[0], y0 + bob + tip[1]
 
 
 def arm_for(target):
     """point_left when the target is about level with the shoulder, else point_up_left."""
-    sx, sy = info()["anchors"]["shoulder"]
-    scale = size() / info()["canvas"]
-    x0, y0 = place()
-    ox, oy = _offset()
-    shoulder = (x0 + ox + sx * scale, y0 + oy + sy * scale)
-    dx, dy = target[0] - shoulder[0], target[1] - shoulder[1]
+    (sx, sy), (x0, y0) = info()["shoulder"], place()
+    dx, dy = target[0] - x0 - sx, target[1] - y0 - sy
     return "point_left" if dx < 0 and abs(dy) < abs(dx) * 0.25 else "point_up_left"
-
-
-def look_toward(target):
-    """The eyes' shift (in 600-canvas pixels) toward a point in the video."""
-    shift = int(info().get("look_shift_px", 8))
-    x0, y0 = place()
-    cx, cy = x0 + STRIP / 2, y0 + STRIP / 2
-    dx, dy = target[0] - cx, target[1] - cy
-    length = max(1.0, (dx * dx + dy * dy) ** 0.5)
-    return int(round(shift * dx / length)), int(round(shift * dy / length))
 
 
 def loudness(mp3, fps=FPS):
@@ -179,8 +147,7 @@ class Timeline:
     def state(self, t):
         n = min(int(t * FPS), self.count - 1)
         target = self.pointing(t) if self.pointing else None
-        return (self.mood_at(t), self.mouths[n], arm_for(target) if target else "arm_rest", n in self.blinks,
-                self.mouths[n] != "closed", look_toward(target) if target else (0, 0), self.bob(t))
+        return self.mood_at(t), self.mouths[n], arm_for(target) if target else "arm_rest", n in self.blinks, self.bob(t)
 
     def hand(self, t, box=None):
         """Where an arrow starts at time t: the pointing hand (plan D2)."""

@@ -12,7 +12,11 @@
   "scenes": [
     {
       "title": "What RSA does",
-      "slides": [],
+      "slides": [
+        "Ch09-Public-Key Cryptography and RSA.pdf#18",
+        "Ch09-Public-Key Cryptography and RSA.pdf#19",
+        "Ch09-Public-Key Cryptography and RSA.pdf#20"
+      ],
       "picture": "anim_message_exchange:rsa_padlock",
       "inputs": [],
       "calculator": "",
@@ -33,7 +37,10 @@
     },
     {
       "title": "Making n and phi(n)",
-      "slides": [],
+      "slides": [
+        "Ch09-Public-Key Cryptography and RSA.pdf#21",
+        "Ch09-Public-Key Cryptography and RSA.pdf#22"
+      ],
       "picture": "none",
       "inputs": [],
       "calculator": "rsa",
@@ -60,7 +67,9 @@
     },
     {
       "title": "Choosing e and finding d",
-      "slides": [],
+      "slides": [
+        "Ch09-Public-Key Cryptography and RSA.pdf#22"
+      ],
       "picture": "anim_explainer:modular_inverse",
       "inputs": [
         "{e}",
@@ -97,7 +106,9 @@
     },
     {
       "title": "Encrypting m = {m}",
-      "slides": [],
+      "slides": [
+        "Ch09-Public-Key Cryptography and RSA.pdf#22"
+      ],
       "picture": "anim_explainer:modular_power",
       "inputs": [
         "{m}",
@@ -122,7 +133,9 @@
     },
     {
       "title": "Decrypting c = {c}",
-      "slides": [],
+      "slides": [
+        "Ch09-Public-Key Cryptography and RSA.pdf#22"
+      ],
       "picture": "anim_explainer:modular_power",
       "inputs": [
         "{c}",
@@ -150,6 +163,38 @@
         "The original message {m} comes back"
       ],
       "narration": "To decrypt, the owner uses the private key ({d}, {n}): m = c to the power d, mod n. Here that is {c} to the power {d}, mod {n}. Why does this give back the message? Because e and d undo each other modulo phi(n), so raising to e and then to d leads back to m, for every message smaller than n. The table again squares and multiplies, bit by bit. The result of {c} to the power {d}, mod {n}, is {m}: the original message comes back."
+    },
+    {
+      "title": "The example of your slides: 88",
+      "slides": [
+        "Ch09-Public-Key Cryptography and RSA.pdf#23"
+      ],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [
+        "p = 17, q = 11: n = 187, φ(n) = 160",
+        "e = 7, d = 23, because 7 · 23 = 161",
+        "88^7 mod 187 = 11, and 11^23 mod 187 = 88"
+      ],
+      "narration": "Your slides use p = 17 and q = 11. So n = 17 · 11 = 187, and φ(n) = 16 · 10 = 160. With e = 7, the private key is d = 23, because 7 · 23 = 161 = 160 + 1. Now we encrypt the message 88. 88^7 is a huge number, so we go step by step. 7 is 4 + 2 + 1. 88^2 = 7744, and that is 77 modulo 187. 88^4 = 77^2 = 5929, and that is 132. Now multiply the three: 88 · 77 = 6776, that is 44, and 44 · 132 = 5808, that is 11. So the ciphertext is 11. To decrypt, you calculate 11^23 mod 187 in the same way, with 23 = 16 + 4 + 2 + 1, and 88 comes back."
+    },
+    {
+      "title": "A long message: block by block",
+      "slides": [
+        "Ch09-Public-Key Cryptography and RSA.pdf#24"
+      ],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [
+        "Every letter gets a number with two digits",
+        "Two letters make one block",
+        "Every block must be smaller than n"
+      ],
+      "narration": "RSA only encrypts numbers that are smaller than n. So what do we do with a whole sentence? Your slide takes \"How are you?\". Every letter gets a number with two digits: H is 33, o is 14, w is 22, and so on. Two letters together make one block: 3314, then 2262, then 0017. Here, n = 73 · 151 = 11023, so every block of four digits is smaller than n. Each block is encrypted alone, with e = 11. The first one becomes 3314^11 mod 11023 = 10260. The receiver decrypts each block with d = 5891, and turns the digits back into letters. In real life, nobody does it like that. RSA is far too slow for a long text. It only encrypts a short key for AES, and AES encrypts the text."
     },
     {
       "title": "Summary: RSA",

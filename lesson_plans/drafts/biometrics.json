@@ -1,0 +1,136 @@
+{
+ "topic": "Biometrics: you are your key",
+ "video_title": "Biometrics: you are your key",
+ "aliases": [
+  "biometric",
+  "fraud rate",
+  "insult rate",
+  "equal error rate",
+  "EER",
+  "enrollment",
+  "recognition phase",
+  "identification vs authentication",
+  "ideal biometric"
+ ],
+ "chapter": 13,
+ "course": "Cryptography",
+ "map_id": "biometrics",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "You are your key",
+   "slides": [
+    "Ch13_AccessControlmodified.pdf#28",
+    "Ch13_AccessControlmodified.pdf#29"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Fingerprint, face, voice, iris",
+    "The way you write or walk"
+   ],
+   "narration": "A password can be forgotten, and a card can be lost. But you always have your finger with you. A biometric is something that you are: your fingerprint, your face, your voice, the iris of your eye, or even the way you walk. The security expert Bruce Schneier says it in four words: \"You are your key.\" It could be better than a password. But it must also be cheap and reliable, and that is not so easy."
+  },
+  {
+   "title": "What would a perfect one look like?",
+   "slides": [
+    "Ch13_AccessControlmodified.pdf#30"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Universal: everybody has it",
+    "Distinguishing: no two people have the same",
+    "Permanent: it never changes",
+    "Collectable: it is easy to measure"
+   ],
+   "narration": "A perfect biometric has four properties. It is universal: everybody has it. It is distinguishing: it is different for every person. It is permanent: it stays the same for the whole life. And it is collectable: a machine can measure it easily. In reality, no biometric is perfect. Some people have fingerprints that no machine can read, a voice changes with a cold, and no measurement is 100 % certain. It should also be safe and easy to use."
+  },
+  {
+   "title": "Learn once, recognise every day",
+   "slides": [
+    "Ch13_AccessControlmodified.pdf#32",
+    "Ch13_AccessControlmodified.pdf#33"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Enrolment: careful, may be slow",
+    "Recognition: quick and simple"
+   ],
+   "narration": "There are two phases. In the first one, the enrolment, the system gets to know you. It measures your finger, maybe several times, and saves the result in a database. That may take a while, but it has to be exact, because every mistake stays there for years. In the second phase, the recognition, you stand at the door. Now it must be quick and simple, and still exact enough. It helps that you want to get in. You hold your finger still. A thief at the airport, who is afraid of the camera, doesn't do that."
+  },
+  {
+   "title": "One to one, or one to many",
+   "slides": [
+    "Ch13_AccessControlmodified.pdf#31"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Authentication: are you Sara? One comparison",
+    "Identification: who are you? Many comparisons"
+   ],
+   "narration": "There are two different questions. Authentication: you say \"I am Sara\", and the system compares your finger with only one entry, Sara's. That is one to one, like the fingerprint reader of your phone. Identification: the police find a fingerprint, and compare it with millions in a database. That is one to many. It is much harder, because with so many comparisons, some will fit by chance."
+  },
+  {
+   "title": "Two kinds of mistakes",
+   "slides": [
+    "Ch13_AccessControlmodified.pdf#34"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Fraud: Trudy gets in as Alice",
+    "Insult: Alice doesn't get in",
+    "Equal error rate: both are the same"
+   ],
+   "narration": "A finger never looks exactly the same twice, so the system has to decide: is it similar enough? It can be wrong in two ways. Fraud: Trudy is accepted as Alice. Insult: Alice is not accepted, although she is Alice. If you demand a fit of 99 %, there is hardly any fraud, but a lot of insult. If 30 % is enough, nobody is insulted, but Trudy gets in. If one rate goes down, the other one goes up. At one point, both are the same. This is the equal error rate, in short EER. It is a fair number to compare two systems: the smaller, the better."
+  },
+  {
+   "title": "What can still go wrong",
+   "slides": [
+    "Ch13_AccessControlmodified.pdf#48"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "You leave your fingerprint everywhere",
+    "You can't get a new finger"
+   ],
+   "narration": "Biometrics are hard to forge, but not impossible. You leave your fingerprint on every glass. Somebody can take a photo of your eye. Or he doesn't touch you at all, and attacks the software and the database behind the reader. And then there is the worst question: what do you do when your fingerprint is stolen? A password is changed in a minute. But you only have ten fingers."
+  },
+  {
+   "title": "Summary: Biometrics",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Perfect would be: universal, distinguishing, permanent and collectable.",
+    "Authentication compares one to one. Identification compares one to many.",
+    "Fraud: the wrong person gets in. Insult: the right person stays out.",
+    "The equal error rate compares two systems."
+   ],
+   "narration": "A biometric is easy to carry, and impossible to replace."
+  }
+ ],
+ "pause_question": {
+  "question": "A door with a voice check now demands a better fit than before. What happens to the fraud rate and the insult rate?",
+  "answer": "The fraud rate goes down, because it is harder for a stranger. But the insult rate goes up, because the right person is rejected more often."
+ }
+}

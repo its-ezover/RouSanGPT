@@ -45,6 +45,7 @@ from typing import Any
 from pydantic import BaseModel
 
 import app_paths
+import courses
 import slide_images
 
 PLANS_DIR = app_paths.CODE_DIR / "lesson_plans"
@@ -66,6 +67,8 @@ class PlanScene(BaseModel):
     bullets: list[str] = []            # (with a written narration: its bullets)
     points: list[str] = []             # (with a written narration, on a slide) what each sentence points at: words of
                                        # a line ("ACKnum=34", "Seq=92#2": the second such line), "-" nothing, "" the app finds it
+    steps: list[str] = []              # practical work: what to do, one step after the other
+    code: list[str] = []               # and what to type: "$ command", "> a line of Python", "| what the computer answers"
 
 
 class Prediction(BaseModel):
@@ -124,14 +127,34 @@ def load(path):
         return None
 
 
-def all_plans(drafts=True):
-    """[(file, plan, "reviewed" or "draft")] of every readable plan."""
+_read = (None, [])                # (what the folders looked like, the plans that were read then)
+
+
+def _mark():
+    """Name, time and size of every plan file: when it is the same as last time, no file has changed."""
     out = []
-    for f in _files(drafts):
-        plan = load(f)
-        if plan:
-            out.append((f, plan, "reviewed" if f.parent == PLANS_DIR else "draft"))
+    for folder in (PLANS_DIR, DRAFTS_DIR, AUTO_DIR):
+        try:
+            with os.scandir(folder) as files:
+                out += [(f.path, (s := f.stat()).st_mtime_ns, s.st_size) for f in files if f.name.endswith(".json")]
+        except OSError:                                        # (there is no such folder yet)
+            pass
     return out
+
+
+def all_plans(drafts=True):
+    """[(file, plan, "reviewed" or "draft")] of every readable plan. The files are read again only after a change:
+    the course guide asks for every topic, and reading 170 files each time took seconds. Nobody may change a plan
+    that came from here (model_copy makes another one)."""
+    global _read
+    mark = _mark()
+    if mark != _read[0]:
+        plans = ((f, load(f)) for f in _files(True))
+        found = [(f, plan, "reviewed" if f.parent == PLANS_DIR else "draft") for f, plan in plans if plan]
+        have = {plan.map_id or f.stem for f, plan, _ in found}
+        found += [(f, plan, "draft") for f, text in courses.plans() if f.stem not in have and (plan := LessonPlan.model_validate_json(text))]
+        _read = (mark, found)
+    return [p for p in _read[1] if drafts or p[2] == "reviewed"]
 
 
 def _norm(text):
@@ -250,7 +273,7 @@ def _on_this_computer(name, scene):
     start, so each comes with its sentence (else all came at once, and nothing was pointed at)."""
     folder = slide_images.MATERIALS
     return not scene.bullets or (folder / name).exists() or \
-        not any(f.suffix.lower() in (".pptx", ".pdf") for f in folder.glob("*"))
+        not any(f.suffix.lower() in slide_images.PICTURED for f in folder.glob("*"))
 
 
 def picture_fields(scene, values, request=""):

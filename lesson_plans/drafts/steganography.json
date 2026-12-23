@@ -1,0 +1,104 @@
+{
+ "topic": "Steganography: hide that there is a message",
+ "video_title": "Steganography: hide that there is a message",
+ "aliases": [
+  "steganography",
+  "hidden message",
+  "invisible ink",
+  "pin punctures",
+  "character marking",
+  "hide a message in a picture"
+ ],
+ "chapter": 3,
+ "course": "Cryptography",
+ "map_id": "steganography",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "Two ways to keep a secret",
+   "slides": [
+    "Ch03-Classical Cryptosystems.pptx#46"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Cryptography makes the message unreadable",
+    "Steganography hides that there is a message"
+   ],
+   "narration": "There are two ways to protect a message. Cryptography makes it unreadable: everybody sees that there is something, but nobody understands it. Steganography is different. It conceals the existence of the message. A normal letter lies on the table, and nobody even thinks of looking for a second message in it. A simple example: take the first letter of every word, and they form the secret text."
+  },
+  {
+   "title": "Four old tricks",
+   "slides": [
+    "Ch03-Classical Cryptosystems.pptx#47"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Character marking: pencil that shines at an angle",
+    "Invisible ink: heat brings it back",
+    "Pin punctures: tiny holes over the letters",
+    "Typewriter correction ribbon between the lines"
+   ],
+   "narration": "People have used clever tricks for this. Character marking: some letters of a printed text are written over with a pencil. You only see the marks when you hold the paper at an angle to a bright light. Invisible ink: some liquids leave no trace, until heat or a chemical is applied to the paper. Pin punctures: tiny holes on certain letters, which you only see when you hold the paper up in front of a light. And the correction ribbon of a typewriter: text between the lines, which is visible only under a strong light."
+  },
+  {
+   "title": "In a picture today",
+   "slides": [
+    "Ch03-Classical Cryptosystems.pptx#46",
+    "Ch03-Classical Cryptosystems.pptx#47"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Every pixel has numbers for its colours",
+    "The last bit of a number is almost invisible",
+    "A photo can carry a whole letter"
+   ],
+   "narration": "Today, the paper is a photo. Every pixel has three numbers for red, green and blue, from 0 to 255. If you change only the last bit of a number, for example from 200 to 201, no eye can see the difference. So in each of these last bits, you can hide one bit of your message. A photo with a million pixels has room for three million bits, which is more than 300 kilobytes of text."
+  },
+  {
+   "title": "Good and bad sides",
+   "slides": [
+    "Ch03-Classical Cryptosystems.pptx#48"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Bad: a lot of overhead for a few bits",
+    "Bad: once the trick is known, it is worthless",
+    "Better: encrypt first, then hide",
+    "Good: nobody sees that two people talk in secret"
+   ],
+   "narration": "Steganography has drawbacks. It requires a lot of overhead to hide a relatively few bits of information. And once the system is discovered, it becomes virtually worthless. You can repair that a little: first encrypt the message, and then hide it. The advantage: it can be used by parties who have something to lose if somebody finds out that they communicate in secret at all. Encryption flags traffic as important or secret, and it may show that the sender or the receiver has something to hide."
+  },
+  {
+   "title": "Summary: steganography",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Cryptography hides the meaning, steganography hides the message itself.",
+    "Old tricks: marked letters, invisible ink, pin holes, correction ribbon.",
+    "A lot of space for a few bits, and worthless once it is known.",
+    "Encrypt first, then hide."
+   ],
+   "narration": "Steganography hides that there is a message at all. It needs a lot of space for a few bits, and it's worthless once somebody knows the trick. The best way is to encrypt first, and then to hide."
+  }
+ ],
+ "pause_question": {
+  "question": "Why should you encrypt a message before you hide it in a picture?",
+  "answer": "If somebody finds the hidden bits, he still can't read them. Hiding alone is worth nothing once the trick is known."
+ }
+}

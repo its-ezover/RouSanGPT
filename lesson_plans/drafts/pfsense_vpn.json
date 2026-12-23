@@ -1,0 +1,138 @@
+{
+ "topic": "Your own VPN with pfSense and OpenVPN",
+ "video_title": "Your own VPN with pfSense and OpenVPN",
+ "aliases": [
+  "pfsense",
+  "openvpn",
+  "vpn lab",
+  "openvpn wizard",
+  "client export",
+  "tunnel network",
+  "remote access vpn lab",
+  "pfsense firewall",
+  "ipsec lab"
+ ],
+ "chapter": 4,
+ "course": "Network Security Lab",
+ "map_id": "pfsense_vpn",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "Work from home, as if you were there",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The office has a private network",
+    "You sit at home, behind the Internet"
+   ],
+   "narration": "Your files lie on a server in the office. Its address is 192.168.1.10, and nobody on the Internet can reach it. That's good. But today you work from home. You could open the server for the whole world, and then the whole world knocks. Or you build a tunnel. Then your laptop is in the office, although you sit in the kitchen."
+  },
+  {
+   "title": "What the firewall does here",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "WAN: the side of the Internet",
+    "LAN: the side of the office",
+    "A third door: the tunnel"
+   ],
+   "narration": "The program pfSense makes a firewall out of an ordinary computer. It is free, and it runs in a virtual machine. It has two network cards. WAN looks at the Internet, and LAN looks at the office. The VPN adds a third door that exists only in software. Whoever comes through it has shown a certificate and a password before."
+  },
+  {
+   "title": "Three networks, three addresses",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Office: 192.168.1.0/24",
+    "Tunnel: 10.0.8.0/24",
+    "They must never overlap"
+   ],
+   "narration": "Most mistakes in this lab are mistakes with addresses. The office has 192.168.1.0/24. The tunnel needs a network of its own, for example 10.0.8.0/24, and your laptop gets one address of it. And be careful at home: many home routers also use 192.168.1.0. Then your laptop looks for the server in your kitchen, and never sends the packet into the tunnel."
+  },
+  {
+   "title": "In the lab: build the server",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The wizard asks for everything in the right order"
+   ],
+   "narration": "Read the page before you press Next. Everything that it asks, you know from the lecture: who signs, who is who, and which cipher is used.",
+   "steps": [
+    "Make a virtual machine with two network cards. The first one is WAN (NAT), the second one LAN (internal network). Install pfSense.",
+    "Put a second machine into the internal network. It gets its address from pfSense. Open the web page of pfSense there, and change the password at once.",
+    "Open VPN, OpenVPN, Wizards. Choose local users.",
+    "Make a certificate authority, and then a certificate for the server.",
+    "Tunnel network: 10.0.8.0/24. Local network: 192.168.1.0/24.",
+    "Let the wizard make both firewall rules. One lets the VPN in on WAN, the other one lets the traffic out of the tunnel.",
+    "Under System, User Manager, add a user, and make a certificate for him."
+   ]
+  },
+  {
+   "title": "In the lab: connect, and prove it",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The package openvpn-client-export makes the file",
+    "Prove it with ping and with Wireshark"
+   ],
+   "narration": "The file has the key of the user in it. Whoever has it, has half of what he needs to get in. So don't send it by e-mail.",
+   "steps": [
+    "Install the package openvpn-client-export with the package manager. It makes one file with all settings for your user.",
+    "Bring the file to a third machine on the WAN side, and connect with OpenVPN.",
+    "Look at the addresses of this machine. There is a new one, from 10.0.8.0/24.",
+    "Ping the machine in the office. Now switch the VPN off, and ping again.",
+    "Start Wireshark on the WAN side. You see only packets to UDP port 1194. You can't see the ping any more.",
+    "Take away the user's certificate (System, Certificates, Revocation), and give the list to the server. He can't come in any more."
+   ]
+  },
+  {
+   "title": "It doesn't connect?",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "No answer at all: the rule on WAN, or the address",
+    "Connected, but no ping: the rule in the tunnel, or a route",
+    "Certificate not accepted: look at the clock"
+   ],
+   "narration": "Go from the outside to the inside. Does nothing answer at all? Then look at the rule on WAN, and at the address in the file. Is it connected, but no ping comes back? Then the tunnel rule is missing, or both networks have the same numbers, or the firewall of the Windows machine throws the ping away. Does it complain about the certificate? Then look at the clock. A certificate from tomorrow isn't valid today."
+  },
+  {
+   "title": "Summary: a third door",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "A VPN brings you into the office without opening the office.",
+    "The tunnel has its own network, and no numbers may overlap.",
+    "First the certificates, then the tunnel, then the rules.",
+    "Outside, you see only encrypted packets to one port."
+   ],
+   "narration": "You made the certificates yourself, you built the tunnel, and you proved with Wireshark that nobody can read it."
+  }
+ ],
+ "pause_question": {
+  "question": "Your VPN says \"connected\", but you can't reach 192.168.1.10. Your home router also uses 192.168.1.0/24. What happens?",
+  "answer": "Your laptop believes that 192.168.1.10 is in your own home, so it looks for it there and never sends the packet into the tunnel. One of the two networks needs other addresses."
+ }
+}

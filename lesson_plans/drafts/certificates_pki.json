@@ -1,0 +1,110 @@
+{
+ "topic": "Certificates: whose key is this?",
+ "video_title": "Certificates: whose key is this?",
+ "aliases": [
+  "public key infrastructure",
+  "PKI",
+  "X.509",
+  "certificate authority",
+  "CA",
+  "certificate chain",
+  "root certificate",
+  "intermediate certificate",
+  "revocation",
+  "OCSP",
+  "let's encrypt"
+ ],
+ "chapter": 15,
+ "course": "Network Security",
+ "map_id": "certificates_pki",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "A passport for a public key",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "A name, a public key, and a signature",
+    "The signature comes from an authority"
+   ],
+   "narration": "Your browser gets a public key from bank.example. Is it really from the bank? You can't call every website and ask. So the key comes with a passport, the certificate. In it stand the name, the public key, and until when it is valid. And at the end stands the signature of an authority that has checked this. It is called a CA, a certificate authority."
+  },
+  {
+   "title": "The chain of trust",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The website's certificate is signed by an intermediate CA",
+    "That one is signed by a root CA",
+    "The root is already in your computer"
+   ],
+   "narration": "And who guarantees for the CA? Another CA. So there is a chain. The certificate of the bank was signed by an intermediate CA, and that one was signed by a root CA. At the root, the chain ends: it signed itself. Why do you believe it? Because it is already in your computer. Your browser came with a list of more than a hundred roots. For every website, it follows the chain until it reaches one of them."
+  },
+  {
+   "title": "What the browser checks",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Is the name right?",
+    "Is it still valid?",
+    "Does every signature fit?"
+   ],
+   "narration": "Your browser asks some questions. Does the name in the certificate fit the address that you typed? Is today between the two dates? Does every signature in the chain fit, up to a known root? And was the certificate called back? If one answer is no, you see the big warning. Don't click it away: this is the moment when somebody could be sitting in the middle."
+  },
+  {
+   "title": "When a key is stolen",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Revoke: call the certificate back",
+    "Today they live only a short time"
+   ],
+   "narration": "If the private key of a website is stolen, its certificate has to be called back. The CA puts it on a list, or answers questions about it. But many browsers don't look at this every time, because it takes too long. So another idea won: certificates that live only a short time. After some weeks they are worthless anyway, and a program gets a new one by itself."
+  },
+  {
+   "title": "The weak point",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Every CA can sign for every name",
+    "Public logs show every certificate"
+   ],
+   "narration": "A weak point stays. Every CA in the list can sign a certificate for every name in the world. If one of them is broken into, there are false passports. That happened in 2011, with a CA in the Netherlands called DigiNotar. Today, every new certificate must stand in a public log. So the owner of a name can see when somebody else gets a certificate for it."
+  },
+  {
+   "title": "Summary: Certificates",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "A certificate connects a name with a public key.",
+    "A CA signs it. The chain ends at a root in your computer.",
+    "The browser checks the name, the dates and the signatures.",
+    "It says who it is, not if he is honest."
+   ],
+   "narration": "Trust has to begin somewhere: here, it begins with the list in your computer."
+  }
+ ],
+ "pause_question": {
+  "question": "A false shop has a valid certificate for its own name. Does the lock in the browser mean that the shop is honest?",
+  "answer": "No. It only means that you are really connected with the name in the address bar. Read the name carefully."
+ }
+}

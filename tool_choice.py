@@ -58,7 +58,7 @@ def asked():
 # ---------------------------------------------------------------- a tool is clearly needed
 
 _ANIMATIONS = {"animate_explainer", "animate_message_exchange", "animate_packet_flow", "animate_sliding_window",
-               "animate_dijkstra", "create_video"}
+               "animate_dijkstra", "show_animation", "create_video"}
 _VIDEOS = {"create_video", "make_video_from_plan", "change_video_plan", "redo_scene"}
 _DRAWINGS = {"draw_explainer", "draw_sequence_diagram", "draw_topology", "draw_packet_header"}
 _NEEDED = [(re.compile(pattern, re.I if flags else 0), tools) for pattern, flags, tools in [

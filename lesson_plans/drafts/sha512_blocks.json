@@ -1,0 +1,119 @@
+{
+ "topic": "SHA-512: padding and blocks",
+ "video_title": "SHA-512: padding and blocks",
+ "aliases": [
+  "SHA-512",
+  "padding of SHA-512",
+  "how many padding bits",
+  "message digest generation",
+  "digest initialization",
+  "80 rounds",
+  "K constants"
+ ],
+ "chapter": 11,
+ "course": "Cryptography",
+ "map_id": "sha512_blocks",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "Fill the message up",
+   "slides": [
+    "Ch11-Cryptographic Hash Functions.pdf#24",
+    "Ch11-Cryptographic Hash Functions.pdf#25"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "First a 1, then zeros",
+    "128 bits for the length",
+    "Together: a multiple of 1024"
+   ],
+   "narration": "SHA-512 works on blocks of 1024 bits. Your message almost never fits exactly. So it is filled up: first a single 1, then zeros. The last 128 bits are for the length of the message. Everything together must be a multiple of 1024. That is why a message can have almost 2^128 bits: a longer length would not fit into this field."
+  },
+  {
+   "title": "How many bits are that?",
+   "slides": [
+    "Ch11-Cryptographic Hash Functions.pdf#25"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "|P| = (−|M| − 128) mod 1024",
+    "2590 bits: 354 bits of padding"
+   ],
+   "narration": "The question for the exam is always the same: how many bits of padding? Take the message from your slide, with 2590 bits. Add 128 for the length: 2718. The next multiple of 1024 is 3 · 1024 = 3072. 3072 − 2718 = 354. So the padding is a 1 and 353 zeros, and the message has 3 blocks. Your slide writes the same thing as a formula: |P| = (−2590 − 128) mod 1024 = 354."
+  },
+  {
+   "title": "The trap: padding is always there",
+   "slides": [
+    "Ch11-Cryptographic Hash Functions.pdf#25"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "895 bits: 1 bit of padding",
+    "896 bits: 1024 bits of padding"
+   ],
+   "narration": "What if the message has exactly 896 bits? 896 + 128 = 1024, so it already fits. But there is always padding, because the 1 shows where the message ends. So 1024 more bits are added, and the message gets 2 blocks. The shortest padding has 1 bit, and the longest one has 1024."
+  },
+  {
+   "title": "From block to block",
+   "slides": [
+    "Ch11-Cryptographic Hash Functions.pdf#24",
+    "Ch11-Cryptographic Hash Functions.pdf#26"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Eight registers, a to h, 64 bits each",
+    "They start with a fixed value: H0",
+    "The value after the last block is the hash"
+   ],
+   "narration": "SHA-512 has a memory of 512 bits: eight registers with 64 bits each, called a, b, c, d, e, f, g and h. They start with eight fixed numbers. The first one is 6A09E667F3BCC908. Nobody has to learn them by heart. They come from the square roots of the first eight prime numbers. So everybody can see that no secret trick is hidden in them. Then the first block is mixed into the registers, then the second one, and so on. What stands there after the last block is the hash."
+  },
+  {
+   "title": "80 rounds for every block",
+   "slides": [
+    "Ch11-Cryptographic Hash Functions.pdf#27",
+    "Ch11-Cryptographic Hash Functions.pdf#28"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Each round: one word Wt and one constant Kt",
+    "At the end, the old value is added"
+   ],
+   "narration": "For every block, there are 80 rounds. Each round gets a word Wt with 64 bits, which is made from the block, and a constant Kt. The 80 constants come from the cube roots of the first 80 primes. After the last round, something important happens: the values from before the block are added to the registers, each one mod 2^64. Without this addition, somebody who knows the block could calculate all rounds backwards."
+  },
+  {
+   "title": "Summary: SHA-512, padding and blocks",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Padding: a 1 and zeros, then 128 bits for the length.",
+    "|P| = (−|M| − 128) mod 1024, and it is never 0.",
+    "Eight registers with 64 bits each make 512 bits.",
+    "80 rounds for every block, then the old value is added."
+   ],
+   "narration": "Fill up, cut into blocks, and mix every block into the eight registers."
+  }
+ ],
+ "pause_question": {
+  "question": "A message has 1000 bits. How many bits of padding does SHA-512 add?",
+  "answer": "1000 + 128 = 1128, and the next multiple of 1024 is 2048. 2048 − 1128 = 920 bits: a 1 and 919 zeros."
+ }
+}

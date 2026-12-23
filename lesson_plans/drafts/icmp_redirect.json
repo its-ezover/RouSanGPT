@@ -1,0 +1,138 @@
+{
+ "topic": "ICMP redirect: a false signpost",
+ "video_title": "ICMP redirect: a false signpost",
+ "aliases": [
+  "icmp redirect attack",
+  "icmp type 5",
+  "accept_redirects",
+  "routing cache",
+  "routing table attack",
+  "false router"
+ ],
+ "chapter": 2,
+ "course": "Network Security Lab",
+ "map_id": "icmp_redirect",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "A helpful message",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "\"There is a shorter way\"",
+    "ICMP type 5"
+   ],
+   "narration": "Imagine a network with two routers. Your computer sends everything to router 1. But for one target, router 2 would be better. So router 1 passes the packet on, and tells you: next time, go directly to router 2. This is an ICMP redirect. It is meant to help, and it saves a detour."
+  },
+  {
+   "title": "Who may say that?",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The message has no signature",
+    "An attacker plays the router"
+   ],
+   "narration": "The message carries no proof. Somebody in your network can write one with the address of the router as its sender, and say: the way to the bank goes over me. If your computer believes it, your packets go to him first. He reads them and passes them on. That is a man in the middle, just as with ARP, only one layer higher."
+  },
+  {
+   "title": "What your computer checks",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The sender must be the router it uses now",
+    "The packet must really have been sent"
+   ],
+   "narration": "Your computer isn't completely blind. A redirect must seem to come from the router that it uses now. It must contain the beginning of a packet that you have really sent. And the new router must be in your own network. So the attacker has to be near you and has to see your traffic. From another country, it doesn't work."
+  },
+  {
+   "title": "How you see it",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "ip route get: which way does it take?",
+    "traceroute: one stop too many"
+   ],
+   "narration": "Look at the way that your computer takes for one address. If suddenly another computer stands there and not your router, something is wrong. In Wireshark, you find the message with a filter for type 5.",
+   "code": [
+    "$ ip route get 203.0.113.80",
+    "| 203.0.113.80 via 192.168.1.1 dev eth0 src 192.168.1.10",
+    "$ icmp.type == 5"
+   ]
+  },
+  {
+   "title": "Just don't listen",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Hosts today don't need redirects",
+    "Turn them off, also for IPv6"
+   ],
+   "narration": "Today, almost no network needs these messages. So many systems ignore them, and you can turn them off yourself. In the lab, you turn them on, only in the virtual machine, to see the attack. A router should not send them, either.",
+   "code": [
+    "$ sudo sysctl -w net.ipv4.conf.all.accept_redirects=0",
+    "$ sudo sysctl -w net.ipv4.conf.all.send_redirects=0"
+   ]
+  },
+  {
+   "title": "In the lab, step by step",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Ask for the way before and after"
+   ],
+   "narration": "What you should see: after the redirect, the way goes over another router, and in the cache stands the word redirected. After you have turned the setting off, the same packet still arrives, you see it in Wireshark, but the way doesn't change. That's the difference between hearing something and believing it.",
+   "steps": [
+    "Ask your computer for the way to a machine in the other network, and write down the router.",
+    "Look at the setting accept_redirects. The lab sheet turns it on, because modern systems often don't listen.",
+    "Start Wireshark with the filter for ICMP type 5.",
+    "Do the exercise of the lab sheet, and ask for the way again.",
+    "Look into the cache of the routes, and empty it.",
+    "Turn the setting off, and repeat step 4."
+   ],
+   "code": [
+    "$ ip route show cache",
+    "| 192.168.60.5 via 10.9.0.111 dev eth0",
+    "|     cache <redirected> expires 296sec",
+    "$ sudo ip route flush cache"
+   ]
+  },
+  {
+   "title": "Summary: ICMP redirect",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "A redirect says: there is a shorter way.",
+    "Nobody proves that it comes from the router.",
+    "It only works from inside your own network.",
+    "Turn it off, you don't need it."
+   ],
+   "narration": "A signpost is only useful if you know who put it there."
+  }
+ ],
+ "pause_question": {
+  "question": "Why can't somebody from another country simply send you a false ICMP redirect?",
+  "answer": "The new router must be in your own network, and the message must contain the beginning of a packet that you really sent. He doesn't see your packets."
+ }
+}

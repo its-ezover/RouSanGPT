@@ -1,0 +1,139 @@
+{
+ "topic": "Encryption algorithms and modes",
+ "video_title": "Encryption algorithms and modes",
+ "aliases": [
+  "encryption algorithms and modes",
+  "error propagation",
+  "padding",
+  "initialization vector lab",
+  "corrupted ciphertext",
+  "openssl enc -K -iv",
+  "NES553 lab 4",
+  "security lab 4"
+ ],
+ "chapter": 2,
+ "course": "Information Security Lab",
+ "map_id": "openssl_modes",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "Many ciphers, one command",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "-aes-128-cbc, -aes-128-cfb, -aes-128-ofb, -aes-128-ecb",
+    "-K the key, -iv the start value, both in hex"
+   ],
+   "narration": "In this lab, you want to see what happens inside, so you give the key yourself. The option -K takes it as hex digits: 32 digits are 128 bits. The option -iv gives the start value, also with 32 digits. Then you only change the name of the cipher, and compare the results. The list of all ciphers comes with openssl enc -list. In real life, never use a fixed IV like this one.",
+   "code": [
+    "$ openssl enc -aes-128-cbc -e -in plain.txt -out cipher.bin -K 00112233445566778899aabbccddeeff -iv 0102030405060708090a0b0c0d0e0f10",
+    "$ openssl enc -list"
+   ]
+  },
+  {
+   "title": "ECB: you still see the picture",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Same block in, same block out",
+    "Repair the header, then look"
+   ],
+   "narration": "Encrypt a picture in the format BMP, once with ECB and once with CBC. The first 54 bytes of the file say how large the picture is. They are encrypted too, so no program can open it. Take these bytes from the original, and the rest from the encrypted file. Now open both. With CBC, there is only noise. With ECB, you still recognise the picture, because equal parts give equal blocks.",
+   "code": [
+    "$ head -c 54 picture.bmp > new.bmp",
+    "$ tail -c +55 cipher.bin >> new.bmp"
+   ]
+  },
+  {
+   "title": "One broken byte",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "ECB: this block, 16 bytes",
+    "CBC: this block, and one byte in the next",
+    "CFB: one byte, and then the next block",
+    "OFB and CTR: only this one byte"
+   ],
+   "narration": "What happens if a single byte of the ciphertext breaks on the way? Try it: change one byte with a hex editor, and decrypt. In ECB, the whole block is destroyed, so 16 bytes. In CBC, it is this block and one byte of the next one, so 17. In CFB, first one byte is wrong, and then the whole next block, also 17. In OFB and CTR, only this one byte is wrong. The reason: in OFB and CTR, the ciphertext never goes back into the cipher."
+  },
+  {
+   "title": "Filling up the last block",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "5 bytes: eleven times 0B",
+    "16 bytes: a whole extra block",
+    "CFB, OFB, CTR: no filling"
+   ],
+   "narration": "ECB and CBC only work with full blocks of 16 bytes. If the text has 5 bytes, 11 are missing, so the byte 0B is added eleven times. In hex, 0B is 11. So the receiver reads the last byte, and knows how many he has to remove. That is why even a text of exactly 16 bytes gets a whole extra block: 16 times the byte 10. With the option -nopad you can look at it. CFB, OFB and CTR work like a stream, and need no filling.",
+   "code": [
+    "$ openssl enc -d -nopad -aes-128-cbc -in c.bin -K … -iv … | xxd",
+    "| 5468 6520 6d0b 0b0b 0b0b 0b0b 0b0b 0b0b   The m..........."
+   ]
+  },
+  {
+   "title": "Why the IV must change",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Same key, same IV, same text: same result",
+    "In OFB and CTR it is a disaster"
+   ],
+   "narration": "Encrypt the same text two times with the same key and the same IV. Both files are equal, so everybody can see that you sent the same message again. With another IV, they look completely different. In OFB and CTR it is much worse. If two different texts have the same key and the same IV, they were XORed with the same key stream. Then whoever knows one of the texts can read the other one, too."
+  },
+  {
+   "title": "In the lab, step by step",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Pictures, broken bytes and equal beginnings"
+   ],
+   "narration": "Before each step, write down what you expect. That is the best trick of this lab: if you were wrong, you have learned something. For the report, make one table for step 4. The modes are the lines, and the columns say how many bytes broke, and where. The reason is in the picture of each mode from the lecture.",
+   "steps": [
+    "Encrypt one small text with three different ciphers, and compare the lengths of the results.",
+    "Encrypt a picture with ECB and with CBC, put the old header in front, and open both.",
+    "Make files with 5, 10 and 16 bytes. Encrypt them, decrypt with -nopad, and look at the last bytes.",
+    "Break one byte in the middle of a ciphertext, and decrypt it, once for each mode.",
+    "Encrypt the same text two times with the same IV, and then with a new one."
+   ]
+  },
+  {
+   "title": "Summary: algorithms and modes",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "ECB shows patterns: never use it.",
+    "One broken byte: ECB 16, CBC 17, CFB 17, OFB and CTR 1.",
+    "ECB and CBC fill up the last block, the others don't.",
+    "A new IV for every message."
+   ],
+   "narration": "The cipher is the same. The mode decides what an attacker sees, and what an error destroys."
+  }
+ ],
+ "pause_question": {
+  "question": "One byte of a file that was encrypted with AES-CBC breaks. How many bytes are wrong after the decryption?",
+  "answer": "17. The whole block with the broken byte is destroyed, that is 16. And in the next block, exactly one byte is wrong, because the broken block is XORed into it."
+ }
+}

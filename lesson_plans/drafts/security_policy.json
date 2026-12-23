@@ -1,0 +1,131 @@
+{
+ "topic": "A security policy: rules that people can follow",
+ "video_title": "A security policy: rules that people can follow",
+ "aliases": [
+  "security policy",
+  "sans policy template",
+  "policy",
+  "acceptable use policy",
+  "password policy",
+  "standard procedure guideline",
+  "policy compliance",
+  "information security policy",
+  "write a policy"
+ ],
+ "chapter": 4,
+ "course": "Network Security Lab",
+ "map_id": "security_policy",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "The best firewall, and an open door",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "People decide more than machines",
+    "A rule that nobody knows is no rule"
+   ],
+   "narration": "Your firewall is perfect. Then somebody from the sales team brings his own Wi-Fi box from home, because the signal is weak, and plugs it in behind the firewall. Did he do something wrong? He says: nobody told me. And he is right, if it isn't written down anywhere. That's what a security policy is for. It says what is allowed, for whom, and what happens if somebody does it anyway."
+  },
+  {
+   "title": "Four kinds of papers",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Policy: what must be, and why",
+    "Standard: the exact numbers",
+    "Procedure: how to do it, step by step",
+    "Guideline: good advice"
+   ],
+   "narration": "People often mix up four words. The policy says what must be: laptops must be encrypted. It is short, the boss signs it, and it is true for years. The standard gives the exact numbers: AES with 256 bits. The procedure says how: click here, then there. And a guideline is only advice. If you write a button's name into the policy, you have to change it with every new version of Windows."
+  },
+  {
+   "title": "The parts of a policy",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Overview and purpose: why do we have it?",
+    "Scope: who and what does it cover?",
+    "Policy: the rules",
+    "Compliance: how do we check, and what are the exceptions?"
+   ],
+   "narration": "Many people begin with the free templates of the SANS institute, and their parts are nearly always the same. The overview and the purpose say in two or three sentences why it exists. The scope says for whom it is, and for which machines. Then come the rules. After that comes compliance: who checks it, who can allow an exception, and what happens if somebody breaks it. At the end stand the difficult words, and a table with the date of every change."
+  },
+  {
+   "title": "A rule that you can check",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Bad: \"Passwords should be strong\"",
+    "Good: \"At least 14 characters, and never used anywhere else\""
+   ],
+   "narration": "Read every rule and ask one question: could two people check it and come to the same answer? \"Passwords should be strong\" means nothing. For one of them, summer2026 is strong. \"At least 14 characters\" can be checked by a computer. And take the word must for a rule, and should only for advice. A paper full of should is only a wish."
+  },
+  {
+   "title": "In the lab: write one page",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "A small office, 12 people, one Wi-Fi",
+    "One page, not ten"
+   ],
+   "narration": "The last step is the most important one. A policy is written for people who have other work to do.",
+   "steps": [
+    "The office has 12 people, one network for all, and a guest who asks for the Wi-Fi password every day. Write a policy for the Wi-Fi.",
+    "Write the purpose in two sentences. What do you protect, and from what?",
+    "Write the scope. Do private phones belong to it? And guests?",
+    "Write five rules with must. Everybody has to be able to check them.",
+    "Write down who may allow an exception, and for how long.",
+    "Give your page to somebody who doesn't study this. Let him tell you what he is not allowed to do. If he can't, make it simpler."
+   ]
+  },
+  {
+   "title": "Why policies fail",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Too long, too strict, or nobody asks for it",
+    "If work is impossible, people go around the rule"
+   ],
+   "narration": "If a rule makes work impossible, people find a way around it. Forbid all USB sticks without giving them another way to share files, and they send customer data to their private mail. So for every \"you must not\", say what to do instead. Keep it short, talk about it once a year, and follow it yourself. If the boss doesn't follow the rules, nobody does."
+  },
+  {
+   "title": "Summary: short, clear, checked",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "A policy says what must be; a procedure says how.",
+    "Purpose, scope, rules, compliance.",
+    "A good rule can be checked with yes or no.",
+    "For every \"no\", offer another way."
+   ],
+   "narration": "One clear page that people follow is better than fifty pages that nobody has read."
+  }
+ ],
+ "pause_question": {
+  "question": "\"Employees should be careful with e-mails.\" What is wrong with this rule, and how do you make it better?",
+  "answer": "Nobody can check it, and \"should\" is only a wish. Better: \"Whoever gets a mail that asks for a password must not answer it, and must report it to the IT team on the same day.\""
+ }
+}

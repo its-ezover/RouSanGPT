@@ -1,0 +1,483 @@
+# public_key_principles/0 network | One key makes two problems
+node a laptop .08 .32 | Alice
+node b laptop .92 .32 | Bob
+node e person .5 .8 | attacker
+link a b
+link e a
+> Until now, both sides had the same key. But before they can talk in secret, they must share this key, in secret.
+send a b "the key?" warn @share
+note a "how do I send it?" warn @secret#2
+> If somebody else gets the key, he can read everything.
+send a e "the key" bad @key
+note e "now I read it all" bad @everything
+> And there's a second problem. Both have the same key, so nobody can say who wrote a message.
+note a "" @second
+light a b @same
+> Bob shows a message: Alice will pay me 1000 dollars! Alice says: I never wrote that. He has written it himself.
+note b "Alice pays 1000" bad @Bob
+note a "I never wrote that!" warn @never
+> Nobody can decide who is right. So one shared key doesn't protect the sender from the receiver.
+light a @sender
+light b @receiver
+note e "" @decide
+
+# public_key_principles/2 board | Three things that aren't true
+box a .5 .06 1300 90 | "public keys are safer than AES" {"kind":"bad","hidden":true}
+box a2 .5 .25 1000 76 | it depends on the length of the key {"hidden":true}
+box b .5 .42 1300 90 | "now we don't need AES any more" {"kind":"bad","hidden":true}
+box b2 .5 .6 1000 76 | public keys are much slower: AES does the work {"hidden":true}
+box c .5 .77 1300 80 | "sharing keys is easy now" {"kind":"bad","hidden":true}
+> Many people believe three things about public keys, and none of them is true. The first one: they're safer.
+show a @safer
+light a @safer
+> No. For both kinds, it only depends on the length of the key, and on the work to break it.
+show a2 @length
+light a a2 @work
+> The second one: now we don't need normal encryption any more. Wrong, because public keys are much slower. So AES still does the real work.
+show b @normal
+light b @Wrong
+show b2 @slower
+light b b2 @work
+> And the third one: sharing keys is easy now. Is it? How do you know that a key really belongs to your bank?
+show c @third
+light c @easy
+note c "whose key is this?" "warn" @bank
+
+# public_key_principles/3 board | Whose key is it?
+box p .2 .1 560 110 | a key pair | public and private {"kind":"accent"}
+box c .72 .1 700 110 | a certificate | "this key belongs to your bank" {"kind":"good","hidden":true}
+box a .72 .48 560 110 | the CA | everybody trusts it {"hidden":true,"kind":"warn"}
+box k .5 .84 1200 100 | PKI = the whole system around it {"hidden":true}
+> A few words that you'll hear again and again. A pair of keys belongs together: what one of them does, the other one can check or undo.
+light p @words
+light p @pair
+note p "public" "good" @one
+note p "encrypt, decrypt - sign, check" "good" @undo
+> But whose key is it? A certificate answers that. It ties a name to a public key.
+note p "" @whose
+show c @certificate
+arrow p c "" @ties
+light c @name
+> And it's signed by a CA, a certification authority. Everybody trusts it to check the names.
+show a @CA
+arrow a c "" @signed
+light a c @trusts
+> Without it, an attacker could put a key on the Internet, with the name of your bank.
+light c @Without
+note c "a false key?" "bad" @attacker
+> And everything together is called a PKI: the rules, the programs and the offices that make certificates, and cancel them.
+note c "" @everything
+show k @PKI
+light k @certificates
+
+# public_key_principles/4 table | 1976: two problems, one idea
+columns the problem | before 1976 | with two keys
+cells sharing a key | a center that knows all keys | nobody needs your secret
+cells a signature | not possible | the sender proves it
+> There were two hard problems. First: how do two people get the same key? You needed a center that knows the keys of everybody.
+cell 1 1 @people
+cell 1 2 @center
+mark 1 2 bad @everybody
+> Do you want to trust such a center with all your secrets?
+calc "it can read everything!" "bad" @trust
+> Second: how can you sign a message, so that everybody can check it, like a signature on paper?
+calc "" @Second
+cell 2 1 @sign
+cell 2 2 @paper
+> In 1976, Whitfield Diffie and Martin Hellman found one idea for both problems.
+light 1 @1976
+calc "Diffie and Hellman, Stanford, 1976" "good" @Hellman
+cell 1 3 @idea
+cell 2 3 @both
+> It was completely different from everything before. In thousands of years, there had been only one key.
+mark 1 3 good @different
+mark 2 3 good @different+0.3
+light 1 @thousands
+light 2 @one
+
+# public_key_principles/5 board | Six parts instead of five
+box p .09 .2 260 110 | 1. plaintext
+box e .36 .2 300 110 | 2. encryption {"kind":"accent"}
+box c .63 .2 290 110 | 5. ciphertext {"hidden":true}
+box d .9 .2 300 110 | 6. decryption {"kind":"accent"}
+box u .36 .66 320 110 | 3. public key {"kind":"good"}
+box r .9 .66 320 110 | 4. private key {"kind":"bad"}
+> A normal cipher has five parts. Here, there are six, because the one key becomes two.
+light u r @six
+light e d @key
+light u r @two
+> The plaintext goes into the encryption, together with the public key.
+arrow p e "" @plaintext
+arrow u e "" @public
+light p e u @public
+> Out comes the ciphertext.
+arrow e c "" @comes
+show c @ciphertext
+light c @ciphertext
+> And the decryption needs the other key of the pair, the private one.
+arrow c d "" @decryption
+arrow r d "" @other
+light c d r @private
+> It also works the other way round: lock with the private key, and open with the public one. You'll need that for signatures.
+light r @lock
+light u @open
+note r "for signatures" "warn" @signatures
+
+# public_key_principles/6 timeline | Four steps to a secret message
+host laptop | Alice
+host server | a public list
+host laptop | Bob
+set {"left":380}
+> Step one: Alice makes a pair of keys. That takes a moment.
+note 0 "2 keys" "good" @pair
+> Step two: she puts the public one on a list, where everybody can find it. The private one never leaves her computer.
+gap 40
+send "Alice's public key" {"from":0,"to":1,"kind":"ack"} @puts
+note 0 "private: mine" "bad" @private
+> Step three: Bob wants to write to her. He takes her public key from the list, and encrypts with it.
+gap 40 @three
+send "Alice's public key" {"from":1,"to":2,"kind":"ack"} @takes
+note 2 "encrypt" "warn" @encrypts
+> Step four: she decrypts it with her private key. Nobody else can do that, not even Bob.
+gap 40 @four
+send "x7 9f 2c" {"from":2,"to":0,"kind":"warn"} @four+0.2
+note 0 "hello Alice!" "good" @decrypts
+note 2 "I can't, either" "bad" @even
+> And look what's missing: they never had to share a secret before.
+note 1 "no secret here" "good" @missing
+
+# public_key_principles/7 table | One key, or two?
+columns the question | one shared key | public key
+cells how many keys? | the same for both | a pair, one for each side
+cells what must be secret? | the key | only the private one
+cells how fast? | very fast | slow
+cells good for | the data | keys and signatures
+> Let's put both side by side. With one key, both sides use the same. With two keys, each side has its own.
+cell 1 1 @side
+cell 1 2 @same
+cell 1 3 @own
+> With one key, both must keep it secret. With two, only the private one is secret.
+cell 2 1 @keep
+cell 2 2 @keep+0.3
+cell 2 3 @private
+mark 2 3 good @private
+> The first way is very fast. The second one is much slower.
+cell 3 1 @first
+cell 3 2 @fast
+cell 3 3 @slower
+> So for your data, you take AES. And the public keys are for sharing the key, and for signatures.
+light 1 @data
+cell 4 1 @data+0.4
+cell 4 2 @AES
+cell 4 3 @sharing
+mark 4 3 good @signatures
+> In both cases, the attacker may know everything: the method, the ciphertext, and even the public key. He still can't read it.
+light 1 @method
+calc "the attacker knows all this, and it doesn't help him" "good" @still
+
+# public_key_principles/12 table | Three jobs: who can do what?
+columns the algorithm | encrypt | sign | share a key
+cells RSA | yes | yes | yes
+cells elliptic curves | yes | yes | yes
+cells Diffie-Hellman | no | no | yes
+cells DSS | no | yes | no
+> Public keys have three jobs. To encrypt: you use the public key of the receiver.
+light 1 @three
+calc "encrypt: with the key of the receiver" "good" @receiver
+> To sign: you use your own private key. And to share a key: both sides make a key together, only for this one conversation.
+calc "sign: with your own private key" "good" @private
+calc "share a key: for one conversation" "good" @together
+> RSA can do all three. Elliptic curves can do that, too, with much shorter keys.
+calc "" @RSA
+row 1 @RSA
+row 2 @curves
+> Diffie-Hellman can only share a key. And DSS can only sign.
+row 3 @Diffie-Hellman
+mark 3 4 good @share
+row 4 @DSS
+mark 4 3 good @sign
+> So if somebody asks you for a signature, you can take RSA or DSS, but never Diffie-Hellman.
+mark 1 3 good @RSA
+mark 3 3 bad @never
+
+# public_key_principles/13 board | Easy for you, impossible for him
+box e .25 .02 640 84 | must be easy {"kind":"good"}
+box h .75 .02 640 84 | must be impossible {"kind":"bad"}
+box e1 .25 .25 640 84 | make a pair of keys {"hidden":true}
+box e2 .25 .46 640 84 | encrypt with the public key {"hidden":true}
+box e3 .25 .67 640 84 | decrypt with the private key {"hidden":true}
+box h1 .75 .25 640 84 | public key → private key {"hidden":true}
+box h2 .75 .46 640 84 | public key + ciphertext → text {"hidden":true}
+> What must such an algorithm be able to do? Three things must be easy, or nobody would use it.
+light e @easy
+> Making the keys, encrypting, and decrypting with the right key.
+show e1 @Making
+show e2 @encrypting
+show e3 @decrypting
+light e e1 e2 e3 @right
+> And two things must be impossible. Nobody may find the private key from the public one.
+light h @impossible
+show h1 @find
+light h h1 @public
+> And nobody may get the text back from the ciphertext and the public key.
+show h2 @text
+light h h2 @ciphertext
+> One more thing is useful: the two keys work in both orders. Only then, one pair can hide messages, and also sign them.
+light e2 e3 @orders
+note e3 "in both orders: also for signatures" "warn" @sign
+
+# public_key_principles/14 board | A door that only you can find
+box x .1 .16 240 110 | X {"kind":"accent"}
+box f .45 .16 460 120 | mix the colors | f(X), easy {"kind":"good"}
+box y .85 .16 260 110 | Y {"kind":"accent"}
+box b .33 .52 520 110 | separate them? | impossible {"kind":"bad","hidden":true}
+box k .62 .84 640 96 | with the secret k: easy {"kind":"warn","hidden":true}
+> Think of paint. Mixing two colors is easy. But try to separate them again!
+arrow x f "" @Mixing
+arrow f y "" @easy
+light x f y @easy
+show b @separate
+light b @again
+> That's a one-way function: easy in one direction, and practically impossible in the other one.
+light x f y @one-way
+arrow y b "" @impossible
+light y b @impossible
+> But this alone doesn't help us, because even the owner couldn't go back.
+light b @owner
+> So we need one with a trap door. Whoever knows the secret k can go back easily. For all the others, it stays impossible.
+show k @trap
+arrow y k "" @secret
+light k y x @easily
+> The public key is the way forward, for everybody. The private key is the trap door. In RSA, it's the two prime factors.
+light x f y @forward
+light k @private
+note k "RSA: p and q" "good" @prime
+
+# public_key_principles/15 board | Three ways to attack
+box a .2 .1 540 120 | 1. try all keys {"hidden":true,"kind":"bad"}
+box b .8 .1 540 120 | 2. calculate the private key {"hidden":true,"kind":"bad"}
+box c .5 .42 700 120 | 3. guess the message | "yes" or "no"? {"hidden":true,"kind":"bad"}
+box d .5 .78 1000 96 | "yes" + 01101001… random bits {"hidden":true,"kind":"good"}
+> How can somebody attack public keys? First, try all the keys. So the keys must be long, more than 1024 bits. But long keys are slow.
+show a @attack
+light a @try
+note a "more than 1024 bits" "warn" @long
+note a "long keys: safe, but slow" "good" @slow
+> That's why we use them only for keys and signatures, and not for big files.
+note a "not for big files" "warn" @files
+> Second: calculate the private key from the public one. Nobody has proved that this is impossible. We only believe it.
+show b @calculate
+light b @proved
+note b "nobody has proved it" "warn" @proved
+> The third one is clever. Suppose the message is only yes or no. He encrypts both with your public key, and compares.
+show c @clever
+light c @yes
+note c "aha, it was yes!" "bad" @compares
+> The medicine is simple: add some random bits to every short message. Then he can't try them all.
+note c "" @medicine
+show d @random
+arrow c d "" @random
+light d @try
+
+# rsa_computation/0 table | Small numbers, all the time
+columns how you do it | the biggest number on the way
+cells first the whole power | more digits than atoms in the universe
+cells modulo n after every step | never longer than n
+> RSA takes a number to a huge power, modulo n. The exponent has hundreds of digits.
+light 1 @huge
+calc "m^65537 mod n" "warn" @power
+> If you calculate the whole power first, the number has more digits than there are atoms in the universe.
+row 1 @whole
+mark 1 2 bad @universe
+> But you know this rule: you may take the remainder after every multiplication.
+calc "[(a mod n) · (b mod n)] mod n = (a · b) mod n" "good" @rule
+> So the numbers always stay smaller than n.
+row 2 @stay
+mark 2 2 good @smaller
+> And even then, you can't multiply a billion times. So we square, and then multiply only sometimes. You see it in a moment.
+light 1 @billion
+calc "x, x², x⁴, x⁸, x¹⁶ …" "good" @square
+
+# rsa_computation/3 table | The big example: 7 to the 560, modulo 561
+columns bit | 1 | 0 | 0 | 0 | 1 | 1 | 0 | 0 | 0 | 0
+cells c | 1 | 2 | 4 | 8 | 17 | 35 | 70 | 140 | 280 | 560
+cells f | 7 | 49 | 157 | 526 | 160 | 241 | 298 | 166 | 67 | 1
+> This is the example from the lecture: 7 to the 560, modulo 561. First, write 560 in binary.
+calc "7^560 mod 561 = ?" "" @7
+calc "560 = 10 0011 0000" "warn" @binary
+> There are two values. c is the exponent that we've reached, and f is the result so far.
+cell 1 1 @exponent
+cell 2 1 @result
+> For each bit: double c, and square f. If the bit is 1, add 1 to c, and multiply f by 7.
+calc "bit 0: square        bit 1: square, and times 7" "good" @square
+> Look: 7, then squared is 49, then 157, then 526.
+cell 1 2 @7
+cell 2 2 @7
+cell 1 3 @49
+cell 2 3 @49
+cell 1 4 @157
+cell 2 4 @157
+cell 1 5 @526
+cell 2 5 @526
+> Now comes a 1: square, and also times 7. That's 160.
+cell 1 6 @square
+cell 2 6 @160
+mark 1 6 warn @160
+> And so on, until c is 560. Then f is the answer: 1.
+cell 1 7 @so
+cell 2 7 @so
+cell 1 8 @on
+cell 2 8 @on
+cell 1 9 @until
+cell 2 9 @until
+cell 1 10 @c
+cell 2 10 @c
+cell 1 11 @560
+cell 2 11 @560
+mark 2 11 good @answer
+> A surprise: 561 is 3 times 11 times 17, so it isn't a prime. And still, the result is 1, like in Fermat's theorem.
+calc "561 = 3 · 11 · 17" "bad" @17
+mark 2 11 warn @result
+> So this test alone can't prove that a number is prime.
+calc "Fermat alone is not a proof" "warn" @prove
+
+# rsa_computation/4 board | What you need before you begin
+box p .14 .14 330 110 | prime p {"kind":"warn"}
+box q .14 .56 330 110 | prime q {"kind":"warn"}
+box n .5 .14 440 110 | n = p · q | everybody knows it {"kind":"good"}
+box e .5 .56 440 110 | choose e | calculate d {"kind":"accent"}
+box a .86 .36 380 120 | attacker | tries all small primes {"kind":"bad","hidden":true}
+> Before you can use RSA, you need a pair of keys. That takes two primes, p and q. Then you choose e, and calculate d.
+light p q @primes
+arrow p n "" @primes
+arrow q n "" @primes
+arrow n e "" @choose
+light e @calculate
+> Everybody knows n, because it's in your public key. So every attacker has it, too.
+light n @knows
+show a @attacker
+arrow n a "" @attacker
+> If p and q were small, he would simply try all of them. So they must come from a huge set of numbers, with hundreds of digits.
+light a p q @small
+note p "hundreds of digits" "good" @hundreds
+> And finding them must be quick, because everybody who wants a key has to do it.
+light p q @quick
+note q "in one second" "good" @everybody
+
+# rsa_computation/5 timeline | Guess, and test
+host laptop | your computer
+host person | Miller-Rabin
+> How do you find such a big prime? You guess, and you test. Take a random odd number.
+send "2^1024 + 77: prime?" {"kind":"warn"} @random
+> The test is quick. If it says no, throw the number away, and take the next one.
+ack "no" {"kind":"bad"} @no
+send "2^1024 + 79: prime?" {"kind":"warn"} @next
+ack "no" {"kind":"bad"} @one
+> If it says perhaps, test the same number again, with a new random value a.
+gap 30
+send "2^1024 + 643: prime?" {"kind":"warn"} @perhaps
+ack "perhaps" @same
+send "again, with a new a" {"kind":"warn"} @again
+ack "perhaps" @value
+> After enough tests, you believe it. This is your p.
+note 0 "my p!" "good" @believe
+> Does it take long? No. Primes aren't rare: with a few hundred digits, about one in several hundred numbers is a prime.
+gap 40 @long
+note 0 "a few hundred guesses" "good" @hundred
+
+# rsa_security/0 board | Five ways to attack RSA
+box a .5 .06 760 88 | 1. try all private keys {"hidden":true}
+box b .5 .24 760 88 | 2. factor n into p and q {"hidden":true,"kind":"accent"}
+box c .5 .42 760 88 | 3. measure the time {"hidden":true,"kind":"warn"}
+box d .5 .6 760 88 | 4. disturb the processor {"hidden":true,"kind":"warn"}
+box e .5 .78 760 88 | 5. let the owner decrypt for you {"hidden":true,"kind":"warn"}
+> There are five ways to attack RSA. First: try all private keys. With thousands of bits, that's hopeless.
+show a @try
+light a @hopeless
+> Second: mathematics. All these ways are as hard as finding p and q.
+show b @mathematics
+light b @p
+> Third: measure how long the decryption takes.
+show c @measure
+light c @long
+> Fourth: disturb the processor, for example with heat or a wrong voltage, and learn from its mistakes.
+show d @disturb
+light d @mistakes
+> And fifth: choose some special ciphertexts, and get the owner to decrypt them.
+show e @choose
+light e @owner
+> Only the first two attack the mathematics. The others attack the way it's built, or used.
+light a b @mathematics
+light c d e @built
+
+# rsa_security/5 network | A trap for the owner
+node e person .08 .35 | attacker
+node s server .55 .35 | the owner
+node d database .92 .35 | private key
+link e s
+link s d
+> In this attack, the attacker chooses some ciphertexts. And then he gets the owner to decrypt them.
+note e "what if I send this?" warn @chooses
+send e s "a strange ciphertext" bad @owner
+> That sounds crazy. But many servers decrypt automatically, everything that comes in.
+send s d "decrypt it" @servers
+send d s "nonsense" @automatically
+send s e "nonsense" warn @comes
+> The answers look like nonsense. But he has chosen the numbers so well that they tell him something about his real target.
+send e s "another one" bad @chosen
+send s e "nonsense" warn @tell
+note e "aha …" bad @target
+> It works because RSA is so regular: multiply two ciphertexts, and the texts are multiplied, too.
+note s "C1 · C2 → M1 · M2" warn @multiply
+> The medicine is called OAEP. Before the encryption, the text is mixed with random bits, in a fixed form.
+note s "OAEP" good @OAEP
+> Now a strange ciphertext doesn't have this form, and the server just says no.
+send e s "a strange ciphertext" bad @strange
+note s "no!" "bad" @no
+note e "" @form
+
+# rsa/6 table | A sentence, two letters at a time
+columns two letters | the block | encrypted
+cells Ho | 3314 | 10260
+cells w_ | 2262 | 9489
+cells ar | 0017 | 1782
+> RSA only encrypts numbers that are smaller than n. So what do we do with a whole sentence? Your slide takes: How are you?
+light 1 @numbers
+light 2 @whole
+light 3 @slide
+> Every letter gets a number with two digits: a is 0, big H is 33, and o is 14. Two letters together make one block.
+cell 1 1 @H
+cell 1 2 @14
+cell 2 1 @Two
+cell 2 2 @Two+0.3
+cell 3 1 @block
+cell 3 2 @block+0.3
+> Here, n is 73 times 151, that's 11,023. So every block with four digits is smaller than n.
+calc "n = 73 · 151 = 11023" "warn" @73
+light 1 @block
+light 2 @digits
+light 3 @smaller
+> Now each block is encrypted alone, with e is 11. The first one becomes 10260.
+calc "3314^11 mod 11023 = 10260" "good" @11
+cell 1 3 @10260
+cell 2 3 @10260+0.4
+cell 3 3 @10260+0.8
+> The receiver does the same with d, 5891, and turns the numbers back into letters.
+calc "10260^5891 mod 11023 = 3314" "good" @5891
+mark 1 2 good @numbers
+mark 1 1 good @letters
+> But in real life, nobody does this. RSA is far too slow. It encrypts only a short key for AES, and AES does the rest.
+calc "RSA for the key, AES for the text" "warn" @key
+
+## table | Who made it, and how big is it?
+columns the question | the answer
+cells who? | Ron Rivest, Adi Shamir, Len Adleman
+cells when and where? | 1977, at MIT
+cells how big is n? | at least 1024 bits = 309 digits
+> The name comes from its three inventors: Rivest, Shamir and Adleman.
+row 1 @inventors
+> They found it in 1977, at MIT, only one year after the idea of Diffie and Hellman.
+row 2 @1977
+> A typical n has 1024 bits. That's a number with 309 digits. Today, people take 2048 bits.
+row 3 @1024
+mark 3 2 good @309

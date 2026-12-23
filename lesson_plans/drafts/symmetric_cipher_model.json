@@ -16,7 +16,11 @@
     {
       "title": "Five ingredients",
       "slides": [
-        "Ch03-Classical Cryptosystems.pptx#4"
+        "Ch03-Classical Cryptosystems.pptx#4",
+        "Ch03-Classical Cryptosystems.pptx#2",
+        "Ch03-Classical Cryptosystems.pptx#3",
+        "Ch03-Classical Cryptosystems.pptx#6",
+        "Ch03-Classical Cryptosystems.pptx#17"
       ],
       "picture": "course_slide",
       "inputs": [],
@@ -48,7 +52,8 @@
     {
       "title": "Two requirements: what must be secret?",
       "slides": [
-        "Ch03-Classical Cryptosystems.pptx#18"
+        "Ch03-Classical Cryptosystems.pptx#18",
+        "Ch03-Classical Cryptosystems.pptx#5"
       ],
       "picture": "course_slide",
       "inputs": [],
@@ -71,7 +76,8 @@
     {
       "title": "How attackers try",
       "slides": [
-        "Ch03-Classical Cryptosystems.pptx#10"
+        "Ch03-Classical Cryptosystems.pptx#10",
+        "Ch03-Classical Cryptosystems.pptx#8"
       ],
       "picture": "course_slide",
       "inputs": [],
@@ -95,7 +101,10 @@
     {
       "title": "When is a cipher secure enough?",
       "slides": [
-        "Ch03-Classical Cryptosystems.pptx#14"
+        "Ch03-Classical Cryptosystems.pptx#14",
+        "Ch03-Classical Cryptosystems.pptx#13",
+        "Ch03-Classical Cryptosystems.pptx#15",
+        "Ch03-Classical Cryptosystems.pptx#16"
       ],
       "picture": "course_slide",
       "inputs": [],
@@ -115,6 +124,54 @@
         "Computational: too slow or too costly"
       ],
       "narration": "When can we call a cipher secure? There are two levels. A scheme is unconditionally secure if the ciphertext simply does not contain enough information about the plaintext. Then even an attacker with endless time and computers cannot break it. Only one cipher does this: the one-time pad. Every other cipher can be broken in theory, for example by brute force. So we ask a practical question. A scheme is computationally secure if breaking it costs more than the information is worth, or takes longer than the information stays useful. A plan for tomorrow's attack is useless the day after. A cipher that needs a thousand years to break is good enough for it."
+    },
+    {
+      "title": "Three questions about every cipher",
+      "slides": [
+        "Ch03-Classical Cryptosystems.pptx#7"
+      ],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [
+        "Replace letters, or move them?",
+        "One key, or two keys?",
+        "Whole blocks, or a stream?"
+      ],
+      "narration": "Every cipher can be described with three questions. First: what does it do with the text? Substitution replaces a letter by another one. Transposition only changes the order. Most real ciphers do both, many times. Second: how many keys are there? With one key for both sides, the cipher is symmetric. With two different keys, it is asymmetric, or public-key. Third: how does it work through the text? A block cipher takes a whole block at once. A stream cipher goes on bit by bit, or byte by byte."
+    },
+    {
+      "title": "What does the attacker already have?",
+      "slides": [
+        "Ch03-Classical Cryptosystems.pptx#9"
+      ],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [
+        "Ciphertext only: the hardest for him",
+        "Known plaintext: he has some pairs",
+        "Chosen plaintext, chosen ciphertext, chosen text"
+      ],
+      "narration": "The attacker always knows the algorithm. But what else does he have? In the hardest case, he has only ciphertext. Often, he also knows some plaintext, for example because every letter starts with \"Dear Sir\". That is a known-plaintext attack. Even better for him: he may choose a plaintext, and he gets its ciphertext. That is a chosen-plaintext attack. In a chosen-ciphertext attack, he may choose a ciphertext, and he gets its plaintext. If he can do both, it is a chosen-text attack. A good cipher must survive all of them. He doesn't only want this one message. He wants the key."
+    },
+    {
+      "title": "How long does brute force take?",
+      "slides": [
+        "Ch03-Classical Cryptosystems.pptx#11",
+        "Ch03-Classical Cryptosystems.pptx#12"
+      ],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [
+        "56 bits: about one hour today",
+        "128 bits: 5.3 · 10^17 years"
+      ],
+      "narration": "Brute force is simple, it always works, and it is the measure for every other attack. The only question is the time. The table on your slide counts with two computers. The faster one makes 10^13 tries in a second. For DES with its 56 bits, it needs one hour. For AES with 128 bits, it needs 5.3 · 10^17 years. That is many million times the age of the universe. And don't be fooled by big numbers: a mixed alphabet has 26! keys, that is even more than 2^88. Brute force can't break it. But counting the letters can, in a few minutes."
     },
     {
       "title": "Summary: the symmetric cipher model",

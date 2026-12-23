@@ -1,0 +1,102 @@
+{
+ "topic": "What hash functions are used for",
+ "video_title": "What hash functions are used for",
+ "aliases": [
+  "uses of hash functions",
+  "hash functions and message authentication",
+  "hash functions and digital signatures",
+  "one-way password file",
+  "virus detection with a hash",
+  "pseudorandom function"
+ ],
+ "chapter": 11,
+ "course": "Cryptography",
+ "map_id": "hash_uses",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "The hash must travel safely",
+   "slides": [
+    "Ch11-Cryptographic Hash Functions.pdf#6"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Trudy changes the message and the hash",
+    "The check fits, and Bob sees nothing"
+   ],
+   "narration": "Alice sends a message, and its hash next to it. Bob hashes what he got, and compares. That finds mistakes on the line. But it does not stop an attacker in the middle. She catches both, changes the message, calculates a new hash for it, and sends both on. Bob compares, and everything fits. So the hash itself must be protected."
+  },
+  {
+   "title": "Four ways to protect it",
+   "slides": [
+    "Ch11-Cryptographic Hash Functions.pdf#5"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "a) Encrypt the message and its hash",
+    "b) Encrypt only the hash",
+    "c) Hash a shared secret S with the message",
+    "d) Like c, and then encrypt everything"
+   ],
+   "narration": "Your slides show four ways. The sign || means \"one behind the other\". In way a, the hash comes behind the message, and both are encrypted: E(K, [M || H(M)]). Nobody can read it, and nobody can change it. In way b, only the hash is encrypted: M || E(K, H(M)). That is less work, and it is enough when the message is no secret. In way c, nothing is encrypted. Alice and Bob share a secret value S. Alice hashes the message together with S, H(M || S), but she never sends S. Trudy can't make a new hash, because she does not know S. Way d is the same as c, and then everything is encrypted, for messages that must also be secret. When secrecy is not needed, way c is used most, because hashing is faster than encryption."
+  },
+  {
+   "title": "Digital signatures",
+   "slides": [
+    "Ch11-Cryptographic Hash Functions.pdf#4",
+    "Ch11-Cryptographic Hash Functions.pdf#7"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Encrypt the hash with your private key",
+    "Everybody checks it with your public key"
+   ],
+   "narration": "For a digital signature, Alice encrypts the hash with her private key: E(PRa, H(M)). Everybody can decrypt it with her public key, and compare it with his own hash of the message. An attacker who wants to change the message would need the private key of Alice. It is also much faster to sign a short hash than a long message. If the message must be secret, too, the message and its signature are encrypted together with a shared key K."
+  },
+  {
+   "title": "Passwords, files and random bits",
+   "slides": [
+    "Ch11-Cryptographic Hash Functions.pdf#8"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Password file: only the hash is stored",
+    "Files: a changed hash means a changed file",
+    "PRF and PRNG: new keys from a hash"
+   ],
+   "narration": "There are three more uses. First, passwords. A computer stores only the hash of your password. At the login, it hashes what you type, and compares. Second, viruses and intruders. You keep the hash H(F) of every file in a safe place, and calculate it again later. If it is different, somebody has changed the file. Third, random bits. With a hash function, you can build a pseudorandom function, in short PRF, or a generator for pseudorandom numbers. Many protocols make their symmetric keys that way."
+  },
+  {
+   "title": "Summary: What hash functions are used for",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "A hash next to a message finds mistakes, but it does not stop an attacker.",
+    "So encrypt the hash, or hash a shared secret with the message.",
+    "A signature is the hash, encrypted with the private key.",
+    "Also: password files, virus detection and random bits."
+   ],
+   "narration": "A hash alone proves nothing. Together with a key or a secret, it proves a lot."
+  }
+ ],
+ "pause_question": {
+  "question": "Alice sends M and H(M || S), and nothing is encrypted. Why can't Trudy change M?",
+  "answer": "Her new message needs a new hash, and for that she needs the secret S. Only Alice and Bob know S, and it is never sent."
+ }
+}

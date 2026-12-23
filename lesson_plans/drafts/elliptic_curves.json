@@ -1,0 +1,103 @@
+{
+ "topic": "Elliptic curves: small keys, same safety",
+ "video_title": "Elliptic curves: small keys, same safety",
+ "aliases": [
+  "elliptic curve cryptography",
+  "ECC",
+  "ECDH",
+  "X25519",
+  "elgamal",
+  "point addition",
+  "elliptic curve diffie-hellman"
+ ],
+ "chapter": 10,
+ "course": "Network Security",
+ "map_id": "elliptic_curves",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "Why another way?",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "RSA with 3072 bits is like AES with 128",
+    "A curve needs only 256 bits"
+   ],
+   "narration": "RSA and Diffie-Hellman need very long numbers. To be as strong as AES with 128 bits, they need 3072 bits. That is slow, above all on a phone or a bank card. With elliptic curves, 256 bits are enough for the same safety. So today, almost every website uses them."
+  },
+  {
+   "title": "Adding points",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "A line through two points hits a third one",
+    "Mirror it: that is the sum"
+   ],
+   "narration": "An elliptic curve is a set of points. You can add two points with a ruler. Draw a line through them. It meets the curve in a third place. Mirror this point at the horizontal axis, and that is the sum. To add a point to itself, you take the line that only touches the curve there. This is a strange kind of adding, but all the usual rules hold."
+  },
+  {
+   "title": "Going on is easy, counting back is hard",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "G, 2G, 3G, 4G...",
+    "From the end point, nobody sees how many steps"
+   ],
+   "narration": "Start at a point G, and add it again and again: 2 G, 3 G, 4 G. The points jump around without any order. If I tell you that I made 10 steps, you can calculate where I am. But if I only show you the point, you can't see how many steps I made. That is the same trick as before, easy in one direction and hard in the other."
+  },
+  {
+   "title": "Diffie-Hellman on a curve",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Sara: 3 steps. Omar: 10 steps",
+    "Both end at 30 G"
+   ],
+   "narration": "A small curve has 19 points, and it starts at the point 5, 1. Sara chooses 3, and sends the point 3 G, which is 10, 6. Omar chooses 10, and sends 10 G, which is 7, 11. Now Sara goes 3 times with his point, and Omar goes 10 times with hers. Both arrive at 30 G, the point 13, 10. The real curves have about 2 to the 255 points. The best-known one is called X25519."
+  },
+  {
+   "title": "And ElGamal?",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "A cipher made from Diffie-Hellman",
+    "Every message is twice as long"
+   ],
+   "narration": "Diffie-Hellman only makes a key. ElGamal turned it into a real cipher, in 1984. The sender makes a new Diffie-Hellman secret for every message, and multiplies the message with it. He sends his public number together with the result, so the text becomes twice as long. The idea lives on in the signatures DSA and ECDSA."
+  },
+  {
+   "title": "Summary: Elliptic curves",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "256 bits on a curve are as strong as 3072 bits of RSA.",
+    "Adding points is easy, counting the steps is hard.",
+    "ECDH is Diffie-Hellman with points in place of powers."
+   ],
+   "narration": "Same idea, smaller numbers."
+  }
+ ],
+ "pause_question": {
+  "question": "Why do phones prefer elliptic curves to RSA?",
+  "answer": "The keys are much shorter for the same safety, 256 bits against 3072. So the calculations are faster and cost less battery."
+ }
+}

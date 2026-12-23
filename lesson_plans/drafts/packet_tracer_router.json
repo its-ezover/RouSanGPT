@@ -1,0 +1,174 @@
+{
+ "topic": "Basic router configuration",
+ "video_title": "Basic router configuration",
+ "aliases": [
+  "basic router configuration",
+  "configure a router",
+  "cisco ios",
+  "no shutdown",
+  "default gateway in packet tracer",
+  "ip address command",
+  "show ip interface brief",
+  "enable secret",
+  "line vty",
+  "console password",
+  "NES413 lab 2",
+  "networks lab 2"
+ ],
+ "chapter": 1,
+ "course": "Computer Networks Lab",
+ "map_id": "packet_tracer_router",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "The plan",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Left: 192.168.1.0/24",
+    "Right: 192.168.2.0/24",
+    "The router has one foot in each network"
+   ],
+   "narration": "Two networks can't talk to each other without a router. So we build this: a PC and a switch on the left, a PC and a switch on the right, and a router in the middle, for example a 1941. Every port of the router belongs to one network, and needs an address in it. Usually it is the first one: 192.168.1.1 on the left, and 192.168.2.1 on the right."
+  },
+  {
+   "title": "Talk to the router",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "enable: more rights",
+    "configure terminal: change something"
+   ],
+   "narration": "Click on the router and choose the tab CLI. If it asks for the initial configuration dialog, write no. The first letters of the line tell you where you are. With the sign > you can only look. With # you may do everything. And with (config)# you change the settings. You don't have to write whole words: en and conf t are enough, and the Tab key completes a word. A question mark shows you what you can write next.",
+   "code": [
+    "$ Router> enable",
+    "$ Router# configure terminal",
+    "$ Router(config)# hostname R1",
+    "$ R1(config)# no ip domain-lookup"
+   ]
+  },
+  {
+   "title": "Lock the router",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "enable secret: for the mode with all rights",
+    "console and vty: for the cable and for Telnet"
+   ],
+   "narration": "Three passwords belong to every basic configuration. \"enable secret\" protects the mode in which you may change everything, and it is stored as a hash. The line \"console 0\" is the cable that is plugged into the router. And the lines \"vty 0 4\" are for people who come over the network with Telnet or SSH. Never forget the word login: without it, the router doesn't ask for the password at the console. The passwords of the lines are stored in plain text, so hide them with service password-encryption. That is only a weak protection, against somebody who looks over your shoulder.",
+   "code": [
+    "$ R1(config)# enable secret class",
+    "$ R1(config)# line console 0",
+    "$ R1(config-line)# password cisco",
+    "$ R1(config-line)# login",
+    "$ R1(config-line)# line vty 0 4",
+    "$ R1(config-line)# password cisco",
+    "$ R1(config-line)# login",
+    "$ R1(config-line)# exit",
+    "$ R1(config)# service password-encryption"
+   ]
+  },
+  {
+   "title": "Give both ports an address",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "interface, ip address, no shutdown",
+    "Every port of a router is off at first"
+   ],
+   "narration": "Go into the first port, give it an address with its mask, and turn it on. Then do the same with the second one. Never forget \"no shutdown\". The ports of a Cisco router are off until you turn them on, and that is the most common mistake in this exercise. When the light on the cable turns green, it was right.",
+   "code": [
+    "$ R1(config)# interface g0/0",
+    "$ R1(config-if)# ip address 192.168.1.1 255.255.255.0",
+    "$ R1(config-if)# no shutdown",
+    "$ R1(config-if)# interface g0/1",
+    "$ R1(config-if)# ip address 192.168.2.1 255.255.255.0",
+    "$ R1(config-if)# no shutdown"
+   ]
+  },
+  {
+   "title": "The gateway on the PCs",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The way out of your network",
+    "Left: 192.168.1.1. Right: 192.168.2.1"
+   ],
+   "narration": "Now each PC needs one more thing: the default gateway, that is the address of the router on its side. When a PC wants to reach another network, it sends the packet to its gateway. Without it, the PC doesn't know the way out, and ping fails. The PC on the other side needs a gateway too, or its answer can't come back."
+  },
+  {
+   "title": "Check your work, and save it",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "show ip interface brief: are the ports up?",
+    "copy running-config startup-config: save it"
+   ],
+   "narration": "Look at the ports first. You want to see \"up\" two times in each line. \"administratively down\" means that you forgot \"no shutdown\". Then ping from left to right. The first ping is often lost, because the router has to ask with ARP first. That is normal. At the end, save your work. Everything you changed is only in the memory, and after a restart it is gone.",
+   "code": [
+    "$ R1# show ip interface brief",
+    "| GigabitEthernet0/0  192.168.1.1  YES manual up  up",
+    "| GigabitEthernet0/1  192.168.2.1  YES manual up  up",
+    "$ R1# show running-config",
+    "$ R1# copy running-config startup-config"
+   ]
+  },
+  {
+   "title": "In the lab, step by step",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Always in the same order"
+   ],
+   "narration": "What you should see: the first ping over the router often loses one packet, because the router must ask for the MAC address first. That is normal. In step 5, everything must still be there. If not, you forgot copy running-config startup-config. For the report, take show ip interface brief, because it proves all your ports in one picture.",
+   "steps": [
+    "Name, passwords, and no ip domain-lookup.",
+    "Address and no shutdown on both ports.",
+    "Addresses and gateways on the PCs.",
+    "Ping your own gateway, then the other port, then the other PC.",
+    "Save, turn the router off and on, and check if everything is still there."
+   ]
+  },
+  {
+   "title": "Summary: a router between two networks",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Every port of the router gets an address of its own network.",
+    "no shutdown turns a port on.",
+    "Every PC needs the router as its default gateway.",
+    "show ip interface brief shows if the ports are up."
+   ],
+   "narration": "Address, mask, no shutdown, and a gateway on both sides: then two networks can talk to each other."
+  }
+ ],
+ "pause_question": {
+  "question": "The PC on the left can ping 192.168.1.1, but not the PC on the right. The router is right. What do you check?",
+  "answer": "The default gateway on both PCs. The left one needs it to send the packet out, and the right one needs it to send the answer back."
+ }
+}

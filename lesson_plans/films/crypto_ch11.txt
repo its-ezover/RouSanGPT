@@ -1,0 +1,278 @@
+# hash_functions/1 board | One digit, and everything is different
+box a .22 .1 600 100 | Pay Bob 100 JD {"kind":"accent"}
+box b .78 .1 600 100 | Pay Bob 900 JD {"kind":"accent"}
+box ha .22 .46 600 100 | 71a139205abc … {"hidden":true}
+box hb .78 .46 600 100 | 0d77089b3319 … {"hidden":true}
+box d .5 .8 900 100 | 139 of 256 bits are different {"kind":"good","hidden":true}
+> What's the main job of a hash? You want to notice when something was changed. Here, only one digit is different.
+light a b @changed
+note b "1 became 9" "warn" @digit
+> But look at the two hashes. They have nothing in common.
+note b "" @But
+arrow a ha "" @hashes
+arrow b hb "" @hashes
+show ha hb @hashes
+light ha hb @nothing
+> 139 of the 256 bits are different. That's about half, just like with two random numbers.
+show d @139
+light d @half
+> So nobody has to compare two long files, letter by letter. You compare two short values, and you know it.
+light a b @files
+light ha hb @short
+
+# hash_functions/2 board | What makes it cryptographic?
+box c .5 .05 900 90 | a checksum is short, too, but you can play with it {"kind":"warn"}
+box o .24 .38 640 120 | one-way | hash → message: impossible {"kind":"accent","hidden":true}
+box k .76 .38 640 120 | collision-free | two messages, one hash: impossible {"kind":"accent","hidden":true}
+box w .5 .78 1000 100 | "impossible" = longer than the universe is old {"hidden":true}
+> A simple checksum is short, too. But an attacker can play with it, and make a false message that fits.
+light c @checksum
+note c "it fits, too!" "bad" @false
+> A cryptographic hash makes two promises. First: if you only have the hash, you can't find a message for it. It's a one-way street.
+note c "" @cryptographic
+show o @First
+light o @find
+note o "there's no way back" "good" @one-way
+> Second: nobody can find two messages with the same hash. We say: it's collision-free.
+show k @Second
+light k @same
+> Of course, it's possible in theory. But all the computers of the world would need far too long.
+light o k @theory
+show w @computers
+light w @long
+
+# hash_functions/4 timeline | What a hash can't do
+host laptop | Alice
+host person | Trudy
+host laptop | Bob
+> You meet hashes everywhere: next to a download, and inside every digital signature. But they can't do one thing.
+note 0 "hash everywhere" "good" @everywhere
+note 0 "but …" "warn" @thing
+> A hash doesn't tell you who has made it. Alice sends a message, with its hash.
+gap 20
+send "pay 100 + hash" {"from":0,"to":1} @sends
+> Trudy sits in the middle. She changes the message, and then she simply makes a new hash.
+note 1 "pay 900" "bad" @changes
+gap 30 @simply
+send "pay 900 + new hash" {"from":1,"to":2,"kind":"bad"} @new
+> Bob checks it, and everything fits. He doesn't notice anything.
+note 2 "the hash fits" "warn" @fits
+> Everybody can calculate a hash, because there is no key. What we do against that is the next topic.
+note 1 "no key needed!" "bad" @key
+
+# hash_uses/3 table | Three more jobs
+columns the job | what is kept | how it works
+cells passwords | only the hash | hash what you type, and compare
+cells viruses, intruders | the hash of every file | calculate it again later
+cells keys, random bits | a secret | hash it, again and again
+> There are three more jobs. First, passwords. A computer never keeps your password, only its hash.
+cell 1 1 @passwords
+cell 1 2 @hash
+> When you log in, it hashes what you type, and compares the two.
+cell 1 3 @compares
+> Second, viruses. You keep the hash of every file in a safe place, for example on a CD.
+cell 2 1 @viruses
+cell 2 2 @every
+> Later, you calculate them again. If one is different, somebody has changed this file.
+cell 2 3 @again
+mark 2 3 bad @different
+> And third, a hash can make bits that look random. Many protocols make their keys in this way.
+cell 3 1 @third
+cell 3 2 @bits
+cell 3 3 @random
+mark 3 3 good @keys
+
+# hash_requirements/0 board | Two words that you need
+box x .14 .14 320 110 | message x {"kind":"accent"}
+box h .5 .14 320 110 | hash h {"kind":"good"}
+box y .86 .14 320 110 | message y {"kind":"accent","hidden":true}
+box p .24 .56 640 110 | x is a preimage of h {"hidden":true}
+box c .76 .56 640 110 | x and y: a collision {"kind":"bad","hidden":true}
+> First, two words. You hash a message x, and you get h. Then x is called a preimage of h.
+arrow x h "" @hash
+light x h @get
+show p @preimage
+light x h p @called
+> It just means: a message that has this hash.
+light p h @hash
+> Now there's another message, y, and it has the same hash. That is a collision.
+show y @another
+arrow y h "" @same
+show c @collision
+light x y h c @collision
+> Why is that bad? Somebody could put y in the place of x. The hash would still fit, and nobody would notice.
+light y h @place
+note h "still fits!" "bad" @fit
+light c @notice
+
+# hash_requirements/3 table | Seven promises
+columns | the promise | in simple words
+cells 1 | any length | an SMS or a whole film
+cells 2 | fixed length | always 256 bits, for example
+cells 3 | fast | easy to calculate
+cells 4 | one-way | no message for a given hash
+cells 5 | second preimage | no second message for a given one
+cells 6 | collision | no two messages at all
+cells 7 | looks random | as many 1 as 0
+> Your slides have a table with seven promises. The first three make a hash useful: it takes every length, it gives a fixed length, and it's fast.
+row 1 @every
+row 2 @fixed
+row 3 @fast
+> The next three make it safe. Number four: nobody finds a message for a given hash.
+row 4 @four
+> Five: you have a message. Nobody finds a second one with the same hash. That's called weak collision resistance.
+row 5 @Five
+mark 5 2 warn @weak
+> Six is the hardest one: nobody finds any two messages with the same hash. That's strong collision resistance.
+row 6 @Six
+mark 6 2 bad @strong
+> And seven: the hash looks like random bits. So you can also make keys with it.
+row 7 @seven
+mark 7 2 good @keys
+
+# hash_attacks/0 board | With muscles, or with brains
+box b .24 .1 640 120 | brute force | try one after the other {"kind":"accent"}
+box c .76 .1 640 120 | cryptanalysis | look for a weak point inside {"kind":"warn"}
+box b1 .24 .52 640 100 | only the number of bits counts {"hidden":true}
+box c1 .76 .52 640 100 | faster than brute force? {"hidden":true}
+box g .5 .84 900 90 | good hash = nobody knows a faster way {"kind":"good","hidden":true}
+> There are two ways to attack a hash. With brute force, you try one message after the other.
+light b c @two
+light b @brute
+note b "no, no, no, yes!" "good" @other
+> It doesn't matter how the function works inside. Only the number of bits counts.
+show b1 @bits
+arrow b b1 "" @bits
+light b b1 @counts
+> With cryptanalysis, you study the inside. You look for a weak point, and you use it to be faster.
+light c @cryptanalysis
+show c1 @weak
+arrow c c1 "" @weak
+light c c1 @faster
+> A hash is good when nobody knows any way that's faster than brute force.
+show g @good
+light g @nobody
+
+# hash_attacks/1 table | How long do you have to try?
+columns bits of the hash | all possible hashes | on average, you need
+cells 3 | 8 | 4 tries
+cells 64 | 2^64 | 2^63 tries
+cells m | 2^m | 2^(m-1) tries
+> Somebody gives you a hash, and you look for a message that fits. You take one, hash it, and compare. Then the next one.
+light 1 @hash
+calc "message 1: no. message 2: no. message 3 …" "warn" @compare
+> With 3 bits, there are only 8 possible hashes. On average, you're lucky after half of them.
+row 1 @3
+mark 1 3 good @half
+> With 64 bits, that's 2 to the 63 tries. Even a fast computer needs hundreds of years.
+row 2 @64
+mark 2 3 bad @hundreds
+> In general, it's 2 to the m, divided by 2. So it's 2 to the m minus 1.
+row 3 @general
+mark 3 2 warn @m
+calc "2^m tries for all of them" "warn" @divided
+mark 3 3 good @minus
+calc "2^m / 2 = 2^(m-1)" "good" @1
+> And it's the same if you have a message, and look for a second one with the same hash.
+calc "a second message: just as hard" "good" @second
+
+# hash_structure/1 board | One good brick is enough
+grid f .14 .14 .24 0 260 120 | f f f f {"kind":"accent"}
+box l .5 .5 1100 100 | + the length of the message is inside {"kind":"warn","hidden":true}
+box g .5 .84 1100 100 | f is safe → the whole hash is safe {"kind":"good","hidden":true}
+> Why does everybody build it like this, with the same small function again and again? Because there is a proof.
+light f1..f4 @everybody
+arrow f1 f2 "" @again
+arrow f2 f3 "" @again+0.2
+arrow f3 f4 "" @again+0.4
+light f1 @proof
+> If nobody can find a collision in f, and if the length of the message is inside, then nobody can find one in the whole hash.
+light f1 f2 @collision
+show l @length
+light l @inside
+show g @whole
+light g @hash
+> So you don't have to worry about long messages. You only have to build one good brick.
+light f1 @brick
+note f1 "one good brick" "good" @brick
+> The attackers know that, too. So they attack one single step of f.
+note f1 "attack here!" "bad" @attack
+
+# hash_structure/2 table | The family of SHA
+columns the year | the name | bits
+cells 1993 | SHA, built like MD4 | 160
+cells 1995 | SHA-1 | 160
+cells 2002 | SHA-2: SHA-256, 384, 512 | 256 to 512
+cells 2015 | SHA-3, built differently | 224 to 512
+cells 2017 | two files, one SHA-1 | broken
+> SHA means Secure Hash Algorithm. It comes from NIST. The first one is from 1993, and it's built like an older one, MD4.
+light 1 @means
+row 1 @1993
+> Two years later, it was improved. Since then, it's called SHA-1, and it gives 160 bits.
+row 2 @improved
+> In 2002, three longer ones came: SHA-256, SHA-384 and SHA-512. Together, we call them SHA-2.
+cell 3 1 @2002
+cell 3 2 @three
+cell 3 3 @three+1.5
+light 3 @ones
+mark 3 2 good @Together
+> Two things are not on your slides. Since 2015, there is SHA-3, and it works in a completely different way.
+row 4 @2015
+> And in 2017, somebody showed two different files with the same SHA-1. So never use SHA-1 for anything new.
+row 5 @2017
+mark 5 3 bad @never
+mark 2 2 bad @never
+
+# sha512_blocks/0 board | Fill it up to 1024
+box m .26 .16 700 110 | your message {"kind":"accent"}
+box o .5 .16 70 110 | 1 {"kind":"bad","hidden":true}
+box z .66 .16 440 110 | 0 0 0 0 0 0 … {"hidden":true}
+box l .9 .16 330 110 | length: 128 bits {"kind":"warn","hidden":true}
+box a .5 .56 1600 90 | together: a multiple of 1024 bits {"kind":"good","hidden":true}
+> SHA-512 works with blocks of 1024 bits. But your message almost never fits exactly.
+light m @message
+note m "too short, or too long" "bad" @fits
+> So we fill it up. First comes a single 1.
+note m "" @fill
+show o @1
+light o @1
+> Then come zeros, as many as we need.
+show z @zeros
+light z @many
+> And the last 128 bits say how long your message is.
+show l @128
+light l @long
+> Everything together must be 1024 bits, or 2048, and so on.
+show a @together
+light a @1024
+> That's also why there is a limit: a message can't have more than 2 to the 128 bits. But you'll never write such a long one.
+light l @limit
+note l "max. 2^128 bits" "warn" @128
+
+# sha512_blocks/3 board | Eight registers remember everything
+grid r .09 .1 .117 0 180 100 | a b c d e f g h {"kind":"accent"}
+box s .5 .4 1300 90 | a = 6A09E667F3BCC908 … {"kind":"warn","hidden":true}
+box b1 .2 .7 300 100 | block 1 {"hidden":true}
+box b2 .5 .7 300 100 | block 2 {"hidden":true}
+box b3 .8 .7 300 100 | the last one {"hidden":true}
+> SHA-512 has a memory with eight registers, a to h. Each one has 64 bits. Together, that's 512.
+light r1..r8 @eight
+note r4 "8 × 64 = 512 bits" "good" @512
+> At the beginning, eight fixed numbers stand there. You don't have to learn them.
+note r4 "" @beginning
+show s @fixed
+light s r1 @learn
+> They come from the square roots of the first eight prime numbers. So everybody can see that there's no secret trick.
+light s @square
+note s "√2, √3, √5, √7 …" "good" @prime
+> Then the first block is mixed into the registers. Then the second one, and so on.
+note s "" @first
+show b1 @first
+light b1 r1..r8 @mixed
+show b2 @second
+light b2 r1..r8 @second+0.4
+show b3 @on
+light b3 r1..r8 @on+0.3
+> What stands in the registers after the last block, that's your hash.
+light r1..r8 @registers
+note r4 "the hash" "good" @hash

@@ -84,6 +84,22 @@
       "narration": "If the goals are so clear, why are systems still broken into every day? Compare it with a house. The owner must lock every door and every window, but the thief needs only one that is open. In the same way, an attacker needs one weakness, and the designer must close them all. The tools themselves are a second reason. Encryption needs a secret key, and now somebody must create that key, distribute it, and keep it secret. So one solution brings new problems. A third reason is human. As long as nothing happens, security looks like wasted money, and it makes the work slower. So it is too often an afterthought, added when the system is already finished, and then many weaknesses are built in."
     },
     {
+      "title": "Prevent, detect, react",
+      "slides": [
+        "Ch01-Introduction.pdf#2"
+      ],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [
+        "Prevention: a lock on the door",
+        "Detection: an alarm",
+        "Reaction: call the police, get a new key"
+      ],
+      "narration": "Security means that you protect the things that are valuable for you. You can do that at three moments. Before something happens, you prevent it: you lock the door. While it happens, you detect it: the alarm rings, and a camera shows who it was. And afterwards, you react: you call the police, and change the lock. For your credit card, it is the same. Encryption prevents that somebody reads the number. The list of payments shows you when somebody has used it. And then you ask for a new card. Good security always has all three, because no lock is perfect."
+    },
+    {
       "title": "Summary: security concepts",
       "slides": [],
       "picture": "none",

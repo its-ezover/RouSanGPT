@@ -1,0 +1,141 @@
+{
+ "topic": "Fingerprint, hand and iris",
+ "video_title": "Fingerprint, hand and iris",
+ "aliases": [
+  "fingerprint",
+  "fingerprints",
+  "minutia",
+  "hand geometry",
+  "iris scan",
+  "iris code",
+  "Hamming distance",
+  "iris pattern",
+  "equal error rate comparison"
+ ],
+ "chapter": 13,
+ "course": "Cryptography",
+ "map_id": "biometric_examples",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "Fingerprints: compare the points",
+   "slides": [
+    "Ch13_AccessControlmodified.pdf#35",
+    "Ch13_AccessControlmodified.pdf#36",
+    "Ch13_AccessControlmodified.pdf#37"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Take a picture, make it clear, find the points",
+    "Compare the points, not the picture"
+   ],
+   "narration": "The lines of a finger end somewhere, or split into two. These special points are called minutia. In 1892, Francis Galton used them to sort fingerprints, and he showed that they don't change over the years. A computer still does it like that. At the enrolment, it takes a picture, makes it clearer, and marks the points. At the recognition, it finds the points again, and compares them with the ones in the database. They never fit perfectly. So it decides whether enough of them fit."
+  },
+  {
+   "title": "The shape of a hand",
+   "slides": [
+    "Ch13_AccessControlmodified.pdf#38",
+    "Ch13_AccessControlmodified.pdf#39"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Length and width of the fingers",
+    "1 minute to learn, 5 seconds to check",
+    "Good for a door, not for finding a person"
+   ],
+   "narration": "Another way is to measure the hand: how long and how wide the hand and the fingers are. It is quick: one minute for the enrolment, and 5 seconds at the door. Even the other hand works, if you turn it around. But hands are not so different from each other. So this is good enough to check one person at a door, but not to find somebody among thousands. And it doesn't work well for children and for very old people, because their hands change."
+  },
+  {
+   "title": "The iris: 2048 bits in your eye",
+   "slides": [
+    "Ch13_AccessControlmodified.pdf#41",
+    "Ch13_AccessControlmodified.pdf#42"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The coloured part of the eye",
+    "Different even for twins",
+    "A picture becomes 256 bytes"
+   ],
+   "narration": "The iris is the coloured part of your eye. Its pattern develops by chance, and not from the genes, so even twins have different ones. And it stays the same for your whole life. That makes it one of the best biometrics. A camera finds the iris, and takes a black and white picture. The computer turns the pattern into numbers with a mathematical method, a wavelet transform. What is left is the iris code: 256 bytes, or 2048 bits."
+  },
+  {
+   "title": "How similar are two codes?",
+   "slides": [
+    "Ch13_AccessControlmodified.pdf#43"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "d = different bits / compared bits",
+    "0010 and 0101: 3/4",
+    "101111 and 101001: 2/6 = 1/3"
+   ],
+   "narration": "Now we have two iris codes, one from the database and one from the camera. We count the places where their bits are different, and divide by the number of bits. This is the Hamming distance d. For 0010 and 0101, three of four bits are different: d = 3/4. For 101111 and 101001, two of six are different: d = 1/3. If d is 0, the codes are equal. Two pictures of the same eye have a distance of about 0.08, because no two pictures are the same. Two different eyes have about 0.5, because for random bits, every second one is different."
+  },
+  {
+   "title": "Where do we draw the line?",
+   "slides": [
+    "Ch13_AccessControlmodified.pdf#44",
+    "Ch13_AccessControlmodified.pdf#45"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Accept when d is smaller than 0.32",
+    "Then 1 stranger in 26 million gets in"
+   ],
+   "narration": "Somewhere between 0.08 and 0.5, we have to draw a line. Usually, it is 0.32. If the distance is smaller, the door opens. Your slide has a table for that. With 0.32, one stranger in 26 million gets in. If we allow 0.35, it is one in 130,000. The equal error rate is at about 0.34. When you compare Alice with Alice, you learn something about insult. When you compare Alice with Bob, you learn something about fraud. For the iris, these two groups hardly touch each other. That is why it is so good."
+  },
+  {
+   "title": "Which one is the best?",
+   "slides": [
+    "Ch13_AccessControlmodified.pdf#46",
+    "Ch13_AccessControlmodified.pdf#47"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Fingerprint: 0.1 % to 5 %",
+    "Hand: about 0.1 %",
+    "Iris: about 0.0001 %"
+   ],
+   "narration": "Now we can compare them by their equal error rate. Fingerprint readers have between 0.1 % and 5 %, that depends on the reader. The shape of the hand has about 0.1 %, one mistake in a thousand. The iris has about one in a million, at least in theory. But no method is perfect. A good photo of an eye can fool a simple scanner. A better one shines a light into the eye, and checks that the pupil gets smaller. Then it knows that the eye is alive."
+  },
+  {
+   "title": "Summary: Fingerprint, hand and iris",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Fingerprint: special points are compared, not the picture.",
+    "Hand: quick, but not different enough to find one person among many.",
+    "Iris code: 2048 bits. d = different bits / compared bits.",
+    "The door opens when d is smaller than 0.32."
+   ],
+   "narration": "Similar enough is a decision. The line between yes and no is drawn by us."
+  }
+ ],
+ "pause_question": {
+  "question": "Two short codes are 10110100 and 10011100. What is their distance d, and would the door open at 0.32?",
+  "answer": "Two of the eight bits are different, so d = 2/8 = 0.25. That is smaller than 0.32, so the door opens."
+ }
+}

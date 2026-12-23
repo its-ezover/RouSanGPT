@@ -1,0 +1,96 @@
+{
+ "topic": "CMAC: a MAC from a block cipher",
+ "video_title": "CMAC: a MAC from a block cipher",
+ "aliases": [
+  "CMAC",
+  "DAA",
+  "data authentication algorithm",
+  "CBC-MAC",
+  "cipher-based message authentication code"
+ ],
+ "chapter": 12,
+ "course": "Cryptography",
+ "map_id": "cmac",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "Keep only the last block",
+   "slides": [
+    "Ch12-Message Authentication Codes.pdf#17"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "CBC, starting with zeros",
+    "The last block depends on everything"
+   ],
+   "narration": "You know cipher block chaining: every block is XORed with the ciphertext before it, and then encrypted. So the last ciphertext block depends on the key and on all blocks of the message. Then why not keep only this last block, and use it as the tag? That is exactly the idea. The first standard was the Data Authentication Algorithm, DAA. It uses DES and starts with a block of zeros. Today, both are too short: a key of 56 bits and a tag of at most 64 bits."
+  },
+  {
+   "title": "The trick with two blocks",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "One block X has the tag T",
+    "X and then X XOR T has the same tag"
+   ],
+   "narration": "The simple version is only safe when all messages have the same length. Look at a message of one block, X. Its tag is T, the encryption of X. Now Trudy writes a message of two blocks: first X, and then X XOR T. The first step gives T again. In the second step, T is XORed with X XOR T, and T disappears. What is left is X, and its encryption is T. So her longer message has the same tag, and she never needed the key."
+  },
+  {
+   "title": "CMAC adds one more secret",
+   "slides": [
+    "Ch12-Message Authentication Codes.pdf#17"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "K1 when the last block is full",
+    "K2 when it was filled up"
+   ],
+   "narration": "CMAC repairs this with one small step. Before the last block is encrypted, another secret value is XORed in. If the message fills the last block exactly, that is K1. If not, the block is filled up with a 1 and zeros, and K2 is used. So a message that was filled up can never have the same tag as a full one. And Trudy's trick does not work, because she doesn't know K1 and K2. CMAC is a NIST standard. It works with AES, for messages of any length."
+  },
+  {
+   "title": "Where K1 and K2 come from",
+   "slides": [
+    "Ch12-Message Authentication Codes.pdf#17"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Encrypt a block of zeros: L",
+    "Move one bit to the left: K1",
+    "Once more: K2"
+   ],
+   "narration": "You don't need new keys for this. Encrypt a block of zeros with the key. The result is called L. Move all bits of L one place to the left. If a 1 falls out, XOR the last byte with 87 (hex). That is K1. Do the same again with K1, and you have K2. In the language of finite fields, this is a multiplication by x. So K1 = L · x, and K2 = L · x². Your slide says it like this: times x without padding, and times x² with padding. With the example of the standard (RFC 4493), L ends with 6F, K1 ends with DE, and K2 ends with 3B."
+  },
+  {
+   "title": "Summary: CMAC",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Chain all blocks as in CBC, and keep only the last one.",
+    "DAA did it with DES, and it is too short today.",
+    "Without a change, it is only safe for one fixed length.",
+    "CMAC XORs K1 or K2 into the last block, and works for every length."
+   ],
+   "narration": "CMAC is the last block of a CBC chain, with one more secret mixed in just before the end."
+  }
+ ],
+ "pause_question": {
+  "question": "Why does CMAC have two extra values, K1 and K2?",
+  "answer": "K1 is for a last block that is full, K2 for one that was filled up with a 1 and zeros. So a message that was filled up never gets the same tag as a full one."
+ }
+}

@@ -1,0 +1,645 @@
+# wireshark_start/0 network | A copy of everything
+node a laptop .08 .3 | your computer
+node r router .5 .3 | router
+node s server .92 .3 | website
+node w browser .28 .85 | Wireshark
+link a r
+link r s
+link a w
+> Packets go in and out of your network card all day, and you never see them. Wireshark shows them to you.
+send a r "HTTP" @Packets
+send r a "HTTP" {"kind":"ack"} @out
+light w @shows
+> It doesn't send anything, and it doesn't change anything. It only makes a copy, and explains every single byte.
+send a r "DNS" @send
+send a w "copy" {"kind":"good"} @copy
+note w "I only look" "good" @explains
+> And suddenly, all the headers from the lecture are real: Ethernet, IP, TCP and HTTP.
+note w "Ethernet" "warn" @Ethernet
+note w "IP" "warn" @IP
+note w "TCP" "warn" @TCP
+note w "HTTP" "warn" @HTTP
+> It's free, from wireshark.org. On Windows, let it install Npcap, too. On Linux, put your user into the group wireshark, so you don't have to be root.
+note a "Windows: + Npcap" "good" @Windows
+note a "Linux: group wireshark" "good" @Linux
+light a @root
+
+# wireshark_start/1 table | Your first capture
+columns step | what you do
+cells 1 | start Wireshark: a list of network cards
+cells 2 | double-click the card with the moving line
+cells 3 | open a page: http://neverssl.com
+cells 4 | press the red square: stop
+cells 5 | File, Save As: name.pcapng
+> When Wireshark starts, you see a list of network cards. Next to each one, there is a small line.
+row 1 @starts
+note 1 "Wi-Fi, Ethernet" "" @cards
+> The line that moves belongs to the card that you're using. Double-click on it.
+note 1 "" @line
+row 2 @card
+mark 2 2 good @on
+> Now open a web page. A good one for practice is neverssl.com, because it has no encryption.
+row 3 @page
+light 3 @encryption
+> Then press the red square to stop. And save the file. Its name ends with pcapng.
+row 4 @red
+row 5 @save
+> You have hundreds of packets now, after a few seconds! That's normal. Your computer talks all the time: updates, chats, the clock.
+calc "hundreds of packets: that is normal" "good" @hundreds
+light 4 @talks
+
+# wireshark_start/3 board | Whose packets may you read?
+box y .22 .14 560 120 | your own packets {"kind":"good"}
+box f .22 .47 560 120 | a capture file that you got | from the teacher, or from this app {"kind":"good","hidden":true}
+box o .78 .14 560 120 | the packets of other people {"kind":"bad"}
+box l .78 .47 560 120 | forbidden in most countries {"kind":"bad","hidden":true}
+box a .5 .8 1100 110 | in this app: the lab “Look into a capture” {"kind":"accent","hidden":true}
+> Wireshark can read a lot. So whose packets may you look at? Your own ones, of course.
+light y @own
+> Listening to other people without permission is forbidden, in most countries and at most universities.
+light o @Listening
+show l @forbidden
+arrow o l @forbidden
+> So practise at home, or with a file that somebody gives you.
+show f @file
+light y f @home
+> This app has one for you. Open the lab with the name: Look into a capture.
+show a @app
+light a @Look
+arrow f a @capture
+
+# wireshark_start/4 table | In the lab, step by step
+columns step | what you do | what you should see
+cells 1 | close all other programs | fewer packets
+cells 2 | choose the card with the moving line | the list fills
+cells 3 | open one page, wait 5 seconds, stop | hundreds of lines
+cells 4 | open one packet, from the bottom up | Ethernet, IP, TCP, HTTP
+cells 5 | save it: your name and the date | a file .pcapng
+> Before you start, close all programs that use the Internet. Then your page is easier to find.
+row 1 @close
+> Choose the card whose line moves. Is the list still empty? Then it was the wrong card.
+row 2 @Choose
+mark 2 3 warn @empty
+> Start, open one page, wait five seconds, and stop. You'll see hundreds of lines, also with only one page.
+mark 2 3 ""
+row 3 @Start
+mark 3 3 good @hundreds
+> Then click on one packet, and open its layers one after the other.
+row 4 @click
+light 4 @layers
+> Save everything with your name and the date.
+row 5 @Save
+> And for the report: take one packet, and write down for each layer which protocol it is, and which address or port stands there.
+calc "each layer: the protocol, and the address or port" "good" @report
+
+# wireshark_filters/0 board | One line that finds everything
+box e .5 .12 1200 100 | dns and | {"kind":"bad","hidden":true}
+box g .5 .12 1200 100 | dns {"kind":"good","hidden":true}
+box b .5 .12 1200 100 | the filter bar
+box t .22 .5 520 120 | thousands of packets | in one minute {"kind":"warn"}
+box d .78 .5 520 120 | only DNS | the ten that you want {"kind":"good","hidden":true}
+box h .5 .82 900 90 | the others are hidden, not deleted {"hidden":true}
+> In one minute, your computer sends thousands of packets. But you want to see only ten of them.
+light t @thousands
+> For that, there is a bar above the list. Write dns into it, press Enter, and only the DNS packets are left.
+light b @bar
+hide b @dns
+show g @dns
+show d @DNS
+arrow t d "dns" @DNS
+> The others aren't gone. They're only hidden, and without the filter, they all come back.
+show h @hidden
+light t h @back
+> The colour of the bar helps you. Red means: something is missing, or there's a typing mistake. Green means: the filter is right.
+hide g @Red
+show e @Red
+hide e @Green
+show g @Green
+light g @right
+
+# wireshark_filters/2 board | Let the mouse write the filter
+box l .5 .06 1300 76 | ▾ Transmission Control Protocol
+box f .5 .22 1300 76 | Destination Port: 443 {"kind":"accent"}
+box m .28 .5 560 100 | right mouse button | Apply as Filter
+box s .72 .5 440 100 | Selected {"kind":"warn","hidden":true}
+box r .5 .8 1300 96 | tcp.dstport == 443 {"kind":"good","hidden":true}
+> You don't have to know the names of all fields. Nobody does! Wireshark can write the filter for you.
+light l @names
+> Click on any field in the middle part. For example, on the destination port.
+light f @field
+> Then press the right mouse button, and choose: Apply as Filter, and Selected.
+light m @right
+arrow f m @right
+show s @Selected
+arrow m s @Selected
+> And there it is: the finished filter stands in the bar.
+show r @finished
+arrow s r @bar
+> One more trick: click on a field, and look at the very bottom of the window. There stands its name. That's the best way to learn them.
+light f @click
+note f "tcp.dstport" "good" @name
+light r @learn
+
+# wireshark_filters/3 terminal | Follow one conversation
+set {"title":"Follow TCP Stream","prompt":""}
+> A web page comes in many packets, and they are mixed with all the others. How do you read only this one?
+out "…  TCP  DNS  TCP  TLS  ARP  TCP  UDP  TCP  …" @mixed
+mark 1 warn @others
+> Click on one of its packets with the right button. Then choose Follow, and TCP Stream.
+clear @Click
+out "right-click on a packet" @button
+out "  Follow" @Follow
+out "    TCP Stream" @Stream
+> A window opens, with the whole conversation as text. Red is what your computer sent, and blue is what came back.
+clear @window
+out "GET /index.html HTTP/1.1" @text
+out "Host: shop.example" @text+0.4
+out "HTTP/1.1 200 OK" @blue
+mark 1 bad @Red
+mark 2 bad @Red
+note 3 "blue: from the server" "good" @came
+> With HTTP, you can read everything. With HTTPS, you see only noise. That's the best argument for encryption.
+light 1 @read
+clear @HTTPS
+out "17 03 03 01 5a 8f 2c e1 07 b4 …" @HTTPS+0.4
+mark 1 good @noise
+note 1 "nobody can read this" "good" @encryption
+
+# wireshark_filters/4 table | Two kinds of filters
+columns  | display filter | capture filter
+cells where | the bar above the list | the start page
+cells what it does | hides | throws away
+cells DNS | dns | port 53
+cells one computer | ip.addr == 192.168.1.23 | host 192.168.1.23
+> There's a second kind of filter. You find it on the start page, before the capture begins. So it's called the capture filter.
+cell 1 1 @kind
+cell 1 2 @kind
+cell 1 3 @start
+mark 1 3 warn @before
+> The one you know only hides packets. But this one decides what is saved at all. What it leaves out is gone forever.
+cell 2 1 @hides
+cell 2 2 @hides
+cell 2 3 @decides
+mark 2 3 bad @gone
+> And it speaks another language. DNS is "port 53" there.
+row 3 @language
+mark 3 3 warn @53
+> And for one computer, you write "host", and its address.
+row 4 @computer
+mark 4 3 warn @host
+> As a beginner, save everything. Then use the display filter to find what you need.
+calc "save everything, then filter" "good" @everything
+
+# wireshark_filters/5 table | In the lab, step by step
+columns step | what you do | the filter
+cells 1 | open your last capture | none
+cells 2 | how many packets are left? | dns, then tcp
+cells 3 | to and from one address | ip.addr == 192.168.1.1
+cells 4 | only new connections | tcp.flags.syn == 1 and tcp.flags.ack == 0
+cells 5 | two conditions | dns and ip.addr == 192.168.1.1
+> Take the capture from the last exercise, or make a new one.
+row 1 @capture
+> First dns, then tcp. Each time, write down how many packets are left. The number stands at the bottom right.
+row 2 @dns
+calc "bottom right: Displayed: 42" "good" @number
+> Next, everything to and from one address.
+row 3 @address
+> Now find only the beginnings of connections. The SYN flag is 1, and the ACK flag is 0. Every line that is left is one new connection.
+row 4 @beginnings
+mark 4 3 good @SYN
+calc "one line = one new connection" "good" @line
+> And in the last step, put two conditions together, with the word "and".
+row 5 @two
+mark 5 3 good @and
+> Does the bar turn red? Then there is a typing mistake. Look for a missing equal sign.
+calc "red bar: a typing mistake" "bad" @red
+
+# wireshark_web/1 table | One question, one answer
+columns  | the question | the answer
+cells from port | 51514 | 53
+cells to port | 53 | 51514
+cells transaction ID | 0x1a2b | 0x1a2b
+cells what is in it | shop.example, type A? | 198.51.100.7
+cells time to live |  | 300 seconds
+> Before the page, there is always DNS. Filter with dns, and you see two packets. The question goes to port 53.
+cell 1 1
+cell 1 2
+cell 2 1 @port
+cell 2 2 @53
+> It asks for a record of type A. That's an IPv4 address.
+cell 4 1 @record
+cell 4 2 @A
+light 4 @IPv4
+> Now open the answer, and look at the part Answers. There is the address, and how long you may keep it.
+cell 1 3 @open
+cell 2 3 @open+0.3
+cell 4 3 @address
+cell 5 1 @long
+cell 5 3 @long+0.3
+> Both have the same transaction ID. So your computer knows which answer belongs to which question.
+cell 3 1 @transaction
+cell 3 2 @transaction+0.3
+cell 3 3 @transaction+0.6
+mark 3 2 good @belongs
+mark 3 3 good @belongs+0.2
+> You see nothing? Then your browser asks DNS over HTTPS, and that's encrypted. Type nslookup in the terminal, and it will work.
+calc "nothing there?" "bad" @nothing
+calc "DNS over HTTPS: encrypted" "warn" @HTTPS
+calc "nslookup shop.example" "good" @nslookup
+
+# wireshark_web/3 timeline | What HTTPS still shows
+host laptop | you
+host server | your bank
+> Now the same with HTTPS. The first message of TLS is the Client Hello. It lists all ciphers that your browser knows.
+send "Client Hello" @Hello
+note 0 "I can do AES, …" "" @lists
+> And the name of the server stands in it, in plain text. It has to, because the server must know which certificate it should send.
+note 0 "name: bank.example" "bad" @name
+send "certificate" {"from":1,"to":0,"kind":"ack"} @certificate
+> After that, you see only Application Data. Nobody can read that.
+send "Application Data" {"kind":"good"} @Application
+send "Application Data" {"from":1,"to":0,"kind":"good"} @Data+0.8
+note 1 "?????" "good" @Nobody
+> So somebody who listens knows that you talk to your bank. But he doesn't know your password, or what you do there.
+note 0 "he knows the bank" "bad" @knows
+note 1 "password: hidden" "good" @password
+send "Application Data" {"kind":"good"} @there
+
+# wireshark_web/4 table | In the lab, step by step
+columns step | what you do | what you should see
+cells 1 | empty the browser's memory, start | an empty list
+cells 2 | open a page without HTTPS | GET and the answer
+cells 3 | read the answer | 200 OK, Last-Modified
+cells 4 | load the page again | 304 Not Modified
+cells 5 | open a page with HTTPS | only the name of the server
+> Empty the memory of your browser first. Otherwise, it doesn't even ask the server.
+row 1 @memory
+> Open a page without HTTPS, and filter with http. You find the request, and its answer.
+row 2 @page
+calc "http" "" @filter
+> Write down the version, the status code, and which kind of file it was. The header Last-Modified says when the file was changed. Teachers love this question!
+row 3 @version
+mark 3 3 good @changed
+> Now load the page a second time. Often, the server says 304, not modified. Then the page comes from the memory of your browser.
+row 4 @second
+mark 4 3 warn @304
+calc "304: the copy in your browser is still good" "good" @memory
+> At the end, open a page with HTTPS. There is no request to read any more, only the name of the server.
+row 5 @HTTPS
+mark 5 3 good @name
+
+# wireshark_tcp/0 table | Find the handshake
+columns no. | from | flags | options
+cells 9 | you | SYN | MSS, window, scaling
+cells 10 | server | SYN, ACK | MSS, window, scaling
+cells 11 | you | ACK | none of these
+> Where does a connection begin? Look for the SYN flag. This filter shows two packets for each connection.
+calc "tcp.flags.syn == 1" @filter
+cell 1 1 @two
+cell 1 2 @two
+cell 1 3 @two
+cell 2 1 @two+0.4
+cell 2 2 @two+0.4
+cell 2 3 @two+0.4
+> The SYN and the SYN-ACK. The third one, the ACK, has no SYN flag, so the filter doesn't show it.
+mark 1 3 good @SYN
+mark 2 3 good @SYN#2
+cell 3 1 @third
+cell 3 2 @third
+cell 3 3 @third
+mark 3 3 bad @no
+> Only the very first ones? Then add: the ACK flag must be 0.
+calc "tcp.flags.syn == 1 && tcp.flags.ack == 0" "good" @add
+mark 2 3 bad @must
+> Now click on the first one, and open its options. There is the maximum segment size, the window, and the window scaling.
+light 1 @click
+cell 1 4 @options
+> Here, both sides tell each other what they can do. And they do it only here. So if you start the capture too late, you never see it.
+cell 2 4 @both
+cell 3 4 @only
+calc "start the capture BEFORE you open the page" "warn" @late
+
+# wireshark_tcp/3 timeline | How far away is the server?
+host laptop | you
+host server | server
+set {"slope":100,"gap":40}
+> You can measure the way to a server without any tool. Take the time of the SYN.
+send "SYN" @SYN
+note 0 "4.000 s" "" @time
+> And the time of the SYN-ACK. The difference is one round trip: 31 milliseconds.
+send "SYN, ACK" {"from":1,"to":0,"kind":"ack"} @time
+note 0 "4.031 s: 31 ms" "good" @31
+> Why the handshake, and not the web page? Because here, the server has nothing to calculate. So it's only the time on the way.
+note 1 "no work for me" "good" @nothing
+> If you click on an ACK, Wireshark even does it for you. Open TCP, and then SEQ/ACK analysis.
+send "ACK" @ACK
+note 1 "iRTT: 0.031" "good" @analysis
+> Compare a server in your country with one on the other side of the world. No faster line can remove this time, because light needs it, too.
+note 0 "far away: 180 ms" "warn" @world
+send "even light needs time" {"kind":"warn"} @light
+
+# wireshark_tcp/4 network | See slow start with your own eyes
+set {"chart":{"values":[10,20,40,80,160,170,180,190],"labels":["1","2","3","4","5","6","7","8"],"title":"packets per round trip (an example)","unit":"round trips","bars":true,"wide":1300,"top":215}}
+> In the menu Statistics, there are two good tools for your homework. The first one is Conversations: who talks to whom, how many bytes, and how fast.
+rule "Conversations" @Conversations
+rule "who, how much, how fast" @whom
+> The second one is TCP Stream Graphs. It draws the sequence numbers over the time.
+rule "TCP Stream Graphs" @Graphs
+chart 1 @draws
+> And in this picture, you can see slow start! First only a few packets. Then a pause of one round trip.
+chart 2 @few
+> Then twice as many, and twice as many again. Always with this pause in between.
+chart 3 @twice
+chart 4 @twice#2
+chart 5 @Always
+> Later, it grows much more slowly. That's congestion avoidance, exactly like in the lecture.
+chart 8 2 @grows
+rule "congestion avoidance" @avoidance
+
+# wireshark_tcp/5 table | In the lab, step by step
+columns step | what you do | what you should see
+cells 1 | capture one larger file | many packets
+cells 2 | find the handshake | two first numbers
+cells 3 | Seq + Len = the next Seq | 1 + 213 = 214
+cells 4 | look for packets sent again | maybe none: good!
+cells 5 | find the end | FIN, or RST
+> Start the capture, load a larger file, and stop.
+row 1 @file
+> Find the three packets of the handshake. Write down the first number of each side.
+row 2 @handshake
+mark 2 3 good @number
+> Wireshark shows them as 0, because it counts from there. In the settings for TCP, you can turn this off. Then you see the real ones.
+calc "relative numbers: off, in the TCP settings" "warn" @settings
+> Now calculate: sequence number plus length gives the next one. And the ACK says the same number.
+row 3 @calculate
+calc "ACK = Seq + Len" "good" @ACK
+> Was something sent again? If not, that's fine.
+row 4 @again
+> And how does the connection end? With a FIN on both sides, or with a hard reset?
+cell 5 1 @connection
+cell 5 2 @end
+cell 5 3 @FIN
+mark 5 3 warn @hard
+> For the report, take one packet with data and its ACK, and show with your calculation that the numbers fit.
+light 3 @report
+calc "214 = 1 + 213: it fits" "good" @fit
+
+# wireshark_udp/0 table | Where do you find UDP?
+columns port | who uses it
+cells 53 | DNS: names
+cells 67 and 68 | DHCP: your address
+cells 443 | QUIC: many big websites
+> You need no special program to see UDP. Your computer uses it all the time. Write udp into the filter bar.
+calc "the filter bar is empty" @program
+calc "udp" "good" @udp#2
+> Open a web page, and you see DNS, on port 53.
+row 1 @DNS
+mark 1 1 good @53
+> When you join a network, DHCP comes, on the ports 67 and 68.
+row 2 @DHCP
+mark 2 1 good @67
+> And do you see much traffic on port 443? That's QUIC. Many big websites use it today, in place of TCP.
+row 3 @443
+mark 3 2 warn @QUIC
+> Do you want only one of them? Then filter by the port.
+calc "udp.port == 53" "good" @filter
+light 1 @port
+> And this one shows everything over UDP, but no DNS.
+calc "udp && !(udp.port == 53)" "good" @everything
+mark 1 1 bad @no
+
+# wireshark_udp/3 timeline | Who repeats the question?
+host laptop | you
+host server | DNS server
+set {"slope":70,"gap":34}
+> Turn off your Wi-Fi for a moment, while you ask for a name. The question goes out, and nothing comes back.
+send "shop.example?  ID 7f21" {"lose":true} @question
+note 0 "no answer" "bad" @nothing
+> A second later, you see the same question again. With the same transaction ID!
+gap 20 @second
+send "shop.example?  ID 7f21" {"lose":true,"kind":"warn"} @same
+note 0 "after 1 s" "" @ID
+> And again, with longer and longer pauses.
+gap 50 @longer
+send "shop.example?  ID 7f21" {"lose":true,"kind":"warn"} @longer
+note 0 "after 2 s" "" @pauses
+> But careful: it's your computer that repeats it, not UDP. UDP has no numbers and no ACKs. So it can't even know that something is missing.
+note 1 "UDP knows nothing" "warn" @UDP
+light 0 @computer
+note 0 "I repeat it" "good" @know
+> This filter finds them: DNS questions without an answer.
+## terminal | Questions without an answer
+set {"title":"The filter bar","prompt":""}
+> It has two parts. The first one says: it's a question, so the response flag is 0.
+type "dns.flags.response == 0" @question
+note 1 "a question" "good" @flag
+> And the second one says: there is no response for it.
+type "dns.flags.response == 0 && !dns.response_in" @second
+note 2 "nobody answered" "bad" @no
+
+# wireshark_udp/4 table | UDP and TCP, side by side
+columns  | DNS over UDP | a small page over TCP
+cells hello | – | 3 packets
+cells the question | 1 | 1
+cells the answer | 1 | 1
+cells ACKs | – | 1 or 2
+cells goodbye | – | 3 or 4
+cells together | 2 packets | about 10
+> Put both next to each other. A DNS question over UDP: one packet there, one back, and it's done.
+row 2 @question
+row 3 @back
+light 3 @done
+> A small web page over TCP begins with three packets, only to say hello.
+row 1 @three
+mark 1 3 warn @hello
+> Then the request, the answer, and the ACKs for them.
+light 2 @request
+light 3 @answer
+row 4 @ACKs
+> And three or four more, for the goodbye.
+row 5 @four
+mark 5 3 warn @goodbye
+> So it's 2 packets against about 10. That's the price for a connection that loses nothing.
+row 6 @2
+mark 6 2 good @price
+> In the menu Statistics, choose Protocol Hierarchy. There you see how much of your own traffic is TCP, and how much is UDP.
+calc "Statistics, Protocol Hierarchy" "good" @Hierarchy
+
+# wireshark_udp/5 table | In the lab, step by step
+columns step | what you do | what you should see
+cells 1 | nslookup shop.example | two packets
+cells 2 | udp.port == 53, open the header | 4 fields
+cells 3 | write down the fields | 2 bytes each
+cells 4 | length and data | always 8 more
+cells 5 | open a TCP header next to it | 20 bytes and more
+> Start the capture, and ask for a name with nslookup.
+row 1 @nslookup
+> Filter by the port, and open the header of UDP. It has only four fields: two ports, a length, and a checksum.
+row 2 @Filter
+calc "source port, destination port, length, checksum" "good" @ports
+> Each of them has 2 bytes. So the whole header has 8.
+row 3 @2
+calc "4 x 2 = 8 bytes" "good" @8
+> Compare the length field with your data. It's always 8 more, because it counts the header, too.
+row 4 @length
+mark 4 3 good @more
+> And next to it, the header of TCP looks really long.
+row 5 @TCP
+> For the report, a classic question: how large can the data in one UDP packet be? The length field has 16 bits, so it goes up to 65535. Minus the 8 bytes for the header, and minus the 20 bytes for the IP header.
+light 4 @large
+calc "the length field: 16 bits" "" @length
+calc "16 bits: up to 65535" "warn" @16
+calc "65535 - 8 - 20 = 65507 bytes" "good" @20
+
+# wireshark_lan/1 network | Who has this address?
+node a laptop .08 .5 | 192.168.1.23
+node s switch .5 .5 | switch
+node r router .92 .25 | 192.168.1.1
+node p phone .92 .85 | 192.168.1.40
+link a s
+link s r
+link s p
+> Filter with arp, and you can read a real question: Who has 192.168.1.1? Tell 192.168.1.23.
+send a s "who has .1?" @question
+note a "Tell 192.168.1.23" "" @Tell
+> It's a broadcast. The destination is ff:ff:ff:ff:ff:ff, so everybody in the network gets it.
+send s r "who has .1?" @broadcast
+send s p "who has .1?" @broadcast
+note a "to ff:ff:ff:ff:ff:ff" "warn" @destination
+note p "not me" "" @everybody
+> But the answer goes to you alone. "192.168.1.1 is at", and then comes the MAC address of your router.
+send r s "it is at …" {"kind":"ack"} @answer
+send s a "it is at …" {"kind":"ack"} @alone+0.4
+note r "a4:2b:8c:01:02:03" "good" @MAC
+> You don't see any ARP? Then the answer is still in your table. Look at it with arp minus a. Clear it, or ping a device that you haven't used yet.
+note a "arp -a: it's still there" "warn" @table
+note a "clear it, or ping" "good" @Clear
+send a s "ping" @ping
+send s p "ping" @device
+
+# wireshark_lan/2 timeline | A ping, packet by packet
+host laptop | you
+host router | your router
+set {"slope":76,"gap":36}
+> Ping your router, and filter with icmp. The request has type 8, and the reply has type 0.
+send "type 8, seq 1" @8
+send "type 0, seq 1" {"from":1,"to":0,"kind":"ack"} @0
+> Look for a port. There is none! ICMP doesn't use TCP or UDP. It travels directly in IP.
+note 1 "no port" "warn" @none
+note 0 "ICMP in IP" "good" @directly
+> The sequence number goes up by one each time. So ping knows which answer belongs to which question.
+send "type 8, seq 2" @sequence
+send "type 0, seq 2" {"from":1,"to":0,"kind":"ack"} @one
+send "type 8, seq 3" @knows
+send "type 0, seq 3" {"from":1,"to":0,"kind":"ack"} @belongs
+> And what is in the packet? Only the alphabet, or some numbers. It just needs something to carry.
+note 0 "abcdefghijklmnop…" "" @alphabet
+note 1 "I send it back" "good" @carry
+
+# wireshark_lan/4 table | In the lab, step by step
+columns step | what you do | what you should see
+cells 1 | ipconfig /release, then /renew | a new address
+cells 2 | filter: dhcp | 4 messages
+cells 3 | write down the addresses and ports | 0.0.0.0, 68 to 67
+cells 4 | open the ACK | mask, router, DNS, time
+cells 5 | filter: arp | who has MY address?
+> Start the capture, give your address back, and ask for a new one.
+row 1 @address
+> Filter with dhcp. You find four messages: Discover, Offer, Request and ACK. All of them have the same transaction ID.
+row 2 @dhcp
+calc "Discover, Offer, Request, ACK" @Discover
+mark 2 3 good @same
+calc "one transaction ID for all four" "good" @ID
+> For each one, write down from where, to where, and which port. The first one comes from 0.0.0.0, because you have no address yet.
+row 3 @where
+mark 3 3 warn @0.0.0.0
+> Look into the ACK. There is the mask, the router, the DNS server, and for how long you may keep it all.
+cell 4 1 @ACK
+cell 4 2 @ACK
+cell 4 3 @mask
+mark 4 3 good @long
+> Then filter with arp. The first question is often about your own new address: does anybody else have it already?
+row 5 @arp
+mark 5 3 good @own
+> That's a nice detail for the report. Most students don't notice it!
+calc "a detail for the report" "good" @detail
+
+# wireshark_measure/0 board | It was fast is not a result
+box w .5 .1 1000 100 | “The download was fast.” {"kind":"bad"}
+box a .17 .45 480 120 | the handshake | 31 ms {"kind":"good","hidden":true}
+box b .5 .45 480 120 | bytes on the line | 48 MB in 6.2 s {"kind":"good","hidden":true}
+box c .83 .45 480 120 | lost packets | 10 of 1000 = 1 % {"kind":"good","hidden":true}
+box m .5 .8 1000 100 | Wireshark has counted all this already {"kind":"accent","hidden":true}
+> In a report, you can't write: it was fast. A picture of the screen isn't enough, either. You need numbers.
+light w @fast
+note w "how fast?" "bad" @numbers
+> How long did the handshake take? How many bytes went over the line? And how many packets were lost?
+note w "" @long
+show a @handshake
+show b @bytes
+show c @lost
+> You don't have to count any lines by hand. Wireshark has all these numbers. You only have to know where they are.
+show m @Wireshark
+arrow m a @these
+arrow m b @these+0.3
+arrow m c @these+0.6
+light m @where
+
+# wireshark_measure/3 terminal | Read what was said
+set {"title":"Follow TCP Stream","prompt":""}
+> Sometimes you don't want packets, but the conversation. Click with the right button on a packet: Follow, TCP Stream.
+out "right-click, Follow, TCP Stream" @Follow
+> Wireshark puts all the pieces together, in the right order. Also those that came too late, or two times.
+clear @pieces
+out "GET /report.pdf HTTP/1.1" @pieces+0.3
+out "HTTP/1.1 200 OK" @order
+out "Content-Length: 48211034" @late
+> Red is what you sent, and blue is what came back.
+mark 1 bad @Red
+note 2 "blue: the server" "good" @blue
+> With HTTP, you can read it all. And with HTTPS, you see only strange signs. That's a result for your report, too: the encryption works.
+light 3 @read
+clear @HTTPS
+out "17 03 03 40 11 c3 9a 7e 55 02 …" @strange
+note 1 "the encryption works" "good" @encryption
+
+# wireshark_measure/4 network | A picture that proves it
+set {"chart":{"values":[5,14,38,62,70,71,33,52,68,72,71,70],"title":"megabits per second (an example)","unit":"seconds","wide":1300,"top":80}}
+> Under Statistics, there are the I/O Graphs. They show how much came in every second.
+chart 2 @Graphs
+rule "I/O Graphs" @Statistics
+> During a download, the line goes up. First slowly, then fast. You know that from the lecture: slow start.
+chart 6 3 @Download
+rule "slow start" "good" @start
+> And suddenly, it falls. Something got lost, and TCP was careful for a moment.
+chart 7 @falls
+event 7 "a loss" "bad" @lost
+> Then it climbs again.
+chart 12 2.6 @climbs
+> To find the lost packets, use the filter tcp.analysis.retransmission. Does it show 10 lines out of 1000? Then 1 percent was sent again.
+rule "tcp.analysis.retransmission" @filter
+rule "10 of 1000 = 1 %" "good" @percent
+
+# wireshark_measure/5 table | In the lab, step by step
+columns step | what you do | what you write down
+cells 1 | capture one large download | the file's name
+cells 2 | SYN: Ctrl+T, then the SYN-ACK | the round trip
+cells 3 | Statistics, Conversations | bytes, duration, speed
+cells 4 | tcp.analysis.retransmission | how many were lost
+cells 5 | Export Specified Packets | only this connection
+> Start a capture, load one large file, and stop.
+row 1 @load
+> Find the handshake. With Ctrl and T, you set the time of the SYN to zero. Then the SYN-ACK shows the round trip.
+row 2 @handshake
+mark 2 2 good @zero
+> In Conversations, read the bytes and the duration, and calculate the speed yourself: the bytes times 8, divided by the seconds.
+row 3 @Conversations
+calc "speed = bytes x 8 / seconds" "good" @times
+> Your number and the one from Wireshark are almost the same. A small difference is normal, because Wireshark counts the headers, too.
+light 3 @number
+calc "a bit more: it counts the headers" "warn" @difference
+> Count the packets that were sent again.
+row 4 @Count
+> And then save only this one connection for your report. Why not everything? With HTTP, your passwords are in the file, too!
+row 5 @save
+calc "careful: passwords are in it, too" "bad" @passwords

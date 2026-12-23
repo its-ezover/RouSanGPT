@@ -1,0 +1,51 @@
+Questions about ideas from the parts of cryptography chapters 1 to 5 that follow the lecture slides. The format is explained in networks_1_3.txt.
+
+# cryptography_basics
+? A program is published on the Internet, and everybody can read how it encrypts. Is that a problem?
++ no, only the key must stay secret | Good algorithms are public, so that experts can test them.
+- yes, now everybody can decrypt the messages | Without the key, nobody can.
+- yes, the algorithm must be changed every day | You change the key, not the algorithm.
+- no, because nobody understands it | Many experts do, and that's good.
+? Which one of these uses no key at all?
++ a hash function | Everybody gets the same result for the same message.
+- AES | It's a block cipher with one secret key.
+- a MAC | It needs a shared secret key.
+- a digital signature | It needs two keys: a private one and a public one.
+? Somebody tries to read messages without knowing the key. What is this work called?
++ cryptanalysis | Together with cryptography, it makes cryptology.
+- cryptography | That's hiding the messages.
+- steganography | That hides that there is a message at all.
+- decryption | That's the normal way back, with the key.
+? Who writes the RFCs, the documents about the protocols of the Internet?
++ the IETF | It belongs to the Internet Society.
+- NIST | Its standards are called FIPS.
+- ISO | It publishes International Standards.
+- the ITU | It publishes Recommendations.
+
+# modular_arithmetic
+? Which of these is true?
++ 23 ≡ 8 (mod 5) | 23 − 8 = 15, and that's a multiple of 5.
+- 23 ≡ 5 (mod 8) | 23 − 5 = 18, and 8 doesn't divide it.
+- 14 ≡ 3 (mod 5) | The difference is 11.
+- 9 ≡ 1 (mod 7) | The difference is 8.
+
+# fermat_euler
+? You need 5^−1 mod 13, and 13 is a prime. Which power gives it?
++ 5^11 | The inverse is a^(p−2), and 13 − 2 = 11.
+- 5^12 | That's always 1, by Fermat's theorem.
+- 5^13 | That's 5 again.
+- 13^5 | The base is 5, and 13 is the modulus.
+
+# symmetric_cipher_model
+? An attacker knows that every letter starts with "Dear Sir", and he has the encrypted letters. Which kind of attack can he try?
++ known plaintext | He has some pairs of plaintext and ciphertext.
+- ciphertext only | He knows more than that.
+- chosen plaintext | He didn't choose the words himself.
+- chosen ciphertext | Nobody decrypts anything for him.
+
+# transposition_ciphers
+? Why is a substitution followed by a transposition stronger than two substitutions?
++ two substitutions are only one other substitution | But two different kinds together make something new.
+- it's faster | It's about safety, not about speed.
+- it has no key | Both steps have a key.
+- a transposition hides the letters | It only moves them.

@@ -1,0 +1,126 @@
+{
+ "topic": "OpenSSL: RSA keys and signatures",
+ "video_title": "OpenSSL: RSA keys and signatures",
+ "aliases": [
+  "openssl genpkey",
+  "rsa key pair",
+  "openssl pkeyutl",
+  "sign a file",
+  "verify a signature",
+  "pem file",
+  "look at a certificate"
+ ],
+ "chapter": 40,
+ "course": "Cryptography",
+ "map_id": "openssl_rsa",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "Make a pair of keys",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The private key: only for you",
+    "The public key: for everybody"
+   ],
+   "narration": "First we need two keys. The first command makes a private key with 2048 bits. The second one takes the public key out of it. Both are text files that begin with BEGIN and end with END. That format is called PEM. The private key must never leave your computer. You can send the public key to everybody, or put it on your web page.",
+   "code": [
+    "$ openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out private.pem",
+    "$ openssl pkey -in private.pem -pubout -out public.pem"
+   ]
+  },
+  {
+   "title": "What is inside the key?",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "n = p times q, with 2048 bits",
+    "e = 65537"
+   ],
+   "narration": "Let's look into the private key. You find all the letters from the lecture. The modulus is n. The publicExponent is e, and it is almost always 65537. The privateExponent is d. And prime1 and prime2 are p and q. In the public key, only n and e are left. Everything depends on this: nobody can find p and q from n.",
+   "code": [
+    "$ openssl pkey -in private.pem -text -noout",
+    "| Private-Key: (2048 bit, 2 primes)",
+    "| publicExponent: 65537 (0x10001)"
+   ]
+  },
+  {
+   "title": "Encrypt with the public key",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Everybody can encrypt for you",
+    "Only a small message fits"
+   ],
+   "narration": "Now somebody wants to send you a secret. He encrypts with your public key, and only your private key opens it. The result always has 256 bytes, because that is 2048 bits. But try it with a file of 300 bytes, and you get the error \"data too large for key size\". RSA can only encrypt a number that is smaller than n. So in real life, RSA encrypts only a short AES key, and AES encrypts the file.",
+   "code": [
+    "$ openssl pkeyutl -encrypt -pubin -inkey public.pem -in letter.txt -out letter.rsa",
+    "$ openssl pkeyutl -decrypt -inkey private.pem -in letter.rsa",
+    "| Meet me at the library at 5."
+   ]
+  },
+  {
+   "title": "Sign with the private key",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Sign: with the private key",
+    "Check: with the public key"
+   ],
+   "narration": "A signature goes the other way. You sign with your private key, and everybody can check it with your public key. OpenSSL first makes the hash of the file, and signs only this hash. If one letter of the file changes, the answer is \"Verification failure\".",
+   "code": [
+    "$ openssl dgst -sha256 -sign private.pem -out letter.sig letter.txt",
+    "$ openssl dgst -sha256 -verify public.pem -signature letter.sig letter.txt",
+    "| Verified OK"
+   ]
+  },
+  {
+   "title": "Look at a real certificate",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "A public key with a name",
+    "Signed by somebody you trust"
+   ],
+   "narration": "How do you know that a public key really belongs to your bank? The bank has a certificate: its name and its public key, signed by an authority that your browser trusts. In the browser, click on the symbol left of the address to see it. Or let OpenSSL get it. You see for whom it is (subject), who signed it (issuer), and until when it is valid.",
+   "code": [
+    "$ openssl s_client -connect example.com:443 < /dev/null | openssl x509 -noout -subject -issuer -dates"
+   ]
+  },
+  {
+   "title": "Summary: RSA with OpenSSL",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "First make the private key, then take the public key out of it.",
+    "Encrypt with the public key, decrypt with the private key.",
+    "Sign with the private key, check with the public key.",
+    "RSA is only for short things: a key or a hash."
+   ],
+   "narration": "Two keys, two directions: the public key locks and checks, the private key opens and signs."
+  }
+ ],
+ "pause_question": {
+  "question": "You want to send Omar a secret file of 10 MB. How do you use RSA for that?",
+  "answer": "Not for the file itself, because RSA only takes about 200 bytes. Make a random AES key, encrypt the file with AES, and encrypt the AES key with Omar's public key. Then send both."
+ }
+}

@@ -1,0 +1,101 @@
+{
+ "topic": "Access control: who are you, and what may you do?",
+ "video_title": "Access control: who are you, and what may you do?",
+ "aliases": [
+  "authentication and authorization",
+  "authentication vs authorization",
+  "something you know",
+  "something you have",
+  "something you are",
+  "authentication factors",
+  "two parts of access control"
+ ],
+ "chapter": 13,
+ "course": "Cryptography",
+ "map_id": "authentication_factors",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "Two questions at the door",
+   "slides": [
+    "Ch13_AccessControlmodified.pdf#2"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Authentication: are you who you say you are?",
+    "Authorization: are you allowed to do that?"
+   ],
+   "narration": "Think of an airport. Your passport shows who you are. Your boarding pass says which plane you may enter. Access control has the same two parts. Authentication asks: are you really the person you say you are? It decides whether you get in at all. Authorization comes after that. It asks: are you allowed to do that? It sets the limits for everything you do inside. Not only people have to prove who they are. One computer does it for another one, and one program for another one. Be careful with the words: many books say \"access control\" and mean only the second part."
+  },
+  {
+   "title": "Three ways to prove who you are",
+   "slides": [
+    "Ch13_AccessControlmodified.pdf#4"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Something you know: a password",
+    "Something you have: a card, a phone",
+    "Something you are: a fingerprint"
+   ],
+   "narration": "How can a person prove who he is to a machine? There are three kinds of proof. Something you know, like a password or a PIN. Something you have, like a bank card or your phone. And something you are, like your fingerprint or your face. Every kind has a weakness. You can forget what you know. You can lose what you have. And if somebody copies what you are, you can't get a new one."
+  },
+  {
+   "title": "Why are there passwords everywhere?",
+   "slides": [
+    "Ch13_AccessControlmodified.pdf#8"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "They cost nothing",
+    "A new one is made in a minute"
+   ],
+   "narration": "Most people think that a fingerprint or a card is safer than a password. So why does every website still want a password? There are two reasons. The first one is the cost: a password is free, but a card and a reader cost money. The second one is that it is easy. If you forget your password, the administrator gives you a new one in a minute. A new smart card takes days, and nobody can give you a new thumb."
+  },
+  {
+   "title": "The perfect password, and the real ones",
+   "slides": [
+    "Ch13_AccessControlmodified.pdf#5",
+    "Ch13_AccessControlmodified.pdf#6"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "You know it, the computer can check it, nobody can guess it",
+    "PIN, birthday, the name of your cat"
+   ],
+   "narration": "A perfect password has three properties: you know it, the computer can check that you know it, and nobody else can guess it. In real life, this is hard. Many other things are used like passwords, too: your PIN, your date of birth, the family name of your mother, or the name of your cat. Websites ask for them when you have forgotten the real password. But these things are no secrets. Your friends know them, and half of them stand on your Instagram page. So the back door is often weaker than the front door."
+  },
+  {
+   "title": "Summary: Access control",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Authentication asks who you are. Authorization asks what you may do.",
+    "Three kinds of proof: something you know, have, or are.",
+    "Passwords are everywhere, because they are free and easy to replace.",
+    "A perfect password can be checked, but not guessed."
+   ],
+   "narration": "First comes the question who, and then the question what."
+  }
+ ],
+ "pause_question": {
+  "question": "You log in to Moodle, and you can see your own grades, but you can't change them. What is authentication here, and what is authorization?",
+  "answer": "The login is authentication: it shows who you are. That you may read the grades, but not change them, is authorization."
+ }
+}

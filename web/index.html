@@ -5,12 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RouSanGPT</title>
 <link rel="icon" type="image/png" href="/static/logo-mark.png">
+<link rel="preload" href="/static/fonts/Inter.woff2" as="font" type="font/woff2" crossorigin>
 <script>
   // apply the saved theme before the page paints (no flash)
   try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
   try { const l = localStorage.getItem("look"); if (l) document.documentElement.dataset.look = l; } catch (e) {}
 </script>
 <style>
+  @font-face { font-family:Inter; src:url(/static/fonts/Inter.woff2) format("woff2"); font-weight:100 900; font-display:swap; }
   /* ---------- Theme ---------- */
   :root {
     --bg:#f6f7f9; --surface:#ffffff; --surface-2:#eef0f4; --surface-3:#e4e7ec;
@@ -71,6 +73,10 @@
   #newChat { margin:4px 12px 10px; display:flex; align-items:center; justify-content:center; gap:8px;
              background:var(--accent); color:var(--on-accent); font-weight:600; border-radius:12px; padding:10px; }
   #newChat:hover { filter:brightness(1.08); background:var(--accent); }
+  .side-nav { display:grid; gap:2px; margin:0 8px 8px; }
+  .side-nav button { display:flex; align-items:center; gap:11px; background:none; text-align:left; padding:9px 12px; }
+  .side-nav button svg { width:20px; height:20px; color:var(--accent); }
+  .side-nav button:hover, .side-nav button[aria-current="page"] { background:var(--surface-2); }
   .search { margin:0 12px 8px; position:relative; }
   .search svg { position:absolute; left:10px; top:50%; transform:translateY(-50%); color:var(--muted); width:16px; height:16px; }
   #search { width:100%; padding:8px 10px 8px 32px; border-radius:10px; border:1px solid var(--border);
@@ -115,7 +121,7 @@
   }
 
   #chat { flex:1; overflow-y:auto; padding:24px 16px 8px; scroll-behavior:smooth; }
-  #chat > * { max-width:780px; margin-left:auto; margin-right:auto; }
+  #chat.with-peek { padding-bottom:62px; } #chat > * { max-width:780px; margin-left:auto; margin-right:auto; }
 
   /* Messages */
   .turn { display:flex; margin-bottom:22px; }
@@ -249,33 +255,23 @@
   .hero-logo { display:block; width:96px; max-width:40%; height:auto; margin:0 auto 10px; }
   .hero h2 { margin:0 0 6px; font-size:1.6rem; letter-spacing:-.02em; }
   .hero p { margin:0 auto; color:var(--muted); max-width:540px; }
-  .suggest { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; margin-top:22px; text-align:left; }
-  .suggest button { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
-                    padding:12px 14px; text-align:left; display:flex; align-items:flex-start; gap:12px; }
-  .suggest button:hover { border-color:var(--accent); background:var(--surface); box-shadow:var(--shadow); }
-  .suggest .sg-ico { display:inline-flex; padding:7px; border-radius:10px; color:var(--accent);
-                     background:color-mix(in srgb, var(--accent) 12%, transparent); }
-  .suggest .sg-text { display:flex; flex-direction:column; gap:2px; min-width:0; }
-  .suggest b { font-size:.9rem; font-weight:600; }
-  .suggest b small { font-weight:500; color:var(--muted); font-size:.74rem; margin-left:6px; }
-  .suggest span { font-size:.84rem; color:var(--muted); }
 
   /* Composer */
   .composer-wrap { padding:8px 16px 14px; }
   #status { max-width:780px; margin:0 auto 6px; min-height:1.3em; color:var(--accent); font-size:.86rem; padding:0 6px; }
-  #bar { max-width:780px; margin:0 auto; background:var(--surface); border:1px solid var(--border);
+  #bar { position:relative; max-width:780px; margin:0 auto; background:var(--surface); border:1px solid var(--border);
          border-radius:20px; box-shadow:var(--shadow); padding:8px 8px 8px 16px; transition:border-color .15s; }
   #bar:focus-within { border-color:var(--accent); }
   #input { width:100%; resize:none; max-height:200px; padding:8px 0 6px; border:0; background:none;
            color:var(--text); font:inherit; outline:none; }
   #input:focus-visible { outline:none; }
   .bar-row { display:flex; align-items:center; gap:6px; }
-  #lang { border:0; background:var(--surface-2); font-size:.85rem; padding:6px 10px; border-radius:999px; }
+  #lang, #level { border:0; background:var(--surface-2); font-size:.85rem; padding:6px 10px; border-radius:999px; }
   .bar-row .spacer { flex:1; }
   #mic { color:var(--muted); background:none; padding:8px; border-radius:50%; display:inline-flex; }
   #mic:hover { background:var(--surface-2); color:var(--text); }
   #mic.rec { background:var(--danger); color:#fff; animation:pulse 1.2s infinite; }
-  #send { background:var(--accent); color:var(--on-accent); width:38px; height:38px; padding:0; border-radius:50%;
+  #send { flex:none; background:var(--accent); color:var(--on-accent); width:38px; height:38px; padding:0; border-radius:50%;
           display:inline-flex; align-items:center; justify-content:center; }
   #send.stop svg { fill:currentColor; stroke:none; }
   #send:hover { filter:brightness(1.08); background:var(--accent); }
@@ -334,6 +330,9 @@
                 border-radius:20px; box-shadow:var(--shadow); padding:26px 28px; }
   .setup-card h2 { margin:0 0 6px; text-align:center; letter-spacing:-.02em; }
   .setup-card > p { text-align:center; margin:0 0 10px; }
+  .setup-card .packo { display:block; width:130px; height:130px; margin:-8px auto 0; }
+  .setup-card .later { border-top:1px solid var(--border); margin-top:16px; padding-top:12px; }
+  .setup-card .later p { margin:0 0 8px; font-size:.9rem; }
   .steps { padding-left:1.3em; line-height:1.7; margin:12px 0; }
   .bye { height:100dvh; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px;
          color:var(--muted); text-align:center; padding:16px; }
@@ -377,7 +376,6 @@
     .phead-row { display:none; }
     .hint { display:none; }
     .hero h2 { font-size:1.35rem; }
-    .suggest { grid-template-columns:1fr; }
   }
   @media (max-width: 800px) {
     #side { position:fixed; z-index:30; top:0; bottom:0; left:-300px; transition:left .2s; box-shadow:var(--shadow); }
@@ -425,9 +423,6 @@
   :root[data-look="minimal"] .hero h2 { font-family:Georgia, "Noto Serif", "Times New Roman", serif;
     font-weight:400; font-size:2rem; letter-spacing:-.01em; }
   :root[data-look="minimal"] .hero-logo { width:72px; }
-  :root[data-look="minimal"] .suggest button { border-radius:16px; box-shadow:none; }
-  :root[data-look="minimal"] .suggest button:hover { border-color:var(--surface-3); background:var(--surface-2); box-shadow:none; }
-  :root[data-look="minimal"] .suggest .sg-ico { background:none; }
   :root[data-look="minimal"] #newChat { border-radius:12px; }
   :root[data-look="minimal"] .brand b, :root[data-look="minimal"] .brand strong { font-family:Georgia, "Noto Serif", serif; font-weight:400; }
 
@@ -486,7 +481,7 @@
          font-family:"Segoe UI", Frutiger, "Frutiger Linotype", "Myriad Pro", "Noto Sans", Inter, system-ui,
                      "Noto Sans Arabic", sans-serif; }
   /* glass surfaces */
-  :root[data-look="aero"] #side, :root[data-look="aero"] header, :root[data-look="aero"] #bar, :root[data-look="aero"] .panel, :root[data-look="aero"] .setup-card, :root[data-look="aero"] .card, :root[data-look="aero"] .suggest button, :root[data-look="aero"] .bot .msg:not(.waiting) {
+  :root[data-look="aero"] #side, :root[data-look="aero"] header, :root[data-look="aero"] #bar, :root[data-look="aero"] .panel, :root[data-look="aero"] .setup-card, :root[data-look="aero"] .card, :root[data-look="aero"] .bot .msg:not(.waiting) {
     -webkit-backdrop-filter:blur(16px) saturate(1.35); backdrop-filter:blur(16px) saturate(1.35); }
   :root[data-look="aero"] #side { background:var(--gloss), var(--surface); border-right:1px solid var(--border);
           box-shadow:var(--glass-edge), 4px 0 24px rgba(15,70,120,.08); }
@@ -528,15 +523,9 @@
   /* fields */
   :root[data-look="aero"] select, :root[data-look="aero"] #search, :root[data-look="aero"] .field input, :root[data-look="aero"] .field textarea, :root[data-look="aero"] .prow input {
     background:var(--gloss), var(--surface); border:1px solid var(--border); box-shadow:inset 0 1px 2px rgba(15,70,120,.1); }
-  :root[data-look="aero"] #lang { background:var(--gloss), var(--surface-2); }
+  :root[data-look="aero"] #lang, :root[data-look="aero"] #level { background:var(--gloss), var(--surface-2); }
   /* welcome screen */
   :root[data-look="aero"] .hero-logo { filter:drop-shadow(0 8px 18px rgba(20,120,200,.35)); }
-  :root[data-look="aero"] .suggest button { background:var(--gloss), var(--surface); border:1px solid var(--border);
-                    box-shadow:var(--glass-edge), 0 4px 14px rgba(15,70,120,.08); }
-  :root[data-look="aero"] .suggest button:hover { border-color:var(--accent-2); background:var(--gloss), var(--surface);
-                          box-shadow:var(--glass-edge), var(--shadow); }
-  :root[data-look="aero"] .suggest .sg-ico { color:#fff; background:radial-gradient(circle at 50% 30%, #c8f2ff 0%, #4fc0f7 40%, #1488d6 100%);
-                     box-shadow:inset 0 1px 1px rgba(255,255,255,.8), 0 2px 6px rgba(20,110,180,.35); }
   /* badges, pills, chips, tables */
   :root[data-look="aero"] .badge, :root[data-look="aero"] .pill, :root[data-look="aero"] .chip { background:var(--gloss), var(--surface); border:1px solid var(--border);
                          box-shadow:inset 0 1px 0 rgba(255,255,255,.7); }
@@ -574,12 +563,11 @@
                             "DejaVu Sans Mono", monospace, "Noto Sans Arabic"; }
   :root[data-look="cybercore"] body::after { content:""; position:fixed; inset:0; pointer-events:none; z-index:200;
                      background:repeating-linear-gradient(to bottom, var(--scan) 0 1px, transparent 1px 3px); }
-  :root[data-look="cybercore"] #side, :root[data-look="cybercore"] header, :root[data-look="cybercore"] #bar, :root[data-look="cybercore"] .panel, :root[data-look="cybercore"] .setup-card, :root[data-look="cybercore"] .card, :root[data-look="cybercore"] .bot .msg:not(.waiting),
-  :root[data-look="cybercore"] .suggest button { background:var(--surface); border:1px solid var(--border); border-radius:2px;
+  :root[data-look="cybercore"] #side, :root[data-look="cybercore"] header, :root[data-look="cybercore"] #bar, :root[data-look="cybercore"] .panel, :root[data-look="cybercore"] .setup-card, :root[data-look="cybercore"] .card, :root[data-look="cybercore"] .bot .msg:not(.waiting) { background:var(--surface); border:1px solid var(--border); border-radius:2px;
                          box-shadow:var(--shadow); }
   :root[data-look="cybercore"] #side { border-width:0 1px 0 0; }
   :root[data-look="cybercore"] header { border-width:0 0 1px 0; }
-  :root[data-look="cybercore"] #bar, :root[data-look="cybercore"] .bot .msg:not(.waiting), :root[data-look="cybercore"] .suggest button, :root[data-look="cybercore"] .panel {
+  :root[data-look="cybercore"] #bar, :root[data-look="cybercore"] .bot .msg:not(.waiting), :root[data-look="cybercore"] .panel {
     clip-path:polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px)); }
   :root[data-look="cybercore"] .bot .msg:not(.waiting) { padding:12px 18px; border-left:3px solid var(--accent); }
   :root[data-look="cybercore"] .user .msg { background:linear-gradient(90deg, var(--accent-2), var(--accent)); color:var(--on-user);
@@ -608,7 +596,6 @@
   :root[data-look="cybercore"] .hero-logo { filter:drop-shadow(0 0 10px var(--accent)) drop-shadow(0 0 22px var(--accent-2)); }
   :root[data-look="cybercore"] .dots i { background:var(--accent); box-shadow:0 0 8px var(--accent); }
   :root[data-look="cybercore"] a { color:var(--accent); }
-  :root[data-look="cybercore"] .suggest b { text-transform:uppercase; letter-spacing:.05em; }
   :root[data-look="cybercore"] .error-card { border-radius:2px; }
 
   /* ================= Y2K =================
@@ -645,7 +632,7 @@
                 radial-gradient(circle at 92% 55%, var(--spark) 0 1.5px, transparent 2.5px), var(--holo);
                 background-attachment:fixed;
                 font-family:"Trebuchet MS", Verdana, Tahoma, "Segoe UI", sans-serif, "Noto Sans Arabic"; }
-  :root[data-look="y2k"] #side, :root[data-look="y2k"] header, :root[data-look="y2k"] #bar, :root[data-look="y2k"] .panel, :root[data-look="y2k"] .setup-card, :root[data-look="y2k"] .card, :root[data-look="y2k"] .suggest button,
+  :root[data-look="y2k"] #side, :root[data-look="y2k"] header, :root[data-look="y2k"] #bar, :root[data-look="y2k"] .panel, :root[data-look="y2k"] .setup-card, :root[data-look="y2k"] .card,
   :root[data-look="y2k"] .bot .msg:not(.waiting) { -webkit-backdrop-filter:blur(14px) saturate(1.3); backdrop-filter:blur(14px) saturate(1.3); }
   :root[data-look="y2k"] #side { background:var(--surface); border-right:2px solid var(--border); }
   :root[data-look="y2k"] header { background:var(--surface-2); border-bottom:2px solid var(--border); }
@@ -680,8 +667,6 @@
   :root[data-look="y2k"] .msg th { background:var(--holo); color:var(--text); }
   :root[data-look="y2k"] .table-wrap { border-radius:16px; border:2px solid var(--border); }
   :root[data-look="y2k"] pre { border-radius:18px; border:2px solid var(--border); }
-  :root[data-look="y2k"] .suggest button { border:2px solid var(--border); border-radius:24px; background:var(--surface); }
-  :root[data-look="y2k"] .suggest button:hover { border-color:var(--accent); background:var(--surface); box-shadow:0 0 0 4px rgba(255,122,217,.25); }
   :root[data-look="y2k"] .hero-logo { filter:drop-shadow(0 6px 14px rgba(232,63,176,.45)); }
   :root[data-look="y2k"] .dots i { background:var(--candy); }
   :root[data-look="y2k"] a { color:var(--accent); }
@@ -700,23 +685,27 @@
   :root:is([data-look="aero"],[data-look="cybercore"],[data-look="y2k"]) .actions .ai { width:17px; height:17px; }
   :root:is([data-look="aero"],[data-look="cybercore"],[data-look="y2k"]) .tools-row .ai, :root:is([data-look="aero"],[data-look="cybercore"],[data-look="y2k"]) .msg details.sources summary .ai { width:17px; height:17px; }
   :root:is([data-look="aero"],[data-look="cybercore"],[data-look="y2k"]) .error-card .ai { width:19px; height:19px; }
-  :root:is([data-look="aero"],[data-look="cybercore"],[data-look="y2k"]) .suggest .sg-ico { background:none; box-shadow:none; padding:0; }
-  :root:is([data-look="aero"],[data-look="cybercore"],[data-look="y2k"]) .suggest .sg-ico .ai { width:36px; height:36px; }
   :root:is([data-look="aero"],[data-look="cybercore"],[data-look="y2k"]) .drop .ai { width:44px; height:44px; margin-bottom:4px; }
   :root:is([data-look="aero"],[data-look="cybercore"],[data-look="y2k"]) #dropOverlay .ai { width:56px; height:56px; }
 </style>
+<link rel="stylesheet" href="/static/player/player.css">
+<link rel="stylesheet" href="/static/guide/guide.css">
 </head>
 <body>
 <div id="app">
   <aside id="side">
     <div class="brand">
       <img class="logo" src="/static/logo-mark.png" alt="">
-      <div><b>RouSanGPT</b><small>Networks &amp; Crypto tutor</small></div>
+      <div><b>RouSanGPT</b><small>Networks &amp; Security tutor</small></div>
     </div>
     <button id="newChat">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
       New chat
     </button>
+    <div class="side-nav">
+      <button id="openGuide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6c-2-1.6-5-2-9-2v14c4 0 7 .4 9 2 2-1.6 5-2 9-2V4c-4 0-7 .4-9 2Z"/><path d="M12 6v14"/></svg>Course guide</button>
+      <button id="openPractice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="m3 5.5 1.3 1.3L6.8 4M3 11.5l1.3 1.3L6.8 10M3 17.5l1.3 1.3L6.8 16"/></svg>Practice</button>
+    </div>
     <div class="search">
       <svg class="flat-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><img class="ai" data-icon="search" src="/static/looks/aero/search.png" alt="">
       <input id="search" type="search" placeholder="Search chats" aria-label="Search chats" autocomplete="off">
@@ -763,12 +752,17 @@
     <div class="composer-wrap">
       <div id="status" role="status"></div>
       <div id="bar">
-        <textarea id="input" rows="1" aria-label="Your question" placeholder="Ask about networks or cryptography, or ask for a quiz, diagram or video..."></textarea>
+        <textarea id="input" rows="1" aria-label="Your question" placeholder="Ask about networks or security, or ask for a quiz, diagram or video..."></textarea>
         <div class="bar-row">
           <select id="lang" title="Language for voice and answers" aria-label="Language for voice and answers">
             <option value="auto">Auto language</option>
             <option value="english">English</option>
             <option value="arabic">العربية</option>
+          </select>
+          <select id="level" title="How much do you know already?" aria-label="How much do you know already?">
+            <option value="new">New to this</option>
+            <option value="normal" selected>Normal</option>
+            <option value="exam">Exam review</option>
           </select>
           <span class="spacer"></span>
           <button id="mic" title="Speak your question" aria-label="Speak your question"></button>
@@ -801,6 +795,34 @@
   </div>
 </div>
 
+<script src="/static/player/looks.js"></script>
+<script src="/static/player/mascot.js"></script>
+<script src="/static/player/acting.js"></script>
+<script src="/static/player/stickers.js"></script>
+<script src="/static/player/engine.js"></script>
+<script src="/static/player/stages/network.js"></script>
+<script src="/static/player/stages/timeline.js"></script>
+<script src="/static/player/stages/packet.js"></script>
+<script src="/static/player/stages/wire.js"></script>
+<script src="/static/player/stages/board.js"></script>
+<script src="/static/player/stages/table.js"></script>
+<script src="/static/player/stages/terminal.js"></script>
+<script src="/static/player/stages/hello.js"></script>
+<script src="/static/player/chapter.js"></script>
+<script src="/static/player/cinema.js"></script>
+<script src="/static/player/player.js"></script>
+<script src="/static/guide/guide.js"></script>
+<script src="/static/guide/practice.js"></script>
+<script src="/static/guide/sims.js"></script>
+<script src="/static/guide/ask.js"></script>
+<script src="/static/guide/lab.js"></script>
+<script src="/static/guide/netsim.js"></script>
+<script src="/static/guide/capture.js"></script>
+<script src="/static/guide/lab2.js"></script>
+<script src="/static/guide/infosim.js"></script>
+<script src="/static/guide/lab3.js"></script>
+<script src="/static/guide/lab4.js"></script>
+<script src="/static/guide/answer.js"></script>
 <script>
 const appEl = document.getElementById("app");
 const chatEl = document.getElementById("chat");
@@ -812,6 +834,7 @@ const micBtn = document.getElementById("mic");
 const statusEl = document.getElementById("status");
 const langEl = document.getElementById("lang");
 const backendEl = document.getElementById("backend");
+const levelEl = document.getElementById("level");
 const modalEl = document.getElementById("modal");
 const mtitle = document.getElementById("mtitle");
 const mbody = document.getElementById("mbody");
@@ -910,8 +933,27 @@ function md(src) {
     s = mathScripts(s);
     return s.replace(/\u0001(\d+)\u0001/g, function (_, k) { return kept[+k]; });
   };
-  let html = "", list = null;
-  const closeList = function () { if (list) { html += "</" + list + ">"; list = null; } };
+  let html = "";
+  // Lists: the open ones, the innermost last. A blank line, or bullets under a numbered step, do
+  // not end the numbering (steps once showed as 1. 1. 1. 1.); a step after other text starts at
+  // its own number.
+  const lists = [];
+  const closeTo = function (n) { while (lists.length > n) html += "</li></" + lists.pop().type + ">"; };
+  const closeList = function () { closeTo(0); };
+  const openList = function (type, indent, start) {
+    html += "<" + type + (type === "ol" && start !== 1 ? ' start="' + start + '"' : "") + ">";
+    lists.push({ type: type, indent: indent });
+  };
+  const item = function (type, indent, text, start) {
+    while (lists.length > 1 && indent < lists[lists.length - 1].indent) closeTo(lists.length - 1);
+    const up = lists[lists.length - 2];
+    if (up && lists[lists.length - 1].type !== type && up.type === type && indent <= up.indent + 1) closeTo(lists.length - 1);
+    const top = lists[lists.length - 1];
+    if (!top || indent > top.indent + 1 || (top.type === "ol" && type === "ul")) openList(type, indent, start);
+    else if (top.type !== type) { closeTo(lists.length - 1); openList(type, indent, start); }
+    else html += "</li>";
+    html += "<li>" + inline(text);
+  };
   // Tables: a header row, a |---|---| line, then rows (the cells are already escaped)
   const cells = function (row) {
     return row.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map(function (c) { return c.trim(); });
@@ -940,18 +982,19 @@ function md(src) {
     }
     const line = lines[i];
     let m;
-    if ((m = line.match(/^\s*\u0000(\d+)\u0000\s*$/))) {
-      closeList(); html += "<pre><code>" + esc(blocks[+m[1]]) + "</code></pre>";
+    if ((m = line.match(/^(\s*)\u0000(\d+)\u0000\s*$/))) {
+      if (!m[1]) closeList();                      // (an indented one belongs to its step)
+      html += "<pre><code>" + esc(blocks[+m[2]]) + "</code></pre>";
     } else if ((m = line.match(/^#{1,6}\s+(.*)$/))) {
       closeList(); html += "<h4>" + inline(m[1]) + "</h4>";
-    } else if ((m = line.match(/^\s*[-*\u2022]\s+(.*)$/))) {
-      if (list !== "ul") { closeList(); html += "<ul>"; list = "ul"; }
-      html += "<li>" + inline(m[1]) + "</li>";
-    } else if ((m = line.match(/^\s*\d+[.)]\s+(.*)$/))) {
-      if (list !== "ol") { closeList(); html += "<ol>"; list = "ol"; }
-      html += "<li>" + inline(m[1]) + "</li>";
+    } else if ((m = line.match(/^(\s*)[-*\u2022]\s+(.*)$/))) {
+      item("ul", m[1].length, m[2], 1);
+    } else if ((m = line.match(/^(\s*)(\d+)[.)]\s+(.*)$/))) {
+      item("ol", m[1].length, m[3], +m[2]);
     } else if (line.trim() === "") {
-      closeList();
+      continue;
+    } else if (lists.length && /^\s{2,}\S/.test(line)) {          // more about the same step
+      html += "<br>" + inline(line.trim());
     } else {
       closeList(); html += "<p>" + inline(line) + "</p>";
     }
@@ -964,6 +1007,7 @@ function md(src) {
 // end of the chat, so pictures and videos that finish loading later keep it there
 // (but never pull the reader down while they are reading something higher up).
 let atBottom = true, bulk = false;
+let packo = null, wantsPacko = true, stickersOn = true, lastOops = 0;       // Packo behind the message box (web/player/stickers.js)
 chatEl.addEventListener("scroll", function () {
   atBottom = chatEl.scrollHeight - chatEl.scrollTop - chatEl.clientHeight < 80;
 }, { passive: true });
@@ -997,6 +1041,7 @@ async function api(method, url, body) {
 
 // ---- Messages ----
 function removeHero() {
+  if (packo) packo.show(wantsPacko);
   const h = chatEl.querySelector(".hero");
   if (h) h.remove();
 }
@@ -1006,18 +1051,18 @@ function addUser(text) {
   removeHero();
   const turn = el("div", "turn user");
   turn.setAttribute("role", "article"); turn.setAttribute("aria-label", "Your message");
-  const d = el("div", "msg", text);
+  const mark = readQuote(text), d = el("div", "msg", mark ? "" : text);
+  if (mark) { d.appendChild(quoteView(mark)); d.appendChild(el("span", null, mark.rest)); }       // words that were marked in an answer
   d.dir = "auto";
   turn.appendChild(d);
   chatEl.appendChild(turn); scrollDown();
   return turn;
 }
 
-function botTurn() {
+function botTurn(mood) {
   const turn = el("div", "turn bot");
   turn.setAttribute("role", "article"); turn.setAttribute("aria-label", "Tutor reply");
-  const av = el("img", "avatar"); av.src = "/static/logo-mark.png"; av.alt = "";
-  turn.appendChild(av);
+  turn.appendChild(mascotFace(mood));
   const d = el("div", "msg");
   turn.appendChild(d);
   chatEl.appendChild(turn);
@@ -1075,6 +1120,8 @@ document.addEventListener("keydown", function (e) {
 // The tutor could not answer: say why, and offer to send the same question again.
 // (A question that failed is not saved in the chat, so sending it again is clean.)
 function addError(question, userTurn, message) {
+  if (packo) packo.fail();
+  if (stickersOn && Date.now() - lastOops > 6e5) { lastOops = Date.now(); addSticker({ pose: "oops", say: "OH NO!" }, true); }
   const d = botTurn();
   d.parentNode.setAttribute("aria-label", "Error");
   const card = el("div", "error-card");
@@ -1092,9 +1139,17 @@ function addError(question, userTurn, message) {
     d.parentNode.remove();
     send(question);
   };
-  card.appendChild(again);
+  const row = el("div", "btnrow"); row.appendChild(again); card.appendChild(row);
+  if (/No Gemini API key/.test(message)) {
+    const open = el("button", null, "Open Settings"); open.onclick = function () { openSettings(); }; row.appendChild(open);
+  }
   d.appendChild(card);
   scrollDown();
+  // no AI is needed to read the course's own lesson about it
+  api("POST", "/api/topic", { text: question }).then(function (t) {
+    if (!t.id) return;
+    const read = el("button", null, "Read “" + t.title + "”"); read.onclick = function () { Guide.show(t.id); }; row.appendChild(read);
+  }).catch(function () {});
 }
 
 // A video's plan (plan step F1): its scenes, with Make video and Change
@@ -1113,43 +1168,10 @@ function planCard(plan) {
   });
   card.appendChild(list);
   if (plan.question) card.appendChild(el("p", "q", "Question at the end: " + plan.question));
-  // how much the video explains: chosen here, before it is made
-  const detailRow = el("div", "row detail-row");
-  const detailLabel = el("label", null, "Detail");
-  const detail = el("select");
-  detail.setAttribute("aria-label", "How much the video explains");
-  const minutes = plan.minutes || {};
-  [["quick", "Quick"], ["normal", "Normal"], ["detailed", "Detailed (every step)"],
-   ["full", "Full details (everything and extras, no limits)"]].forEach(function (o) {
-    const opt = el("option", null, o[1] + (minutes[o[0]] ? " \u2014 about " + minutes[o[0]] + " min" : ""));
-    opt.value = o[0];
-    detail.appendChild(opt);
-  });
-  detail.value = plan.detail || "detailed";
-  // how much each scene covers (no length limit either way: video_rules.VIDEO_RULES)
-  const lengthLabel = el("label", null, "Length");
-  const length = el("select");
-  length.setAttribute("aria-label", "How long the video may be");
-  [["fit", "Standard"], ["full", "Explain everything (every heading)"]].forEach(function (o) {
-    const opt = el("option", null, o[1]); opt.value = o[0]; length.appendChild(opt);
-  });
-  length.value = plan.detail === "full" ? "full" : (plan.length || "fit");
-  length.disabled = plan.detail === "full";
-  const prepare = function () {            // get the video ready at this level while you look
-    api("POST", "/api/video/prepare", { draft_id: plan.draft_id, detail: detail.value,
-                                        length: length.value }).catch(function () {});
-  };
-  detail.onchange = function () {
-    if (detail.value === "detailed" || detail.value === "full") length.value = "full";
-    length.disabled = detail.value === "full";   // Full details is never kept to time
-    prepare();
-  };
-  length.onchange = prepare;
-  detailLabel.appendChild(detail);
-  lengthLabel.appendChild(length);
-  detailRow.appendChild(detailLabel);
-  detailRow.appendChild(lengthLabel);
-  card.appendChild(detailRow);
+  // (Detail and Length are not asked any more: they mostly made the same video)
+  const detail = { value: plan.detail || "detailed" }, length = { value: plan.length || "fit" };
+  const minutes = (plan.minutes || {})[detail.value];
+  if (minutes) card.appendChild(el("p", "muted small", "About " + minutes + " min"));
   const row = el("div", "row");
   const make = el("button", null);
   make.innerHTML = svgIcon(SG_ICONS.play) + "<span>Make video</span>";
@@ -1226,10 +1248,66 @@ async function makePlannedVideo(plan, card, button, detail, length) {
   setBusy(false);
 }
 
+// A live lesson (web/player) that belongs to an answer: one press and it plays, nothing to wait for
+function playLesson(topic) {
+  stopAudio();
+  openLesson(topic, {
+    onAnswer: function (id, right) { api("POST", "/api/progress", { topic: id, event: right ? "right" : "wrong" }).catch(function () {}); },
+    onFinish: function (id) { api("POST", "/api/progress", { topic: id, event: "lesson" }).catch(function () {}); },
+    onLab: labOf(topic.replace("full-", "")) ? function (id) { openLab(id); } : null,
+    onPractice: function (id) { openPractice(id.replace("chapter-", ""), null); },
+    onChat: function (lesson, why) {
+      input.value = why === "again" ? "I watched the lesson about " + lesson.title + ", but I still don't get it. " : "About " + lesson.title + ": ";
+      autosize(); input.focus();
+    }
+  }).catch(function (e) { setStatus(e.message, 6000); });
+}
+
+function lessonCard(l) {
+  const card = el("button", "lesson-card"); card.type = "button";
+  card.setAttribute("aria-label", "Play the " + (l.lab ? "lab " : l.chapter === true ? "chapter " : "lesson ") + l.title);
+  const pic = el("canvas"); pic.width = 480; pic.height = 270; card.appendChild(pic);
+  const text = el("span", "lc-text");
+  text.appendChild(el("b", null, l.title));
+  text.appendChild(el("span", "muted small", (l.minutes ? l.minutes + " min" : "Lesson") + (l.source ? " · " + l.source : "")));
+  text.appendChild(el("span", "lc-play", l.lab ? "▶ Play the lab" : l.chapter === true ? "▶ Play the chapter" : "▶ Play the lesson"));
+  card.appendChild(text);
+  card.onclick = function () { playLesson(l.topic); };
+  lessonPicture(pic, l.topic.replace(/-/g, "_"));        // (a whole chapter: the picture of its opening)
+  return card;
+}
+
+// A picture of a lesson: one moment of it, drawn small
+const lessonFiles = {};
+function lessonPicture(canvas, topic, at) {
+  lessonFiles[topic] = lessonFiles[topic] || api("GET", "/api/lesson/" + topic).catch(function (e) { delete lessonFiles[topic]; throw e; });
+  lessonFiles[topic].then(function (lesson) {
+    const d = document.documentElement, dark = d.dataset.theme ? d.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+    const film = new Film(lesson, lookOf(d.dataset.look || "minimal", dark)), c = canvas.getContext("2d");
+    c.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
+    film.draw(c, film.length * (at || (lesson.cover === undefined ? .42 : lesson.cover)), { captions: false });
+  }).catch(function () { canvas.hidden = true; });
+}
+
+// Packo's sticker: a message of its own, before the answer (a reaction to what you wrote) or after it
+const STICKER_FIRST = ["hello", "go", "right", "streak", "wrong", "exam", "study", "idea", "thanks", "night", "bye", "oops"];
+function addSticker(sticker, fresh) {
+  const turn = el("div", "turn bot sticker-turn"); turn.appendChild(el("span", "sticker-gap")); turn.appendChild(stickerView(sticker, fresh)); chatEl.appendChild(turn); return turn;
+}
+
+// Once, after the first answer: that you can mark words
+function tellAboutMarks() {
+  try { if (localStorage.getItem("knowsMarks")) return; localStorage.setItem("knowsMarks", "1"); } catch (e) { return; }
+  const text = "Something not clear? Mark the words in my answer, and ask me about them."; if (packo && packo.on) setTimeout(function () { packo.life.tell(text); packo.draw(); }, 2600); else setStatus(text, 9000);
+}
+
 function addBot(reply, canSpeak) {
-  const d = botTurn();
+  if (reply.sticker && STICKER_FIRST.indexOf(reply.sticker.pose) >= 0) addSticker(reply.sticker, !bulk);
+  const d = botTurn({ right: "happy", wrong: "worried" }[reply.graded]);
+  if (canSpeak) d.parentNode.querySelector("canvas.face").live("done", 3);
   d.dir = "auto";
-  d.innerHTML = md(reply.text || "");
+  if (reply.tour && reply.tour.file && reply.tour.show) tourSlide(d, reply.tour);
+  answerBody(d, reply);
 
   (reply.media || []).forEach(function (m) {
     if (m.type === "video") {
@@ -1269,21 +1347,20 @@ function addBot(reply, canSpeak) {
     }
   });
   (reply.plans || []).forEach(function (plan) { d.appendChild(planCard(plan)); });
-  if ((reply.tools && reply.tools.length) || reply.model) {
+  if (reply.lesson) d.appendChild(lessonCard(reply.lesson));
+  if (reply.practice) d.appendChild(practiceCard(reply.practice));
+  if (reply.tools && reply.tools.length) {
     const row = el("div", "tools-row");
-    if (reply.tools && reply.tools.length) {
-      row.setAttribute("aria-label", "Tools used");
-      row.innerHTML = ICON.wrench;
-      reply.tools.forEach(function (t) {
-        const b = el("span", "badge", toolName(t));
-        b.title = t;                                   // the real name, for the curious
-        row.appendChild(b);
-      });
-    }
-    if (reply.model && /^Groq/.test(reply.model)) row.appendChild(el("span", "muted small", reply.model));   // the backup answered
-    else if (reply.model) row.appendChild(el("span", "pill", "Answered by: " + reply.model));
+    row.setAttribute("aria-label", "Tools used");
+    row.innerHTML = ICON.wrench;
+    reply.tools.forEach(function (t) {
+      const b = el("span", "badge", toolName(t));
+      b.title = t;                                     // the real name, for the curious
+      row.appendChild(b);
+    });
     d.appendChild(row);
   }
+  const foot = el("div", "foot");                      // one quiet line: listen, copy, the sources, who answered
   if (reply.sources && reply.sources.length) {
     const det = el("details", "sources");
     const sum = el("summary");
@@ -1301,35 +1378,38 @@ function addBot(reply, canSpeak) {
       li.appendChild(el("span", null, s.location));
       ul.appendChild(li);
     });
-    det.appendChild(ul); d.appendChild(det);
+    det.appendChild(ul); foot.appendChild(det);
   }
   if (canSpeak && reply.text) {
     const actions = el("div", "actions");
     const sp = el("button");
     sp.dataset.playing = "0"; setListen(sp, "idle");
-    sp.onclick = function () { toggleSpeak(sp, reply.text); };
+    sp.onclick = function () { toggleSpeak(sp, withoutMarks(reply.text)); };
     const cp = el("button");
     cp.innerHTML = ICON.copy + "<span>Copy</span>";
     cp.onclick = async function () {
       try {
-        await navigator.clipboard.writeText(reply.text);
+        await navigator.clipboard.writeText(withoutMarks(reply.text));
         cp.innerHTML = ICON.check + "<span>Copied</span>";
         setTimeout(function () { cp.innerHTML = ICON.copy + "<span>Copy</span>"; }, 1500);
       } catch (e) { setStatus("Could not copy: " + e.message, 4000); }
     };
     actions.appendChild(sp); actions.appendChild(cp);
-    d.appendChild(actions);
+    foot.insertBefore(actions, foot.firstChild);
   }
-  (reply.chips || []).forEach(function (text) {
-    const b = el("button", "chip", text);
-    b.onclick = function () { send(text); };
-    d.appendChild(b);
-  });
-  scrollDown();
+  if (reply.model) { const who = el("span", "who", reply.model); who.title = "Answered by: " + reply.model; foot.appendChild(who); }
+  if (foot.firstChild) d.appendChild(foot);
+  goOn(d, reply);
+  if (reply.sticker && STICKER_FIRST.indexOf(reply.sticker.pose) < 0) addSticker(reply.sticker, !bulk);
+  if (packo && !bulk) packo.got(reply);
+  if (!bulk && canSpeak) tellAboutMarks();
+  if (canSpeak && reply.tour && reply.tour.on) { atBottom = false; d.parentNode.scrollIntoView({ block: "start" }); }      // a slide is read from its top
+  else scrollDown();
 }
 
 function addWaiting() {
-  const d = botTurn();
+  const d = botTurn("thinking"), face = d.parentNode.querySelector("canvas.face");
+  face.live("think");
   d.className = "msg waiting";
   d.parentNode.setAttribute("aria-label", "The tutor is thinking");
   d.setAttribute("role", "status");
@@ -1344,59 +1424,23 @@ function addWaiting() {
     label.textContent = note ? note + " " + s + "s"
       : "Thinking... " + s + "s" + (s > 20 ? " (videos and animations can take a few minutes)" : "");
   }, 1000);
+  let words = null;                    // the answer while it is written
   return { stop: function () { clearInterval(timer); d.parentNode.remove(); },
-           note: function (text) { note = text || ""; } };
+           note: function (text) { note = text || ""; },
+           text: function (so_far) {
+             if (!so_far && !words) return;
+             if (!words) { face.live("talk"); d.className = "msg writing"; d.dir = "auto"; words = el("div", "words"); d.insertBefore(words, d.firstChild); const now = el("div", "now"); now.appendChild(d.querySelector(".dots")); now.appendChild(label); d.appendChild(now); }
+             if ((so_far.match(/\*\*/g) || []).length % 2) so_far += "**";      // bold letters that are not closed yet
+             const down = atBottom; words.innerHTML = md(so_far); if (down) scrollDown(true);
+           } };
 }
 
 const SG_ICONS = {
-  explain: '<path d="M12 3a6 6 0 0 0-4 10.5V16h8v-2.5A6 6 0 0 0 12 3Z"/><path d="M9 20h6M10 16v-3M14 16v-3"/>',
-  calc: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/>',
-  diagram: '<rect x="3" y="3" width="6" height="6" rx="1"/><rect x="15" y="15" width="6" height="6" rx="1"/><path d="M6 9v3a3 3 0 0 0 3 3h6"/>',
   play: '<circle cx="12" cy="12" r="9"/><path d="m10 8 6 4-6 4Z"/>',
-  key: '<circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3M14 9l2 2"/>',
-  lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
-  quiz: '<path d="M9 5h10M9 12h10M9 19h10"/><path d="m3 5 1.5 1.5L7 4M3 12l1.5 1.5L7 11M3 19l1.5 1.5L7 18"/>',
   video: '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3Z"/>'
 };
-// [icon, course, what it shows, the question that is sent]
-const SUGGESTIONS = [
-  ["explain", "Networks", "Explain a concept", "What is the difference between TCP and UDP?"],
-  ["calc", "Networks", "Calculate", "Split 192.168.1.0/24 into 4 subnets"],
-  ["diagram", "Networks", "Draw a diagram", "Draw the TCP three-way handshake"],
-  ["play", "Networks", "Watch it move", "Show me an animation of Dijkstra's algorithm on a graph with links A-B 2, A-C 5, B-C 1"],
-  ["key", "Crypto", "Number theory", "Find the inverse of 11 mod 26 with the extended Euclidean algorithm"],
-  ["lock", "Crypto", "Encrypt", "Encrypt \"move forward\" with the Playfair cipher, key MONARCHY"],
-  ["quiz", "Practice", "Quiz me", "Give me a quiz on classical ciphers with 3 questions"],
-  ["video", "Learn", "Make a video", "Make a video explaining how DNS works"]
-];
 
-function welcome() {
-  const hero = el("div", "hero");
-  const logo = el("img", "hero-logo"); logo.src = "/static/logo.png"; logo.alt = "RouSanGPT";
-  hero.appendChild(logo);
-  hero.appendChild(el("h2", null, "How can I help you study?"));
-  hero.appendChild(el("p", null, "Computer Networks and Cryptography: I answer from your course slides and " +
-    "books, calculate exactly, draw diagrams, run quizzes and make videos. Type or use the microphone, " +
-    "in English or Arabic."));
-  const grid = el("div", "suggest");
-  SUGGESTIONS.forEach(function (sg) {
-    const b = el("button");
-    const ico = el("span", "sg-ico");
-    ico.innerHTML = '<svg class="flat-ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
-                    'stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + SG_ICONS[sg[0]] + "</svg>" +
-                    '<img class="ai" data-icon="' + sg[0] + '" src="' + iconSrc(sg[0]) + '" alt="">';
-    const text = el("span", "sg-text");
-    const title = el("b", null, sg[2]);
-    title.appendChild(el("small", null, sg[1]));
-    text.appendChild(title);
-    text.appendChild(el("span", null, sg[3]));
-    b.appendChild(ico); b.appendChild(text);
-    b.onclick = function () { send(sg[3]); };
-    grid.appendChild(b);
-  });
-  hero.appendChild(grid);
-  chatEl.appendChild(hero);
-}
+function welcome() { homeScreen(chatEl); if (packo) packo.show(false); }      // a new chat: the home screen (web/guide/guide.js)
 
 // ---- The Stop button ----
 const SEND_ICON = sendBtn.innerHTML;
@@ -1417,6 +1461,7 @@ function jobStarted(id) {
 }
 
 function setBusy(b) {
+  if (packo) packo.think(b);
   // only sending is blocked: the next question can be typed (or spoken) while waiting
   busy = b; sendBtn.disabled = false;
   if (!b) activeJob = null;
@@ -1465,6 +1510,7 @@ function renderList() {
   const q = searchEl.value.trim().toLowerCase();
   const current = allChats.find(function (c) { return c.id === currentChat; });
   chatTitleEl.textContent = current ? current.title : "New chat";
+  if (Guide.open) chatTitleEl.textContent = "Course guide";
   chatTitleEl.dir = "auto";
   listEl.innerHTML = "";
   let shown = allChats.filter(function (c) { return !q || (c.title || "").toLowerCase().indexOf(q) !== -1; });
@@ -1487,7 +1533,7 @@ function renderList() {
 
 async function openChat(id) {
   if (busy) return;
-  stopAudio();
+  stopAudio(); Guide.hide();
   const data = await api("GET", "/api/chats/" + id);
   currentChat = id; pendingTitle = null; localStorage.setItem("lastChat", id);
   chatEl.innerHTML = ""; messageCount = data.messages.length;
@@ -1506,7 +1552,7 @@ async function openChat(id) {
 // "+ New chat" shows a blank chat. It is saved (and appears in the sidebar) when you send the first message.
 async function newChat() {
   if (busy) return;
-  stopAudio();
+  stopAudio(); Guide.hide();
   currentChat = null; pendingTitle = null; messageCount = 0;
   localStorage.removeItem("lastChat");
   chatEl.innerHTML = ""; welcome();
@@ -1543,7 +1589,7 @@ async function send(text, note) {
     if (fromBox) setStatus("Your question is ready: send it when this answer is done.", 4000);
     return;
   }
-  if (fromBox) { input.value = ""; autosize(); }
+  if (fromBox) { input.value = ""; autosize(); text = Marks.with(text); }
   const userTurn = addUser(text); setBusy(true);
   const waiting = addWaiting();
   try {
@@ -1556,18 +1602,18 @@ async function send(text, note) {
     }
     const j = await api("POST", "/api/chat", {
       chat_id: currentChat, message: note ? text + "\n\n" + note : text, language: langEl.value,
-      backend: backendEl.value
+      backend: backendEl.value, level: levelEl.value
     });
     jobStarted(j.job_id);
     // the answer is prepared in the background: the server holds each request until
     // the answer is ready (at most 15 s), so it shows the moment it is done
-    let result = null, failures = 0;
+    let result = null, failures = 0, seen = 0;
     while (!result) {
       try {
-        const data = await api("GET", "/api/result/" + j.job_id + "?wait=15");
+        const data = await api("GET", "/api/result/" + j.job_id + "?wait=15&seen=" + seen);
         if (data.status === "error") throw new Error(data.error);
         if (data.status === "done" || data.status === "cancelled") result = data;
-        else waiting.note(data.message);
+        else { waiting.note(data.message); if ((data.partial || "").length !== seen) { seen = (data.partial || "").length; waiting.text(data.partial); } }
         failures = 0;
       } catch (e) {
         if (e.message.indexOf("tutor") !== -1 || ++failures > 5) throw e;
@@ -1577,7 +1623,8 @@ async function send(text, note) {
     waiting.stop();
     messageCount += 2;
     addBot({ text: result.reply, tools: result.tools, sources: result.sources,
-             media: result.media, model: result.model, plans: result.plans }, true);
+             media: result.media, model: result.model, plans: result.plans, lesson: result.lesson,
+             pictures: result.pictures, topic: result.topic, practice: result.practice, graded: result.graded, tour: result.tour, sticker: result.sticker }, true);
     refreshList();
   } catch (e) {
     waiting.stop();
@@ -1589,31 +1636,98 @@ async function send(text, note) {
 // ---- Read an answer aloud ----
 function stopAudio() {
   if (currentAudio) { currentAudio.pause(); currentAudio = null; }
-  if (currentBtn) { currentBtn.dataset.playing = "0"; setListen(currentBtn, "idle"); currentBtn = null; }
+  if (currentBtn) { currentBtn.dataset.playing = "0"; setListen(currentBtn, "idle"); talkingFace(currentBtn, false); currentBtn = null; }
 }
+
+// A long answer comes in pieces (the server cuts it at sentence ends): the next one is fetched
+// while this one plays, so the sound starts soon and never stops before the last word.
+async function speechPiece(text, k) {
+  const r = await fetch("/api/speak", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text: text, piece: k })
+  });
+  if (!r.ok) {
+    let d = null; try { d = await r.json(); } catch (e) {}
+    throw new Error((d && d.detail) || ("Error " + r.status));
+  }
+  return { count: +(r.headers.get("X-Pieces") || 1), url: URL.createObjectURL(await r.blob()) };
+}
+
+function talkingFace(btn, on) { const turn = btn.closest(".turn"), face = turn && turn.querySelector("canvas.face"); if (face && face.live) face.live(on ? "talk" : null); }      // Packo reads the answer aloud
 
 async function toggleSpeak(btn, text) {
   if (btn.dataset.playing === "1") { stopAudio(); return; }
   stopAudio();
   setListen(btn, "loading");
+  currentBtn = btn; btn.dataset.playing = "1";
+  const mine = function () { return currentBtn === btn && btn.dataset.playing === "1"; };
   try {
-    const r = await fetch("/api/speak", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text: text })
-    });
-    if (!r.ok) {
-      let d = null; try { d = await r.json(); } catch (e) {}
-      throw new Error((d && d.detail) || ("Error " + r.status));
+    let next = speechPiece(text, 0);
+    for (let k = 0; mine(); k++) {
+      const piece = await next;
+      if (!mine()) { URL.revokeObjectURL(piece.url); break; }
+      next = k + 1 < piece.count ? speechPiece(text, k + 1) : null;
+      if (next) next.catch(function () {});              // (told when its turn comes)
+      const audio = new Audio(piece.url);
+      currentAudio = audio;
+      await new Promise(function (done, failed) {
+        audio.onended = done;
+        audio.onpause = function () { if (!audio.ended) done(); };     // Stop was pressed
+        audio.onerror = function () { failed(new Error("the sound could not be played")); };
+        audio.play().then(function () { if (mine()) { setListen(btn, "playing"); talkingFace(btn, true); } }, failed);
+      });
+      URL.revokeObjectURL(piece.url);
+      if (!next) break;
     }
-    const audio = new Audio(URL.createObjectURL(await r.blob()));
-    currentAudio = audio; currentBtn = btn;
-    btn.dataset.playing = "1"; setListen(btn, "playing");
-    audio.onended = stopAudio;
-    await audio.play();
+    if (mine()) stopAudio();
   } catch (e) {
+    if (mine()) { btn.dataset.playing = "0"; currentBtn = null; currentAudio = null; }
     setListen(btn, "idle");
     setStatus("Could not read aloud: " + e.message, 6000);
   }
+}
+
+// Settings > Voice: the natural voice (made on this computer) and its download
+async function renderVoice(box) {
+  let v;
+  try { v = await api("GET", "/api/voice"); } catch (e) { box.textContent = e.message; return; }
+  box.innerHTML = "";
+  const note = el("p", "muted", "");
+  async function save(changes) {
+    try { await api("POST", "/api/settings", changes); note.className = "ok"; note.textContent = "Saved."; }
+    catch (e) { note.className = "err"; note.textContent = e.message; }
+  }
+  if (v.installed) {
+    const which = selectBox(box, "Voice", [["auto", "Natural (on this computer, works offline)"], ["online", "Online (Microsoft)"]],
+                            v.voice === "online" ? "online" : "auto");
+    which.onchange = function () { save({ voice: which.value }); };
+    const who = selectBox(box, "Speaker", Object.keys(v.names).map(function (k) { return [k, v.names[k]]; }), v.name);
+    who.onchange = function () { save({ voice_name: who.value }); };
+    const row = el("div", "row"), test = el("button", "listen");
+    setListen(test, "idle");
+    test.onclick = function () { toggleSpeak(test, "Hi! Let's see what happens when packet 2 gets lost. The RTT is 30 ms, so the sender waits. Ready?"); };
+    row.appendChild(test); box.appendChild(row);
+    note.textContent = "Arabic is always read by the online Jordanian voice.";
+  } else {
+    box.appendChild(el("p", null, "The natural voice sounds like a real teacher, works without internet and is free. It is downloaded once (" +
+                       v.megabytes + " MB). Until then the online voice reads."));
+    const row = el("div", "row"), get = el("button", "primary", "Get the natural voice");
+    get.onclick = async function () {
+      get.disabled = true;
+      try {
+        const j = await api("POST", "/api/voice/install");
+        while (true) {
+          const r = await api("GET", "/api/result/" + j.job_id + "?wait=2");
+          if (r.status === "working") { note.className = "muted"; note.textContent = r.message; continue; }
+          if (r.status === "error") throw new Error(r.error);
+          break;
+        }
+        renderVoice(box);
+      } catch (e) { get.disabled = false; note.className = "err"; note.textContent = e.message; }
+    };
+    row.appendChild(get); box.appendChild(row);
+  }
+  box.appendChild(note);
 }
 
 // ---- Voice input ----
@@ -1691,7 +1805,7 @@ async function openMaterials(note) {
   const add = el("div", "card");
   add.appendChild(el("b", null, "Add new files"));
   add.appendChild(el("p", "muted", "File names containing 'solution' or 'answer' become hidden answer keys. " +
-    "Names containing 'hw', 'homework' or 'question' count as homework. Big books can take several minutes."));
+    "Names containing 'hw', 'homework' or 'question' count as homework. Names containing 'exam', 'midterm' or 'final' are past exams: the tutor highlights on your slides what they asked, and how often. Big books can take several minutes."));
   const picker = document.createElement("input");
   picker.type = "file"; picker.multiple = true; picker.accept = MATERIAL_TYPES.join(",");
   picker.className = "hidden";
@@ -1730,6 +1844,12 @@ async function renderMaterialList() {
     const row = el("div", "row");
     row.appendChild(el("span", "grow", f.name));
     row.appendChild(el("span", "muted", (GROUP_NAMES[f.group] || f.group) + " - " + piecesText(f.pieces)));
+    if (f.group === "other" || f.group === "homework") {
+      const ex = el("button", "small", f.exam ? "★ Past exam" : "☆ Past exam"); ex.setAttribute("aria-pressed", !!f.exam);
+      ex.title = f.exam ? "This file counts as a past exam. Press to change it." : "Is this a past exam? Then the tutor shows on your slides what it asked.";
+      ex.onclick = async function () { ex.disabled = true; try { await api("POST", "/api/materials/exam", { name: f.name, exam: !f.exam }); renderMaterialList(); } catch (e) { ex.disabled = false; setStatus(e.message, 6000); } };
+      row.appendChild(ex);
+    }
     const del = el("button", "small danger", "Remove");
     del.onclick = async function () {
       if (!confirm("Remove " + f.name + " from the tutor's knowledge?\n\nYour own copy of the file (where you added it from) is not touched.")) return;
@@ -2240,6 +2360,7 @@ async function checkStatus() {
     if (firstStatus) {                       // defaults from Settings, unless chosen here before
       firstStatus = false;
       applyLook(s.look);
+      stickersOn = s.stickers !== "never"; wantsPacko = s.chat_packo !== false; if (packo && !wantsPacko) packo.show(false);
       let saved = {};
       try { saved = { lang: localStorage.getItem("lang"), backend: localStorage.getItem("backend") }; } catch (e) {}
       if (!saved.lang) langEl.value = s.default_language || "auto";
@@ -2423,8 +2544,17 @@ async function openSettings(note) {
                                        ["aero", "Frutiger Aero (glass and gloss)"],
                                        ["cybercore", "Cybercore (neon, grid and scanlines)"],
                                        ["y2k", "Y2K (chrome, holographic and sparkles)"]], s.look || "minimal");
+  const sk = selectBox(lk, "Packo's stickers in the chat", [["often", "Often"], ["sometimes", "Sometimes (at the right moments)"], ["never", "Never"]], s.stickers || "sometimes");
+  const pk = selectBox(lk, "Packo at the message box", [["on", "Yes"], ["off", "No"]], s.chat_packo === false ? "off" : "on");
   const lmsg = el("p", "muted", "");
   lk.appendChild(lmsg);
+  sk.onchange = pk.onchange = async function () {
+    try {
+      await api("POST", "/api/settings", { stickers: sk.value, chat_packo: pk.value === "on" });
+      stickersOn = sk.value !== "never"; wantsPacko = pk.value === "on"; if (packo) packo.show(wantsPacko && !chatEl.querySelector(".hero"));
+      lmsg.className = "ok"; lmsg.textContent = "Saved.";
+    } catch (e) { lmsg.className = "err"; lmsg.textContent = e.message; }
+  };
   look.onchange = async function () {
     try {
       await api("POST", "/api/settings", { look: look.value });
@@ -2468,6 +2598,11 @@ async function openSettings(note) {
   };
   api("GET", "/api/redraw").then(function (st) { if (st.running) followRedraw(); }).catch(function () {});
 
+  // Voice
+  const vo = section("Voice", "Who reads answers and lessons aloud.");
+  const voBody = el("div"); vo.appendChild(voBody);
+  renderVoice(voBody);
+
   // Videos
   const vd = section("Videos", "How new videos are made.");
   const quality = selectBox(vd, "Video quality", [["normal", "Normal (smooth movement, talking mascot)"],
@@ -2477,32 +2612,22 @@ async function openSettings(note) {
                                            ["720p", "720p (the default)"],
                                            ["1080p", "1080p upscaled (a 1080p file, no sharper than 720p)"]],
                         s.video_resolution || "720p");
-  const det = selectBox(vd, "Detail", [["quick", "Quick (one sentence per step, shortest videos)"],
-                                       ["normal", "Normal (one or two sentences per step)"],
-                                       ["detailed", "Detailed (every step explained fully, longest videos)"],
-                                       ["full", "Full details (everything and extras, in depth, no limits: an hour or more is fine)"]],
-                        s.video_detail || "detailed");
-  const len = selectBox(vd, "Length", [["fit", "Standard (no time limit: each scene takes what it needs)"],
-                                       ["full", "Explain everything (every heading of a chapter, in depth)"]],
-                        s.video_length || "fit");
   const caps = selectBox(vd, "Captions in videos", [["on", "On (the narration as captions)"], ["off", "Off"]],
                          s.captions === false ? "off" : "on");
-  const masc = selectBox(vd, "Mascot", [["on", "On (a little teacher robot talks and points)"], ["off", "Off"]],
+  const masc = selectBox(vd, "Mascot", [["on", "On (Packo talks and points)"], ["off", "Off"]],
                          s.mascot === false ? "off" : "on");
-  const nbook = selectBox(vd, "Notebook", [["on", "On (calculations are written on a page beside the slide)"], ["off", "Off"]],
-                         s.notebook === false ? "off" : "on");
   const ask = selectBox(vd, "Ask before making a video", [["on", "On (show the plan first)"], ["off", "Off"]],
                         s.ask_before_video === false ? "off" : "on");
   const vmsg = el("p", "muted", "");
   vd.appendChild(vmsg);
   async function saveVideos() {
     try {
-      await api("POST", "/api/settings", { video_quality: quality.value, video_resolution: res.value, video_detail: det.value, video_length: len.value, captions: caps.value === "on",
-                                           mascot: masc.value === "on", notebook: nbook.value === "on", ask_before_video: ask.value === "on" });
+      await api("POST", "/api/settings", { video_quality: quality.value, video_resolution: res.value, captions: caps.value === "on",
+                                           mascot: masc.value === "on", ask_before_video: ask.value === "on" });
       vmsg.className = "ok"; vmsg.textContent = "Saved.";
     } catch (e) { vmsg.className = "err"; vmsg.textContent = e.message; }
   }
-  quality.onchange = saveVideos; res.onchange = saveVideos; det.onchange = saveVideos; len.onchange = saveVideos; caps.onchange = saveVideos; masc.onchange = saveVideos; nbook.onchange = saveVideos; ask.onchange = saveVideos;
+  quality.onchange = saveVideos; res.onchange = saveVideos; caps.onchange = saveVideos; masc.onchange = saveVideos; ask.onchange = saveVideos;
 
   // Local model
   const box = section("Local model (Ollama)", "Answers without the internet, on your own computer. Slower than Gemini and needs a few GB of disk space.");
@@ -2515,6 +2640,22 @@ async function openSettings(note) {
   const studioBody = el("div");
   studioBox.appendChild(studioBody);
   renderStudio(studioBody);
+
+  // What the student knows (progress.py)
+  const pr = section("Your progress", "What you read and practised in the course guide. It is kept only on this computer.");
+  api("GET", "/api/guide").then(function (g) {
+    const all = g.courses.flatMap(function (c) { return c.chapters; }), sum = function (key) { return all.reduce(function (n, c) { return n + c[key]; }, 0); };
+    const line = el("p", null, "You know " + sum("known") + " of " + sum("count") + " topics.");
+    pr.appendChild(line);
+    if (!all.some(function (c) { return c.topics.some(function (t) { return t.status !== "new"; }); })) return;
+    const clear = el("button", "small danger", "Clear my progress");
+    clear.onclick = async function () {
+      if (!confirm("Forget which topics you know and practised? You can't undo this.")) return;
+      try { await api("DELETE", "/api/progress"); clear.remove(); line.className = "ok"; line.textContent = "Done. You start fresh."; }
+      catch (e) { line.className = "err"; line.textContent = e.message; }
+    };
+    pr.appendChild(clear);
+  }).catch(function (e) { pr.appendChild(el("p", "err", e.message)); });
 
   // App
   const a = section("About", "Your data (chats, course files, settings) is stored in: " + s.data_dir);
@@ -2540,7 +2681,7 @@ async function renderStudio(box, note) {
   if (note) box.appendChild(el("p", "ok", note));
   const row = el("div", "btnrow");
   if (!st.running) {
-    box.appendChild(el("p", st.installed ? "muted" : "err", st.installed
+    box.appendChild(el("p", "muted", st.installed
       ? "Its server is not running (" + st.url + ")." : "LM Studio is not installed, or its server is not running at " + st.url + "."));
     if (st.installed) {
       const go = el("button", "small primary", "Start its server");
@@ -2554,7 +2695,9 @@ async function renderStudio(box, note) {
   } else if (!st.models.length) {
     box.appendChild(el("p", "err", "LM Studio has no models. Download one in LM Studio, then press Check again."));
   } else {
-    const pick = selectBox(box, "Model", st.models.map(function (m) { return [m, m]; }), st.model);
+    const about = st.details || {}, name = function (m) { const d = about[m] || {}, more = [d.quant && m.toLowerCase().indexOf(d.quant.toLowerCase()) < 0 ? d.quant : "", d.moe ? "MoE" : ""].filter(Boolean); return m + (more.length ? " (" + more.join(", ") + ")" : ""); };
+    const pick = selectBox(box, "Model", st.models.map(function (m) { return [m, name(m)]; }), st.model);
+    box.appendChild(el("p", "muted", "Tip: take a model with MoE and Q4 in its name. It's fast, and it needs only half of the memory of Q8."));
     pick.onchange = async function () {
       try {
         await api("POST", "/api/settings", { lmstudio_model: pick.value });
@@ -2607,9 +2750,9 @@ async function renderLocal(box, note) {
     line("In use", who);
     line("Models stored in", st.models_dir);
   }
-  if (st.ram_gb) line("Your computer", st.ram_gb + " GB of memory, recommended model: " + st.recommended);
+  if (st.ram_gb) line("Your computer", st.ram_gb + " GB of memory" + (st.vram_gb ? ", graphics card with " + st.vram_gb + " GB" : "") + ". Recommended model: " + st.recommended);
 
-  if (st.running) line("Downloaded", st.models.length ? st.models.map(function (m) { return m.name + " (" + m.size_gb + " GB)"; }).join(", ") : "nothing yet");
+  if (st.running) line("Downloaded", st.models.length ? st.models.map(function (m) { return m.name + " (" + m.size_gb + " GB" + (m.quant ? ", " + m.quant : "") + ")"; }).join(", ") : "nothing yet");
 
   // choose a model: also while Ollama is not running (the downloaded ones, then the suggested ones)
   if (st.installed || st.running) {
@@ -2639,10 +2782,10 @@ async function renderLocal(box, note) {
 
     // download a model
     const dl = el("div", "card inner");
-    dl.appendChild(el("b", null, "Download a model"));
+    dl.appendChild(el("b", null, "Download a model")); dl.appendChild(el("p", "muted", "MoE (mixture of experts) means: the model knows a lot, but only a small part of it works for each word. So it answers fast. Q4 means: every number of the model has only 4 bits. So it is half as large as Q8, and the answers are almost the same."));
     const list = document.createElement("select");
     st.choices.forEach(function (c) {
-      const o = el("option", null, c.name + "  (" + c.size_gb + " GB, " + c.about + ")" + (c.name === st.recommended ? "  - recommended" : ""));
+      const o = el("option", null, c.name + "  (" + c.size_gb + " GB, " + (c.quant ? "Q4, " : "") + c.about + ")" + (c.name === st.recommended ? "  - recommended" : ""));
       o.value = c.name; list.appendChild(o);
     });
     list.value = st.recommended;
@@ -2682,13 +2825,14 @@ async function renderLocal(box, note) {
 }
 
 // ---- First run: ask for the API key ----
+function needsKey() { setStatus("To ask questions, add a free Gemini key in Settings. Everything else already works.", 12000); }
+
 function showSetup(status) {
   const ov = el("div", "setup");
   const card = el("div", "setup-card");
-  const logo = el("img", "hero-logo"); logo.src = "/static/logo.png"; logo.alt = "RouSanGPT";
-  card.appendChild(logo);
+  const packo = el("canvas", "packo"); packo.setAttribute("aria-hidden", "true"); card.appendChild(packo);
   card.appendChild(el("h2", null, "Welcome to RouSanGPT"));
-  card.appendChild(el("p", "muted", "One step before you start: RouSanGPT uses Google's Gemini AI, which needs a free API key."));
+  card.appendChild(el("p", "muted", "Hi, I'm Packo. To answer your questions I use Google's Gemini AI, and it needs a free API key. That takes a minute."));
   const steps = el("ol", "steps");
   const li1 = el("li"); li1.appendChild(document.createTextNode("Open "));
   const a = el("a", null, "aistudio.google.com/apikey"); a.href = "https://aistudio.google.com/apikey"; a.target = "_blank"; a.rel = "noopener";
@@ -2706,14 +2850,18 @@ function showSetup(status) {
       setStatus("Your key works. Ask your first question!", 6000);
     }
   });
-  if (status.local_ready) {
-    const skip = el("button", "small", "Skip for now (use only the local model)");
-    skip.style.marginTop = "6px";
-    skip.onclick = function () { ov.remove(); backendEl.value = "local"; store("backend", "local"); };
-    card.appendChild(skip);
-  }
+  const later = el("div", "later");
+  later.appendChild(el("p", "muted", "The course guide, the lessons, practice and the labs also work without a key."));
+  const skip = el("button", "small", status.local_ready ? "Skip for now (use only the local model)" : "Look around first");
+  skip.onclick = function () {
+    ov.remove();
+    if (status.local_ready) { backendEl.value = "local"; store("backend", "local"); return; }
+    store("lookAround", "1"); needsKey();
+  };
+  later.appendChild(skip); card.appendChild(later);
   ov.appendChild(card);
   document.body.appendChild(ov);
+  new LivePicture(packo, "happy", "wave");
   setTimeout(function () { key.focus(); }, 50);
 }
 
@@ -2742,6 +2890,9 @@ function store(key, value) { try { localStorage.setItem(key, value); } catch (e)
 // ---- Buttons, keys and start-up ----
 langEl.value = localStorage.getItem("lang") || "auto";
 langEl.onchange = function () { localStorage.setItem("lang", langEl.value); };
+try { levelEl.value = localStorage.getItem("level") || "normal"; } catch (e) {}
+if (!levelEl.value) levelEl.value = "normal";
+levelEl.onchange = function () { store("level", levelEl.value); };
 backendEl.value = localStorage.getItem("backend") || "auto";
 backendEl.onchange = async function () {
   const groq = backendEl.querySelector('option[value="groq"]');
@@ -2789,6 +2940,9 @@ sendBtn.onclick = function () { if (busy) stopAnswer(); else send(); };
 micBtn.onclick = toggleMic;
 document.getElementById("newChat").onclick = newChat;
 document.getElementById("toggleSide").onclick = toggleSide;
+function closeSide() { sideEl.classList.remove("open"); }
+document.getElementById("openGuide").onclick = function () { stopAudio(); Guide.show(); };
+document.getElementById("openPractice").onclick = function () { closeSide(); choosePractice(); };
 document.getElementById("openMaterials").onclick = function () { openMaterials(); };
 document.getElementById("openTools").onclick = function () { openTools(); };
 document.getElementById("openSettingsBtn").onclick = function () { openSettings(); };
@@ -2799,8 +2953,12 @@ input.addEventListener("keydown", function (e) {
   if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); }
 });
 
+packo = new Peek(document.getElementById("bar"), chatEl);
 (async function init() {
-  checkStatus().then(function (s) { if (s && !s.has_key) showSetup(s); });
+  checkStatus().then(function (s) {
+    let seen = ""; try { seen = localStorage.getItem("lookAround"); } catch (e) {}
+    if (s && !s.has_key) { if (seen) needsKey(); else showSetup(s); }
+  });
   try {
     const chats = await refreshList();
     const last = localStorage.getItem("lastChat");

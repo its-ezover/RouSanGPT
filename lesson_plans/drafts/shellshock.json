@@ -1,0 +1,133 @@
+{
+ "topic": "Shellshock: when data becomes a command",
+ "video_title": "Shellshock: when data becomes a command",
+ "aliases": [
+  "shellshock",
+  "bash vulnerability",
+  "environment variables",
+  "cgi script",
+  "CVE-2014-6271",
+  "NES553 lab 5",
+  "security lab 5"
+ ],
+ "chapter": 4,
+ "course": "Information Security Lab",
+ "map_id": "shellshock",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "The mistake in Bash",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Environment variables: notes for a program",
+    "Bash read more than it should"
+   ],
+   "narration": "In September 2014, people found a mistake in Bash, the program behind the Linux terminal. It had been there for 25 years. When Bash starts, it gets a list of environment variables. These are small notes, like the name of the user or the language. Bash could also take over a function from such a note. The mistake: if there was more text behind the end of the function, Bash simply ran it, as a command. So whoever could write one of these notes could give orders."
+  },
+  {
+   "title": "How it got to web servers",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "CGI: the web server starts a script",
+    "The headers of the request become variables"
+   ],
+   "narration": "Who writes the environment variables of a server? On many old web servers, every visitor did. There, a page could be a shell script. That is called CGI. For every request, the server started the script, and gave it the headers of the request as environment variables: the name of the browser, the language, the page before. The visitor chooses this text himself. So a text from the Internet went directly into Bash, and Bash ran a part of it."
+  },
+  {
+   "title": "Is this computer affected?",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Look at the version of the package",
+    "Updates of September 2014, or newer"
+   ],
+   "narration": "Every Linux system that got updates after September 2014 is repaired. So look at the version, and at the date of the package. The danger is in old devices: routers, cameras, machines in a factory. They run for years, and nobody updates them. In the lab, you use an old copy of Bash on purpose, inside a virtual machine. Never leave such a machine open to the network.",
+   "code": [
+    "$ bash --version",
+    "$ apt changelog bash | grep -i cve | head"
+   ]
+  },
+  {
+   "title": "How you protect a server",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Install updates, every week",
+    "No shell scripts behind a web page",
+    "The web server gets as few rights as possible"
+   ],
+   "narration": "The first protection is boring, and it is the best one: install updates. The second: don't start a shell for a web page. Modern servers call the program directly. The third: the web server runs as a user with almost no rights, so a stranger who gets in can't do much. And look into the log files. Strange headers with brackets and semicolons in them are a warning."
+  },
+  {
+   "title": "The lesson behind it",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Data is data, and never a command",
+    "The same mistake: SQL injection and XSS"
+   ],
+   "narration": "Shellshock belongs to a large family. A program gets text from outside, and at some place, this text is run as a command. In SQL injection, it is the language of the database. In cross-site scripting, it is JavaScript. The rule is always the same: keep data and commands apart, and don't trust anything that comes from outside."
+  },
+  {
+   "title": "In the lab, step by step",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "An old Bash, a new Bash, and a web server"
+   ],
+   "narration": "What you should see: your browser sends its name in a header, and on the server, it turns up as an environment variable. So a stranger can write into the environment of a program on the server, without any login. That is the main sentence of your report. The mistake in Bash is repaired, but this way still exists.",
+   "steps": [
+    "The exercise has two versions of Bash, an old one and a repaired one. Look at both version numbers.",
+    "Make a function in your terminal, export it, and start a child. Can the child use it?",
+    "Look at the note with env. How does Bash store a function in a text?",
+    "Open the test page of the exercise, and find which of your headers become environment variables.",
+    "Do step 4 with the repaired version, and compare."
+   ],
+   "code": [
+    "$ greet() { echo hello; }; export -f greet",
+    "$ bash -c greet",
+    "| hello"
+   ]
+  },
+  {
+   "title": "Summary: Shellshock",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Old Bash ran the text behind a function in an environment variable.",
+    "Web servers with CGI put headers of visitors into such variables.",
+    "Updates since September 2014 repair it.",
+    "Never run data as a command."
+   ],
+   "narration": "A text from a stranger became an order. Updates repair this one mistake, and the rule protects you from the next one."
+  }
+ ],
+ "pause_question": {
+  "question": "Why was it possible to attack a web server with Shellshock, without having a user name and password?",
+  "answer": "The web server itself wrote the headers of the request into environment variables, and then started Bash. Everybody who can send a request chooses the text of these headers."
+ }
+}

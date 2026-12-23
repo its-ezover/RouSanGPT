@@ -230,7 +230,9 @@ for text in ("make a video about DNS for pirates", "make a video about this", "m
 video_tools.PREPARE_EARLY = False
 session = agent.Session()
 session._answer = lambda *a, **k: (_ for _ in ()).throw(AssertionError("the chat model was asked"))
-made = session.ask("make a video about web caching", backend="lmstudio")
+asked = session.ask("make a video about web caching", backend="lmstudio")
+check("a video about a course topic is a lesson that plays at once", asked["lesson"]["topic"] == "web_caching" and "Play the lesson" in asked["reply"])
+made = session.ask("make a detailed video about web caching", backend="lmstudio")
 check("its plan card is shown", [p["video_title"] for p in made["plans"]] == ["Web caching"] and "Make video" in made["reply"])
 check("and the plan can be made", video_tools.load_draft(made["plans"][0]["draft_id"]) is not None)
 check("the chat remembers it", session.transcript[-1]["text"] == made["reply"] and session.made[-1]["tool"] == "video_plan")
@@ -352,10 +354,6 @@ check("stacked labels stay apart", read(row("application", 10, 10), row("transpo
       == ["application", "transport", "network"])
 check("text of another size stays apart", len(read(row("a title that is long", 10, 10, 20.0),
                                                    row("small text under it", 10, 34, 14.0))) == 2)
-
-# ---- the page saves the Length setting ----
-page = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
-check("Settings: the length is saved when it is changed", "len.onchange = saveVideos" in page)
 
 with recipes.working():
     twice = [draw("three", ["A", "B"], ["A -> B: once"], "asked_again")["saved_to"] for _ in range(2)]

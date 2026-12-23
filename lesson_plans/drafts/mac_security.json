@@ -1,0 +1,97 @@
+{
+ "topic": "How strong is a MAC?",
+ "video_title": "How strong is a MAC?",
+ "aliases": [
+  "security of MACs",
+  "requirements for MACs",
+  "brute-force attack on a MAC"
+ ],
+ "chapter": 12,
+ "course": "Cryptography",
+ "map_id": "mac_security",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "Two ways to guess",
+   "slides": [
+    "Ch12-Message Authentication Codes.pdf#11"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Guess the key: 2^k",
+    "Guess the tag: 2^n",
+    "The easier way counts"
+   ],
+   "narration": "An attacker who just tries has two ways. He can look for the key. With k bits, there are 2^k keys. Or he does not care about the key, and guesses the tag for his own message. With n bits, there are 2^n tags. Of course he takes the easier way, so the effort is the smaller one of 2^k and 2^n. A very long key does not help if the tag is short. The book recommends about 128 bits for both."
+  },
+  {
+   "title": "A short tag, and many keys that fit",
+   "slides": [
+    "Ch12-Message Authentication Codes.pdf#11"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "80 bits of key, 32 bits of tag",
+    "Every known message sorts keys out"
+   ],
+   "narration": "There is a surprise when the key is longer than the tag. Take a key of 80 bits and a tag of 32 bits. The attacker knows one message with its tag, and tries all 2^80 keys. Many of them give the right tag by chance: about 2^80 / 2^32 = 2^48. He can't know which one is right. So he takes a second message, and tries only these keys. Now about 2^16 are left. With a third message, only one key remains. So a MAC is not weaker than encryption with the same key. Finding the key takes at least as long."
+  },
+  {
+   "title": "What the calculation must fulfil",
+   "slides": [
+    "Ch12-Message Authentication Codes.pdf#10"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "No second message for a known tag",
+    "Tags spread evenly",
+    "Small changes, completely new tag"
+   ],
+   "narration": "Guessing is the slow way. A bad calculation gives the attacker a short cut. So a good MAC has three properties. If he knows a message and its tag, he can't build another message with the same tag. Tags are spread evenly: two random messages share the same tag only once in 2^n cases. And no part of the message is weaker than the others. If he flips some bits, the new tag is as good as random."
+  },
+  {
+   "title": "A bad MAC, and how it breaks",
+   "slides": [
+    "Ch12-Message Authentication Codes.pdf#12"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "XOR all blocks, then encrypt",
+    "The last block repairs everything"
+   ],
+   "narration": "Here is one that looks good and is not. XOR all blocks of the message, and encrypt the result with a strong cipher. That is the tag. The attacker writes any message he likes, and calculates the XOR of his blocks. Then he adds one last block that makes the XOR the same as before. The same XOR gives the same tag, and he did not need the key. The cipher was perfect, but the checksum in front of it was not."
+  },
+  {
+   "title": "Summary: how strong is a MAC?",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The attacker takes the easier way: the key or the tag.",
+    "Key and tag should both have about 128 bits.",
+    "When the key is longer than the tag, he needs several known messages.",
+    "Every small change of the message must give a completely new tag."
+   ],
+   "narration": "The strength of a MAC is the smaller one of key length and tag length, as long as the calculation itself has no short cut."
+  }
+ ],
+ "pause_question": {
+  "question": "A MAC has a key of 128 bits and a tag of only 16 bits. What will an attacker do?",
+  "answer": "He guesses the tag. There are only 2^16 = 65,536 tags, so one of about 65,000 fakes is accepted. The long key does not help."
+ }
+}

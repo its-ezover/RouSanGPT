@@ -1,0 +1,134 @@
+{
+ "topic": "Listening to packets, and making false ones",
+ "video_title": "Listening to packets, and making false ones",
+ "aliases": [
+  "packet sniffing",
+  "packet spoofing",
+  "tcpdump",
+  "promiscuous mode",
+  "raw socket",
+  "pcap filter",
+  "bpf filter",
+  "sniffer"
+ ],
+ "chapter": 2,
+ "course": "Network Security Lab",
+ "map_id": "sniffing_spoofing",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "Who can hear you?",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Wi-Fi: everybody near you",
+    "A cable with a switch: usually only you"
+   ],
+   "narration": "In an open Wi-Fi, everybody near you can receive your radio waves. At a cable with a switch, you normally get only your own packets. Usually, your network card throws away what isn't for you. In promiscuous mode, it keeps everything. A program that writes down these packets is called a sniffer. Wireshark is one of them."
+  },
+  {
+   "title": "A sniffer without a mouse",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "tcpdump: for the terminal",
+    "The filter comes before the recording"
+   ],
+   "narration": "On a server, there is no screen for Wireshark. There you take tcpdump. You tell it which card, and which packets you want. The filter has its own language: host, port, src and dst, connected with and, or, not. It works before the recording, so what you leave out is lost. You need root for it, because these packets could belong to others.",
+   "code": [
+    "$ sudo tcpdump -i eth0 -n port 53",
+    "| IP 192.168.1.10.53211 > 192.168.1.1.53: 6699+ A? shop.example. (30)",
+    "$ sudo tcpdump -i eth0 -w lab.pcap host 192.168.1.20 and tcp"
+   ]
+  },
+  {
+   "title": "How such a program works",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Ask the card for all packets",
+    "Compare, unpack, show"
+   ],
+   "narration": "A sniffer isn't magic. It asks the operating system for a copy of every packet. Then it unpacks one header after the other: Ethernet, IP, TCP, and what is left is the data. In the lab, you write a small one with the Python library Scapy. If you know the headers from the networks course, you need only a few lines."
+  },
+  {
+   "title": "False packets",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "A raw socket: you write the headers yourself",
+    "The source address can be anything"
+   ],
+   "narration": "Normally, the operating system writes the headers, and it writes the truth. With a raw socket, a program writes them itself. So it can put any address into the source field. In the lab, you send a ping with a false sender, and look in Wireshark where the answer goes: to the false address, not to you. That's the base of many attacks that come later in this lab. Do it only inside your virtual network."
+  },
+  {
+   "title": "How to protect yourself",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Encrypt: then listening is worthless",
+    "Check senders at the edge of the network"
+   ],
+   "narration": "Against listening, encryption helps best. With TLS or SSH, the listener has only noise in his hands. Against false senders, the network has to help: the router of a provider throws away packets with a source address that can't come from there. And never believe that something is true only because of an IP address."
+  },
+  {
+   "title": "In the lab, step by step",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Only in your own lab network"
+   ],
+   "narration": "What you should see: without root, there is an error, because only root may read from the network card directly. The answer in step 5 goes to the false address, not to you. That is the whole idea of spoofing: you can lie about who you are, but you don't get the answer.",
+   "steps": [
+    "Write a sniffer with Scapy in three lines. Start it as a normal user first, and read the error.",
+    "Start it with sudo, and send a ping. Write down which fields you can see.",
+    "Now use a filter: only ICMP. Then only packets from one address to port 23.",
+    "In the second machine, open Wireshark. From your program, send one ICMP packet with a sender's address that isn't yours.",
+    "Watch where the answer goes.",
+    "Turn on promiscuous mode and turn it off again. Which packets come in addition?"
+   ],
+   "code": [
+    "> from scapy.all import sniff",
+    "> sniff(filter=\"icmp\", count=4, prn=lambda p: p.summary())"
+   ]
+  },
+  {
+   "title": "Summary: Sniffing and spoofing",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "A sniffer copies packets. In a Wi-Fi, that is easy.",
+    "tcpdump: the card, then a filter.",
+    "With raw sockets, a sender can be false.",
+    "Encrypt, and don't trust addresses."
+   ],
+   "narration": "Listening leaves no traces. So act as if somebody always did."
+  }
+ ],
+ "pause_question": {
+  "question": "You send a ping with a false source address. Who gets the answer?",
+  "answer": "The computer with the false address gets it. The target only sees this address, and answers there."
+ }
+}

@@ -1,0 +1,124 @@
+{
+ "topic": "Hash functions in the lab: two files, one hash",
+ "video_title": "Hash functions in the lab: two files, one hash",
+ "aliases": [
+  "md5 collision",
+  "sha-1 collision",
+  "md5 is broken",
+  "length extension attack",
+  "collision attack",
+  "md5sum",
+  "shattered"
+ ],
+ "chapter": 2,
+ "course": "Information Security Lab",
+ "map_id": "hash_collisions",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "Make a hash",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "md5sum, sha1sum, sha256sum",
+    "One changed letter, a new hash"
+   ],
+   "narration": "In this lab, you make hashes and compare them. Linux has a command for each function. Change one letter in a file, and make the hash again: about half of the bits are different. So a hash is a good fingerprint. But only if nobody can make two files with the same one.",
+   "code": [
+    "$ sha256sum letter.txt",
+    "$ md5sum letter.txt"
+   ]
+  },
+  {
+   "title": "Two files with the same MD5",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "128 bytes each, 6 bits are different",
+    "MD5 says: the same. SHA-256 says: different"
+   ],
+   "narration": "There are two famous small files, with 128 bytes each. Six bits are different. But MD5 gives exactly the same value for both. With SHA-256, you see at once that they are not the same. In 2004, researchers from China showed how to find such pairs. Today, a normal laptop needs only seconds for it.",
+   "code": [
+    "$ md5sum a.bin b.bin",
+    "| 79054025255fb1a26e4bc422aef54eb4  a.bin",
+    "| 79054025255fb1a26e4bc422aef54eb4  b.bin",
+    "$ sha256sum a.bin b.bin",
+    "| 8d12236e5c4ed9f4e790db4d...  a.bin",
+    "| b9fef2a8fc93b05e7701e971...  b.bin"
+   ]
+  },
+  {
+   "title": "Why that is dangerous",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "A signature signs the hash",
+    "The same hash means the same signature"
+   ],
+   "narration": "Think of the signature. It signs only the hash. If somebody makes two contracts with the same hash, one harmless and one bad, you sign the harmless one. Your signature fits the bad one, too. In the same way, somebody once made a false CA certificate with MD5. So MD5 and SHA-1 are finished for signatures. Take SHA-256."
+  },
+  {
+   "title": "Adding something at the end",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "hash(key + message) is not a good MAC",
+    "An attacker can go on from the hash"
+   ],
+   "narration": "There is a second experiment. Somebody makes a tag in the simple way: he hashes the key and then the message. MD5, SHA-1 and SHA-256 work block by block, and the hash is simply the state after the last block. So an attacker takes the hash, and goes on with his own text. He gets a correct tag for a longer message, and he never knew the key. HMAC hashes twice, and then this doesn't work.",
+   "code": [
+    "$ openssl dgst -sha256 -hmac \"my-key\" letter.txt"
+   ]
+  },
+  {
+   "title": "In the lab, step by step",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "One letter, two files, one hash"
+   ],
+   "narration": "What you should see: in step 2, about half of the bits change, no matter how small the change is. Step 4 surprises most people. Both files still have the same MD5, because after the collision, the function is in the same state for both. Write this reason into your report. And in step 5, a key may have any length, but a short one can be guessed.",
+   "steps": [
+    "Make the hash of a file with MD5, SHA-1 and SHA-256, and write down the lengths.",
+    "Change one letter, and make them again. Compare the bits, not only the digits.",
+    "Make two files with the same MD5, with the tool of the exercise. Compare them with cmp and with sha256sum.",
+    "Add the same text to the end of both files. Are the MD5 values still equal?",
+    "Calculate an HMAC with a short key and with a long one. Does the length matter?"
+   ]
+  },
+  {
+   "title": "Summary: Hash functions in the lab",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "A hash is a fingerprint, as long as nobody finds two files with the same one.",
+    "MD5 and SHA-1 are broken. Take SHA-256.",
+    "For a tag with a key, take HMAC."
+   ],
+   "narration": "Always ask what a hash is used for. For finding a broken download, even MD5 is enough. Against a person, it isn't."
+  }
+ ],
+ "pause_question": {
+  "question": "You sign a document with MD5. Why could your signature also fit another document?",
+  "answer": "A signature signs only the hash. With MD5, somebody can prepare two documents with the same hash, and then the signature fits both."
+ }
+}

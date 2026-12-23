@@ -1,0 +1,69 @@
+{
+ "topic": "encapsulation",
+ "title": "Encapsulation",
+ "source": "Chapter 1, slide 62",
+ "slides": ["Chapter_1_V7.01-DrRousan-July2026.pptx#62"],
+ "scenes": [
+  {"title": "A message is not enough", "stage": "packet",
+   "setup": {"devices": [{"id": "source", "icon": "laptop", "label": "your laptop", "layers": ["application", "transport", "network", "link", "physical"]}, {"id": "destination", "icon": "server", "label": "web server", "layers": ["application", "transport", "network", "link", "physical"]}], "message": "\"send me the page\""},
+   "beats": [
+    {"say": "Your browser wants to say something to a web server: please send me the page.",
+     "do": [["wave", "@browser"], ["point", "source", "@browser"], ["point", "destination", "@server"]]},
+    {"say": "But the message alone is not enough. Which computer is it for? Which program on that computer? The network cannot know.",
+     "do": [["stray", "@alone"], ["mood", "surprised", "@enough"], ["lost", "Which computer?", "@Which"], ["think", "@Which"], ["lost", "Which program?", "@Which#2"], ["mood", "worried", "@cannot"]]},
+    {"say": "It is like a letter without an envelope. So before it leaves, it gets one. In fact, it gets three, one inside the other.",
+     "do": [["home", "@letter"], ["envelope", 1, "@gets"], ["point", "packet", "@one"], ["mood", "happy", "@one"], ["envelope", 3, "@three"]]}
+   ]},
+  {"title": "Down the layers", "stage": "packet", "continues": true,
+   "beats": [
+    {"say": "The message goes down, layer by layer. The transport layer adds the first header, with the port numbers. They say which program it is for.",
+     "do": [["go", "source", "transport", "@down"], ["wrap", "ports", "port numbers", "@adds"], ["name", "segment", "@header"], ["read", "ports", "@port"]]},
+    {"say": "Message and header together are called a segment.",
+     "do": [["point", "packet", "@segment"]]},
+    {"say": "The network layer puts its own header in front, with the IP addresses. They say which computer it is for. Now it is a datagram.",
+     "do": [["go", "source", "network", "@network"], ["wrap", "ip", "IP addresses", "@header"], ["read", "ip", "@addresses"], ["name", "datagram", "@datagram"]]},
+    {"say": "And the link layer adds one more, with the MAC addresses. They say who gets it next, on this one link. The result is a frame.",
+     "do": [["go", "source", "link", "@link"], ["wrap", "mac", "MAC addresses", "@more"], ["read", "mac", "@next"], ["name", "frame", "@frame"]]},
+    {"say": "Each layer only packs what it got from above. It never looks inside. That is encapsulation.",
+     "do": [["go", "source", "physical", "@packs"], ["mood", "proud", "@That"]]}
+   ]},
+  {"title": "On the way", "stage": "packet",
+   "setup": {"devices": [{"id": "source", "icon": "laptop", "label": "your laptop", "layers": ["application", "transport", "network", "link", "physical"]}, {"id": "switch", "icon": "switch", "label": "switch", "layers": ["link", "physical"]}, {"id": "router", "icon": "router", "label": "router", "layers": ["network", "link", "physical"]}, {"id": "destination", "icon": "server", "label": "web server", "layers": ["application", "transport", "network", "link", "physical"]}], "message": "\"send me the page\"", "start": ["source", "physical"]},
+   "beats": [
+    {"say": "On its way, the frame comes to a switch first. A switch only knows the link layer, so it only reads the outside header.",
+     "do": [["wrap", "ports", "port numbers", "transport", "+0"], ["wrap", "ip", "IP addresses", "network", "+0"], ["wrap", "mac", "MAC addresses", "link", "+0"], ["name", "frame", "+0"], ["go", "switch", "link", "@frame"], ["note", "switch", "reads MAC", "@reads"], ["read", "mac", "@outside"]]},
+    {"say": "Then comes the router. It has to find the way to the right computer. Which header does it need for that?",
+     "do": [["note", "switch", "", "@Then"], ["go", "router", "link", "@router"], ["think", "@find"], ["ask", "Which header shows the way?", "@Which"]],
+     "question": {"choices": [
+       {"text": "The MAC addresses", "why": "They only name the next stop on this one link, not the final computer."},
+       {"text": "The IP addresses", "why": "Right! They name the computer at the end of the whole path."},
+       {"text": "The port numbers", "why": "They name a program, and only the last computer cares about that."}], "answer": 1}},
+    {"say": "The IP addresses, of course. So the router opens the frame, reads the datagram, and finds the next link.",
+     "do": [["answered", "@The"], ["mood", "happy", "@course"], ["unwrap", "@opens"], ["name", "datagram", "@datagram"], ["go", "router", "network", "@opens"], ["read", "ip", "@reads"], ["note", "router", "reads IP", "@reads"]]},
+    {"say": "Then it packs the same datagram into a new frame, with new MAC addresses for the next link.",
+     "do": [["go", "router", "link", "@packs"], ["wrap", "mac2", "new MAC addresses", "link", "@new"], ["name", "frame", "@frame"], ["note", "router", "new frame", "@new"], ["read", "mac2", "@MAC"]]}
+   ]},
+  {"title": "Unpacking", "stage": "packet", "continues": true,
+   "beats": [
+    {"say": "At the web server, everything happens again, but backwards.",
+     "do": [["note", "router", "", "@At"], ["go", "destination", "link", "@server"], ["mood", "calm", "@again"]]},
+    {"say": "The link layer takes off the frame. The network layer takes off the IP header. The transport layer looks at the port, and hands the message to the right program.",
+     "do": [["unwrap", "@off"], ["name", "datagram", "@frame"], ["go", "destination", "network", "@network"], ["unwrap", "@off#2"], ["name", "segment", "@header"], ["go", "destination", "transport", "@transport"], ["read", "ports", 1.2, "@port"], ["unwrap", "@hands"], ["name", "message", "@message"], ["go", "destination", "application", "@program"]]},
+    {"say": "And there it is: exactly the message that your browser wrote.",
+     "do": [["cheer", "@there"], ["point", "packet", "@message"]]}
+   ]},
+  {"title": "Remember", "stage": "packet", "continues": true, "tail": 1.6,
+   "beats": [
+    {"say": "Remember: every layer adds its own header on the way down, and takes it off on the way up.",
+     "do": [["keep", "Down: every layer adds a header. Up: it takes it off.", "@every"]]},
+    {"say": "Segment, datagram, frame: the same message, with one more header each time.",
+     "do": [["keep", "Segment, datagram, frame: one more header each time", "@Segment"]]},
+    {"say": "Switches read the link header. Routers go one layer deeper, and read the IP header.",
+     "do": [["keep", "A switch reads MAC addresses, a router reads IP", "@Switches"], ["cheer", "@IP"]]}
+   ]}
+ ],
+ "remember": ["Every layer adds its own header on the way down and takes it off on the way up.", "Segment, datagram and frame are the same message with one more header each time.", "A switch reads the link header, a router also reads the IP header."],
+ "mistake": "Thinking that the MAC addresses stay the same on the whole path. The router makes a new frame for every link; only the IP addresses stay.",
+ "check": {"question": "A datagram goes from your laptop through two routers to a server. How many different frames carry it?",
+           "answer": "Three: one for every link (laptop to router 1, router 1 to router 2, router 2 to the server)."}
+}

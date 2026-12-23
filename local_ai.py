@@ -1,11 +1,13 @@
 """Managing the local AI (Ollama): status, starting it, choosing and downloading models."""
 import json
 import os
+import re
 import subprocess
 import sys
 import threading
 import time
 import urllib.request
+from functools import lru_cache
 from pathlib import Path
 
 import binaries
@@ -14,13 +16,18 @@ from app_paths import LOG_DIR
 OLLAMA_URL = "http://127.0.0.1:11434"
 INSTALL_URL = "https://ollama.com/download"
 
-# Models that work well with the tutor's tools, smallest first.
+# Models that work well with the tutor's tools, smallest first. moe: a mixture of experts. It is as large as its
+# size says, but only a small part of it works for each word (1 to 4 billion numbers), so it knows as much as a
+# large model and answers as fast as a small one. That is why they come first; the other ones are for computers
+# where no such model fits. quant: every number of the model is stored with only 4 bits (Q4), so it is half as large
+# as with 8 bits (Q8), and the answers are almost the same. (Names, sizes and quants: ollama.com/library, December 2026.)
 MODEL_CHOICES = [
-    {"name": "qwen2.5:1.5b", "size_gb": 1.0, "min_ram_gb": 4, "about": "very small and fast, basic answers"},
-    {"name": "qwen2.5:3b", "size_gb": 1.9, "min_ram_gb": 8, "about": "small, good for most laptops"},
-    {"name": "llama3.2:3b", "size_gb": 2.0, "min_ram_gb": 8, "about": "small alternative from Meta"},
-    {"name": "qwen2.5:7b", "size_gb": 4.7, "min_ram_gb": 14, "about": "better answers, needs about 8 GB free"},
-    {"name": "qwen2.5:14b", "size_gb": 9.0, "min_ram_gb": 24, "about": "best answers, needs a strong computer"},
+    {"name": "qwen2.5:1.5b", "size_gb": 1.0, "quant": "Q4_K_M", "moe": False, "about": "very small, basic answers"},
+    {"name": "qwen2.5:3b", "size_gb": 1.9, "quant": "Q4_K_M", "moe": False, "about": "small, simple answers"},
+    {"name": "granite4:tiny-h", "size_gb": 4.2, "quant": "Q4_K_M", "moe": True, "about": "MoE, fast, good for most laptops"},
+    {"name": "gpt-oss:20b", "size_gb": 14.0, "quant": "MXFP4", "moe": True, "about": "MoE, strong and fast, fits a 16 GB graphics card"},
+    {"name": "gemma4:26b", "size_gb": 18.0, "quant": "Q4_K_M", "moe": True, "about": "MoE, very good answers"},
+    {"name": "qwen3.6:35b", "size_gb": 23.0, "quant": "Q4_K_M", "moe": True, "about": "MoE, the best answers, needs a strong computer"},
 ]
 
 _started = None          # the "ollama serve" process RouSanGPT started, if any
@@ -69,15 +76,28 @@ def ram_gb():
     return None
 
 
-def recommended_model(ram=None):
-    ram = ram if ram is not None else ram_gb()
-    if ram is None:
-        return "qwen2.5:3b"
-    best = MODEL_CHOICES[0]["name"]
-    for m in MODEL_CHOICES:
-        if ram >= m["min_ram_gb"] and m["name"].startswith("qwen"):
-            best = m["name"]
-    return best
+@lru_cache(maxsize=1)
+def vram_gb():
+    """Memory of the largest graphics card in GB (None: none found, or nobody can tell)."""
+    found = []
+    try:
+        out = subprocess.run(["nvidia-smi", "--query-gpu=memory.total", "--format=csv,noheader,nounits"], capture_output=True, text=True, timeout=6, **binaries.NO_WINDOW)
+        found += [int(x) / 1024 for x in out.stdout.split() if x.isdigit()]
+    except (OSError, subprocess.SubprocessError):
+        pass
+    for path in Path("/sys/class/drm").glob("card*/device/mem_info_vram_total"):       # AMD on Linux
+        try:
+            found.append(int(path.read_text()) / 1024 ** 3)
+        except (OSError, ValueError):
+            pass
+    return round(max(found), 1) if found and max(found) >= 2 else None
+
+
+def recommended_model(ram=None, vram=None):
+    """The largest model that runs well here, a mixture of experts whenever one fits. All of them have 4 bits (Q4)."""
+    room = room_gb(ram, vram)
+    fits = [m for m in MODEL_CHOICES if m["size_gb"] <= room] or MODEL_CHOICES[:1]
+    return ([m for m in fits if m["moe"]] or fits)[-1]["name"]
 
 
 def _system_service_active():
@@ -106,12 +126,65 @@ def who_runs_it():
     return "other", os.environ.get("OLLAMA_MODELS") or str(Path.home() / ".ollama" / "models")
 
 
+_BITS = re.compile(r"(?:^|[^a-z0-9])(?:i?q|w|int)(\d{1,2})(?!\d)|(?:mx|nv)fp(\d)|(?:^|[^a-z0-9])b?fp?(16|32)(?!\d)|(?:^|[^a-z0-9])(\d{1,2})[- ]?bit", re.I)
+_MOE = re.compile(r"moe|mixtral|gpt-?oss|[-_:/ ]a\d+(?:\.\d+)?b(?![a-z0-9])", re.I)
+
+
+def bits(text):
+    """With how many bits a model stores its numbers: 4 for "Q4_K_M", "UD-IQ4_XS", "MXFP4" or "4bit", 16 for "F16". None: the text doesn't say it."""
+    m = _BITS.search(str(text or ""))
+    return int(next(g for g in m.groups() if g)) if m else None
+
+
+def is_moe(name, family=""):
+    known = next((m["moe"] for m in MODEL_CHOICES if m["name"] == str(name).removesuffix(":latest")), None)
+    return bool(known if known is not None else _MOE.search(f"{name} {family}"))
+
+
+def room_gb(ram=None, vram=None):
+    """The largest model that runs well here: whole on the graphics card, or in at most half of the computer's memory (the app,
+    the browser and the system need the rest)."""
+    if ram is None and vram is None:
+        ram, vram = ram_gb(), vram_gb()
+    return max((vram or 0) * .92, (ram or 6) * .56)
+
+
+def best(models, room=None):
+    """The name of the best of these downloaded models, or None: one that fits into this computer, then a mixture of experts, then one with
+    4 bits (Q4), then the largest. models: [{"name", "size_gb", "quant", "moe"}], what is not known can be missing."""
+    room = room_gb() if room is None else room
+    able = [m for m in models if not re.search(r"embed|minilm|\bbge\b|rerank", m["name"], re.I)]
+
+    def points(m):
+        size, b = m.get("size_gb") or 0, bits(m.get("quant")) or bits(m["name"])
+        return size <= room, bool(m.get("moe", is_moe(m["name"]))), b == 4, -abs((b or 5) - 4), size if size <= room else -size
+    return max(able, key=points)["name"] if able else None
+
+
 def installed_models():
+    """The downloaded models: [{"name", "size_gb", "quant", "moe"}]"""
     try:
-        return [{"name": m["name"], "size_gb": round(m.get("size", 0) / 1024 ** 3, 1)}
-                for m in _get("/api/tags", timeout=3).get("models", [])]
+        found = _get("/api/tags", timeout=3).get("models", [])
     except Exception:
         return []
+    out = []
+    for m in found:
+        about = m.get("details") or {}
+        out.append({"name": m["name"], "size_gb": round(m.get("size", 0) / 1024 ** 3, 1), "quant": about.get("quantization_level") or "",
+                    "moe": is_moe(m["name"], " ".join([about.get("family") or "", *(about.get("families") or [])]))})
+    return out
+
+
+_default = {"at": 0.0, "name": ""}
+
+
+def default_model():
+    """The model when the student has not chosen one: the recommended one when it is downloaded, or else the best of the downloaded ones. When
+    nothing is downloaded yet, the recommended one."""
+    if time.time() - _default["at"] > 10:                 # (this is asked with every look at the status)
+        want, here = recommended_model(), installed_models()
+        _default.update(at=time.time(), name=want if not here or has_model(here, want) else best(here) or want)
+    return _default["name"]
 
 
 def has_model(models, wanted):
@@ -136,7 +209,8 @@ def status(current_model):
         "current": current_model,
         "current_ready": has_model(models, current_model),
         "ram_gb": ram,
-        "recommended": recommended_model(ram),
+        "vram_gb": vram_gb(),
+        "recommended": recommended_model(),
         "choices": MODEL_CHOICES,
         "install_url": INSTALL_URL,
     }

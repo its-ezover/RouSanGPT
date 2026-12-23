@@ -5,7 +5,7 @@ A .pptx is turned into a PDF by LibreOffice. That takes 20 to 30 seconds for a w
 file, so it happens in the background (prepare) when the app starts or a file is added,
 and the PDF is kept in DATA_DIR/slide_cache until the file changes or is removed. If a
 student asks before that, only the slide they want is converted (under 10 seconds). A slide is then one page of it, drawn by pypdfium2 (slides saved as PDF need no
-LibreOffice). When anything is missing the answer is None, and the tutor works with
+LibreOffice). An old .ppt gets a .pptx copy in the same folder first (modern), and then it is treated like any other. When anything is missing the answer is None, and the tutor works with
 the slide's text as before.
 """
 import hashlib
@@ -24,6 +24,7 @@ from app_paths import DATA_DIR
 
 MATERIALS = DATA_DIR / "materials"
 CACHE = DATA_DIR / "slide_cache"
+PICTURED = (".pptx", ".ppt", ".pdf")     # the files whose slides or pages can be shown
 WIDTH = 1400                 # pixels: small labels stay readable
 CONVERT_TIMEOUT = 120        # seconds
 
@@ -39,10 +40,10 @@ def _key(name):
     return hashlib.sha256(name.encode("utf-8")).hexdigest()[:20]
 
 
-def _clear(name):
+def _clear(name, keep=None):
     if CACHE.is_dir():
         for old in CACHE.iterdir():
-            if old.name.startswith(_key(name) + "-"):
+            if old.name.startswith(_key(name) + "-") and old != keep:
                 old.unlink(missing_ok=True)
 
 
@@ -86,6 +87,15 @@ def _export(path, folder, page=None, background=False):
     command = [soffice, f"-env:UserInstallation={(Path(folder) / 'profile').as_uri()}",
                "--headless", "--convert-to", f"pdf:impress_pdf_Export:{json.dumps(options)}",
                "--outdir", str(folder), str(path)]      # (own profile: LibreOffice may be open)
+    _run(command, background)
+    made = Path(folder) / (path.stem + ".pdf")
+    if not made.is_file():
+        raise RuntimeError("LibreOffice did not make a PDF")
+    return made
+
+
+def _run(command, background=False):
+    """Run LibreOffice and wait for it. It ends with the app, and after CONVERT_TIMEOUT."""
     if background and not binaries.WINDOWS and shutil.which("nice"):
         command = ["nice", "-n", "10"] + command
     if _stopping.is_set():
@@ -103,19 +113,54 @@ def _export(path, folder, page=None, background=False):
         raise RuntimeError("LibreOffice took too long") from None
     finally:
         _running.discard(proc)
-    made = Path(folder) / (path.stem + ".pdf")
-    if not made.is_file():
-        raise RuntimeError("LibreOffice did not make a PDF")
-    return made
+
+
+_old_lock = threading.Lock()
+
+
+def modern(path):
+    """The file itself, or for an old .ppt its .pptx copy in the cache, made by LibreOffice the first time (5 to 20 seconds).
+    Every function here that looks into a file opens this one. None: it can't be converted."""
+    path = Path(path)
+    if path.suffix.lower() != ".ppt":
+        return path
+    with _old_lock:
+        target = _target(path).with_suffix(".pptx")
+        if target.is_file():
+            return target
+        soffice = _soffice()
+        if soffice is None or target in _failed:
+            return None
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+            _run([soffice, f"-env:UserInstallation={(Path(tmp) / 'profile').as_uri()}", "--headless", "--convert-to", "pptx", "--outdir", tmp, str(path)])
+            made = Path(tmp) / (path.stem + ".pptx")
+            if not made.is_file():
+                if not _stopping.is_set():
+                    _failed.add(target)
+                return None
+            CACHE.mkdir(parents=True, exist_ok=True)
+            _clear(path.name)                        # the copy of an older version of the file
+            part = target.with_suffix(".part")
+            part.write_bytes(made.read_bytes())
+            part.replace(target)
+        return target
+
+
+def _open(path):
+    """python-pptx's view of a PowerPoint file, old or new."""
+    from pptx import Presentation
+    new = modern(path)
+    if new is None:
+        raise RuntimeError("LibreOffice could not open the old .ppt file")
+    return Presentation(new)
 
 
 def _convert(path, target, background=False):
     """The whole file, into the cache."""
-    from pptx import Presentation
     from pypdf import PdfReader
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         made = _export(path, tmp, background=background)
-        pages, slides = len(PdfReader(made).pages), len(Presentation(path).slides)
+        pages, slides = len(PdfReader(made).pages), len(_open(path).slides)
         if pages != slides:                      # never show the wrong slide
             raise RuntimeError(f"the PDF has {pages} pages for {slides} slides")
         CACHE.mkdir(parents=True, exist_ok=True)
@@ -137,7 +182,7 @@ def _full(path, background=False):
             return target
         if target in _failed:
             return None
-        _clear(path.name)                        # the PDF of an older copy of the file
+        _clear(path.name, keep=target.with_suffix(".pptx"))      # the PDF of an older copy of the file
         try:
             _convert(path, target, background)
         except Exception:
@@ -153,8 +198,7 @@ def _full(path, background=False):
 def _one_slide(path, number, width=WIDTH):
     """The picture of one slide without converting the whole file, or None when that
     is not safe (files with hidden slides need the page check of _convert)."""
-    from pptx import Presentation
-    slides = list(Presentation(path).slides)
+    slides = list(_open(path).slides)
     if not 1 <= number <= len(slides) or any(s._element.get("show") in ("0", "false") for s in slides):
         return None
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
@@ -169,7 +213,7 @@ def prepare(names):
     if _soffice() is None:
         return
     with _queue_lock:
-        _queue.extend(n for n in names if n.lower().endswith(".pptx") and n not in _queue)
+        _queue.extend(n for n in names if n.lower().endswith((".pptx", ".ppt")) and n not in _queue)
         if _worker["running"] or not _queue:
             return
         _worker["running"] = True
@@ -215,15 +259,14 @@ _counts = {}
 def slide_count(name):
     """How many slides (or PDF pages) a file has, or None when the file is not here."""
     path = MATERIALS / Path(name).name
-    if path.suffix.lower() not in (".pptx", ".pdf") or not path.is_file():
+    if path.suffix.lower() not in PICTURED or not path.is_file():
         return None
     info = path.stat()
     key = (path.name, info.st_mtime_ns, info.st_size)
     if key not in _counts:
         try:
-            if path.suffix.lower() == ".pptx":
-                from pptx import Presentation
-                _counts[key] = len(Presentation(path).slides)
+            if path.suffix.lower() != ".pdf":
+                _counts[key] = len(_open(path).slides)
             else:
                 from pypdf import PdfReader
                 _counts[key] = len(PdfReader(path).pages)
@@ -240,17 +283,16 @@ def is_blank(name, number):
     """True when a PowerPoint slide has nothing but its date, footer and number (and
     empty text boxes). False when it has anything else, or when that is not known."""
     path = MATERIALS / Path(name).name
-    if path.suffix.lower() != ".pptx" or not path.is_file():
+    if path.suffix.lower() not in (".pptx", ".ppt") or not path.is_file():
         return False
     info = path.stat()
     key = (path.name, info.st_mtime_ns, info.st_size, number)
     if key not in _blank:
         _blank[key] = False
         try:
-            from pptx import Presentation
             from pptx.enum.shapes import MSO_SHAPE_TYPE, PP_PLACEHOLDER
             small = (PP_PLACEHOLDER.DATE, PP_PLACEHOLDER.FOOTER, PP_PLACEHOLDER.SLIDE_NUMBER)
-            slides = Presentation(path).slides
+            slides = _open(path).slides
             if 1 <= number <= len(slides):
                 slide = slides[number - 1]
                 tree = slide.shapes._spTree
@@ -274,7 +316,7 @@ def slide_pdf(name):
     path = MATERIALS / Path(name).name
     if path.suffix.lower() == ".pdf" and path.is_file():
         return path
-    if path.suffix.lower() == ".pptx" and path.is_file():
+    if path.suffix.lower() in (".pptx", ".ppt") and path.is_file():
         target = _target(path)
         return target if target.is_file() else None
     return None
@@ -285,7 +327,7 @@ def slide_png(name, number, on_convert=None, width=WIDTH):
     slow conversion, to tell the student. width: in pixels (a video that zooms into the
     slide asks for a bigger one, so its text stays sharp)."""
     path = MATERIALS / Path(name).name
-    if path.suffix.lower() not in (".pptx", ".pdf") or not path.is_file():
+    if path.suffix.lower() not in PICTURED or not path.is_file():
         return None
     try:
         sized = {} if width == WIDTH else {"width": width}          # (the usual size: called as before)

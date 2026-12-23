@@ -1,0 +1,128 @@
+{
+ "topic": "Environment variables: notes for every program",
+ "video_title": "Environment variables: notes for every program",
+ "aliases": [
+  "environment variables",
+  "env",
+  "printenv",
+  "export",
+  "fork and exec environment",
+  "environment of a child process",
+  "LD_LIBRARY_PATH",
+  "LD_PRELOAD and set-uid"
+ ],
+ "chapter": 3,
+ "course": "Information Security Lab",
+ "map_id": "env_variables",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "Small notes in the pocket",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "A name, a sign =, a value",
+    "HOME, PATH, LANG"
+   ],
+   "narration": "When a program starts in Linux, it gets a pocket full of small notes. On each note stand a name and a value. HOME says where your folder is. LANG says which language you speak. PATH says where to look for programs. Nobody tells you about them, but nearly every program reads some of them. The command env shows them all.",
+   "code": [
+    "$ env | head -3",
+    "| HOME=/home/sara",
+    "| LANG=en_US.UTF-8",
+    "| PATH=/usr/local/bin:/usr/bin:/bin"
+   ]
+  },
+  {
+   "title": "Children get a copy",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "export: the note also goes to the children",
+    "A child can't change the note of its parent"
+   ],
+   "narration": "When you start a program from the terminal, the terminal is its parent. The child gets a copy of the notes, but only of those that you have marked with export. And because it is a copy, the child can write on it as much as it wants. The parent never sees it. Look at the example: the child changes the colour to red, but in your terminal, it is still blue.",
+   "code": [
+    "$ export COLOR=blue",
+    "$ bash -c 'COLOR=red; echo $COLOR'",
+    "| red",
+    "$ echo $COLOR",
+    "| blue"
+   ]
+  },
+  {
+   "title": "Notes that change what a program does",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "PATH: which program really starts",
+    "LD_LIBRARY_PATH and LD_PRELOAD: which library is loaded"
+   ],
+   "narration": "Some notes are harmless, others decide a lot. PATH decides which file really starts when you type ls. LD_LIBRARY_PATH and LD_PRELOAD decide which library a program loads, so whose code runs inside it. For your own programs, that is useful, for example to test a new version of a library. You are only changing your own things."
+  },
+  {
+   "title": "And now with foreign rights",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The user writes the notes, the program runs as root",
+    "So Linux ignores the dangerous ones"
+   ],
+   "narration": "Now think of a Set-UID program. The user starts it, so the user writes the notes. But the program works with the rights of root. So a normal user could tell a program of root which code it should load. That would be the end of all protection. So Linux looks at two numbers: who started the program, and for whom does it work? If they are different, it throws away LD_PRELOAD and LD_LIBRARY_PATH. But PATH stays, and that is why a program for root must always write the whole path.",
+   "code": [
+    "$ ./uid",
+    "| started by user 1000, works as user 0"
+   ]
+  },
+  {
+   "title": "In the lab, step by step",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "You make a note, pass it on, and see when it is ignored"
+   ],
+   "narration": "What you should see: the note without export doesn't arrive, and a change in the child never comes back. In the Set-UID program, LD_PRELOAD and LD_LIBRARY_PATH are gone, and all the others are still there. For the report, answer this: why does Linux take away exactly these, and why isn't that enough for PATH?",
+   "steps": [
+    "Show all notes with env, and find HOME, PATH and LANG.",
+    "Make two notes, one with export and one without. Start bash in your terminal, and look which one arrived.",
+    "Change the note in the child, go back with exit, and look at it again.",
+    "Write a small program that prints its environment. Run it as a normal program, and then as a Set-UID program.",
+    "Compare both lists. Which notes are missing the second time?"
+   ]
+  },
+  {
+   "title": "Summary: environment variables",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Every program gets a list of names and values.",
+    "With export, the children get a copy.",
+    "They decide which programs and libraries are used.",
+    "A Set-UID program must not trust any of them."
+   ],
+   "narration": "Input doesn't only come from the keyboard."
+  }
+ ],
+ "pause_question": {
+  "question": "You type export X=1, start a second bash, and there you type X=2. Then you type exit. What is X now?",
+  "answer": "Still 1. The second bash only had a copy, and a child can't change the notes of its parent."
+ }
+}

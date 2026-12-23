@@ -1,0 +1,132 @@
+{
+ "topic": "How to do an exercise, and how to write about it",
+ "video_title": "How to do an exercise, and how to write about it",
+ "aliases": [
+  "lab report",
+  "seed lab report",
+  "how to write a lab report",
+  "screenshots for the lab",
+  "observation and explanation",
+  "script command"
+ ],
+ "chapter": 1,
+ "course": "Information Security Lab",
+ "map_id": "lab_report",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "Do, see, explain",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Do: what did you try?",
+    "See: what really happened?",
+    "Explain: why did it happen?"
+   ],
+   "narration": "Every exercise in this lab has the same three parts. You do something. You see what happens. And then you explain why. Most students do the first two very carefully, and forget the third. But the third one brings the points. A screenshot only shows that something happened. Your sentence shows that you understand it."
+  },
+  {
+   "title": "Before you start",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Read all tasks first",
+    "Take a snapshot of the machine",
+    "Which protections must be off?"
+   ],
+   "narration": "Ten minutes of reading save you an hour of searching. Often, a later task explains a strange line in an earlier one. And with a snapshot, no mistake is bad: you go back, and begin again.",
+   "steps": [
+    "Read the whole exercise once, from the first task to the last.",
+    "Take a snapshot of the virtual machine, and give it the name of the lab.",
+    "Look which protections the exercise turns off, and write them down. You need them again at the end.",
+    "Make one folder for the week, and work only in there."
+   ]
+  },
+  {
+   "title": "Let the terminal write along",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "script writes everything into a file",
+    "exit ends it"
+   ],
+   "narration": "You don't have to copy anything by hand. The command script starts a normal terminal, but everything that you type and everything that comes back also goes into a file. When you are finished, type exit. Then you have the whole evening in one text file, and you can look up what you did two hours ago.",
+   "code": [
+    "$ script lab3.txt",
+    "| Script started, output log file is 'lab3.txt'.",
+    "$ exit",
+    "| Script done."
+   ]
+  },
+  {
+   "title": "One picture, one point",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Show the command and the answer together",
+    "Cut away the rest",
+    "Say what to look at"
+   ],
+   "narration": "A good picture proves exactly one thing. The command and its answer are both on it, and nothing else. Under it stands one line that says where to look. Ten pictures without a word prove nothing. And make sure that your user name is on it, because then it is clear that you did it yourself."
+  },
+  {
+   "title": "The sentence that brings the points",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "What I expected, what I saw, why",
+    "\"It worked\" is not an explanation"
+   ],
+   "narration": "Compare two sentences. The first one: I ran the program and it crashed. The second one: I expected the text to be copied, but the program stopped with a segmentation fault, because the text was longer than the box and overwrote the return address. Both describe the same picture. Only the second one shows that you have understood it. Expected, seen, because: use these three words every time."
+  },
+  {
+   "title": "When it doesn't work",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Change only one thing at a time",
+    "Check the protections, the user, and every letter",
+    "An honest failure also counts"
+   ],
+   "narration": "It will happen, and it is part of the lab. Don't change five things at once, because then you never know which one it was. Look at the usual three first. Is a protection still on? Are you the right user? Is there a small typing mistake? And if it still doesn't work, write down what you tried, and what you think the reason is. That is a real result, too."
+  },
+  {
+   "title": "Summary: your report",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Do, see, explain: the last one counts most.",
+    "script writes the terminal into a file.",
+    "One picture proves one point.",
+    "Expected, seen, because."
+   ],
+   "narration": "Three honest sentences are worth more than ten pictures."
+  }
+ ],
+ "pause_question": {
+  "question": "Your report says: \"I ran the program with a long text. Segmentation fault. See picture 4.\" What is missing?",
+  "answer": "The explanation. What did you expect, and why did it crash? For example: the text was longer than the box, so it overwrote the return address, and the program jumped to an address that doesn't exist."
+ }
+}

@@ -1,0 +1,106 @@
+{
+ "topic": "Finding an intruder: IDS and IPS",
+ "video_title": "Finding an intruder: IDS and IPS",
+ "aliases": [
+  "intrusion detection system",
+  "IDS",
+  "IPS",
+  "intrusion prevention",
+  "signature-based detection",
+  "anomaly detection",
+  "false positive",
+  "false alarm",
+  "base-rate fallacy"
+ ],
+ "chapter": 21,
+ "course": "Network Security",
+ "map_id": "intrusion_detection",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "The alarm system",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The firewall is the door, the IDS is the alarm",
+    "On the network, or on one computer"
+   ],
+   "narration": "A door can be broken. So a house also has an alarm. In a network, this is the intrusion detection system, in short IDS. It listens, and it calls somebody when something looks wrong. There are two places for it. On the network, it sees the packets of everybody. On a single computer, it sees the programs, the files and the logins, also those that came in encrypted."
+  },
+  {
+   "title": "Two ways to notice something",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Signature: I know this attack",
+    "Anomaly: this isn't normal"
+   ],
+   "narration": "The first way is a list of known attacks. The IDS compares every packet with it, like a virus scanner. It is exact, but it only finds what somebody has seen before. The second way: first it learns what is normal. Then it calls when something is different, for example when a printer suddenly sends data to another country at night. So it can find new attacks. But unusual isn't always bad, so it is often wrong."
+  },
+  {
+   "title": "Why there are so many false alarms",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "1,000,000 packets, 10 are attacks",
+    "1% false alarms: 10,000 calls for nothing"
+   ],
+   "narration": "Let us calculate. In a day, a million packets come by, and only 10 of them are attacks. Your IDS is very good: it finds 99 percent of the attacks, and it is wrong with only 1 percent of the normal packets. One percent of a million is ten thousand. So you get 10,000 false alarms, and 10 real ones. Only one alarm in a thousand is real. That's why even a small error is too much here."
+  },
+  {
+   "title": "Only call, or also act?",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "IDS: it listens and calls",
+    "IPS: it stands in the way and stops"
+   ],
+   "narration": "An IDS only looks on from the side. If it makes a mistake, somebody gets a call for nothing. An IPS, an intrusion prevention system, stands in the way. Every packet has to go through it, and it can throw it away. That's faster than any person. But if it makes a mistake, a real customer can't get in."
+  },
+  {
+   "title": "And then?",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Read the alarms, or they are worthless",
+    "A honeypot: whoever comes here is suspicious"
+   ],
+   "narration": "An alarm that nobody reads is worthless. In many big break-ins, the system had given a warning, but it was lost among thousands of others. One trick against false alarms is a honeypot. This is a computer that nobody needs. So whoever talks to it is suspicious, and every alarm counts."
+  },
+  {
+   "title": "Summary: IDS and IPS",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "An IDS notices what the firewall let through.",
+    "Signatures find known attacks, anomalies also new ones.",
+    "Attacks are rare, so even a small error gives many false alarms.",
+    "An IDS calls, an IPS stops."
+   ],
+   "narration": "The art is not to call often, but to call when it counts."
+  }
+ ],
+ "pause_question": {
+  "question": "An IDS finds 99% of the attacks, and it is wrong with 1% of the normal packets. Why are almost all its alarms false?",
+  "answer": "Attacks are very rare. 1% of a million normal packets are 10,000 false alarms, and there are only 10 attacks."
+ }
+}

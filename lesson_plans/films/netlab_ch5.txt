@@ -1,0 +1,558 @@
+# real_routers/0 table | Packet Tracer and the real thing
+columns  | Packet Tracer | a real router
+cells the commands | the same | the same
+cells starting | at once | a few minutes
+cells the sound | quiet | loud!
+cells the ports | you know their names | look first
+cells the configuration | empty | from the last group
+> In week 6, you leave Packet Tracer, and you stand in front of real routers. Don't be afraid! Every command that you know works here, too.
+row 1 @command
+mark 1 3 good @works
+> But some things are new. A real router needs a few minutes to start. And it's loud, because it has fans.
+row 2 @start
+row 3 @loud
+> The ports have other names. So look at the back of the router before you type.
+row 4 @names
+mark 4 3 warn @look
+> And the biggest difference: you aren't the first one here. The last group has left its configuration in the router.
+row 5 @biggest
+mark 5 3 bad @left
+
+# real_routers/2 terminal | First, empty it
+set {"title":"The console of a real router","prompt":"Router#"}
+> An old configuration makes the strangest mistakes. So the first job is always: empty the router. Delete the saved configuration.
+type "erase startup-config" @Delete
+note 1 "the old one is gone" "good" @configuration#2
+> Then start it again. It may ask if it should save something before that. Say no! Otherwise, the old configuration is back.
+type "reload" @start
+out "System configuration has been modified. Save? [yes/no]: no" @save
+mark 3 bad @no
+> Now you wait a few minutes. After the start, the router wants to ask you many questions. Say no there, too.
+out "..." @wait
+out "Would you like to enter the initial configuration dialog? [yes/no]: no" @questions
+mark 5 warn @no
+> Then you see the word Router, and everything is fresh. Now you can begin.
+out "Router>" @Router
+mark 6 good @fresh
+
+# real_routers/4 network | One step, one test
+node a laptop 0 .5 | PC 1
+node r1 router .33 .5 | R1
+node r2 router .67 .5 | R2
+node b laptop 1 .5 | PC 2
+link a r1
+link r1 r2 | serial
+link r2 b
+> Don't type everything first, and then test it all. Go one step, and test it. First, look at the lights: is every cable in?
+light a r1 @lights
+light r2 b @cable
+> Then show ip interface brief. In both columns, there must be the word up.
+note r1 "up   up" "good" @up
+note r2 "up   up" "good" @up+0.4
+> Then ping your neighbour, the next router.
+send r1 r2 "ping" @ping
+send r2 r1 "reply" {"kind":"ack"} @next
+> Only now come the routes: static ones, or OSPF.
+note r1 "+ routes" "warn" @routes
+note r2 "+ routes" "warn" @OSPF
+> At the end, ping from one PC to the other. What if only this last ping fails?
+send a r1 "ping" @PC
+send r1 r2 "ping" @PC+0.8
+send r2 b "ping" @fails
+note b "???" "bad" @fails+0.7
+> Then think of something that doesn't exist in Packet Tracer: the firewall of Windows. It often throws ping questions away.
+note b "Windows firewall" "bad" @firewall
+light b @throws
+> So ping the port of the router next to this PC. If that works, your routers are fine.
+send a r1 "ping" @ping
+send r1 r2 "ping" @ping+0.7
+note r2 "it answers!" "good" @works
+send r2 r1 "reply" {"kind":"ack"} @works+0.4
+
+# real_routers/5 terminal | Leave it clean
+set {"title":"PuTTY","prompt":"R1#"}
+> Before you go, save your work for the report. This first command switches off the pages, so the text runs through without a stop.
+type "terminal length 0" @first
+note 1 "no --More--" "good" @stop
+> Now show your configuration, and copy it from the window into a text file.
+type "show running-config" @configuration
+out "hostname R1" @copy
+out "interface Gig0/0" @copy+0.3
+out " ip address 192.168.1.1 255.255.255.0" @copy+0.6
+note 2 "copy it into a file" "good" @file
+> Next time, you can paste it back, and everything is there again.
+light 3 4 5 @paste
+> And then: empty the router, turn it off, and put the cables back. The next group will thank you!
+clear @empty
+type "erase startup-config" @empty+0.2
+note 1 "clean for the next group" "good" @thank
+
+# real_routers/6 table | In the lab, step by step
+columns step | what you do | what you should see
+cells 1 | find the ports, the module, the console | names on the back
+cells 2 | console cable, PuTTY, 9600 baud, Enter | text, no strange signs
+cells 3 | erase, reload | Router>
+cells 4 | ports, addresses, static routes | the ping works
+cells 5 | routes away, then RIP or OSPF | it works again
+> Look at the back of the router, and find the ports and the console.
+row 1 @back
+> Connect the blue cable, open the terminal program with 9600 baud, and press Enter. If you see strange signs, the speed is wrong.
+row 2 @blue
+mark 2 3 warn @strange
+> Delete the old configuration, and restart. It writes a lot while it starts, and that's normal.
+row 3 @Delete
+light 3 @writes
+> Then type everything as in Packet Tracer: ports, addresses, and first the static routes.
+cell 4 1 @type
+cell 4 2 @ports
+cell 4 3 @static
+> On the serial cable, only one side has the clock. You find it with show controllers.
+light 4 @serial
+calc "one side is DCE: clock rate" "warn" @clock
+calc "show controllers serial 0/0/0" "good" @show
+> Now remove the static routes, turn on RIP or OSPF, and test again.
+row 5 @remove
+calc "" @remove
+> And take photos of the cables for your report, before you take them out!
+calc "photos first, then the cables" "good" @photos
+
+# network_commands/1 terminal | Is anybody there?
+set {"title":"Command line","prompt":"C:\\>"}
+> Ping sends a small question, and measures how long the answer takes. Ping your router first.
+type "ping 192.168.1.1" @router
+out "Reply from 192.168.1.1: bytes=32 time=2ms TTL=64" @router+0.8
+> It answers. So your cable or your Wi-Fi is fine.
+mark 2 good @answers
+note 2 "the way to the router: fine" "good" @fine
+> Now an address on the Internet.
+type "ping 8.8.8.8" @address
+out "Reply from 8.8.8.8: bytes=32 time=48ms TTL=116" @Internet
+note 4 "48 ms: far away" "" @Internet+0.6
+> If the first one works and the second one doesn't, you already know where the problem is: behind your router.
+light 1 2 @first
+light 3 4 @second
+note 4 "no answer? behind the router" "bad" @behind
+> But be careful. Some servers never answer a ping, and they still work.
+note 4 "no answer is not always broken" "warn" @still
+
+# network_commands/3 terminal | Which address has this name?
+set {"title":"Command line","prompt":"C:\\>"}
+> Nslookup asks the DNS server for a name.
+type "nslookup shop.example" @asks
+out "Server:   192.168.1.1" @asks+0.6
+out "Name:     shop.example" @name
+out "Address:  198.51.100.7" @name+0.3
+> At the top, you see which server you asked. Below that is the answer.
+mark 2 warn @server
+mark 4 good @answer
+> You can also ask another server. Write its address at the end.
+type "nslookup shop.example 8.8.8.8" @another
+out "Server:   8.8.8.8" @address
+> That's a very good test. Does 8.8.8.8 know the name, but your own server doesn't? Then your own server is the problem.
+note 6 "it knows the name" "good" @know
+note 2 "it doesn't: here is the problem" "bad" @problem
+> On Linux, there is dig. It shows the whole answer, also how long you may keep it.
+type "dig shop.example" @dig
+out "shop.example.   300   IN   A   198.51.100.7" @whole
+note 8 "300 seconds" "good" @keep
+
+# network_commands/4 terminal | What is open?
+set {"title":"Command line","prompt":"C:\\>"}
+> Netstat shows all connections of your computer.
+type "netstat -ano" @shows
+out "TCP  0.0.0.0:80           0.0.0.0:0          LISTENING" @connections
+out "TCP  192.168.1.23:51514   198.51.100.7:443   ESTABLISHED" @computer
+> LISTENING means: a program is waiting here, like a server.
+mark 2 warn @LISTENING
+note 2 "a door is open" "warn" @waiting
+> ESTABLISHED means: this connection is in use at the moment.
+mark 3 good @ESTABLISHED
+note 3 "in use" "good" @use
+> On Linux, the command is ss. With minus t u l n, it shows who is listening.
+type "ss -tuln" @Linux
+note 4 "t = TCP, u = UDP, l = listening" "" @listening
+> And arp minus a shows the MAC addresses that your computer knows: your router, and a few devices at home.
+type "arp -a" @arp
+out "192.168.1.1     a4-2b-8c-01-02-03" @router
+out "192.168.1.40    5c-e9-1e-77-10-9b" @devices
+
+# network_commands/5 table | In the lab, step by step
+columns step | what you do | the command
+cells 1 | address, mask, gateway, DNS | ipconfig /all
+cells 2 | gateway, address, name | ping, three times
+cells 3 | the way to a far server | tracert
+cells 4 | a name, asked two times | nslookup … 8.8.8.8
+cells 5 | open connections | netstat -ano
+> Find your address, your mask, your gateway and your DNS server.
+row 1 @address
+> Then ping three things, in this order: the gateway, an address on the Internet, and a name.
+row 2 @three
+calc "1. gateway   2. 8.8.8.8   3. a name" "good" @gateway
+> Follow the way to a server far away, and count the routers. Some lines have only stars. This router doesn't answer, but it passes your packets on.
+row 3 @Follow
+calc "*  *  *   it only doesn't answer" "warn" @stars
+> Ask for the address of a name, once with your own server, and once with 8.8.8.8. The two answers may be different! Large companies send you to a server near you.
+row 4 @name
+calc "two different answers are normal" "good" @different
+> Look which connections are open right now.
+row 5 @open
+calc "" @open
+> And for the report, draw the way from your computer to the server, with all addresses.
+calc "report: draw the way" "good" @draw
+
+# packet_tracer_faults/0 network | Follow one ping
+node a laptop 0 .5 | PC 1
+node r1 router .33 .5 | R1
+node r2 router .67 .5 | R2
+node b laptop 1 .5 | PC 2
+link a r1
+link r1 r2
+link r2 b
+> In this lab, you get a finished network, and somebody has broken it. Don't read all configurations from the beginning to the end!
+light a b @finished
+light r1 r2 @somebody
+note r1 "?" "warn" @broken
+note r2 "?" "warn" @broken+0.3
+note r1 "" @all
+note r2 "" @all
+> Take one ping that fails, and follow it. First from the PC to its gateway.
+send a r1 "ping" @first
+note r1 "1: fine" "good" @gateway
+> Then to the next router.
+send a r1 "ping" @next
+send r1 r2 "ping" @router
+note r2 "2: fine" "good" @router+0.8
+> Then to the other PC. And here, nothing comes back.
+send r1 r2 "ping" @other
+send r2 b "ping" @PC
+drop b "?" @nothing
+note b "3: no answer" "bad" @back
+> So the mistake is between the last step that works, and the first one that doesn't.
+light r2 @last
+light r2 b @first
+> And don't forget the way back! The answer needs a route, too.
+note r2 "a route back?" "warn" @back
+send b r2 "reply" {"kind":"warn"} @answer
+send r2 r1 "reply" {"kind":"warn"} @answer+0.7
+
+# packet_tracer_faults/3 terminal | Commands that find it
+set {"title":"Router R1","prompt":"R1#"}
+> You have five good commands. Begin with the ports: up or down, and which address?
+type "show ip interface brief" @ports
+out "GigabitEthernet0/0   192.168.1.1   up                    up" @up
+out "Serial0/0/0          10.0.0.1      up                    down" @down
+> Look at the second column. If it says down there, then often the other side is off, or the clock rate is missing.
+mark 3 bad @second
+note 3 "other side? clock rate?" "bad" @clock
+> Then the table: is the network in it?
+type "show ip route" @table
+note 4 "is the network there?" "" @network
+> On a switch, look at the VLANs and at the trunks.
+type "show vlan brief" @VLANs
+type "show interfaces trunk" @trunks
+> And only at the end, read the configuration. Not all of it! Only the part that you suspect.
+type "show running-config | section router" @configuration
+note 7 "only this part" "good" @part
+
+# packet_tracer_faults/4 board | One change, one test
+box c .2 .14 460 120 | change ONE thing {"kind":"accent"}
+box t .8 .14 460 120 | test it: ping
+box w .8 .5 460 120 | write it down | mistake, device, command {"kind":"good","hidden":true}
+box f .2 .5 460 120 | five changes at once | which one was it? {"kind":"bad","hidden":true}
+box e .5 .82 1300 90 | the exam asks: which mistake, on which device, which command? {"kind":"warn","hidden":true}
+> Now you know where it is. Change only one thing, and then ping again.
+light c @Change
+arrow c t @ping
+light t @again
+> If you change five things at once, you never know which one it was. And maybe you break something new.
+show f @five
+arrow c f @once
+note f "new mistakes" "bad" @break
+> When it works, write down what the mistake was, and how you found it.
+show w @write
+arrow t w "it works" @write
+light w @found
+> Exactly this is what the exam asks: which mistake, on which device, and which command repairs it?
+show e @exam
+light e @device
+
+# packet_tracer_faults/5 table | In the lab, step by step
+columns test | the result | so it's not
+cells ping the gateway | works | cable, address of PC 1
+cells ping R2 | works | the link R1 to R2
+cells ping PC 2 | fails | –
+cells show ip route on R2 | the way back is missing | found!
+> Build a network that works, and save a copy. Then put one mistake in it: a wrong mask, a port that's off, or a missing route.
+calc "works? save a copy" "good" @save
+calc "+ a wrong mask" "bad" @mask
+calc "+ a port that is off" "bad" @port
+calc "+ a missing route" "bad" @route
+> Give it to a friend, and take his. You have ten minutes!
+calc "10 minutes" "bad" @ten
+> Write down every test, and what it tells you, before you change anything.
+row 1 @every
+row 2 @tells
+calc "" @every
+> This person is faster than the one who guesses. Each test takes something away, until only one thing is left.
+row 3 @faster
+row 4 @left
+mark 4 3 good @left+0.5
+> Then do it with two mistakes at the same time. That's hard! After your first repair, the ping still fails. Many people think that their repair was wrong, and take it back.
+calc "two mistakes: the ping still fails" "warn" @still
+calc "keep the right repair!" "good" @back
+> For the report, write your search as a list like this one.
+light 1 @report
+light 4 @list
+
+# troubleshooting/1 terminal | Step 1: the cable and the address
+set {"title":"Command line","prompt":"C:\\>"}
+> Look at the cable and the Wi-Fi first. It sounds silly, but it's very often the reason!
+out "is the cable in?   is the light on?" @cable
+mark 1 warn @reason
+> Then write ipconfig, and look at your address.
+type "ipconfig" @ipconfig
+out "IPv4 Address . . . : 192.168.1.23" @address
+> At home, a normal one starts with 192.168, or with 10.
+mark 3 good @normal
+note 3 "that's fine" "good" @starts
+> But what if you see this: 169.254?
+type "ipconfig" @see
+out "IPv4 Address . . . : 169.254.77.12" @169.254
+mark 5 bad @169.254+0.6
+> Then your computer has asked for an address, and nobody answered. So it has made up its own one.
+note 5 "I made this up myself" "bad" @made
+> The router is off, the cable is out, or the DHCP server has a problem.
+note 5 "router off? cable out? DHCP?" "warn" @router
+
+# troubleshooting/2 network | Step 2: to the router, and out
+node a laptop .05 .5 | you
+node r router .37 .5 | gateway
+node p router .69 .5 | provider
+node i server 1 .5 | 8.8.8.8
+link a r
+link r p
+link p i
+> Your address is fine. Now ping your gateway.
+send a r "ping" @ping
+send r a "reply" {"kind":"ack"} @gateway
+> If it doesn't answer, the problem is in your own network: a wrong mask, a wrong gateway, or the router itself.
+note a "mask? gateway?" "bad" @mask
+light a r @itself
+> If it answers, ping 8.8.8.8, far outside.
+note a "" @answers
+note r "fine" "good" @answers
+send a r "ping" @ping
+send r p "ping" @outside
+send p i "ping" @outside+0.8
+> No answer from there? Then your home is fine, and the problem is between the router and the provider.
+drop p "?" @No
+light r p @between
+note p "here is the problem" "bad" @provider
+> Restart the router. And if that doesn't help, call the provider.
+note r "restart" "warn" @Restart
+note p "call them" "warn" @call
+
+# troubleshooting/4 terminal | Step 4: only one service is broken
+set {"title":"Command line","prompt":"$"}
+> The network is fine, the names are fine, and only one website doesn't work. Then look at its port, with curl minus v.
+out "network: fine    names: fine" @fine
+mark 1 good @names
+type "curl -v http://192.168.2.10" @curl
+> You see every step now: the name, the connection, and the answer of the server.
+out "* Trying 192.168.2.10:80..." @step
+light 3 @connection
+> Connection refused! That means: the computer is there, but no program listens on this port. So start the web server.
+out "* connect to 192.168.2.10 port 80 failed: Connection refused" @refused
+mark 4 bad @refused
+note 4 "start the server!" "warn" @start
+> And if there is no answer at all, you wait and wait? Then it's often a firewall. It throws your packets away, and doesn't say a word.
+out "* Trying 192.168.2.10:80..." @answer
+note 5 "silence: a firewall?" "bad" @firewall
+light 5 @word
+
+# troubleshooting/5 table | In the lab, step by step
+columns no. | the question | the command
+cells 1 | is the cable in? | look
+cells 2 | do I have the right address? | ipconfig
+cells 3 | can I reach my gateway? | ping 192.168.1.1
+cells 4 | can I reach the Internet? | ping 8.8.8.8
+cells 5 | can I reach a name? | ping example.com
+> Here is your list: five questions, from the bottom to the top. The first no shows you where the problem is.
+row 1 @five
+row 2 @questions
+row 3 @bottom
+row 4 @top
+row 5 @first
+calc "the first NO is the problem" "bad" @no
+> Now break something on your own computer, and see which question fails. Turn off the Wi-Fi: question one says no.
+calc "now break something!" "warn" @break
+mark 1 2 bad @off
+light 1 @one
+> Write a wrong gateway, and it is question three.
+mark 1 2 "" @wrong
+mark 3 2 bad @three
+light 3 @three
+> And with a wrong DNS server? Question four still works, but question five doesn't.
+mark 3 2 "" @DNS
+mark 4 2 good @four
+mark 5 2 bad @five
+> So the network is fine, and only the names are missing. Many people call the provider at this point, and nothing was broken there.
+calc "the network is fine: only DNS is missing" "good" @names
+light 5 @broken
+
+# gns3_mikrotik/0 table | A simulation, and the real software
+columns  | Packet Tracer | GNS3
+cells inside | a simulation | the real router software
+cells it can do | what was built in | everything
+cells memory | little | a lot
+cells the software | is included | you bring it yourself
+> Packet Tracer is a simulation. It knows only what its programmers have built in.
+cell 1 1 @simulation
+cell 1 2 @simulation
+cell 2 1 @knows
+cell 2 2 @built
+> GNS3 is different. It starts the real operating system of a router, in a small virtual machine.
+cell 1 3 @real
+mark 1 3 good @virtual
+> So everything works as on a real device. Also the mistakes!
+cell 2 3 @everything
+mark 2 3 good @mistakes
+> The price for that: it needs more memory, and you must bring the software of the router yourself.
+row 3 @memory
+row 4 @bring
+mark 4 3 warn @yourself
+> Install it directly on your own system. A virtual machine inside a virtual machine is very slow.
+calc "not inside a virtual machine: slow" "bad" @inside
+
+# gns3_mikrotik/1 board | A router for nothing
+box c .22 .14 520 120 | Cisco | its software costs money {"kind":"bad"}
+box m .78 .14 520 120 | MikroTik CHR | free, for virtual machines {"kind":"good"}
+box s .78 .48 520 120 | the free licence | 1 Mbps on each port {"kind":"warn","hidden":true}
+box l .22 .48 520 120 | the first login | admin, no password {"kind":"warn","hidden":true}
+box p .5 .82 1000 100 | on a real one: set a password first! {"kind":"bad","hidden":true}
+> Which router do you take for that? The software of Cisco costs money.
+light c @Cisco
+> But the company MikroTik has a version for virtual machines, and you may use it for nothing. It's called CHR.
+light m @MikroTik
+note m "RouterOS" "" @virtual
+note m "" @CHR
+arrow c m @nothing
+> With the free licence, everything works. Only the speed is small: one megabit per second on each port. For exercises, that's enough.
+show s @licence
+arrow m s @licence
+light s @speed
+light m @everything
+note s "enough for us" "good" @enough
+> The first login is very easy: the name is admin, and the password is empty.
+show l @login
+light l @admin
+> Everybody knows that! So on a real router, the first thing you do is set a password.
+show p @first
+arrow l p @password
+
+# gns3_mikrotik/3 terminal | Very small PCs
+set {"title":"VPCS","prompt":"PC1>"}
+> For testing, you don't need whole computers. GNS3 brings very small ones, with the name VPCS. They can do almost nothing: take an address, and ping.
+out "Welcome to Virtual PC Simulator" @VPCS
+light 1 @nothing
+> In one line, you write the address with its mask, and behind it the gateway.
+type "ip 10.0.1.10/24 10.0.1.1" @line
+note 2 "address/mask, then the gateway" "good" @gateway
+> Don't forget save. Otherwise, it's all gone after the next start.
+type "save" @save
+note 3 "or it's gone" "bad" @gone
+> And now the test: a ping to the PC in the other network.
+type "ping 10.0.2.10" @ping
+out "84 bytes from 10.0.2.10 icmp_seq=1 ttl=63 time=1.2 ms" @other
+note 5 "ttl 63: one router on the way" "good" @network
+> The switch in GNS3 is even simpler. It has no command line at all. It just works.
+light 5 @switch
+
+# gns3_mikrotik/5 table | In the lab, step by step
+columns the task | Cisco | MikroTik
+cells give it a name | hostname R1 | /system identity set name=R1
+cells see the ports | show ip interface brief | /ip address print
+cells see the routes | show ip route | /ip route print
+cells save | copy run start | not needed
+> Make a new project, and drag in one MikroTik router and two of the small PCs.
+calc "a new project" "" @new
+calc "+ 1 router (MikroTik)" "" @router
+calc "+ 2 VPCS" "" @two
+> Start everything, open the console, and log in as admin. Give the router a name and two addresses.
+row 1 @name
+calc "R1: 10.0.1.1 and 10.0.2.1" "" @addresses
+> Look at them with print. In MikroTik, "print" means what "show" means in Cisco.
+row 2 @print
+mark 2 3 good @means
+> Then give both PCs an address and a gateway, and ping from one to the other. It works, and you haven't written a single route! The router knows both networks from its own ports.
+cell 3 1 @address
+calc "PC 1: 10.0.1.10   PC 2: 10.0.2.10" "" @gateway
+calc "the ping works!" "good" @works
+cell 3 2 @route
+cell 3 3 @route
+calc "no route needed: both are connected" "good" @knows
+> At the end, do the same in Packet Tracer, and write both versions next to each other. This table is the best part of your report.
+row 4 @same
+light 4 @table
+
+# lab_exam_plan/0 board | Thirty minutes
+box t .5 .08 900 100 | a picture, a list of tasks, 30 minutes {"kind":"accent"}
+box a .16 .42 440 110 | start somewhere {"kind":"warn","hidden":true}
+box b .5 .42 440 110 | a ping fails {"kind":"bad","hidden":true}
+box c .84 .42 440 110 | change three things {"kind":"bad","hidden":true}
+box d .84 .8 440 100 | 20 minutes are gone {"kind":"bad","hidden":true}
+box p .3 .8 700 100 | better: a fixed order {"kind":"good","hidden":true}
+> In the practical exam, you often get a picture of a network, and a list of tasks. And you have 30 minutes.
+light t @picture
+note t "30:00" "warn" @30
+> You know the commands. So what goes wrong? You start somewhere, and a ping fails.
+note t "" @commands
+show a @somewhere
+arrow t a @somewhere
+show b @fails
+arrow a b @fails
+> You're nervous, you change three things at once, and suddenly, 20 minutes are gone.
+show c @three
+arrow b c @three
+show d @gone
+arrow c d @gone
+> So you need a fixed order. Practise it at home, until you don't have to think about it any more.
+show p @order
+light p @home
+
+# lab_exam_plan/3 terminal | When you are stuck
+set {"title":"Router R1","prompt":"R1#"}
+> A ping fails, and you don't know why. Give yourself three minutes for it. After that, go on with the next task.
+out "ping: no reply" @fails
+mark 1 bad @fails+0.5
+out "03:00" @three
+mark 2 warn @minutes
+note 2 "then the next task" "good" @next
+> Often, you see the mistake at once when you come back. And look, don't guess! Three commands find almost everything.
+clear @look
+type "show ip interface brief" @Three
+note 1 "a port is off? a wrong address?" "warn" @everything
+> The first one shows a port that is off, or a wrong address. The second one shows if a network is missing.
+light 1 @first
+type "show ip route" @second
+note 2 "a network is missing?" "warn" @missing
+> And the third one shows the whole configuration, with your typing mistake in it.
+type "show running-config" @third
+note 3 "a typing mistake?" "warn" @mistake
+
+# lab_exam_plan/4 terminal | The last three minutes
+set {"title":"Router R1","prompt":"R1#"}
+> Stop three minutes before the end. Now save, on every router and on every switch!
+type "copy running-config startup-config" @save
+out "Building configuration... [OK]" @every
+mark 2 good @switch
+> Many students have lost all their points, because somebody turned a router off, and nothing was saved.
+note 1 "don't forget this!" "bad" @lost
+light 1 @nothing
+> Then save the file, too, with exactly the name that was asked for.
+out "File, Save As:  NES413_YourName.pkt" @file
+mark 3 good @name
+> And if one task doesn't work, write one sentence: what did you try, and where do you think the mistake is? That often brings half of the points.
+out "Task 4: the route on R2 is there," @sentence
+out "but the ping back fails. The mask?" @try
+note 5 "half of the points" "good" @half

@@ -14,7 +14,8 @@
     {
       "title": "Confusion and diffusion",
       "slides": [
-        "Ch04-Block Cipher Concepts.pdf#7"
+        "Ch04-Block Cipher Concepts.pdf#7",
+        "Ch04-Block Cipher Concepts.pdf#8"
       ],
       "picture": "course_slide",
       "inputs": [],
@@ -33,11 +34,14 @@
         "Confusion: the key's role is hidden",
         "Feistel: substitute and permute, many times"
       ],
-      "narration": "Why did the old ciphers fall to frequency analysis? Because the ciphertext still showed the statistics of the language. Claude Shannon named two remedies. Diffusion spreads the plaintext statistics across the ciphertext. Each plaintext bit affects many ciphertext bits, so no letter shows up as one fixed cipher letter. Confusion makes the link between the ciphertext and the key as complex as possible. Then the ciphertext must not reveal any information about the key, even if the attacker sees many ciphertexts. Substitution, which replaces values, gives confusion. Permutation, which moves bits around, gives diffusion. Feistel's structure uses both, again and again."
+      "narration": "Why did the old ciphers fall to frequency analysis? Because the ciphertext still showed the statistics of the language. Claude Shannon named two remedies. Diffusion spreads the plaintext statistics across the ciphertext. Each plaintext bit affects many ciphertext bits, so no letter shows up as one fixed cipher letter. Confusion makes the link between the ciphertext and the key as complex as possible. Then the ciphertext must not reveal any information about the key, even if the attacker sees many ciphertexts. Substitution, which replaces values, gives confusion. Permutation, which moves bits around, gives diffusion. Feistel's structure uses both, again and again. Two more words are on your slide. The avalanche effect: a small change of the input changes a lot of the output. And completeness: every bit of the ciphertext depends on many bits of the plaintext."
     },
     {
       "title": "A Feistel round",
-      "slides": [],
+      "slides": [
+        "Ch04-Block Cipher Concepts.pdf#12",
+        "Ch04-Block Cipher Concepts.pdf#11"
+      ],
       "picture": "explainer:feistel",
       "inputs": [],
       "calculator": "",
@@ -106,6 +110,24 @@
         "F never has to be undone"
       ],
       "narration": "How do we decrypt? The surprise is that we use the very same algorithm. We put the ciphertext in, and use the subkeys in reverse order, K_n first and K_1 last. Why does that work? Look at one round. The left half was XORed with F of the right half, and the right half was kept. So in reverse, we still know that right half. We compute the same F of it with the same subkey, and XOR it again. And XOR with the same value twice gives back what we had. So F itself never has to be inverted. It may be as complicated as we like, which gives the designer a lot of freedom."
+    },
+    {
+      "title": "One bit, two rounds",
+      "slides": [
+        "Ch04-Block Cipher Concepts.pdf#8",
+        "Ch04-Block Cipher Concepts.pdf#9",
+        "Ch04-Block Cipher Concepts.pdf#10"
+      ],
+      "picture": "none",
+      "inputs": [],
+      "calculator": "",
+      "must_say": [],
+      "bullets": [
+        "S-box: one bit becomes two",
+        "P-box: they go to different places",
+        "Two rounds: 4 of 8 bits depend on it"
+      ],
+      "narration": "Let's follow one single bit through a tiny cipher, the one from your slides. It has 8 bits and two rounds. In every round, the bits are first XORed with the round key, then they go through small S-boxes, two bits each, and then a P-box mixes up their places. We only look at bit 8. The S-box makes bits 7 and 8 from it. The P-box sends them to the places 2 and 4. In the second round, they are in two different S-boxes, so now four bits depend on them. The P-box spreads these to the places 1, 3, 6 and 7. After two rounds, half of the ciphertext depends on one bit of the plaintext. That is diffusion. And every one of these bits also depends on both round keys. That is confusion."
     },
     {
       "title": "Summary: the Feistel structure",

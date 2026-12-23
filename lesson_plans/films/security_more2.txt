@@ -1,0 +1,567 @@
+# tls_handshake/0 network | Three promises
+node b browser .08 .35 | Sara
+node m person .5 .85 | on the way
+node s server .92 .35 | bank.example
+link b s
+> TLS gives you three promises. First: nobody on the way can read your data.
+send b s "x7 9f 2c" @way
+note m "can't read it" "good" @read
+> Second: nobody can change them.
+send b s "x7 9f 2c" @change
+note m "can't change it" "good" @change+0.5
+> And third: you're really talking to the server in the address bar.
+note s "really me" "good" @really
+> HTTPS is nothing but HTTP inside TLS.
+send b s "GET /account" {"kind":"ack"} @HTTP
+
+# tls_handshake/1 board | Nothing new, only put together
+box a .14 .14 440 100 | Diffie-Hellman
+box b .14 .4 440 100 | certificate, signature
+box c .14 .66 440 100 | hash
+box d .14 .92 440 100 | AES-GCM
+box a2 .56 .14 560 100 | a shared secret {"kind":"accent","hidden":true}
+box b2 .56 .4 560 100 | who is it? {"kind":"warn","hidden":true}
+box c2 .56 .66 560 100 | the keys {"kind":"accent","hidden":true}
+box d2 .56 .92 560 100 | your data, protected {"kind":"good","hidden":true}
+box t .92 .53 200 260 | TLS {"kind":"good","hidden":true}
+> TLS invents almost nothing. It takes the pieces that you know. Diffie-Hellman makes a secret.
+arrow a a2 "" @Diffie-Hellman
+show a2 @secret
+> The certificate and a signature show who is on the other side.
+arrow b b2 "" @certificate
+show b2 @who
+> A hash turns the secret into keys, and AES protects the data.
+arrow c c2 "" @hash
+show c2 @keys
+arrow d d2 "" @AES
+show d2 @data
+> If you know these four, you know TLS.
+show t @TLS
+
+# tls_handshake/4 table | What the lock doesn't say
+columns the question | does the lock help?
+cells Can somebody read it? | yes
+cells Is the shop honest? | no
+cells Has the website a mistake? | no
+cells Can somebody cut the line? | no
+> The lock protects the way. Nobody reads along, and nobody changes anything.
+row 1 @reads
+mark 1 2 good @reads
+> But it doesn't say that the shop is honest. A thief can have a real lock, too.
+row 2 @honest
+mark 2 2 bad @thief
+> It doesn't repair mistakes in the program of the website.
+row 3 @mistakes
+mark 3 2 bad @program
+> And TLS stands above TCP. So a forged reset can still cut the line.
+row 4 @reset
+mark 4 2 bad @cut
+
+# tls_record/2 timeline | Was that really all?
+host browser | browser
+host server | server
+> A page comes in three pieces. How do you know that it's complete?
+send "piece 1" {"from":1,"to":0} @three
+gap 30 @three+0.2
+send "piece 2" {"from":1,"to":0} @pieces
+> Somebody could cut the connection, right here, before the last one.
+note 0 "is that all?" "warn" @cut
+> That's why TLS says goodbye with a message of its own.
+gap 30
+send "piece 3" {"from":1,"to":0} @goodbye
+gap 30 @goodbye+0.2
+send "close notify" {"from":1,"to":0,"kind":"ack"} @message
+note 0 "complete" "good" @own
+> If the goodbye doesn't come, the browser knows that something is missing.
+mood thinking @missing
+
+# tls_record/3 timeline | Heartbleed: say a word with 500 letters
+host person | attacker
+host server | server
+> In 2014, a small mistake shook the Internet. There is a harmless question: are you still there? Then send my word back.
+send "say BIRD, 4 letters" {"from":0,"to":1} @question
+send "BIRD" {"from":1,"to":0,"kind":"ack"} @back
+> But an attacker says: send me the word bird. It has 500 letters.
+send "say BIRD, 500 letters" {"from":0,"to":1,"kind":"bad"} @500
+> The program didn't check the length. It sent bird, and then whatever came next in its memory.
+send "BIRD... passwords, keys..." {"from":1,"to":0,"kind":"bad"} @memory
+> The cipher was never broken. The program was. One missing check was enough.
+note 1 "one missing check" "bad" @check
+
+# tls_record/4 timeline | The first visit is the gap
+host browser | browser
+host person | attacker
+host server | shop
+> You type only shop.example. An old browser first asked without TLS.
+send "http://shop.example" {"from":0,"to":1,"kind":"bad"} @without
+note 1 "I'll stay here" "bad" @TLS
+> In this short moment, somebody could stay in between.
+gap 30 @moment
+> So the shop says: for one year, only come to me with HTTPS.
+send "HSTS: one year" {"from":2,"to":0,"kind":"ack"} @year
+note 0 "I remember" "good" @only
+> From now on, the browser never asks without the lock again.
+send "https://" {"from":0,"to":2,"kind":"ack"} @never
+
+# ssh_protocol/0 network | The same work, with and without a lock
+node a laptop .08 .3 | administrator
+node s server .92 .3 | server
+node m person .5 .85 | listener
+link a s
+> In the past, people managed their servers with Telnet. Everything went over the line as plain text.
+send a s "password: tiger" {"kind":"bad"} @Telnet
+note m "tiger" "bad" @plain
+> SSH does the same work, but through an encrypted line.
+note m "???" "good" @encrypted
+send a s "8f 02 c1" @line
+> Today, almost every server in the world is managed with it.
+note s "port 22" "good" @every
+
+# ssh_protocol/2 terminal | Stop, and read this
+set {"prompt":"$"}
+> One day, you log in as always, and you see this.
+type "ssh sara@server" @log
+out "WARNING: HOST IDENTIFICATION HAS CHANGED!" @see
+mark 2 bad @this
+> The key of the server is different from last time.
+note 2 "another key" "bad" @different
+> Perhaps somebody has installed the server again. That's harmless.
+out "reason 1: a new installation" @installed
+> Or somebody sits in the middle, and shows you his own key.
+out "reason 2: a man in the middle" @middle
+mark 4 bad @own
+> Don't just delete the old line. Ask the administrator first, for example by phone.
+note 2 "ask first!" "warn" @Ask
+
+# web_sessions/0 timeline | A number that is worth your password
+host browser | Sara
+host server | shop
+host person | thief
+> HTTP forgets you after every page. So after the login, the server gives you a number.
+send "login" {"from":0,"to":1} @login
+send "cookie: 8f3a" {"from":1,"to":0,"kind":"ack"} @number
+> Your browser shows it every time, and the server knows: that's Sara.
+send "cookie: 8f3a" {"from":0,"to":1} @shows
+note 1 "hello Sara" "good" @Sara
+> Now somebody else has a copy of this number.
+send "cookie: 8f3a" {"from":2,"to":1,"kind":"bad"} @copy
+note 1 "hello Sara" "bad" @number
+> He's logged in as you, and he never needed your password.
+mood worried @never
+
+# web_sessions/1 table | Three words, three attacks
+columns word | says | stops
+cells Secure | only over HTTPS | the listener in the Wi-Fi
+cells HttpOnly | no script may read it | a foreign script (XSS)
+cells SameSite | not for other websites | a foreign page (CSRF)
+> The server can protect the cookie with three words. Secure means: only over HTTPS. So nobody in the Wi-Fi can read it.
+cell 1 1 @Secure
+cell 1 2 @HTTPS
+cell 1 3 @Wi-Fi
+> HttpOnly means: no script may read it. So a foreign script comes away empty.
+cell 2 1 @HttpOnly
+cell 2 2 @script
+cell 2 3 @foreign
+> And SameSite means: don't send it along when another website asks.
+cell 3 1 @SameSite
+cell 3 2 @send
+cell 3 3 @another
+> Three short words, and three attacks don't work any more.
+mark 1 3 good @Three
+mark 2 3 good @three
+mark 3 3 good @work
+
+# email_security/0 network | Where does a mail lie open?
+node a laptop .06 .4 | Sara
+node s1 server .35 .4 | her provider
+node s2 server .65 .4 | his provider
+node b laptop .94 .4 | Omar
+link a s1 TLS
+link s1 s2 TLS
+link s2 b TLS
+> A mail stops several times on its way. Between the stops, TLS protects it.
+send a s1 "x7 9f" @Between
+send s1 s2 "x7 9f" @TLS
+send s2 b "x7 9f" @protects
+> But on every server, it's opened, and it lies there as plain text.
+note s1 "readable" "bad" @opened
+note s2 "readable" "bad" @plain
+> The provider can read it, and so can everybody who breaks in there.
+light s1 s2 @provider
+> If only Omar should see it, Sara has to lock it before it leaves her computer.
+note a "lock it here" "good" @lock
+note s1 "???" "good" @leaves
+note s2 "???" "good" @leaves
+
+# email_security/2 board | Sign, pack, encrypt, and in this order
+box a .1 .3 260 120 | the text
+box b .37 .3 260 120 | sign | private key {"kind":"warn"}
+box c .64 .3 260 120 | pack | make it smaller {"kind":"accent"}
+box d .9 .3 280 120 | encrypt | AES, a new key {"kind":"good"}
+box x .5 .78 1000 110 | encrypt first, then pack? {"kind":"bad","hidden":true}
+> First, Sara signs the text with her private key.
+arrow a b "" @signs
+light b @key
+> Then the text and the signature are packed together, so they get smaller.
+arrow b c "" @packed
+light c @smaller
+> And then comes the encryption, with a new key.
+arrow c d "" @encryption
+light d @new
+> Why not the other way round? Encrypted data look like chance, and nobody can make chance smaller.
+show x @other
+note x "doesn't get smaller" "bad" @chance
+
+# email_security/3 table | Whose key is it? Two answers
+columns the question | S/MIME | PGP
+cells Who says so? | an authority, a CA | your friends
+cells Who likes it? | companies | private people
+cells The price | money | work
+> Both systems encrypt in nearly the same way. But they answer one question differently: whose key is this?
+light 1 @question
+> S/MIME asks an authority, just like the web. Companies like that.
+cell 1 1 @authority
+cell 1 2 @authority
+cell 2 1 @Companies
+cell 2 2 @Companies
+> With PGP, there is no authority. Friends sign the keys of their friends. This is the web of trust.
+cell 1 3 @Friends
+cell 2 3 @trust
+> It's free, but you have to do the work yourself.
+row 3 @work
+
+# email_senders/0 timeline | Anybody can be the boss
+host person | somebody
+host server | mail server
+host laptop | Lina
+> The sender of a mail is only text. SMTP never asks if it's true.
+send "From: boss@company.example" {"from":0,"to":1,"kind":"bad"} @text
+note 1 "ok" "bad" @asks
+> So this mail arrives at Lina in the office.
+send "From: boss@company.example" {"from":1,"to":2} @arrives
+> It says: please pay this bill today, I'm in a meeting.
+note 2 "pay today!" "warn" @pay
+> That's how many big frauds begin. Nobody broke anything. Somebody only wrote a name.
+note 2 "a fraud" "bad" @frauds
+
+# email_senders/3 table | What should happen to a false mail?
+columns the wish in DNS | the mail goes | good for
+cells p=none | into the inbox | the first weeks: only watch
+cells p=quarantine | into the spam folder | testing
+cells p=reject | back, not delivered | the goal
+> SPF and DKIM only give an answer: it fits, or it doesn't. DMARC says what should happen then.
+light 1 @DMARC
+> The company writes its wish into DNS. At first, it only watches.
+row 1 @watches
+> Then false mails go into the spam folder.
+row 2 @spam
+> And at the end, they aren't delivered at all.
+row 3 @delivered
+mark 3 2 good @delivered
+> It also gets a report about everybody who sends in its name.
+light 3 @report
+
+# email_senders/4 board | Look very closely
+box a .28 .2 700 130 | company.example | the real one {"kind":"good"}
+box b .74 .2 700 130 | cornpany.example | r and n, not m {"kind":"bad","hidden":true}
+box t .5 .72 1100 120 | for money: call a number that you already know {"kind":"accent","hidden":true}
+> All three only protect the exact name.
+light a @exact
+> So an attacker simply buys a name that looks similar, and sets everything up correctly.
+show b @similar
+note b "SPF ok, DKIM ok" "warn" @correctly
+> Do you see the difference? It's an r and an n in place of the m.
+light a b @difference
+note b "r + n" "bad" @r
+note a "m" "good" @m
+> So one rule stays the best: when it's about money, call the person.
+show t @call
+
+# ipsec_basics/0 board | TLS protects a program, IPsec protects everything
+box a .28 .1 420 90 | web
+box b .28 .34 420 90 | TLS {"kind":"good"}
+box c .28 .58 420 90 | TCP
+box d .28 .82 420 90 | IP
+box a2 .74 .1 420 90 | web, games, mail
+box c2 .74 .34 420 90 | TCP
+box e2 .74 .58 420 90 | IPsec {"kind":"good"}
+box d2 .74 .82 420 90 | IP
+> TLS stands above TCP. It protects one program, for example the web.
+light a b @above
+> But the TCP header below it stays open. So a forged reset can cut the line.
+light c d @header
+note c "reset!" "bad" @reset
+> IPsec stands one layer lower. It protects every packet, and the programs don't notice it.
+light e2 @lower
+light a2 @every
+> So the TCP header is protected, too, and the forged reset is thrown away.
+light c2 @header
+note c2 "protected" "good" @protected
+
+# ipsec_basics/3 table | How a router remembers thousands of talks
+columns SPI | the other side | cipher | key
+cells 0x1A | Amman, from there | AES-GCM | k1
+cells 0x2B | Amman, to there | AES-GCM | k2
+cells 0x3C | Irbid, from there | AES-GCM | k3
+> For every direction, the router remembers which cipher and which key it uses. This is a security association, in short SA.
+row 1 @cipher
+row 2 @direction
+row 3 @association
+> A big router has thousands of them. How does it find the right one?
+light 2 @thousands
+> In every packet stands a number, the SPI. It says: take line 3C.
+cell 3 1 @SPI
+mark 3 1 good @3C
+> So one look is enough, and the packet can be opened.
+mark 3 4 good @opened
+
+# ipsec_basics/4 board | Which packets are new enough?
+grid w .08 .3 .105 0 150 110 | 94 95 96 97 98 99 100 101 {"kind":""}
+box o .1 .74 300 110 | 30: too old {"kind":"bad","hidden":true}
+box t .42 .74 340 110 | 97 again: thrown away {"kind":"bad","hidden":true}
+box n .76 .74 340 110 | 96, late: welcome {"kind":"good","hidden":true}
+> Every packet carries a number that goes up. The receiver keeps a window of the newest ones.
+light w1..w8 @window
+> An attacker sends packet 97 once more. This number was already there, so it's thrown away.
+light w4 @97
+show t @thrown
+> Packet 30 is far too old. Away with it.
+show o @old
+> But packet 96 is only late, because another one has overtaken it. It's still inside the window, so it is welcome.
+light w3 @96
+show n @welcome
+
+# vpn_ike/0 network | One company, two cities
+node a laptop .06 .5 | Lina in Irbid
+node r1 router .28 .5 | gate
+node i cloud .5 .5 | Internet
+node r2 router .72 .5 | gate
+node b server .94 .5 | files in Amman
+link a r1
+link r1 i
+link i r2
+link r2 b
+> A company has an office in Irbid, and one in Amman. A private line between them is expensive.
+light a b @office
+> So they take the normal Internet, and dig a tunnel through it.
+send r1 i "x7 9f 2c" @tunnel
+note i "sees nothing" "good" @through
+> The two routers at the ends do all the work. They lock the packets, and unlock them again.
+note r1 "locks" "good" @lock
+note r2 "unlocks" "good" @unlock
+> Lina opens a file in Amman, and she doesn't notice any of that.
+send a b "open the file" {"kind":"ack"} @opens
+
+# vpn_ike/4 network | You only move the trust
+node a laptop .06 .4 | you
+node c router .3 .4 | café Wi-Fi
+node v server .62 .4 | VPN provider
+node w server .94 .4 | website
+link a c
+link c v
+link v w
+> Advertising says that a VPN makes you anonymous. Let's see. The Wi-Fi in the café can't read anything any more. That's good.
+send a v "x7 9f" @café
+note c "???" "good" @good
+> But at the provider, the tunnel ends. Now he sees what the café saw before.
+note v "I see you" "warn" @sees
+> And from there, your packet goes on as always.
+send v w "GET /page" {"kind":"bad"} @goes
+> So you only moved your trust to somebody else. And against a false website, a VPN doesn't help at all.
+note w "false website" "bad" @false
+
+# firewall_types/0 network | One door is only good if there is no second one
+node i cloud .06 .4 | Internet
+node f firewall .34 .4 | firewall
+node n server .64 .4 | your network
+node p phone .92 .85 | hotspot
+link i f
+link f n
+> All traffic must go through one door. Only what your rules allow may pass.
+send i f "web" {"kind":"ack"} @through
+send f n "web" {"kind":"ack"} @pass
+send i f "attack" {"kind":"bad"} @pass+0.5
+drop f "stopped" @pass+1.5
+> Then somebody uses his own phone as a hotspot, because it's faster.
+note p "so fast!" "warn" @faster
+> And now there's a second door, without a guard. The best firewall is worth nothing any more.
+note n "open!" "bad" @second
+note f "sees nothing" "bad" @worth
+
+# firewall_types/2 table | The first rule that fits
+columns number | from | port | decision
+cells 1 | everybody | 443 | allow
+cells 2 | the office | 22 | allow
+cells 3 | everybody | all | forbid
+> A packet comes from outside, to port 22. The firewall reads from the top.
+light 1 @top
+> Rule 1 doesn't fit, because it's about port 443.
+row 1 @Rule
+mark 1 3 warn @443
+> Rule 2 doesn't fit, because the packet isn't from the office.
+row 2 @Rule
+mark 2 2 warn @office
+> Rule 3 fits always. Forbidden!
+row 3 @Rule
+mark 3 4 bad @Forbidden
+> The first rule that fits decides. After that, the firewall stops reading.
+mark 3 1 good @first
+light 3 @stops
+note 3 "decided" "warn" @reading
+> If rule 3 stood at the top, nobody would ever get in. So the order matters.
+light 3 @order
+
+# firewall_types/4 network | Three ways around the wall
+node a person .06 .2 | attacker
+node f firewall .36 .2 | port 443 is open
+node w server .68 .2 | website
+node b laptop .36 .85 | Lina
+node c laptop .68 .85 | Omar
+link a f
+link f w
+link b c
+> A firewall doesn't stop everything. Port 443 is open, so an attack on the website comes through it, and encrypted, too.
+send a f "attack" {"kind":"bad"} @attack
+send f w "attack" {"kind":"bad"} @through
+note f "looks fine" "warn" @encrypted
+> It doesn't see what two computers inside do with each other.
+send b c "virus" {"kind":"bad"} @inside
+> And it doesn't help against a USB stick.
+note b "USB stick" "bad" @USB
+> So we need something that also looks inside. That's intrusion detection.
+light b c @inside
+
+# intrusion_detection/0 network | The door and the alarm
+node i cloud .06 .3 | Internet
+node f firewall .3 .3 | the door
+node s switch .54 .3 | switch
+node d database .54 .9 | IDS: the alarm
+node a laptop .9 .1 | Lina
+node b server .9 .6 | files
+link i f
+link f s
+link s d
+link s a
+link s b
+> The firewall is the door. The IDS is the alarm system: it listens, and it calls somebody.
+light f @door
+light d @alarm
+> On the network, it gets a copy of every packet.
+send i a "mail" @network
+send s d "copy" {"kind":"ack"} @copy
+> Something strange comes by. It doesn't stop it, but it calls.
+send a b "delete all" {"kind":"bad"} @strange
+send s d "copy" {"kind":"ack"} @strange+0.6
+note d "alarm!" "bad" @calls
+> On a single computer, it sees even more: the programs, the files and the logins.
+note b "a second IDS" "good" @single
+
+# intrusion_detection/1 table | Two ways to notice something
+columns what happens | list of known attacks | "this isn't normal"
+cells an old, known worm | alarm | perhaps
+cells a brand-new attack | nothing | alarm
+cells Lina works at night | nothing | false alarm
+> The first way is a list of known attacks. The second way first learns what's normal, and then it notices what's different.
+light 1 @list
+> An old worm stands on the list, so the first way finds it at once.
+row 1 @worm
+mark 1 2 good @finds
+> A brand-new attack isn't on any list. But it's different, so the second way calls.
+row 2 @brand-new
+mark 2 2 bad @list
+mark 2 3 good @calls
+> And when Lina works at night, that's also different. A false alarm. So most people use both ways.
+row 3 @night
+mark 3 3 warn @false
+
+# intrusion_detection/4 network | Nobody has a reason to come here
+node a person .06 .5 | attacker
+node s switch .36 .5 | switch
+node r server .7 .15 | real server
+node h server .7 .85 | honeypot
+node o person .95 .5 | administrator
+link a s
+link s r
+link s h
+link h o
+> In many big break-ins, there was an alarm. But it was lost among thousands of others.
+note o "9,412 alarms" "bad" @thousands
+> Here is a trick: a computer that nobody needs. This is a honeypot.
+light h @honeypot
+> Nobody has a reason to talk to it. So whoever does is suspicious.
+send a h "hello?" {"kind":"bad"} @whoever
+> And this one alarm is really worth reading.
+send h o "look!" {"kind":"ack"} @alarm
+note o "1 real alarm" "good" @worth
+
+# malware_ddos/1 board | What does it want?
+box m .5 .1 420 110 | malware {"kind":"bad"}
+box a .16 .5 440 120 | ransomware | locks your files
+box b .5 .5 440 120 | spyware | reads along
+box c .84 .5 440 120 | a bot | waits for orders
+box a2 .16 .88 440 96 | wants money {"kind":"warn","hidden":true}
+box b2 .5 .88 440 96 | wants passwords {"kind":"warn","hidden":true}
+box c2 .84 .88 440 96 | wants your computer {"kind":"warn","hidden":true}
+> Now it's inside. What does it want? Ransomware encrypts all your files, and sells you the key.
+arrow m a "" @Ransomware
+show a2 @sells
+> Spyware reads along, and writes down your passwords.
+arrow m b "" @Spyware
+show b2 @passwords
+> And a bot does nothing at first. It waits for orders, together with thousands of others.
+arrow m c "" @bot
+show c2 @thousands
+> This army is called a botnet.
+light c c2 @botnet
+
+# malware_ddos/2 network | A flood from everywhere
+node b1 laptop .06 .1 | bot
+node b2 laptop .06 .5 | bot
+node b3 laptop .06 .9 | bot
+node r router .45 .5 | the line
+node s server .75 .5 | shop
+node v laptop .45 .95 | a real visitor
+link b1 r
+link b2 r
+link b3 r
+link r s
+link v r
+> One computer alone can hardly flood a big server.
+send b2 r "page?" {"kind":"bad"} @One
+> But a hundred thousand can, all at the same moment.
+send b1 r "page?" {"count":4,"kind":"bad"} @hundred
+send b2 r "page?" {"count":4,"kind":"bad"} @hundred+0.2
+send b3 r "page?" {"count":4,"kind":"bad"} @hundred+0.4
+note s "too much!" "bad" @moment
+> A real visitor doesn't get through any more.
+send v r "page?" @visitor
+drop r "full" @through
+> And you can't just block one address. They come from everywhere, and each one looks normal.
+light b1 b2 b3 @everywhere
+
+# malware_ddos/4 network | One server is lost, many are not
+node a cloud .06 .5 | the flood
+node c1 server .42 .08 | Amman
+node c2 server .42 .5 | Paris
+node c3 server .42 .92 | Tokyo
+node s server .78 .5 | your shop
+node v laptop .96 .9 | visitor
+link a c1
+link a c2
+link a c3
+link c1 s
+link c2 s
+link c3 s
+link s v
+> Against a flood, one server alone is lost. So big networks spread it over many places.
+send a c1 "flood" {"kind":"bad"} @spread
+send a c2 "flood" {"kind":"bad"} @many
+send a c3 "flood" {"kind":"bad"} @places
+> Each place washes out the bad part, and passes only the rest on.
+drop c1 "bad" @washes
+drop c3 "bad" @bad
+send c2 s "visitors" {"kind":"ack"} @rest
+> Against malware, simple things help most: updates, few rights, and a backup.
+note s "updates, backup" "good" @updates
+> But the backup must not always be connected. Then ransomware can't lock it, too.
+light s @backup

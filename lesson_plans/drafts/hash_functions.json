@@ -1,0 +1,113 @@
+{
+ "topic": "Hash functions",
+ "video_title": "Hash functions",
+ "aliases": [
+  "hash function",
+  "cryptographic hash",
+  "SHA-256",
+  "message digest",
+  "hash value",
+  "hash code",
+  "digital fingerprint"
+ ],
+ "chapter": 11,
+ "course": "Cryptography",
+ "map_id": "hash_functions",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "A fingerprint of fixed size",
+   "slides": [
+    "Ch11-Cryptographic Hash Functions.pdf#2"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Any length in",
+    "Fixed length out: h = H(M)",
+    "No key"
+   ],
+   "narration": "A hash function takes a message of any length, and makes a value of fixed length from it: h = H(M). This value is called the hash value, the hash code or the message digest. With SHA-256, it always has 256 bits, for one letter and for a whole film. With SHA-512, it always has 512. The value is like a fingerprint. There is no key, so everybody who has the message gets the same value."
+  },
+  {
+   "title": "What it is made for: seeing changes",
+   "slides": [
+    "Ch11-Cryptographic Hash Functions.pdf#2"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Data integrity",
+    "One changed digit, a completely new hash"
+   ],
+   "narration": "The main job of a hash is data integrity: you want to notice when something was changed. If you change one digit, about half of the bits of the hash change. For \"Pay Bob 100 JD\" and \"Pay Bob 900 JD\", 139 of the 256 bits of SHA-256 are different. So nobody has to compare two long files letter by letter. You only compare two short values."
+  },
+  {
+   "title": "What makes a hash cryptographic",
+   "slides": [
+    "Ch11-Cryptographic Hash Functions.pdf#2"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "One-way: from h, nobody finds a message",
+    "Collision-free: nobody finds two messages with the same h"
+   ],
+   "narration": "A simple checksum also has a fixed length, but an attacker can play with it. With a cryptographic hash function, two things are infeasible. That word means: possible in theory, but all computers of the world together would need far too long. The first one is to find a message for a given hash. This is the one-way property. The second one is to find any two messages with the same hash. This is the collision-free property."
+  },
+  {
+   "title": "Filled up, with the length at the end",
+   "slides": [
+    "Ch11-Cryptographic Hash Functions.pdf#3"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "It works on blocks of one fixed size",
+    "P = padding, L = the length of the message"
+   ],
+   "narration": "Inside, a hash function works on blocks of one fixed size. So the message is first filled up, until it is a whole number of blocks. This filling is called padding. At the very end stands the original length of the message in bits. That makes the work of an attacker harder: a second message must fit together with its own length, not only with its text."
+  },
+  {
+   "title": "What a hash can't do",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Good for downloads and passwords",
+    "It does not say who made it"
+   ],
+   "narration": "Hashes are everywhere. A web page shows the hash of a download, so you can check your file. A digital signature signs the hash, not the long message. But there is one thing a hash can't do: it can't tell you who made it. If Trudy changes a message, she simply makes a new hash for it. Everybody can do that, because there is no key. What we do against that is the next topic."
+  },
+  {
+   "title": "Summary: hash functions",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Any length in, a fixed length out, and no key.",
+    "One changed digit changes about half of the bits.",
+    "Cryptographic means: one-way and collision-free.",
+    "First the message is filled up, and its length comes at the end."
+   ],
+   "narration": "A hash is a fingerprint of a message. It shows changes, but it does not say who made it."
+  }
+ ],
+ "pause_question": {
+  "question": "What does \"one-way\" mean for a hash function?",
+  "answer": "From the hash, nobody can find a message that fits. The other direction is easy: everybody can calculate the hash of a message."
+ }
+}

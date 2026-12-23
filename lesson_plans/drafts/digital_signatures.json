@@ -1,0 +1,103 @@
+{
+ "topic": "Digital signatures",
+ "video_title": "Digital signatures",
+ "aliases": [
+  "digital signature",
+  "sign and verify",
+  "non-repudiation",
+  "rsa signature",
+  "difference between mac and signature",
+  "sign the hash"
+ ],
+ "chapter": 13,
+ "course": "Network Security",
+ "map_id": "digital_signatures",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "A MAC is not enough",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "A MAC: both have the same key",
+    "So both could have made it"
+   ],
+   "narration": "Omar gets an order from Sara, with a correct MAC. He knows that it is from her. But can he prove it to a judge? No. He has the same key, so he could have written the order himself. For a contract, we need something that only one person can make, and that everybody can check."
+  },
+  {
+   "title": "Turn RSA around",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Sign with the private key",
+    "Check with the public key"
+   ],
+   "narration": "With RSA, you encrypt with the public key, and only the owner can decrypt. For a signature, we turn it around. Sara uses her private key, and nobody else has it. Everybody can check the result with her public key. So the two keys change their roles: the private one makes the signature, and the public one checks it."
+  },
+  {
+   "title": "With small numbers",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "n = 55, e = 3, d = 27",
+    "Sign 9: get 4. Check 4: get 9"
+   ],
+   "narration": "Sara's public key is 55 and 3, and her private key is 27. She wants to sign the number 9. She calculates 9 to the 27, modulo 55. That is 4, and this is the signature. She sends both, the 9 and the 4. Omar takes the 4, to the 3, modulo 55. That is 64 modulo 55, so 9. It fits. If Trudy changes the 9 into a 10, the check still gives 9, and Omar notices it."
+  },
+  {
+   "title": "Sign the hash, not the message",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "RSA is slow, and it takes only short numbers",
+    "The hash stands for the whole message"
+   ],
+   "narration": "A contract can have a hundred pages, but RSA only takes one short number. So Sara makes the hash of the contract first, and signs only the hash. Omar makes the hash of the text that he got, and compares it with the one from the signature. If one letter is different, the hashes don't fit. That's why a signature needs a good hash function. If somebody finds two contracts with the same hash, the signature fits both of them."
+  },
+  {
+   "title": "What a signature proves",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Who signed it, and that nothing was changed",
+    "She can't say later: that wasn't me",
+    "It doesn't hide anything"
+   ],
+   "narration": "A signature proves three things. The message comes from Sara. Nobody has changed it. And she can't take it back later. This last point is called non-repudiation, and a MAC doesn't have it. But a signature doesn't hide the message. If it has to be secret, you encrypt it as well. You see signatures every day: in certificates, in software updates, and on electronic documents."
+  },
+  {
+   "title": "Summary: Digital signatures",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The private key signs, the public key checks.",
+    "You sign the hash of the message.",
+    "Origin, integrity and non-repudiation, but no secrecy."
+   ],
+   "narration": "Only one can sign, and all can check."
+  }
+ ],
+ "pause_question": {
+  "question": "Why can a digital signature prove something to a judge, and a MAC can't?",
+  "answer": "Only Sara has the private key, so only she can have signed. A MAC could have been made by Omar as well, because he has the same key."
+ }
+}

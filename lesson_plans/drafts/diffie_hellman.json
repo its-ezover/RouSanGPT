@@ -1,0 +1,105 @@
+{
+ "topic": "Diffie-Hellman: a secret in public",
+ "video_title": "Diffie-Hellman: a secret in public",
+ "aliases": [
+  "dh key exchange",
+  "diffie hellman key exchange",
+  "shared secret",
+  "primitive root",
+  "discrete logarithm problem",
+  "key agreement"
+ ],
+ "chapter": 10,
+ "course": "Network Security",
+ "map_id": "diffie_hellman",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "The problem",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "AES needs the same key on both sides",
+    "Everybody can hear them"
+   ],
+   "narration": "Sara wants to talk to a shop that she has never visited. AES would be perfect, but both need the same key. How does the key get to the other side? If she sends it, everybody on the way can read it. In 1976, Diffie and Hellman found a way: both say something in public, and in the end both know the same secret, and nobody else does."
+  },
+  {
+   "title": "Easy in one direction, hard in the other",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "5 to the 6 mod 23 is 8: easy",
+    "5 to the what mod 23 is 8? hard"
+   ],
+   "narration": "The trick is a calculation that is easy in one direction only. Take the numbers 23 and 5, and everybody may know them. 5 to the 6, modulo 23, is 8. That is quick. But the other way round: 5 to the what, modulo 23, is 8? Here you can only try. With 23, that is a minute. With a number of 600 digits, all computers of the world together don't find it. This is the discrete logarithm."
+  },
+  {
+   "title": "The exchange, with small numbers",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Sara: secret 6, public 8",
+    "Omar: secret 15, public 19",
+    "Both get 2"
+   ],
+   "narration": "Sara chooses a secret number, 6. She calculates 5 to the 6 modulo 23, and that is 8. She sends the 8. Omar chooses 15. 5 to the 15 modulo 23 is 19, and he sends the 19. Now Sara takes his 19, to the 6, modulo 23. She gets 2. Omar takes her 8, to the 15, modulo 23. He also gets 2. This 2 is their secret, and it was never sent."
+  },
+  {
+   "title": "Why both get the same",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Sara: (5 to the 15) to the 6",
+    "Omar: (5 to the 6) to the 15",
+    "The order doesn't matter"
+   ],
+   "narration": "Sara calculates 5 to the 15, and all that to the 6. Omar calculates 5 to the 6, and all that to the 15. In both cases, it is 5 to the 90. The order doesn't matter, so both get the same number. Trudy has heard 23, 5, 8 and 19. But to get the secret, she needs the 6 or the 15, and that would be the hard direction."
+  },
+  {
+   "title": "From the number to the key",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "A hash turns the secret into keys",
+    "Then AES does the real work"
+   ],
+   "narration": "In practice, the shared number is very long. Both put it into a hash function, and get keys for AES and for the MAC. From then on, they use only AES, because it is much faster. So public-key cryptography opens the door, and symmetric cryptography carries the load."
+  },
+  {
+   "title": "Summary: Diffie-Hellman",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Two strangers get a shared secret, although everybody listens.",
+    "It is safe because the discrete logarithm is hard.",
+    "Each one keeps a secret number and sends a public one.",
+    "It makes a key. It doesn't encrypt a message by itself."
+   ],
+   "narration": "They never send the secret. They calculate it."
+  }
+ ],
+ "pause_question": {
+  "question": "With p = 23 and g = 5, Sara's secret is 6. Which number does she send, and which does she never send?",
+  "answer": "She sends 5 to the 6 modulo 23, which is 8. She never sends the 6, and also not the shared secret."
+ }
+}

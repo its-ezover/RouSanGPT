@@ -1,0 +1,496 @@
+Silent animations for the information security lab and the network security lab. The format: docs/lessons.md. (“ and ” stand for the normal quotation mark.)
+
+# hash_collisions/1 terminal | Two files, one MD5
+> Here are two files with 128 bytes each. Six bits are different. First, MD5.
+type "md5sum a.bin b.bin" @MD5
+> Both values are exactly the same. For MD5, these are the same file.
+out "79054025255fb1a26e4bc422aef54eb4  a.bin" @same
+out "79054025255fb1a26e4bc422aef54eb4  b.bin" @same+0.3
+mark 2 bad @file
+mark 3 bad @file+0.2
+> Now SHA-256. It sees at once that they are different.
+type "sha256sum a.bin b.bin" @SHA-256
+out "8d12236e5c4ed9f4e790db4d…  a.bin" @sees
+out "b9fef2a8fc93b05e7701e971…  b.bin" @sees+0.3
+mark 5 good @different
+mark 6 good @different
+> In 2004, researchers from China showed how to find such pairs. Today, a normal laptop needs only seconds for it.
+light 1 @2004
+note 1 "2004: the first pairs" "warn" @pairs
+note 1 "today: a few seconds" "bad" @seconds
+
+# hash_collisions/2 board | One signature for two contracts
+box a .12 .15 330 130 | contract 1 | you get 100 {"kind":"good"}
+box b .12 .85 330 130 | contract 2 | you pay 9000 {"kind":"bad"}
+box h .5 .5 300 130 | the same MD5 {"kind":"warn"}
+box s .86 .5 320 130 | your signature {"kind":"accent"}
+> Somebody shows you a nice contract, and you sign it.
+light a @nice
+arrow a h @sign
+arrow h s @sign+0.5
+> You didn't sign the text. You signed its hash.
+light h @hash
+> But he has prepared a second contract with the same hash. So your signature fits that one, too.
+light b @second
+arrow b h @same
+note s "fits both!" "bad" @fits
+> This really happened. With MD5, somebody made a false certificate of a CA, and the browsers believed it.
+light h @happened
+note h "a false CA certificate" "bad" @certificate
+light s @believed
+> So MD5 and SHA-1 are finished for signatures. Take SHA-256.
+note h "MD5, SHA-1: finished" "bad" @finished
+note s "" @finished
+note s "take SHA-256" "good" @Take
+
+# rsa_lab/0 terminal | Three lines for the keys
+set {"title":"Python","prompt":">>>"}
+> Two small primes and the public number 17.
+type "p, q, e = 61, 53, 17"
+> n is their product. Phi is one less for each of them, multiplied.
+type "n = p * q; phi = (p-1) * (q-1)" @product
+> The private number is the inverse of 17. Python finds it with a minus 1.
+type "d = pow(e, -1, phi)" @inverse
+type "n, phi, d" @minus
+out "(3233, 3120, 2753)" @minus+0.9
+> So the public key is 3233 and 17, and 2753 stays secret.
+mark 5 good @3233
+note 5 "2753: secret" "warn" @2753
+> And if your primes are very long? Python works with numbers of any length. So you don't need an extra program.
+light 1 @primes
+light 2 @any
+note 1 "any length" "good" @length
+
+# rsa_lab/1 terminal | Encrypt, decrypt, sign
+set {"title":"Python","prompt":">>>"}
+> Encrypt 65 with the public number. Out comes 2790.
+type "pow(65, 17, 3233)" @public
+out "2790" @2790
+> Decrypt it with the private number, and 65 is back again.
+type "pow(2790, 2753, 3233)" @private
+out "65" @back
+mark 4 good @again
+> For a signature, turn it around. First the private number, then everybody can check with the public one.
+type "s = pow(100, 2753, 3233)" @First
+type "pow(s, 17, 3233)" @check
+out "100" @public
+mark 7 good @one
+> 2790 to the 2753 is a giant number. But with three numbers, Python takes the remainder after every step. So it's ready in no time.
+light 3 @2790
+note 3 "the third number: mod 3233" "accent" @three
+note 3 "remainder after every step" "good" @remainder
+light 4 @ready
+
+# setuid_programs/1 terminal | The letter s
+> Sara wants to change her password. The program for it belongs to root.
+type "ls -l /usr/bin/passwd" @program
+out "-rwsr-xr-x 1 root root 64152 May 30 2024 /usr/bin/passwd" @root
+> Look at the fourth letter. There is an s, not an x. That means Set-UID.
+mark 2 warn @fourth
+note 2 "s = Set-UID" "warn" @Set-UID
+> So the program doesn't run with the rights of Sara. It runs with the rights of its owner, root.
+light 1 @Sara
+light 2 @owner
+
+# setuid_programs/3 board | Which ls is it?
+box p .1 .15 330 130 | program for root | calls: ls {"kind":"warn"}
+box v .5 .15 380 130 | PATH | where to look
+box a .28 .85 330 130 | /home/tom/bin/ls | made by the user {"kind":"bad"}
+box b .74 .85 330 130 | /bin/ls | the real one {"kind":"good"}
+> A program with the rights of root wants to list a folder. It calls only the short name: ls.
+light p @root
+> Linux looks into the variable PATH, from left to right. Normally, it finds the real one.
+arrow p v @PATH
+arrow v b @real
+light b @real
+> But the user may change PATH. He puts a folder of his own at the beginning.
+note v "changed" "bad" @change
+light a @own
+> Now his ls is found first, and it runs with the rights of root.
+arrow v a @first
+note a "runs as root!" "bad" @rights
+> With the whole path, /bin/ls, this can't happen.
+note p "/bin/ls" "good" @whole
+
+# buffer_overflow/1 board | The letters run over the edge
+set {"area":[150,230,1620,480]}
+grid b .05 .3 .072 0 104 110 | _ _ _ _ _ _ _ _ {"kind":""}
+box c .68 .3 190 110 | canary {"kind":"accent"}
+box r .88 .3 320 110 | return address | go on here {"kind":"good"}
+box t .28 .95 620 90 | the box: place for 8 letters
+grid w .05 .3 .072 0 104 110 | S A R A {"kind":"accent","hidden":true}
+grid x .05 .3 .072 0 104 110 | A A A A A A A A {"kind":"bad","hidden":true}
+box c2 .68 .3 190 110 | AAAA {"kind":"bad","hidden":true}
+box r2 .88 .3 320 110 | AAAA | jump… where? {"kind":"bad","hidden":true}
+> A program has a box for eight letters. Behind it stands a note: the return address. It says where to go on.
+light t @box
+light r @return
+> A short name fits well.
+show w1..w4 @fits
+> But C doesn't check the length. A long text goes on, over the edge of the box.
+hide w1..w4 @long
+show x1..x8 @long
+hide c @edge
+show c2 @edge
+> And then it writes over the return address. When the function ends, the program jumps to a wrong place.
+hide r @return
+show r2 @return
+note r2 "his choice!" "bad" @jumps
+
+# buffer_overflow/4 table | Three walls
+columns wall | what it does | the attacker needs
+cells canary | a secret number before the address | to guess it
+cells ASLR | another place at every start | to know the place
+cells NX | data can't run as code | code that is there already
+> Because old programs have this mistake, the system builds walls. The canary stands before the return address. If it has changed, the program stops.
+cell 1 1 @canary
+cell 1 2 @before
+cell 1 3 @changed
+> With ASLR, everything is at another place at every start.
+cell 2 1
+cell 2 2 @another
+cell 2 3 @start
+> And with NX, the computer doesn't run what is only data.
+cell 3 1
+cell 3 2 @run
+cell 3 3 @data
+> They make it hard. But the real repair is to check the length.
+calc "check the length!" "good" @check
+
+# race_conditions/0 timeline | Two machines, one account
+host phone | machine 1
+host server | account: 100
+host phone | machine 2
+> Sara and her brother stand at two machines, in the same second. Both machines ask: how much is there?
+send "how much?" {"from":0,"to":1} @ask
+send "how much?" {"from":2,"to":1} @ask
+> Both get the answer: 100. So both pay out 100.
+send "100" {"from":1,"to":0,"kind":"ack"} @answer
+send "100" {"from":1,"to":2,"kind":"ack"} @answer
+note 0 "pays 100" "warn" @pay
+note 2 "pays 100" "warn" @pay
+> Then both write: 0. The bank has paid 200, and only 100 was there.
+send "now 0" {"from":0,"to":1} @write
+send "now 0" {"from":2,"to":1} @write
+note 1 "0, but 200 are gone" "bad" @200
+
+# race_conditions/1 board | The sign is turned in between
+box p .1 .5 300 140 | program | high rights {"kind":"accent"}
+box l .48 .5 260 140 | /tmp/note | a sign
+box m .88 .12 330 130 | Sara's own file {"kind":"good"}
+box s .88 .88 330 130 | file of the system {"kind":"bad"}
+> A program with high rights checks first: may Sara write this file? The name is only a sign, and it points to her own file. Yes, she may.
+arrow p l "check" @checks
+arrow l m @points
+note p "ok" "good" @Yes
+> Now there is a tiny gap. In this moment, she turns the sign, and it points to a file of the system.
+light l @turns
+arrow l s @points
+note l "turned!" "bad" @turns+0.5
+> The program opens the same name, and writes. But it is another file now.
+light p @opens
+note p "writes" "warn" @writes
+note s "changed!" "bad" @another
+
+# sql_injection/1 board | One sign too many
+set {"area":[150,220,1620,540]}
+box a .2 .15 620 110 | SELECT … WHERE name = '
+box n .56 .15 260 110 | sara {"kind":"accent"}
+box e .73 .15 90 110 | '
+box a2 .2 .6 620 110 | SELECT … WHERE name = ' {"hidden":true}
+box n2 .56 .6 260 110 | nobody' {"hidden":true,"kind":"accent"}
+box o2 .82 .6 330 110 | OR '1'='1' {"hidden":true,"kind":"bad"}
+box r .5 1.05 700 100 | sara, omar, admin … everybody! {"hidden":true,"kind":"bad"}
+> The website glues a sentence together. In the middle stands the name from the form.
+light a e @glues
+light n @name
+> Now somebody writes a quotation mark into the name. For the database, the text ends right there.
+show a2 n2 @quotation
+note n2 "the text ends here" "warn" @ends
+> What follows is a command: or 1 equals 1. That is always true.
+show o2 @command
+note o2 "always true" "bad" @always
+> So the condition fits every line, and the database gives back everybody.
+show r @everybody
+
+# sql_injection/3 board | A gap in place of glue
+box q .3 .15 760 120 | SELECT … WHERE name = ?
+box d .86 .15 300 120 | database {"kind":"accent"}
+box n .3 .75 760 120 | nobody' OR '1'='1 | only data {"kind":"warn"}
+box r .86 .75 300 120 | no such user {"hidden":true,"kind":"good"}
+> First, the database gets the finished sentence, with a gap in it: a question mark.
+light q @sentence
+arrow q d "1" @sentence
+note d "understood" "good" @question
+> Only then comes the name, on its own.
+light n @name
+arrow n d "2" @own
+> The sentence can't change any more. So the whole text is just a strange name, and nobody is called like that.
+note n "just a name" "good" @strange
+arrow d r @nobody
+show r @nobody+0.3
+
+# snort_ids/1 board | How to read a rule
+set {"area":[150,220,1620,540]}
+box a .06 .2 170 110 | alert {"kind":"bad"}
+box t .2 .2 130 110 | tcp
+box s .38 .2 230 110 | any any
+box w .52 .2 90 110 | →
+box d .74 .2 400 110 | 192.168.1.0/24 23
+box m .3 .8 620 110 | msg:"Somebody uses Telnet"; {"kind":"accent"}
+box i .74 .8 360 110 | sid:1000001;
+> It looks like a rule of a firewall, with an address and a port on both sides. It begins with what should happen: make an alarm.
+light s d @sides
+light a @alarm
+> Then the protocol, and from where: any address, and any port.
+light t @protocol
+light s @where
+> The arrow shows the direction. The target is a computer in the lab, and port 23, that is Telnet.
+light w @arrow
+light d @target
+note d "port 23 = Telnet" "" @Telnet
+> In the brackets stands the message for you, and a number for the rule.
+light m @message
+light i @number
+
+# snort_ids/3 terminal | Write a rule, see the alarm
+> First, check your rules. One missing semicolon is enough for an error.
+type "sudo snort -T -c /etc/snort/snort.conf"
+> Now start it on the network card, and let it write to the screen.
+type "sudo snort -A console -q -i eth0 -c /etc/snort/snort.conf" @start
+> From the other machine, open a Telnet connection. The alarm comes at once.
+out "[**] [1:1000001:1] Somebody uses Telnet [**]" @alarm
+out "{TCP} 192.168.1.20:40112 -> 192.168.1.10:23" @alarm+0.3
+mark 3 bad @once
+> You see who it was, and where he wanted to go.
+mark 4 warn @who
+
+# pki_lab/2 board | From the request to the certificate
+box s .1 .2 330 130 | shop | shop.key stays here {"kind":"warn"}
+box r .42 .2 300 130 | request | name + public key
+box c .42 .85 300 130 | your CA | ca.key {"kind":"accent"}
+box z .82 .85 330 130 | certificate | signed by the CA {"hidden":true,"kind":"good"}
+box b .82 .2 330 130 | browser | list of CAs
+> The shop makes its own key pair. The private key never leaves the shop.
+light s @private
+> It sends only a request, with its name and its public key.
+arrow s r @request
+light r @request
+> Your CA checks who that is. Then it signs, and that is the certificate.
+arrow r c @CA
+note c "is it really him?" "warn" @checks
+arrow c z @signs
+show z @certificate
+> The browser believes it only if your CA stands in its list.
+arrow z b @believes
+light b @list
+> In real life, this check is the most important step: is he really the owner of shop.example?
+light c @check
+note c "the real owner?" "bad" @owner
+> And one trap: the name must stand in the field subjectAltName. Browsers read only this one, no longer the old common name.
+light z @trap
+note z "subjectAltName" "warn" @subjectAltName
+light z b @Browsers
+
+# pki_lab/3 terminal | The same certificate, two answers
+> Check the certificate of the shop, and tell OpenSSL which CA you trust.
+type "openssl verify -CAfile ca.crt shop.crt"
+out "shop.crt: OK" @trust
+mark 2 good @trust+0.4
+> Now the same without your CA.
+type "openssl verify shop.crt" @same
+out "error 20: unable to get local issuer certificate" @CA
+mark 4 bad @CA+0.4
+> The certificate is the same. Only the list of those you trust has changed.
+light 2 @same
+light 4 @changed
+> A browser does the same. It warns you, until you put your CA into its list.
+note 3 "a browser, too" "bad" @warns
+note 1 "with your CA in the list" "good" @list
+
+# sniffing_spoofing/1 terminal | tcpdump: listen without a mouse
+> On a server, there is no window for Wireshark. So take tcpdump. First the card, then the filter. You need root for it, because these packets could belong to others.
+type "sudo tcpdump -i eth0 -n port 53" @card
+note 1 "sudo = root" "warn" @root
+> Port 53 is DNS. Somebody asks for the shop, and the answer comes back.
+out "IP 192.168.1.10.53211 > 192.168.1.1.53: 6699+ A? shop.example." @asks
+out "IP 192.168.1.1.53 > 192.168.1.10.53211: 6699 1/0/0 A 198.51.100.7" @answer
+mark 3 good @back
+> Or write everything into a file, and look at it later with Wireshark.
+type "sudo tcpdump -i eth0 -w lab.pcap host 192.168.1.20 and tcp" @file
+note 4 "open it in Wireshark" "good" @Wireshark
+> The filter has its own small language: host, port, src and dst. You connect them with and, or, not.
+light 4 @language
+note 4 "host, port, src, dst" "good" @host
+note 4 "and, or, not" "good" @connect
+> And be careful: this filter works before the recording. What you leave out is lost, for ever.
+note 4 "left out = lost" "bad" @lost
+
+# sniffing_spoofing/3 network | A ping with a false sender
+node a laptop .04 .5 | you | 10.9.0.1
+node r switch .5 .5 | lab network
+node s server .96 .1 | 10.9.0.5
+node v laptop .96 .95 | 10.9.0.6
+link a r
+link r s
+link r v
+> In the lab, you write the headers yourself. As the sender, you put the address of another computer.
+note a "from: 10.9.0.6" "bad" @sender
+> The ping goes to the server. It looks quite normal.
+send a s "ping" {"kind":"bad"} @ping
+> The server answers. But not to you. It answers to the address in the packet.
+send s v "pong" {"kind":"ack"} @answers
+note v "I didn't ask!" "warn" @address
+> So with a false sender, you can't hear the answer. But you can send something in the name of somebody else.
+note a "no answer" "warn" @hear
+> Normally, the system fills in your real address. With a raw socket, a program writes the headers itself.
+light a @system
+note a "I write it myself" "warn" @writes
+> Many attacks in this lab begin like that. So do it only inside your virtual network!
+note a "only in the lab!" "bad" @only
+light r @virtual
+
+# icmp_redirect/1 network | A false signpost
+node a laptop .04 .5 | Sara
+node r router .6 .1 | router
+node t person .6 .95 | Trudy
+node s server .98 .1 | bank
+link a r
+link r s
+link a t
+link t r
+> Sara sends everything over the router. That is right.
+send a s "to the bank" @router
+> Trudy writes a message in the name of the router: there is a shorter way, over me.
+send t a "shorter way: Trudy" {"kind":"bad"} @writes
+note a "bank → Trudy" "bad" @over
+> The message has no proof, and an old system simply believes it. Now the packets go over Trudy.
+send a t "to the bank" @Now
+light t t-r r @over
+note t "reads along" "bad" @Trudy
+> So turn redirects off. Then Sara doesn't listen to such signposts at all.
+note a "redirects: off" "good" @off
+> What Trudy did has a name: man in the middle. It's the same trick as with ARP, only one layer higher.
+note a "" @did
+note t "man in the middle" "bad" @middle
+light t @ARP
+note r "ARP: layer 2, ICMP: 3" "warn" @layer
+
+# icmp_redirect/3 terminal | Which way do my packets take?
+> Ask your computer which way it takes to an address.
+type "ip route get 203.0.113.80"
+out "203.0.113.80 via 192.168.1.1 dev eth0" @takes
+> The way goes over 192.168.1.1, your router. That's fine.
+mark 2 good @router
+> If another computer stands there, somebody has changed the way. Then turn the redirects off.
+type "sudo sysctl -w net.ipv4.conf.all.accept_redirects=0" @off
+out "net.ipv4.conf.all.accept_redirects = 0" @off+1
+> And in Wireshark, you find these messages with a filter for type 5.
+type "icmp.type == 5" "filter:" @filter
+mark 5 warn @5
+
+# dnssec/2 board | A chain from the root to the shop
+set {"area":[150,150,1620,640]}
+box r .5 .06 460 100 | root | key built into every resolver {"kind":"accent"}
+box e .5 .35 460 100 | example | its key
+box s .5 .64 460 100 | shop.example | its key
+box a .5 .93 460 100 | 198.51.100.7 | signed {"kind":"good"}
+> The shop signs its address with its own key. But is this key real? A false server could simply bring a false key.
+light a @address
+arrow s a "RRSIG" @signs
+note a "a false key?" "bad" @false
+> The zone above guarantees for it. It has the hash of this key, and signs that.
+note a "" @above
+light e @above
+arrow e s "DS" @hash
+> And the root guarantees for the zone in the same way. The key of the root is built into every resolver.
+light r @root
+arrow r e "DS" @guarantees
+> So there is a chain, from the top to the address. A false answer doesn't fit into it.
+light r e s a @chain
+note a "checked" "good" @fit
+
+# dnssec/3 terminal | The two letters ad
+> Ask for the address, and say that you want the signatures, too.
+type "dig +dnssec shop.example"
+out ";; flags: qr rd ra ad; QUERY: 1, ANSWER: 2" @address
+out "shop.example.  300 IN A      198.51.100.7" @signatures
+out "shop.example.  300 IN RRSIG  A 13 2 300 …" @signatures+0.3
+> Look at the flags. The letters ad mean: the resolver has checked it, and it fits.
+mark 2 good @ad
+note 2 "ad = checked" "good" @checked
+> If a signature is wrong, you get no address at all, only an error.
+type "dig +dnssec broken.example" @wrong
+out ";; status: SERVFAIL" @error
+mark 6 bad @error+0.3
+> That's hard, but right: better no answer than a false one.
+light 6 @hard
+note 6 "no answer is better" "good" @better
+> And in practice, it's often not an attack. Somebody only forgot to renew his signature.
+note 6 "or an old signature?" "warn" @forgot
+
+# log4shell/2 network | One line in a diary
+node a person .04 .5 | attacker
+node s server .5 .3 | web server
+node l database .5 .86 | log
+node x server .96 .5 | attacker's server
+link a s
+link s l
+link s x
+> The attacker sends a request. In the field for the browser stands a special text.
+send a s "browser: special text" {"kind":"bad"} @special
+> The server only wants to write it into its log. But Log4j reads the text, and finds an order in it.
+send s l "special text" @log
+note s "Log4j: an order!" "bad" @order
+> So it goes to the computer of the attacker, fetches a program, and runs it.
+send s x "get it" {"kind":"bad"} @goes
+send x s "program" {"kind":"bad"} @fetches
+note s "runs it!" "bad" @runs
+> If the server may not call out, it can't fetch anything.
+note s "may not call out" "good" @call
+cut s x @fetch
+
+# log4shell/4 table | The same mistake, four times
+columns name | the text comes from | who runs it
+cells Shellshock | a header | the shell
+cells SQL injection | a form | the database
+cells XSS | a profile | the browser
+cells Log4Shell | a header | the logger
+> You have seen this mistake four times now. In Shellshock, the shell ran a text from a header.
+row 1 @Shellshock
+> In SQL injection, it was the database. In XSS, the browser.
+row 2 @database
+row 3 @browser
+> And here it was the logger, which should only write something down.
+row 4 @logger
+mark 4 3 bad @write
+> The rule is always the same: text from outside is only text.
+calc "text stays text" "good" @only
+
+# port_scanning/1 timeline | Three answers, and what they mean
+host laptop | scanner
+host server | computer
+> A SYN goes to port 22. A SYN ACK comes back: here, a program listens. The port is open.
+send "SYN → port 22"
+send "SYN, ACK" {"from":1,"to":0,"kind":"ack"} @back
+note 0 "22: open" "good" @open
+> The next one goes to port 23. A reset comes back: nobody is there. Closed.
+send "SYN → port 23" @23
+send "RST" {"from":1,"to":0,"kind":"bad"} @reset
+note 0 "23: closed" "" @Closed
+> And to port 445, nothing comes back at all. A firewall has thrown it away.
+send "SYN → port 445" {"lost":0.8} @445
+note 0 "445: filtered" "warn" @firewall
+
+# port_scanning/4 terminal | Your own open doors
+> For your own computer, you don't need a scan. Ask who is listening.
+type "ss -tln" @Ask
+out "State   Local Address:Port" @listening
+out "LISTEN  127.0.0.1:631" @listening+0.2
+out "LISTEN  0.0.0.0:22" @listening+0.4
+> 127.0.0.1 means: only your own computer can reach it.
+mark 3 good @own
+note 3 "only from inside" "good" @reach
+> But the four zeros mean: from everywhere. Do you need this one?
+mark 4 warn @zeros
+note 4 "from everywhere" "warn" @everywhere

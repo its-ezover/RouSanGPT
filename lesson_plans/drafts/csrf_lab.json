@@ -1,0 +1,112 @@
+{
+ "topic": "CSRF: a page that clicks for you",
+ "video_title": "CSRF: a page that clicks for you",
+ "aliases": [
+  "csrf",
+  "xsrf",
+  "cross-site request forgery",
+  "csrf token",
+  "samesite cookie",
+  "forged request",
+  "elgg csrf",
+  "anti-csrf"
+ ],
+ "chapter": 4,
+ "course": "Information Security Lab",
+ "map_id": "csrf_lab",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "The ticket shows itself",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "After the login, the browser has a cookie",
+    "It sends it with every request to this page"
+   ],
+   "narration": "When you log in, the page gives your browser a cookie. That is like a wristband at a festival. From now on, the browser shows it with every request to this page, without asking you. That is comfortable, because you don't have to log in again for every click. But the browser shows it always, no matter where the request came from. And that is the problem."
+  },
+  {
+   "title": "A foreign page sends you there",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "You are logged in at the bank, and open another page",
+    "That page makes your browser send a request"
+   ],
+   "narration": "You are logged in at your bank. In a second tab, you open a page with funny pictures. One of these pictures has a strange address: it isn't a picture at all, but a request to your bank. Your browser wants to load the picture, so it sends the request, and shows your wristband. The bank sees a request from you, with the right cookie. It can't see that you never clicked. This is called cross-site request forgery, in short CSRF."
+  },
+  {
+   "title": "Not the same as XSS",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "XSS: a foreign script runs in the real page",
+    "CSRF: a foreign page sends a request to the real page"
+   ],
+   "narration": "Many people mix up the two. With XSS, a foreign script runs inside the real page, and it can read everything there. With CSRF, nothing foreign runs in the real page. A foreign page only sends a request, and it never sees the answer. So CSRF can do something in your name, but it can't read anything. And one more difference: against XSS, a secret number in the form doesn't help, because a script in the page can read it."
+  },
+  {
+   "title": "How a page protects itself",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "A secret number in every form",
+    "Cookies that stay at home: SameSite",
+    "Ask for the password again"
+   ],
+   "narration": "The page puts a secret number into each of its forms, the CSRF token. When the form comes back, the number must be there, too. A foreign page doesn't know it. The second wall is in the browser. A cookie can have the mark SameSite. Then the browser doesn't show it when the request comes from a foreign page. Modern browsers do that for most requests by themselves. And for the really important things, the page asks for the password once more."
+  },
+  {
+   "title": "In the lab, step by step",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "You watch a normal request, and find what is missing"
+   ],
+   "narration": "What you should see: without the protection, everything in the request can be guessed. With it, there is a long number that is different for every user. For the report, explain in two sentences why a foreign page can't read this number, even though the browser of the victim knows it.",
+   "steps": [
+    "Log in at the test page of the lab, and open the tools of the browser with F12, at Network.",
+    "Add a friend, and look at the request: the address, the values, and the cookie.",
+    "Which of these values does a stranger know in advance, and which one doesn't he know?",
+    "Turn the protection of the page on, and look at the same request again.",
+    "Find the secret number, and load the page once more. Does it change?"
+   ]
+  },
+  {
+   "title": "Summary: CSRF",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The browser shows the cookie by itself.",
+    "So a foreign page can send a request in your name.",
+    "A secret number in the form stops it, and SameSite helps.",
+    "Log out when you are finished."
+   ],
+   "narration": "The page must not only ask who you are, but also if you really wanted it."
+  }
+ ],
+ "pause_question": {
+  "question": "A form of your bank has a secret number in it, and it is new for every login. Why does this stop a foreign page?",
+  "answer": "The foreign page can send a request, but it can't read the pages of the bank. So it doesn't know the number, and the bank refuses the request."
+ }
+}

@@ -1,0 +1,139 @@
+{
+ "topic": "When the network doesn't work",
+ "video_title": "When the network doesn't work",
+ "aliases": [
+  "troubleshooting",
+  "find the fault",
+  "network problem",
+  "no internet connection",
+  "169.254 address",
+  "apipa"
+ ],
+ "chapter": 5,
+ "course": "Computer Networks Lab",
+ "map_id": "troubleshooting",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "Go from the bottom to the top",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Cable, address, gateway, way out, name, application",
+    "The first step that fails is your problem"
+   ],
+   "narration": "\"The Internet doesn't work.\" That can have a hundred reasons. Don't guess, and don't change ten things at once. Go through the layers from the bottom to the top, with one small test for each. As long as a test works, everything below it is fine. The first test that fails shows you the place."
+  },
+  {
+   "title": "Step 1: the link and the address",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Is the light on? Is the Wi-Fi connected?",
+    "169.254: no DHCP server answered"
+   ],
+   "narration": "Look at the cable and the Wi-Fi first. It sounds silly, but it is often the reason. Then write ipconfig. A normal address at home starts with 192.168 or 10. If it starts with 169.254, your computer has asked for an address and got no answer. So the router is off, the cable is out, or the DHCP server has a problem.",
+   "code": [
+    "$ ipconfig",
+    "| IPv4 Address . . . : 169.254.77.12"
+   ]
+  },
+  {
+   "title": "Step 2: to the router, and out",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "ping the gateway",
+    "Then ping 8.8.8.8"
+   ],
+   "narration": "Ping your gateway. If it doesn't answer, the problem is in your own network: a wrong mask, a wrong gateway, or the router. If it answers, ping 8.8.8.8. If that fails, your home is fine, and the problem is between the router and the provider. Restart the router, and after that call the provider.",
+   "code": [
+    "$ ping 192.168.1.1",
+    "$ ping 8.8.8.8"
+   ]
+  },
+  {
+   "title": "Step 3: names",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "nslookup example.com",
+    "Address works, name fails: DNS"
+   ],
+   "narration": "If 8.8.8.8 answers and web pages still don't open, it is almost always DNS. Test it with nslookup. If there is no answer, ask another server. If that works, change the DNS server in the settings, and clear the old answers with ipconfig /flushdns.",
+   "code": [
+    "$ nslookup example.com",
+    "$ nslookup example.com 8.8.8.8",
+    "$ ipconfig /flushdns"
+   ]
+  },
+  {
+   "title": "Step 4: the application",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Is the port open?",
+    "Is the service running?"
+   ],
+   "narration": "The network is fine, the name is fine, and only one service doesn't work. Then look at the port. With curl -v, you see every step: the name, the connection, and the answer of the server. \"Connection refused\" means: the computer is there, but no program listens on this port. No answer at all often means that a firewall throws the packets away.",
+   "code": [
+    "$ curl -v http://192.168.2.10",
+    "| connect to 192.168.2.10 port 80 failed: Connection refused"
+   ]
+  },
+  {
+   "title": "In the lab, step by step",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The same five questions, every time"
+   ],
+   "narration": "Try it on your own computer, and break something on purpose. Turn the Wi-Fi off, write a wrong gateway, or a wrong DNS server. Each time, another one of the five questions gives the first no. What you should see: with a wrong DNS server, question four still works, and question five doesn't. Then the network is fine, and only the names are missing.",
+   "steps": [
+    "Is the cable in, and is the light on?",
+    "Do I have an address, and is it the right one?",
+    "Can I reach my gateway?",
+    "Can I reach an address on the Internet?",
+    "Can I reach a name?"
+   ]
+  },
+  {
+   "title": "Summary: find the fault",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "From the bottom to the top, one test for each layer.",
+    "169.254: no DHCP. Gateway silent: your own network.",
+    "8.8.8.8 works and names don't: DNS.",
+    "Connection refused: no program listens there."
+   ],
+   "narration": "Never guess. Six short tests lead you to the place of the fault, and the first one that fails is your answer."
+  }
+ ],
+ "pause_question": {
+  "question": "ipconfig shows 192.168.1.23, the ping to the gateway works, and the ping to 8.8.8.8 fails. Where is the problem?",
+  "answer": "Behind your router: the router itself has no connection to the Internet, or the provider has a problem. Your computer and your home network are fine."
+ }
+}

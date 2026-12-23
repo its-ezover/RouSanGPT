@@ -17,7 +17,9 @@
     {
       "title": "The Caesar cipher",
       "slides": [
-        "Ch03-Classical Cryptosystems.pptx#20"
+        "Ch03-Classical Cryptosystems.pptx#20",
+        "Ch03-Classical Cryptosystems.pptx#19",
+        "Ch03-Classical Cryptosystems.pptx#21"
       ],
       "picture": "course_slide",
       "inputs": [],
@@ -40,7 +42,9 @@
     },
     {
       "title": "Encrypting with shift {shift}",
-      "slides": [],
+      "slides": [
+        "Ch03-Classical Cryptosystems.pptx#22"
+      ],
       "picture": "anim_explainer:caesar",
       "inputs": [
         "{text}",

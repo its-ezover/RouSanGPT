@@ -1,0 +1,1182 @@
+Silent animations for the course guide (guide_films.py). One film looks like this:
+
+# topic/section stage | Title          (a second scene of the same film starts with: ## stage | Title)
+node a laptop 0 .5 | Name              a device at x, y (0 to 1)          stage "network"
+link a b | 10 Mbps                     a link between two devices
+box a .2 .5 300 96 | Text | small text   a box: x, y, width, height       stage "board"
+row | field: 16 | field: 16            one row of a header, with the bits of each field
+host laptop | Name                     a computer of the stage "timeline"
+set {"window": true}                   anything else of the stage
+> A sentence for the caption.
+send a b "a packet"                    what happens while it is shown (see web/player/stages)
+
+Section numbers are the scenes of the written lesson (lesson_plans/<topic>.json), from 0.
+
+# what_is_the_internet/1 network | The parts of the Internet
+node phone phone .02 .1 | phone
+node laptop laptop .02 .85 | laptop
+node r1 router .3 .5 | router
+node r2 router .55 .12 | router
+node r3 router .55 .88 | router
+node r4 router .78 .5 | router
+node s server 1 .5 | web server
+link phone r1
+link laptop r1
+link r1 r2
+link r1 r3
+link r2 r4
+link r3 r4
+link r4 s
+> At the edge are the hosts: phones, laptops, servers. They run the programs.
+light phone laptop s
+> Links connect them: copper, fiber or radio.
+light phone-r1 laptop-r1 r1-r2 r1-r3 r2-r4 r3-r4 r4-s
+> In between, the routers pass packets on.
+light r1 r2 r3 r4
+> A message is cut into packets, and each one goes from router to router.
+light
+send laptop s "1" {"time":0.8}
+send laptop s "2" {"time":0.8} +0.5
+send laptop s "3" {"time":0.8} +1
+## table | The words of your slides
+columns the word | what it means
+cells host, end system | a device at the edge, with apps on it
+cells link | fiber, copper, radio, satellite
+cells bandwidth | how many bits per second go through a link
+cells packet | a small piece of the data
+cells packet switch | passes packets on: routers and switches
+> Let's collect the words, because you'll hear them all the time. A device at the edge has two names: host, and end system. They mean the same.
+row 1 @host
+light 1 @same
+> The links are made of fiber or copper. Or they use the air: radio, or a satellite.
+cell 2 1 @links
+cell 2 2 @fiber
+mark 2 2 good @radio
+> How much goes through a link in one second? That's its transmission rate. People also say bandwidth.
+row 3 @second
+mark 3 1 good @bandwidth
+> Big data is cut into chunks, the packets. And a machine that forwards them is called a packet switch. There are two kinds: routers and switches.
+row 4 @chunks
+row 5 @switch
+mark 5 2 good @two
+
+# what_is_the_internet/2 network | A network of networks
+node h laptop 0 .5 | your home
+node a cloud .27 .5 | your ISP
+node b cloud .55 .2 | another ISP
+node c cloud .55 .82 | a third ISP
+node u cloud .83 .5 | a company
+node s server 1 .5 | its server
+link h a
+link a b
+link a c
+link b u
+link c u
+link u s
+> Every cloud here is a network of its own, with its own routers.
+light a b c u
+> Together, they are the Internet. A packet crosses several of them.
+light
+send h s "hello" {"time":0.9}
+> When one network fails, there is often another way.
+cut b u
+send h s "hello" {"via":["h","a","c","u","s"],"time":0.9} +0.6
+## network | Whose networks are they?
+node h laptop 0 .1 | home
+node m phone 0 .55 | mobile
+node u server 0 1 | a university
+node r router .5 .5 | regional ISP
+node g cloud 1 .5 | global ISP
+link h r
+link m r
+link u r
+link r g
+> Whose networks are these? There's the one in your home, and the mobile network of your phone.
+light h @home
+light m @mobile
+> A university or a company has its own, too. Your slides call it an institutional network.
+light u @university
+note u "institutional" "good" @institutional
+> All of them pay a provider, an ISP. A regional ISP connects a city or a country.
+light r @provider
+send h r "" @regional
+send m r "" @regional+0.2
+send u r "" @regional+0.4
+> And the global ISPs connect the regional ones. So the Internet is a lot of ISPs, connected with each other.
+light g @global
+send r g "" {"count":3,"gap":0.4} @regional
+note g "a network of networks" "good" @lot
+## board | Who makes the rules?
+box p .5 .1 1300 100 | protocols: TCP · IP · HTTP · Skype · 802.11 (WiFi)
+box i .24 .48 600 120 | IETF | Internet Engineering Task Force {"kind":"accent","hidden":true}
+box r .76 .48 600 120 | RFC 793, RFC 2616, … | Request for comments {"kind":"good","hidden":true}
+box a .5 .82 1100 90 | everybody can read them, for free {"hidden":true}
+> All these networks follow the same protocols: TCP, IP, HTTP, or 802.11 for the WiFi. Protocols control how messages are sent and received.
+light p @protocols
+note p "how messages are sent" "good" @control
+note p "and how they are received" "good" @received
+> But who writes them down? A group of engineers from all over the world, the IETF: the Internet Engineering Task Force.
+note p "" @writes
+show i @group
+arrow i p @IETF
+note i "engineers from everywhere" "" @Engineering
+> Their papers have a funny name: RFC, request for comments. It sounds like a polite question. But these are the standards of the Internet.
+show r @RFC
+arrow i r @comments
+light r @standards
+> And you can read them all, for free.
+show a @read
+arrow r a @free
+
+# protocols/1 timeline | Two protocols
+host person | You
+host person | A stranger
+> People have protocols too. First you say hello.
+send Hi
+> A friendly answer means: go on.
+send Hi {"from":1,"to":0,"kind":"ack"}
+> Then comes the real question.
+send "Got the time?"
+> And the answer.
+send "2:00" {"from":1,"to":0,"kind":"ack"}
+## timeline | The same between computers
+host laptop | Browser
+host server | Web server
+> A computer asks first, too: may I open a connection?
+send "TCP connection request"
+> Yes, you may.
+send "TCP connection response" {"from":1,"to":0,"kind":"ack"}
+> Now the real question: give me this page.
+send "GET /index.html"
+> And here is the page. Fixed messages, in a fixed order: that is a protocol.
+send "the page" {"from":1,"to":0,"kind":"ack"}
+## board | The definition, piece by piece
+box f .17 .16 460 120 | the format | what does a message look like? {"kind":"accent","hidden":true}
+box o .5 .16 460 120 | the order | who speaks when? {"kind":"accent","hidden":true}
+box a .83 .16 460 120 | the actions | what do you do then? {"kind":"accent","hidden":true}
+box t .33 .55 620 110 | when you send a message {"hidden":true}
+box r .83 .55 460 110 | when you get one {"hidden":true}
+box p .5 .82 700 90 | that's a protocol {"kind":"good","hidden":true}
+> Now the exact definition. Your exam may ask for it, so let's take it apart. A protocol says three things.
+show f @take
+show o @take+0.4
+show a @take+0.8
+light p @three
+> The first two: the format of the messages, and their order.
+light f @format
+note f "GET, then a space, …" "" @messages
+light o @order
+> And the third: the actions. What do you do when you send a message, and when you get one?
+note f "" @third
+light a @actions
+show t @send
+arrow a t @send
+show r @get
+arrow a r @get
+> For example: you ask for a page, and start a clock. The page comes, and you stop the clock and draw it.
+light t @ask
+note t "start a clock" "good" @start
+light r @comes
+note r "stop it, draw the page" "good" @stop
+> Format, order, and actions. Keep these three words.
+show p @Keep
+light f o a @three
+
+# access_networks/2 network | DSL: your own line to the central office
+node a laptop .02 .1 | home 1
+node b laptop .02 .5 | home 2
+node c laptop .02 .9 | home 3
+node d switch .5 .5 | central office
+node i cloud .95 .5 | Internet
+link a d | own line
+link b d | own line
+link c d | own line
+link d i
+> Every home has its own telephone line to the central office.
+light a-d b-d c-d
+> So the neighbours do not slow each other down on this line.
+light
+send a i "data" {"time":1}
+send c i "data" {"time":1} +0.2
+> At the central office, the DSLAM puts the data of all lines together.
+light d
+## network | Two things on one wire
+node a phone 0 .2 | telephone
+node b laptop 0 .8 | laptop
+node s switch .3 .5 | splitter
+node d switch .65 .5 | DSLAM
+node i cloud 1 .15 | Internet
+node t cloud 1 .85 | phone network
+link a s
+link b s
+link s d | the old phone line
+link d i
+link d t
+> DSL uses the telephone line that's already there. But you want to talk and surf at the same time. How does that work on one wire?
+send a s "voice" {"kind":"warn"} @talk
+send b s "data" @surf
+> They use different frequencies, like two radio stations. A small splitter at home puts them together.
+light s @frequencies
+send s d "voice + data" {"kind":"good"} @together
+> At the other end, the DSLAM takes them apart again. That's the DSL access multiplexer. The data go to the Internet, and the voice goes to the telephone network.
+light d @DSLAM
+send d i "data" @Internet
+send d t "voice" {"kind":"warn"} @telephone
+> Upstream means away from you, and downstream means to you. Your slides give less than 2.5 megabits per second up, and less than 24 down.
+note b "up: < 2.5 Mbps" "warn" @2.5
+note b "down: < 24 Mbps" "good" @24
+
+# access_networks/3 network | Cable: a street shares one cable
+node a laptop .02 .1 | home 1
+node b laptop .02 .5 | home 2
+node c laptop .02 .9 | home 3
+node j switch .33 .5 | shared cable
+node d server .66 .5 | headend
+node i cloud .98 .5 | Internet
+link a j
+link b j
+link c j
+link j d
+link d i
+> All homes of a street hang on the same cable to the headend.
+light a-j b-j c-j j-d
+> Data for home 2 reaches every home. The others ignore it.
+light
+send i j "for 2" {"time":0.8}
+broadcast j "for 2" {"except":"d"} +1.7
+> In the evening, many use it at the same time, and everybody gets less.
+send a d "" {"count":4,"gap":0.2}
+send b d "" {"count":4,"gap":0.2,"kind":"second"}
+send c d "" {"count":4,"gap":0.2,"kind":"warn"}
+
+# access_networks/6 network | A home network
+node p phone 0 .15 | phone
+node l laptop 0 .85 | laptop
+node w router .36 .5 | WiFi router
+node m switch .66 .5 | modem
+node i cloud 1 .5 | your ISP
+link p w | WiFi
+link l w | cable
+link w m
+link m i | cable or DSL
+> Your devices talk to the router: by WiFi or by cable.
+light p-w l-w
+> The modem changes the signals for the line to your ISP. Often, both are in one box.
+light w m
+> So every packet of your home goes this way.
+light
+send p i "video"
+send l i "email" +0.6
+## board | What's inside this one box?
+box m .16 .16 440 120 | the modem | cable or DSL
+box r .5 .16 440 120 | the router | finds the way {"hidden":true}
+box f .84 .16 440 120 | the firewall | keeps strangers out {"hidden":true}
+box n .16 .5 440 120 | NAT | one address for all {"hidden":true}
+box e .5 .5 440 120 | wired Ethernet | 1 Gbps {"kind":"good","hidden":true}
+box w .84 .5 440 120 | WiFi access point | 54 Mbps {"kind":"good","hidden":true}
+box b .5 .82 900 90 | often all of this is in ONE box {"kind":"accent","hidden":true}
+> Look at the little box from your provider. It does a lot of work! There's the modem, for the cable or for DSL.
+light m @modem
+> There's the router. It also has a firewall, against strangers. And NAT, so that all your devices share one address. You'll meet NAT again in chapter 4.
+note m "" @router
+show r @router
+note r "your first router" "good" @router+0.6
+show f @firewall
+show n @NAT
+light n @share
+note n "chapter 4" "" @chapter
+> Your devices have two ways to it. With a cable, that's Ethernet with 1 gigabit per second.
+show e @cable
+> And without one, that's the WiFi access point. The slides say 54 megabits. Newer ones are much faster.
+show w @without
+light w @faster
+> These are six different jobs. But very often, all of them sit in a single box.
+show b @single
+light m r f n e w @single
+
+# access_networks/9 wire | A host sends packets
+set {"rows":[{"nodes":[["laptop","host"],["router","first router"]],"trans":2.6,"prop":1.2,"packets":1,"says":["L / R",""]}]}
+> The host cuts the message into packets of L bits.
+> It pushes them onto the link with the rate R. The time for one packet is L divided by R.
+go 0
+## table | One link rate, three names
+columns  | the letter | an example
+cells the packet has … bits | L | 8000 bits
+cells the link sends … bits per second | R | 2 Mbps
+cells the time to push it out | L / R | 4 ms
+> R is the transmission rate of the link. Careful, it has two more names: link capacity, and link bandwidth. All three mean the same.
+cell 2 1 @rate
+cell 2 2 @rate
+calc "transmission rate = capacity = bandwidth" "good" @names
+> An example. A packet has 1000 bytes. That's 8000 bits, because every byte has 8 bits.
+cell 1 1 @packet
+cell 1 2 @1000
+cell 1 3 @8000
+> The link sends 2 megabits per second.
+cell 2 3 @2
+> So the packet needs 8000 divided by 2 million. That's 4 thousandths of a second. We call this time the transmission delay.
+row 3 @divided
+mark 3 3 good @4
+calc "transmission delay = L / R" "good" @transmission
+
+# internet_structure/0 network | How to connect all networks?
+set {"area":[150,370,1560,470]}
+node a cloud .1 .1 | access net
+node b cloud .5 0 | access net
+node c cloud .9 .1 | access net
+node d cloud .1 .9 | access net
+node e cloud .5 1 | access net
+node f cloud .9 .9 | access net
+link a b
+link a c
+link a d
+link a e
+link a f
+link b c
+link b d
+link b e
+link b f
+link c d
+link c e
+link c f
+link d e
+link d f
+link e f
+> Everybody connects to everybody? With 6 networks, that is already 15 links.
+rule "6 networks: 15 links"
+> With a million networks, it would be about 500 billion links. Impossible.
+rule "1,000,000 networks: 500,000,000,000 links"
+## network | One ISP in the middle
+set {"area":[150,370,1560,470]}
+node a cloud .1 .1 | access net
+node b cloud .5 0 | access net
+node c cloud .9 .1 | access net
+node d cloud .1 .9 | access net
+node e cloud .5 1 | access net
+node f cloud .9 .9 | access net
+node g cloud .5 .5 | global ISP
+link a g
+link b g
+link c g
+link d g
+link e g
+link f g
+> Better: a big network in the middle. Now 6 links are enough.
+rule "6 networks: 6 links"
+light g
+> In reality there are several of them, and they are connected with each other.
+light
+send a f "packet"
+
+# internet_structure/1 network | ISPs, meeting points and content networks
+node a cloud 0 .85 | access net
+node r cloud .28 .85 | regional ISP
+node t1 cloud .3 .15 | tier-1 ISP
+node x switch .56 .5 | IXP
+node t2 cloud .8 .15 | tier-1 ISP
+node g cloud .82 .85 | Google
+node s server 1 .5 | YouTube
+link a r
+link r t1
+link t1 x
+link t2 x
+link r x
+link x g
+link t1 t2
+link g s
+> Small networks buy their connection from bigger ones, up to the tier-1 ISPs.
+light a r t1
+> At an IXP, many networks meet and exchange their traffic directly.
+light x
+> Big content companies build their own network, close to the users.
+light g s
+> So a video takes a short way, past the tier-1 ISPs.
+light
+send s a "video" {"via":["s","g","x","r","a"],"time":0.8}
+
+# packet_switching/1 wire | Store and forward
+set {"rows":[{"nodes":[["laptop","A"],["router","router"],["server","B"]],"trans":2.2,"prop":0.5}],"unit":{"per":1,"name":"s"}}
+> The packet goes onto the first link, bit by bit.
+go 0
+> The router waits until it has the whole packet. Only then it sends the first bit on.
+go 0
+> So every link costs one more transmission time.
+say 0 "2 links: 2 x L/R" +0.5
+## table | With the numbers of your slides
+columns  | the calculation | the time
+cells the packet | L = 7.5 Mbits | 
+cells every link | R = 1.5 Mbps | 
+cells one hop | 7.5 / 1.5 | 5 s
+cells two hops | 2 · L / R | 10 s
+> Let's calculate it. The packet has 7.5 megabits, and each link has 1.5 megabits per second.
+cell 1 1 @packet
+cell 1 2 @7.5
+cell 2 1 @link
+cell 2 2 @1.5
+> For one hop, you need L divided by R. That's 7.5 divided by 1.5, so 5 seconds.
+row 3 @hop
+mark 3 3 good @5
+> There is one router on the way, so two links. That's two times L over R: 10 seconds.
+row 4 @two
+mark 4 3 good @10
+> Here, we ignore the travel time of the signal. The slides write: assuming zero propagation delay. In a real exam question, look if it's given.
+calc "assuming zero propagation delay" "warn" @assuming
+
+# packet_switching/4 wire | Three packets, one after the other
+set {"rows":[{"nodes":[["laptop","A"],["router","R1"],["router","R2"],["server","B"]],"trans":1.4,"prop":0.35,"packets":3}],"unit":{"per":1,"name":"s"}}
+> Three packets over three links. Watch: they do not wait for each other to arrive.
+go 0
+> While packet 1 is on the second link, packet 2 is already on the first one.
+go 0
+> That is why 3 packets need only 5 transmission times, and not 9.
+say 0 "3 links + 2 packets more: 5 x L/R" +0.6
+## table | The big file, now in 5000 pieces
+columns  | the calculation | the time
+cells one packet, one link | 5000 bits / 5 Mbps | 1 ms
+cells the first one arrives | 3 links · 1 ms | 3 ms
+cells the other 4999 | 4999 · 1 ms | 4999 ms
+cells all together | 3 + 4999 | 5002 ms
+> Do you remember the file with 25 megabits? In one piece, it needed 15 seconds. Now we cut it into 5000 packets, with 5000 bits each.
+calc "in one piece: 15 seconds" "bad" @15
+> One packet needs 1 millisecond for each link. There are 3 links, so the first packet arrives after 3 milliseconds.
+cell 1 1 @packet
+cell 1 2 @packet+0.6
+cell 1 3 @millisecond
+cell 2 1 @first
+cell 2 2 @first+0.4
+cell 2 3 @3#2
+> And then? They come one after the other, directly behind each other. Every millisecond, one more arrives. There are 4999 left.
+row 3 @Every
+light 3 @4999
+> So all together, that's 5002 milliseconds: about 5 seconds.
+row 4 @5002
+mark 4 3 good @5
+> 5 seconds, and not 15! That's what pipelining does: all three links work at the same time.
+calc "5 seconds instead of 15" "good" @not
+
+# packet_switching/5 network | Queueing and loss
+node a laptop 0 .15 | A
+node b laptop 0 .85 | B
+node r router .5 .5 | router {"queue":5}
+node c server 1 .5 | C
+link a r | 100 Mbps
+link b r | 100 Mbps
+link r c | 10 Mbps
+> Packets come in fast, but they can leave only slowly.
+send a r "" {"count":4,"gap":0.25}
+send b r "" {"count":4,"gap":0.25,"kind":"second"} +0.1
+queue r 3 +1.4
+> So they wait in a queue.
+send r c "" {"count":4,"gap":0.7}
+queue r 5 +0.6
+> The queue is full. The next packet is lost.
+send a r "" {"count":1}
+drop r "lost" +1.15
+## network | The numbers behind it
+node a laptop 0 .15 | A
+node b laptop 0 .85 | B
+node r router .5 .5 | router {"queue":6}
+node c server 1 .5 | C
+link a r | 100 Mbps
+link b r | 100 Mbps
+link r c | 1.5 Mbps
+> On your slide, the links from A and B have 100 megabits per second. But the link to C has only 1.5!
+light a b @100
+light r c @1.5
+> As long as less comes in than goes out, everything is fine. But when more bits arrive than the link can send, for some time, the packets queue up.
+send a r "" {"count":4,"gap":0.3} @more
+send b r "" {"count":4,"gap":0.3,"kind":"second"} @more+0.2
+queue r 4 @link
+send r c "" {"count":2,"gap":1.1} @send
+queue r 6 @queue
+> They wait in the memory of the router, the buffer. And this memory isn't endless. When it's full, the next packet is dropped.
+note r "the buffer" "warn" @buffer
+note r "full!" "bad" @full
+send a r "" {"kind":"bad"} @full
+note r "dropped!" "bad" @dropped
+
+# circuit_switching/0 network | A circuit is reserved
+node a laptop 0 .5 | caller
+node s1 switch .33 .2 | switch
+node s2 switch .66 .2 | switch
+node b laptop 1 .5 | receiver
+node s3 switch .33 .85 | switch
+node s4 switch .66 .85 | switch
+link a s1
+link s1 s2
+link s2 b
+link a s3
+link s3 s4
+link s4 b
+link s1 s3
+link s2 s4
+> Before anything is sent, a way is reserved: the whole way, for this one call.
+light a-s1 s1-s2 s2-b
+> Now the data flows with a fixed rate, without any queue.
+send a b "" {"count":5,"gap":0.4}
+> When nobody speaks, the reserved part stays empty. No one else may use it.
+note s1 "reserved, but silent"
+## network | Four circuits in every link
+node a laptop 0 .2 | caller
+node s1 switch .33 .2 | switch
+node s2 switch .8 .2 | switch
+node s3 switch .8 .95 | switch
+node b phone .4 .95 | friend
+link a s1
+link s1 s2 | 4 circuits
+link s2 s3 | 4 circuits
+link s3 b
+> On the picture of your slides, each link is divided into four circuits. So four calls fit on it, and not one more.
+light s1-s2 @four
+light s2-s3 @calls
+> Our call gets the second circuit in the link at the top, and the first one in the link on the right. They only have to be free.
+note s1 "circuit 2" "good" @second
+note s2 "circuit 1" "good" @first
+send a s1 "hello" @free
+send s1 s2 "hello" @free+0.7
+> Now these two are dedicated. Nobody shares them, and nobody waits. That's a guaranteed performance.
+send s2 s3 "hello" @dedicated
+send s3 b "hello" @dedicated+0.8
+note b "always the same speed" "good" @guaranteed
+> But when both are silent, the circuit is idle. It does nothing, and still, no one else may use it. The old telephone networks work like this.
+note s1 "circuit 2: idle" "warn" @idle
+note s2 "circuit 1: idle" "warn" @nothing
+note b "" @telephone
+
+# packet_delay/2 wire | Transmission and propagation
+set {"rows":[{"label":"a big packet, a short cable","nodes":[["router","A"],["router","B"]],"trans":3.2,"prop":0.7,"says":["is long",""]},{"label":"a small packet, a long cable","nodes":[["router","A"],["router","B"]],"trans":0.7,"prop":3.2,"says":["is short","is long"]}],"unit":{"per":1,"name":"s"}}
+> A big packet on a short cable: pushing out all the bits takes long.
+go 0
+> The first bit is already there, and the last one has not even left.
+> A small packet on a long cable: the bits leave quickly, but the trip takes long.
+go 1
+> Two different delays: how much there is to push, and how far it has to go.
+go all
+## table | The two formulas
+columns  | transmission | propagation
+cells formula | L / R | d / s
+cells above | L: bits of the packet | d: length of the link
+cells below | R: speed of the link, in bits | s: speed of the signal
+cells it depends on | the packet, the link rate | the distance
+> Many students mix them up. So put them next to each other. Transmission is L divided by R: the bits of the packet, divided by the rate of the link.
+cell 1 1 @next
+cell 1 2 @divided
+cell 2 1 @bits
+cell 2 2 @bits
+cell 3 1 @rate
+cell 3 2 @rate
+> Propagation is d divided by s: the length of the link, divided by the speed of the signal.
+cell 1 3 @Propagation
+cell 2 3 @length
+cell 3 3 @speed
+> In a cable, s is about 2 times 10 to the 8 meters per second. That's two thirds of the speed of light.
+calc "s = 2 · 10^8 m/s" "good" @10
+> The packet size doesn't matter for the propagation. And the distance doesn't matter for the transmission. They are two very different things.
+row 4 @size
+mark 4 3 warn @distance
+mark 4 2 warn @transmission
+
+# packet_delay/1 network | Where a packet waits in a router
+node a laptop 0 .5 | A
+node r router .5 .5 | router {"queue":6}
+node b server 1 .5 | B
+link a r
+link r b
+> A packet arrives. The router checks it for errors and looks up the output link. That is the processing delay.
+send a r "packet"
+note r "where to?" +1.2
+> Then it waits until the link is free. That is the queueing delay.
+note r ""
+queue r 4
+> It depends on how many packets are in front. Sometimes none, sometimes many.
+send r b "" {"count":4,"gap":0.6}
+queue r 0 +0.6
+## table | Four parts, one sum
+columns part | what happens | how long
+cells processing | check the bits, find the output link | less than 1 ms
+cells queueing | wait for the link | depends on the traffic
+cells transmission | push out all the bits | L / R
+cells propagation | travel to the next router | d / s
+> Your slides write it as a formula. The delay at one node is the sum of four parts.
+calc "d(nodal) = d(proc) + d(queue) + d(trans) + d(prop)" @sum
+> Processing: the router checks if some bits are broken, and finds the output link. Usually, that takes less than a millisecond.
+cell 1 1 @Processing
+cell 1 2 @bits
+cell 1 3 @millisecond
+> Queueing: the packet waits at the output link. It depends on how full the router is. That's the congestion level.
+row 2 @Queueing
+mark 2 3 warn @congestion
+> Transmission: push out all the bits. And propagation: they travel to the next router.
+row 3 @Transmission
+row 4 @propagation
+> Three of them are easy to calculate. Only queueing changes from packet to packet.
+light 2 @queueing
+
+# loss_and_traceroute/1 network | How traceroute finds the routers
+node a laptop 0 .5 | you
+node r1 router .27 .5 | router 1
+node r2 router .52 .5 | router 2
+node r3 router .77 .5 | router 3
+node s server 1 .5 | server
+link a r1
+link r1 r2
+link r2 r3
+link r3 s
+> Traceroute sends a packet that may live for only 1 router: TTL = 1.
+send a r1 "TTL 1"
+> Router 1 makes 0 out of it, throws it away, and reports back. Now you know router 1, and its delay.
+drop r1 "TTL 0"
+send r1 a "it's me" {"kind":"ack"} +0.8
+> Next, TTL = 2. This one dies at router 2.
+send a r2 "TTL 2"
+drop r2 "TTL 0" +2.4
+send r2 a "it's me" {"kind":"ack"} +3
+> And so on, until the server itself answers.
+send a s "TTL 4"
+send s a "here!" {"kind":"ack"} +4.8
+## terminal | From America to France
+set {"title":"traceroute: from Massachusetts to the south of France","prompt":""}
+> On your slides, there's a real one, from a university in America to France. Three numbers in each line, because each router gets three probes.
+out " 1  cs-gw                        1 ms    1 ms    2 ms" @real
+out " 4  jn1-at1-0-0-19.wor.vbns.net  16 ms   11 ms   13 ms" @Three
+out " 7  nycm-wash.abilene.ucaid.edu  22 ms   22 ms   22 ms" @probes
+> The first ones are close. Router 7 stands in New York, 22 milliseconds away.
+light 1 @close
+note 3 "New York" "" @York
+> And now look at number 8. Suddenly, it's more than 100! What happened there?
+out " 8  62.40.103.253               104 ms  109 ms  106 ms" @8
+mark 4 bad @100
+> That's the cable through the ocean. The light needs time for the whole way under the water.
+note 4 "through the ocean" "warn" @ocean
+> Some lines have only stars. That means: no answer. The probe got lost, or this router doesn't want to answer.
+out "17  * * *" @stars
+note 5 "no answer" "warn" @answer
+> And number 19 is the goal: Eurecom, in the south of France, after about 130 milliseconds.
+out "19  fantasia.eurecom.fr         132 ms  128 ms  136 ms" @19
+mark 6 good @goal
+
+# loss_and_traceroute/2 network | How a packet gets lost
+node a laptop 0 .5 | A
+node r router .5 .5 | router {"queue":4}
+node b server 1 .5 | B
+link a r
+link r b
+> A router has only a small space for waiting packets.
+queue r 3
+> It fills up when more comes in than goes out.
+send a r "" {"count":3,"gap":0.3}
+queue r 4 +1.2
+> There is no room for the next packet: it is dropped. The sender must notice that by itself.
+send a r "" {"count":1}
+drop r "dropped" +1.1
+## board | Who sends it again?
+box l .5 .1 760 100 | the packet is lost {"kind":"bad"}
+box p .17 .48 480 120 | the node before | it still has a copy {"hidden":true}
+box s .5 .48 480 120 | the sender | with TCP {"kind":"good","hidden":true}
+box n .83 .48 480 120 | nobody | with UDP {"kind":"warn","hidden":true}
+> A packet is lost. And what happens now? There are three possibilities.
+light l @lost
+> Sometimes, the node before sends it again. Some links do that, for example WiFi.
+show p @before
+arrow l p @again
+note p "WiFi" "" @WiFi
+> Or the source itself does it, at the very beginning of the way. That's what TCP does.
+show s @source
+arrow l s @beginning
+> Or nobody at all. In a phone call, one lost packet is just a short crackle.
+show n @nobody
+arrow l n @nobody
+note n "a short crackle" "" @crackle
+
+# throughput/1 network | The bottleneck
+node s server 0 .5 | server
+node r router .5 .5 | router {"queue":6}
+node c laptop 1 .5 | you
+link s r | 100 Mbps
+link r c | 10 Mbps
+> The server can send very fast.
+send s r "" {"count":6,"gap":0.15}
+queue r 6 +1.6
+> But the second link is ten times slower. The packets have to line up.
+send r c "" {"count":6,"gap":0.8}
+queue r 0 +2.5
+> So you get 10 Mbps, no matter how fast the first link is. The slowest link decides.
+light r-c
+rule "throughput = 10 Mbps"
+## table | Both cases of your slides
+columns the server's link Rs | your link Rc | you get
+cells 1 Mbps | 10 Mbps | 1 Mbps
+cells 10 Mbps | 1 Mbps | 1 Mbps
+cells Rs | Rc | min(Rs, Rc)
+> It doesn't matter where the thin pipe is. If the server's link is the slow one, you get the speed of the server.
+row 1 @server
+mark 1 1 bad @slow
+> If your own link is the slow one, you get your own speed.
+row 2 @own
+mark 2 2 bad @slow
+> So the throughput is always the smaller one of the two: the minimum of Rs and Rc.
+row 3 @smaller
+mark 3 3 good @minimum
+> And the slowest link on the whole way is called the bottleneck link. Think of the neck of a bottle.
+calc "the slowest one: the bottleneck link" "good" @bottleneck
+
+# protocol_layers/2 board | The five layers
+box a .5 .08 860 104 | application | what the programs say: HTTP, DNS, SMTP
+box t .5 .29 860 104 | transport | from program to program: TCP, UDP
+box n .5 .5 860 104 | network | from host to host, through the routers: IP
+box l .5 .71 860 104 | link | over one single link: Ethernet, WiFi
+box p .5 .92 860 104 | physical | the bits on the wire or in the air
+> At the top, two programs talk to each other.
+light a
+> The transport layer brings the message to the right program, and cares for lost pieces.
+light t
+> The network layer finds the way through the whole Internet.
+light n
+> The link layer brings it over one link, to the next neighbour.
+light l
+> And the physical layer moves the single bits.
+light p
+> Each layer uses the one below it, and doesn't care how that one works.
+light
+## table | The table for your exam
+columns layer | its job | protocols
+cells application | the network apps | HTTP, SMTP, FTP
+cells transport | from process to process | TCP, UDP
+cells network | from the source to the destination | IP, routing protocols
+cells link | to the next neighbour | Ethernet, WiFi, PPP
+cells physical | bits on the wire | –
+> Now with the names of the protocols. The application layer has HTTP for the web, SMTP for mail, and FTP for files.
+row 1 @application
+light 1 @HTTP
+> The transport layer goes from process to process, with TCP or UDP.
+row 2 @transport
+> The network layer brings datagrams from the source to the destination: with IP, and with the routing protocols.
+row 3 @network
+mark 3 3 good @IP
+> The link layer goes only to the next neighbour. Ethernet, WiFi, or PPP.
+row 4 @link
+> And the physical layer: the bits on the wire.
+row 5 @physical
+> Watch the middle column: process, destination, neighbour. That's the real difference between these three.
+mark 2 2 good @process
+mark 3 2 good @destination
+mark 4 2 good @neighbour
+
+# app_architectures/2 network | Client and server
+node s server .5 .12 | always-on server
+node a laptop 0 .9 | client
+node b phone .33 .95 | client
+node c laptop .66 .95 | client
+node d phone 1 .9 | client
+link a s
+link b s
+link c s
+link d s
+> The server is always there, with an address that never changes.
+light s
+> The clients start: they ask, and the server answers.
+light
+send a s "?"
+send s a "!" {"kind":"ack"} +1.3
+send c s "?" +0.7
+send s c "!" {"kind":"ack"} +2
+> Clients never talk to each other directly. With many clients, the server has a lot to do.
+light a b @Clients
+light c d @talk
+light a b c d @directly
+light s @server
+light c d @other+0.7
+send a s "?" @clients
+send b s "?" @clients+0.3
+send c s "?" @clients+0.6
+send d s "?" @clients+0.9
+> When millions come, one computer isn't enough. Then many servers stand together in a big hall, a data center.
+note s "too much for one" "bad" @millions
+light s @servers
+note s "data center" "good" @data
+> The clients are different. They come and go, and their IP address can change every day.
+light a b c d @clients
+note a "new address" "warn" @address
+note d "offline" "bad" @day
+
+# app_architectures/3 network | Peer to peer
+node a laptop .05 .15 | peer
+node b phone .05 .9 | peer
+node c laptop .5 .5 | peer
+node d laptop .95 .15 | peer
+node e phone .95 .9 | peer
+link a b
+link a c
+link b c
+link c d
+link c e
+link d e
+link a d
+> There is no server. The peers talk directly to each other.
+send a c "part 1"
+send d e "part 2" +0.3
+> Each one asks for something, and gives something.
+send c b "part 1"
+send e c "part 2" {"kind":"second"} +0.3
+> A new peer brings more work, but also more helping hands.
+light c
+> We call that self scalability: every new peer needs something, but it also brings something. Examples are Gnutella, Gossip, Kazaa and Azureus.
+light a b c d e @self
+send c b "I need" {"kind":"warn"} @needs
+send c a "I bring" {"kind":"ack"} @brings
+> The price: peers come and go, and change their addresses. So such a network is hard to manage.
+note b "offline" "bad" @go
+note e "new address" "warn" @addresses
+light a c d @manage
+
+# processes_and_sockets/1 board | Sockets: the doors of a program
+box p1 .16 .16 360 110 | browser | a process
+box s1 .16 .42 220 70 | socket
+box t1 .16 .68 360 100 | TCP | the operating system
+box p2 .84 .16 360 110 | web server | a process
+box s2 .84 .42 220 70 | socket
+box t2 .84 .68 360 100 | TCP | the operating system
+box i .5 .9 420 90 | the Internet
+> The program pushes its message through a door: the socket.
+send p1 s1 "GET"
+light p1 s1
+> Behind the door, TCP takes over. The program does not have to know how.
+send s1 t1 "GET"
+light t1
+> The message crosses the Internet,
+send t1 i "GET"
+send i t2 "GET" +1.2
+light i
+> and comes out of the socket on the other side.
+send t2 s2 "GET"
+send s2 p2 "GET" +1.1
+light s2 p2
+> So who controls what? Above the socket, everything belongs to you, the developer. Below it, everything belongs to the operating system.
+light p1 p2 @developer
+light t1 t2 @Below
+light s1 s2 @system
+
+# processes_and_sockets/2 network | Address and port
+node a laptop 0 .5 | you
+node s server .75 .5 | 128.119.245.12
+link a s
+> The IP address brings the packet to the right computer.
+send a s "to 128.119.245.12"
+> But many programs run there. The port number finds the right one.
+table s "Programs on this host" ["port","program"] [["80","web server"],["25","mail server"],["53","DNS server"]]
+> Port 80: this one is for the web server.
+send a s "port 80"
+mark s 0 +1.2
+> So remember: every host has its own IP address, 32 bits long. But is the address enough to find a process? No, because many processes run on one host.
+light s @host
+note a "address + port" "good" @process
+light a s @many
+
+# http_overview/1 timeline | Loading a page with two images
+host browser | Browser
+host server | Web server
+> First, the browser asks for the page itself.
+send "GET /index.html"
+> The page comes back. The browser reads it, and finds two images in it.
+send "200 OK, the page" {"from":1,"to":0,"kind":"ack"}
+note 0 "2 images"
+> So it asks for the first image,
+send "GET /a.jpg"
+send "a.jpg" {"from":1,"to":0,"kind":"ack"} +1
+> and for the second one. Three objects, three requests.
+send "GET /b.jpg"
+send "b.jpg" {"from":1,"to":0,"kind":"ack"} +1
+## network | Different devices, one language
+node p laptop 0 .1 | PC, Firefox
+node i phone 0 .9 | iPhone, Safari
+node s server 1 .5 | Apache server
+link p s
+link i s
+> HTTP is the hypertext transfer protocol. It's the application-layer protocol of the web, and it works with client and server.
+light p i @hypertext
+light s @web
+light p i s @client
+> The client is the browser. It asks for objects, gets them, and shows them. The server sends them.
+light p i @browser
+send p s "HTTP request" @asks
+send s p "HTTP response" {"kind":"ack"} @sends
+> It doesn't matter that one is a PC with Firefox, and the other one an iPhone with Safari. The Apache server understands both, because all of them speak HTTP.
+send p s "HTTP request" @Firefox
+send i s "HTTP request" {"kind":"second"} @iPhone
+light s @Apache
+send s p "HTTP response" {"kind":"ack"} @all
+send s i "HTTP response" {"kind":"ack"} @all
+
+# http_messages/0 board | What a browser really sends
+set {"area":[120,180,1680,640]}
+box r .5 .1 1100 84 | GET /index.html HTTP/1.1 {"size":36}
+box h .5 .3 1100 84 | Host: www.example.com {"size":36}
+box u .5 .5 1100 84 | User-Agent: Firefox {"size":36}
+box c .5 .7 1100 84 | Connection: keep-alive {"size":36}
+box e .5 .9 1100 84 | (an empty line) {"size":32}
+> The first line says it all: the method, which object, and the version.
+light r
+> The next lines are the header. The host line is important for servers with many sites.
+light h
+> This one tells the server which browser you use,
+light u
+> and this one asks to keep the connection open.
+light c
+> An empty line says: that's all.
+light e
+## board | More lines from a real request
+box a .5 .06 1200 84 | Accept: text/html,... {"size":34}
+box l .5 .23 1200 84 | Accept-Language: en-us,en;q=0.5 {"size":34}
+box e .5 .4 1200 84 | Accept-Encoding: gzip,deflate {"size":34}
+box c .5 .57 1200 84 | Accept-Charset: ISO-8859-1,utf-8;q=0.7 {"size":34}
+box k .5 .74 1200 84 | Keep-Alive: 115 {"size":34}
+> There are two types of HTTP messages: the request and the response. Both are in ASCII, so you can simply read them.
+light a l e c k @two
+light @ASCII
+> A real browser sends more lines. It says what it accepts: which kinds of files, which language,
+light a @accepts
+light l @language
+> which compression, and which letters. The q says how much it likes something: 0.5 is only half as good as 1.
+light e @compression
+light c @letters
+light l c @q
+> And this one says how many seconds the connection should stay open.
+light k @seconds
+> At the end of each line, there are two signs that you don't see: carriage return, and line feed. They come from the time of the typewriter.
+light a l e c k @each
+note k "every line ends with \\r\\n" "warn" @carriage
+
+# http_messages/4 board | What the server answers
+set {"area":[120,180,1680,640]}
+box s .5 .08 1100 84 | HTTP/1.1 200 OK {"size":36}
+box d .5 .28 1100 84 | Last-Modified: Tue, 30 Oct 2007 {"size":36}
+box l .5 .48 1100 84 | Content-Length: 2652 {"size":36}
+box e .5 .66 1100 60 | (an empty line) {"size":28}
+box b .5 .9 1100 130 | the page itself {"kind":"accent"}
+> The status line comes first. 200 OK means: everything is fine, here it is.
+light s
+> Then the header: when the page was changed,
+light d
+> and how many bytes will come.
+light l
+> After the empty line comes the object itself.
+light e b
+## board | More lines from a real answer
+box a .5 .05 1240 84 | Date: Sun, 26 Sep 2010 20:09:20 GMT {"size":34}
+box s .5 .2 1240 84 | Server: Apache/2.0.52 (CentOS) {"size":34}
+box e .5 .35 1240 84 | ETag: "17dc6-a5c-bf716880" {"size":34}
+box r .5 .5 1240 84 | Accept-Ranges: bytes {"size":34}
+box k .5 .65 1240 84 | Keep-Alive: timeout=10, max=100 {"size":34}
+box t .5 .8 1240 84 | Content-Type: text/html {"size":34}
+> A real answer has more lines, too. The date of the answer, and the name of the server program.
+light a @date
+light s @program
+> The ETag is like a fingerprint of this version of the page. When the page changes, the ETag changes, too.
+light e @ETag
+light e a @version
+light e @changes
+> The next line means: you can also ask for only a part of it, some bytes. That's how a stopped download goes on.
+light r @part
+light r k @bytes
+light r @download
+> Keep-Alive says: this one TCP connection stays open, for more requests and answers.
+light k @open
+> And Content-Type says what's in the body, here an HTML page.
+light t @body
+
+# persistent_http/6 timeline | Without pipelining
+host browser | Browser
+host server | Server
+set {"slope":60,"gap":26}
+> On one open connection, the browser asks for an object, and waits.
+send "object 1?"
+send "object 1" {"from":1,"to":0,"kind":"ack"} +0.9
+> Only then it asks for the next one. That costs 1 RTT for each object.
+send "object 2?"
+send "object 2" {"from":1,"to":0,"kind":"ack"} +0.9
+send "object 3?" +1.8
+send "object 3" {"from":1,"to":0,"kind":"ack"} +2.7
+## timeline | With pipelining
+host browser | Browser
+host server | Server
+set {"slope":60,"gap":26}
+> With pipelining, it asks for all of them at once.
+send "object 1?"
+send "object 2?" +0.25
+send "object 3?" +0.5
+> And they come back one after the other. That costs about 1 RTT for all of them.
+send "object 1" {"from":1,"to":0,"kind":"ack"}
+send "object 2" {"from":1,"to":0,"kind":"ack"} +0.25
+send "object 3" {"from":1,"to":0,"kind":"ack"} +0.5
+
+# web_caching/4 network | A cache near the users
+node a browser 0 .1 | browser
+node b browser 0 .9 | browser
+node l switch .27 .5 | campus network
+node c database .27 1 | web cache
+node r router .52 .5 | router
+node i cloud .77 .5 | Internet
+node s server 1 .5 | web server
+link a l
+link b l
+link l c
+link l r
+link r i | slow link
+link i s
+> The first student wants a page. The cache does not have it, so it asks the server.
+send a c "page?"
+send c s "page?" +2
+> The page comes back, and the cache keeps a copy.
+send s c "page" {"kind":"ack","time":0.9}
+send c a "page" {"kind":"ack"} +3.6
+note c "a copy" +4.9
+> Now a second student wants the same page. It comes from the cache, at once.
+send b c "page?"
+send c b "page" {"kind":"ack"} +2.4
+> Nothing went over the slow link this time.
+light r-i
+## table | With numbers: 40% from the cache
+columns | no cache | with a cache
+cells over the slow link | 1.5 Mbps | 0.6 x 1.5 = 0.9 Mbps
+cells the link is busy | 97% | 0.9 / 1.54 = 58%
+cells time for a page | minutes | about 1.2 s
+> Let's say the cache can answer 40 percent of all requests. We call that a hit rate of 0.4. Then only the other 60 percent go over the slow link.
+calc "hit rate 0.4, miss rate 0.6" @hit
+cell 1 1 @60
+cell 1 2 @60
+cell 1 3 @slow
+> So the link has to carry only 0.9 Mbps, and it's busy for 58 percent of the time. Now nobody waits there any more.
+row 2 @busy
+mark 2 3 good @58
+> And the time? 60 percent need about 2 seconds, and 40 percent need nearly nothing. On average, that's 1.2 seconds.
+calc "0.6 x 2.01 s + 0.4 x almost 0 = 1.2 s" @60
+row 3 @nothing
+mark 3 3 good @average
+> That's even faster than with the expensive line, where it took 2 seconds. And a cache is cheap. So the shop beats the highway!
+calc "faster, and cheaper!" "good" @faster
+light 2 @seconds
+light 3 @cheap
+light 1 2 3 @shop
+## table | How long do you wait at the link?
+columns R = 1.5 Mbps | load | waiting
+cells no cache | 15 x 0.067 = 1 | endless
+cells with the cache | 0.6 x 1 = 0.6 | 0.067 / 0.4 = 0.17 s
+> For the waiting time, there's a formula: the time to send one object, divided by 1 minus the load of the link.
+calc "waiting = (L / R) / (1 - load)" "good" @divided
+> Take a link with exactly 1.5 Mbps. An object has 100 kilobits, so it needs 0.067 seconds. With 15 of them in a second, the load is 1. 1 minus 1 is 0, so you wait for ever!
+light 1 @link
+cell 1 1 @kilobits
+cell 1 2 @load
+cell 1 3 @ever
+mark 1 3 bad @ever
+> With the cache, the load is only 0.6. 0.067 divided by 0.4 makes 0.17 seconds. Plus the 2 seconds of the Internet, that's 2.17. On the slide, there's a slip with a zero, so you find 0.0014 and 2.014 there.
+cell 2 1 @cache
+cell 2 2 @0.6
+cell 2 3 @divided
+mark 2 3 good @0.17
+calc "0.17 s + 2 s = 2.17 s" "good" @2.17
+## table | Exam question P9
+columns step | no cache | cache, 60% hits
+cells send one object | 0.0567 s | 0.0567 s
+cells load of the link | 0.907 | 0.4 x 0.907 = 0.363
+cells waiting at the link | 0.61 s | 0.089 s
+cells + 3 s Internet | 3.6 s | 3.089 s
+cells average for you | 3.6 s | 0.4 x 3.089 = 1.24 s
+> Now an exam question. Objects of 850,000 bits, 16 requests per second, a link of 15 Mbps, and the Internet needs 3 seconds.
+calc "L = 850,000 bits" @bits
+calc "L = 850,000 bits, 16 per second" @16
+calc "L = 850,000 bits, 16 per second, R = 15 Mbps" @15
+> One object needs 850,000 divided by 15 million, that's 0.0567 seconds. Times 16, and you have the load: 0.907.
+cell 1 1 @One
+cell 1 2 @0.0567
+cell 2 1 @16
+cell 2 2 @0.907
+> Put it into the formula: you wait 0.61 seconds at the link. Plus 3 seconds of Internet, that's 3.6.
+calc "0.0567 / (1 - 0.907) = 0.61 s" @formula
+cell 3 1 @wait
+cell 3 2 @0.61
+cell 4 1 @Internet
+cell 4 2 @3.6
+cell 5 1 @3.6+0.4
+cell 5 2 @3.6+0.4
+> Now with a cache. The miss rate is 0.4, so the load falls to 0.363, and the waiting time to 0.089 seconds.
+calc "0.0567 / (1 - 0.363) = 0.089 s" @miss
+cell 1 3 @miss
+cell 2 3 @0.363
+cell 3 3 @0.089
+> For the 40 percent that go outside, it takes 3.089 seconds. The other 60 percent take almost 0. On average, 1.24 seconds, instead of 3.6. Well done, little cache!
+calc "0.6 x 0 + 0.4 x 3.089 = 1.24 s" @40
+cell 4 3 @3.089
+cell 5 3 @average
+mark 5 3 good @1.24
+
+# web_caching/5 timeline | Conditional GET
+host database | Cache
+host server | Web server
+> The cache has a copy of the page. But is it still up to date?
+send "GET page, If-Modified-Since: Monday"
+> Nothing has changed. The answer is short, without the page.
+send "304 Not Modified" {"from":1,"to":0,"kind":"ack"}
+note 0 "copy is fine" "good"
+> Next time, the page has been changed.
+send "GET page, If-Modified-Since: Monday"
+> Then the server sends the new one.
+send "200 OK, the new page" {"from":1,"to":0,"kind":"ack"}
+> So what do you save? A page that you already have doesn't travel again. No time for sending it, and more room on the link.
+light 0 @save
+note 0 "no waiting" "good" @time
+light 1 @link
+> In real life, the question has the full date, with hours and seconds. And often a second line, If-None-Match, with the ETag, the fingerprint of your copy.
+gap 30 @date
+send "If-Modified-Since: 26 May 2008 17:23:57" @date+0.1
+send "If-None-Match: 201b944755..." @second
+note 1 "same fingerprint?" "warn" @fingerprint
+
+# networks_under_attack/2 network | A DDoS attack
+node m person 0 .5 | attacker
+node a laptop .36 .02 | hacked
+node b laptop .36 .35 | hacked
+node c laptop .36 .68 | hacked
+node d laptop .36 1 | hacked
+node s server .78 .5 | server {"queue":6}
+node g phone 1 .95 | you
+link m a
+link m b
+link m c
+link m d
+link a s
+link b s
+link c s
+link d s
+link g s
+> The attacker has taken over many computers. Their owners don't know it.
+light m a b c d
+> One order, and all of them send requests to the same server.
+light
+broadcast m "go!"
+send a s "" {"count":4,"gap":0.3,"kind":"bad"} +1.2
+send b s "" {"count":4,"gap":0.3,"kind":"bad"} +1.2
+send c s "" {"count":4,"gap":0.3,"kind":"bad"} +1.2
+send d s "" {"count":4,"gap":0.3,"kind":"bad"} +1.2
+queue s 6 +2.4
+> The server has no room left for real visitors.
+send g s "me too" {}
+drop s "no room" +0.9
+
+# networks_under_attack/3 network | Reading along, and a false sender
+node a laptop 0 .3 | Alice
+node w router .45 .3 | WiFi
+node b server 1 .3 | Bob
+node t person .45 1 | Trudy
+link a w
+link w b
+link t w
+> Trudy sits in the same WiFi, and reads every packet that passes. That is sniffing.
+send a b "password: 1234"
+send w t "password: 1234" {"kind":"bad"} +1.2
+> Encryption helps: she still gets the packets, but she can't read them.
+send a b "x7#k9q"
+send w t "x7#k9q" {"kind":"bad"} +1.2
+> Trudy can also write a false sender on her packets. That is spoofing.
+send t b "from: Alice" {"kind":"bad"}
+note b "from Alice?" +2.2

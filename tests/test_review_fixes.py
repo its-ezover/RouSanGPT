@@ -227,8 +227,8 @@ check("beats: '0 starts the process' loses its step number", said and said[0].se
 kept = video_beats.clean_beats(gcd, [Beat(sentence=f"{k} goes into {k + 7} once, step {k}.", step=k, mood="calm",
                                           point_at="", on_word="", effect="") for k in range(1, 5)], "detailed")
 check("beats: '1 goes into 3' keeps its number", kept and kept[0].sentence.startswith("1 goes into 8"))
-import tts  # noqa: E402
-check("voice: GF values are said as hex digits", tts.say_in_full("0x57 times {8A}")[0], "hex 5 7 times hex 8 A")
+import spoken  # noqa: E402
+check("voice: GF values are said as hex digits", spoken.speech("0x57 times {8A}"), "hex five seven times hex eight A")
 check("chapter: GF(p) gets the inverse figure with a prime modulus",
       (video_tools._pictures_in("Finite fields of the form GF(p)"), video_tools.CHAPTER_INPUTS["modular_inverse"]),
       (["explainer:modular_inverse"], ["3", "7"]))

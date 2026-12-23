@@ -1,0 +1,109 @@
+{
+ "topic": "HMAC",
+ "video_title": "HMAC",
+ "aliases": [
+  "keyed hash",
+  "ipad and opad",
+  "HMAC-SHA-256"
+ ],
+ "chapter": 12,
+ "course": "Cryptography",
+ "map_id": "hmac",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "From a hash to a MAC",
+   "slides": [
+    "Ch12-Message Authentication Codes.pdf#13",
+    "Ch12-Message Authentication Codes.pdf#14"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Hash functions are fast, and every library has them",
+    "But they have no key",
+    "HMAC uses them without changing them"
+   ],
+   "narration": "Hash functions are fast, and every programming language has them. So people wanted to build a MAC from them. But a hash has no key. HMAC puts the key in. Its designers had five goals. Use the hash function as it is, without any change. Make it easy to replace: if it gets old, you take a better one, and everything else stays. Stay as fast as the hash itself. Handle the key in a simple way. And be able to prove how safe it is. With SHA-256, it is called HMAC-SHA-256. HMAC is a NIST standard (FIPS 198). Every program for IPsec must have it, TLS uses it, and many web services check with it who calls them."
+  },
+  {
+   "title": "Why not simply hash the key and the message?",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "H(K || M) looks good",
+    "The attacker can continue it"
+   ],
+   "narration": "The first idea is simple: put the key in front of the message, and hash both. But remember how SHA-256 works: block by block, and the result of the last block is the hash. So an attacker who knows the hash knows where the calculation stopped. He can go on from there, add his own text at the end, and get the right hash for the longer message. And he never needed the key. This is called length extension. It works with MD5, SHA-1 and SHA-256."
+  },
+  {
+   "title": "Two hashes, one inside the other",
+   "slides": [
+    "Ch12-Message Authentication Codes.pdf#15"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Inside: key with ipad, then the message",
+    "Outside: key with opad, then the inner hash"
+   ],
+   "narration": "HMAC closes this door with a second hash. HMAC(K, M) = H[(K+ XOR opad) || H[(K+ XOR ipad) || M]]. That looks worse than it is. K+ is the key, filled up with zeros to the size of a block, 64 bytes for SHA-256. (Your slide says that the zeros stand on the left side. In the standard and in every program, they come behind the key, as in the next example.) ipad and opad are two fixed bytes that are repeated: 36 and 5C in hex. Inside, the key is XORed with ipad, the message comes behind it, and everything is hashed. Outside, the key is XORed with opad, the inner hash comes behind it, and that is hashed again. So the attacker never sees where the inner calculation stopped."
+  },
+  {
+   "title": "With real bytes",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Key \"Jefe\" = 4A 65 66 65",
+    "With ipad: 7C 53 50 53",
+    "With opad: 16 39 3A 39"
+   ],
+   "narration": "Let's do it with the example from the standard (RFC 4231). The key is the word \"Jefe\". Its bytes are 4A 65 66 65, and then come 60 zeros. XOR with 36 gives 7C 53 50 53, and then 36 again and again. XOR with 5C gives 16 39 3A 39, and then 5C again and again. The message is \"what do ya want for nothing?\". The result starts with 5BDCC146. You can check it yourself with one line of OpenSSL or Python: see the hands-on part."
+  },
+  {
+   "title": "How safe and how fast it is",
+   "slides": [
+    "Ch12-Message Authentication Codes.pdf#16"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "As safe as its hash function",
+    "Almost as fast as one hash"
+   ],
+   "narration": "It was proved that breaking HMAC means breaking the hash function in a certain way. And an attacker can't work in silence: to look for a collision, he would need tags for many messages, and only the owner of the key can make them. For a long message, HMAC is almost as fast as the hash alone, because the second hash is very short."
+  },
+  {
+   "title": "Summary: HMAC",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "HMAC hashes twice, and the key is mixed in both times.",
+    "Inside: the key XOR 36, then the message.",
+    "Outside: the key XOR 5C, then the inner hash.",
+    "Any good hash function fits in, for example SHA-256."
+   ],
+   "narration": "HMAC turns any hash function into a MAC: two hashes, one inside the other, each with the key."
+  }
+ ],
+ "pause_question": {
+  "question": "Why is H(K || M) not a good MAC?",
+  "answer": "With MD5, SHA-1 or SHA-256, an attacker can continue the hash: he adds text at the end and gets the right value without the key. The second hash of HMAC stops that."
+ }
+}

@@ -1,0 +1,105 @@
+{
+ "topic": "OpenSSL: encrypt a file with AES",
+ "video_title": "OpenSSL: encrypt a file with AES",
+ "aliases": [
+  "openssl enc",
+  "aes-256-cbc",
+  "encrypt a file",
+  "pbkdf2",
+  "salt",
+  "decrypt a file"
+ ],
+ "chapter": 40,
+ "course": "Cryptography",
+ "map_id": "openssl_aes",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "Encrypt a file",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "enc: encrypt with a cipher",
+    "-aes-256-cbc: which cipher and mode",
+    "-pbkdf2: from your password to a key"
+   ],
+   "narration": "The command enc encrypts a file. You say which cipher you want: AES with a key of 256 bits, in CBC mode. Then the file that goes in, and the file that comes out. OpenSSL asks for a password, two times. AES needs a key of exactly 256 bits, but your password is just a word. So -pbkdf2 calculates the key from it, on purpose with thousands of steps. That makes it slow for somebody who tries many passwords.",
+   "code": [
+    "$ openssl enc -aes-256-cbc -pbkdf2 -in letter.txt -out letter.enc",
+    "| enter AES-256-CBC encryption password:",
+    "| Verifying - enter AES-256-CBC encryption password:"
+   ]
+  },
+  {
+   "title": "Look inside",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Salted__ and 8 random bytes",
+    "Then the ciphertext: full blocks of 16 bytes"
+   ],
+   "narration": "The letter has 29 bytes, and the encrypted file has 48. Where do the others come from? The file starts with the word Salted__, that is 8 bytes, and then comes the salt: 8 random bytes. They are mixed into the key, so the same password gives another key every time. Then comes the ciphertext. CBC works with blocks of 16 bytes, so 29 bytes are filled up to 32. Together: 8 + 8 + 32 = 48.",
+   "code": [
+    "$ xxd letter.enc",
+    "| 00000000: 5361 6c74 6564 5f5f ....  Salted__........"
+   ]
+  },
+  {
+   "title": "And back again",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "-d means decrypt",
+    "The same cipher, the same options"
+   ],
+   "narration": "To decrypt, use the same command with -d. In and out change places. You must use exactly the same cipher and the same options, because the file does not say how it was made. With a wrong password, you get the error \"bad decrypt\". OpenSSL notices that the filling at the end is wrong.",
+   "code": [
+    "$ openssl enc -d -aes-256-cbc -pbkdf2 -in letter.enc -out back.txt",
+    "$ cat back.txt",
+    "| Meet me at the library at 5."
+   ]
+  },
+  {
+   "title": "What is still missing",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Nobody notices a changed bit",
+    "So real programs use AES-GCM"
+   ],
+   "narration": "This way protects the secret, but it has no tag. If somebody changes a byte of the file, you may get wrong text back, and no clear warning. That is why real programs use AES-GCM, or an HMAC on top. The command enc can't do GCM. For your files, a tool like GPG is the better choice, because it does all of that for you. Here you see how the parts work."
+  },
+  {
+   "title": "Summary: a file encrypted with AES",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The command enc encrypts, and with minus d, it decrypts.",
+    "The option pbkdf2 makes a strong key from a password, slowly on purpose.",
+    "The random salt makes every file different.",
+    "There is no tag here, so nobody notices a change."
+   ],
+   "narration": "One command encrypts, the same with -d decrypts. The salt is as important as the cipher."
+  }
+ ],
+ "pause_question": {
+  "question": "You encrypt the same file twice with the same password. Are both results equal?",
+  "answer": "No. OpenSSL takes a new random salt each time, so the key is different, and so is every byte after it. Without the salt, everybody could see that both files are the same."
+ }
+}

@@ -1,0 +1,131 @@
+{
+ "topic": "Numbers for your report: measure with Wireshark",
+ "video_title": "Numbers for your report: measure with Wireshark",
+ "aliases": [
+  "wireshark statistics",
+  "round trip time in wireshark",
+  "throughput in wireshark",
+  "io graph",
+  "follow tcp stream",
+  "conversations",
+  "tcp stream graph",
+  "time reference",
+  "export packets"
+ ],
+ "chapter": 4,
+ "course": "Computer Networks Lab",
+ "map_id": "wireshark_measure",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "A picture is not a measurement",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "How long? How much? How fast?",
+    "Wireshark can calculate all three"
+   ],
+   "narration": "In your report, it isn't enough to say: it was fast. How long did the handshake take? How many bytes went over the line? How many of them were lost? You don't have to count the lines by hand. Wireshark has all these numbers already, and you only have to know where they are."
+  },
+  {
+   "title": "How long does one round trip take?",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "From SYN to SYN ACK",
+    "Ctrl and T: begin to count here"
+   ],
+   "narration": "The simplest measurement is in the handshake. Your SYN goes out, and the SYN ACK comes back. The time between them is one round trip. Click on the SYN, and press Ctrl and T. Now its time is zero, and all others count from there. At the SYN ACK, you read the round trip. In this example, it is about 31 thousandths of a second.",
+   "code": [
+    "| No.  Time      Info",
+    "| 12   *REF*     51514 → 443 [SYN]",
+    "| 13   0.031204  443 → 51514 [SYN, ACK]",
+    "| 14   0.031290  51514 → 443 [ACK]"
+   ]
+  },
+  {
+   "title": "How fast was the download?",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Statistics, Conversations, TCP",
+    "Bytes times 8, divided by the seconds"
+   ],
+   "narration": "Open the menu Statistics, and then Conversations. Every line is one connection, with its bytes and its duration. Now calculate. 1,250,000 bytes in 4 seconds: times 8, that is 10 million bits, divided by 4, so 2.5 megabits per second. Wireshark shows the same number in the column with bits per second. Calculate it once yourself, so you know what it means."
+  },
+  {
+   "title": "What was said?",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Right mouse button, Follow, TCP Stream",
+    "Red is you, blue is the server"
+   ],
+   "narration": "Sometimes you don't want packets, but the conversation. Click with the right button on any packet of the connection, and choose Follow, TCP Stream. All packets are put together, in the right order. What you sent is red, and what came back is blue. With HTTP, you can read everything. With HTTPS, you see only strange signs, and that is a result for your report, too."
+  },
+  {
+   "title": "One picture that shows it",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "I/O Graphs: how much per second",
+    "Filters for errors: tcp.analysis.retransmission"
+   ],
+   "narration": "Under Statistics, there are the I/O Graphs. They show how much came in every second. During a download, you see the line go up, just like in the lecture about congestion control. To find lost packets, use the filter tcp.analysis.retransmission. If it shows ten lines out of a thousand, one per cent was sent again."
+  },
+  {
+   "title": "In the lab, step by step",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "One download, five numbers"
+   ],
+   "narration": "What you should see: your own number and the one from Wireshark are almost the same. A small difference is normal, because Wireshark also counts the headers. Before you save a capture for somebody else, think about what is in it: with HTTP, it also contains your passwords.",
+   "steps": [
+    "Start a capture, load one large file, and stop the capture.",
+    "Find the handshake, and measure the round trip with Ctrl and T.",
+    "Read the bytes and the duration in Conversations, and calculate the speed yourself.",
+    "Count the packets that were sent again.",
+    "Save only this one connection, with Export Specified Packets, and hand it in with your report."
+   ]
+  },
+  {
+   "title": "Summary: measuring",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The round trip: from SYN to SYN ACK.",
+    "The speed: bytes times 8, divided by seconds.",
+    "Follow, TCP Stream shows the conversation.",
+    "The filter tcp.analysis.retransmission finds what was sent again."
+   ],
+   "narration": "A number with its unit is worth more than the word fast."
+  }
+ ],
+ "pause_question": {
+  "question": "A connection carried 3,000,000 bytes in 6 seconds. How fast was it, in megabits per second?",
+  "answer": "4 Mbps: 3,000,000 times 8 is 24,000,000 bits, divided by 6 seconds."
+ }
+}

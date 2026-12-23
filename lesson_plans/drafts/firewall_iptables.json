@@ -1,0 +1,149 @@
+{
+ "topic": "A stateful firewall with iptables",
+ "video_title": "A stateful firewall with iptables",
+ "aliases": [
+  "stateful firewall",
+  "iptables",
+  "packet filter",
+  "conntrack",
+  "input chain",
+  "stateless firewall",
+  "nftables",
+  "NES553 lab 2",
+  "security lab 2"
+ ],
+ "chapter": 1,
+ "course": "Network Security Lab",
+ "map_id": "firewall_iptables",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "What a firewall does",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "It looks at every packet",
+    "INPUT, OUTPUT, FORWARD",
+    "The first rule that fits decides"
+   ],
+   "narration": "A firewall stands at the door and looks at every packet: from where, to where, which port. On Linux it is part of the kernel, and you talk to it with the program iptables. The rules stand in three lists. INPUT is for packets to this computer, OUTPUT for packets from it, and FORWARD for packets that only pass through, as in a router. Every list is read from the top to the bottom, and the first rule that fits decides. If none fits, the policy of the list counts.",
+   "code": [
+    "$ sudo iptables -L -v -n"
+   ]
+  },
+  {
+   "title": "Without a memory, it is not safe",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The answer comes to a random port",
+    "A stateless firewall must leave thousands of ports open"
+   ],
+   "narration": "A simple firewall looks at each packet alone. Imagine that you want to surf, and let nobody in. Your browser asks a server, and the answer comes back to your port 51234, or any other one. So a stateless firewall has to let in everything that comes from port 443. But an attacker can also send from port 443. The firewall can't see the difference between an answer and an attack."
+  },
+  {
+   "title": "A stateful firewall remembers",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "NEW: somebody wants to begin",
+    "ESTABLISHED: it belongs to a known connection",
+    "RELATED: it has to do with one"
+   ],
+   "narration": "A stateful firewall keeps a table of all connections. When your browser sends the first SYN, it writes down both addresses and both ports. An answer that fits into this table is ESTABLISHED, and may come in. A packet from outside that fits nowhere is NEW. RELATED means that it belongs to a known one, like an error message of ICMP. So one rule for ESTABLISHED replaces thousands of open ports.",
+   "code": [
+    "$ sudo iptables -A INPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT"
+   ]
+  },
+  {
+   "title": "A complete set of rules",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Allow what is known, and the computer itself",
+    "Allow SSH, only from the lab",
+    "Write the rest down, and drop it"
+   ],
+   "narration": "Read it from the top to the bottom. Known connections may come in. The computer may talk to itself, over the card lo. New connections to port 22 are allowed, but only from the network of the lab. What is left is written into the log. And the policy DROP throws it away. Set the policy at the very end. If you do it first over SSH, you lock yourself out.",
+   "code": [
+    "$ sudo iptables -A INPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT",
+    "$ sudo iptables -A INPUT -i lo -j ACCEPT",
+    "$ sudo iptables -A INPUT -p tcp -s 192.168.1.0/24 --dport 22 -m conntrack --ctstate NEW -j ACCEPT",
+    "$ sudo iptables -A INPUT -j LOG --log-prefix \"blocked: \"",
+    "$ sudo iptables -P INPUT DROP"
+   ]
+  },
+  {
+   "title": "Test it from the other side",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "What should work, and what should not",
+    "The numbers in the list go up"
+   ],
+   "narration": "Always test from another computer, and test both: that SSH works, and that everything else doesn't. With -v, the list shows for each rule how many packets it has caught. So you see at once if a rule does anything at all. The order matters: a rule that stands behind a DROP is never reached. The rules are gone after a restart. To keep them, use iptables-save. On newer systems, the program nft does the same work.",
+   "code": [
+    "$ sudo iptables -L INPUT -v -n --line-numbers",
+    "$ sudo iptables-save > rules.txt"
+   ]
+  },
+  {
+   "title": "In the lab, step by step",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "First let yourself in, then close the door"
+   ],
+   "narration": "What you should see: SSH works, ping gets no answer, and the browser waits for a long time. Waiting means that the packet was thrown away without a word. If you use REJECT in place of DROP, the browser gives up at once. And if you set the policy before the rule for SSH, you lock yourself out. That's why you took the snapshot.",
+   "steps": [
+    "Take a snapshot. Look at the rules that are there, and write down the standard answer (the policy) of INPUT.",
+    "Add the two rules that everybody needs: old connections may go on, and the computer may talk to itself.",
+    "Add the rule for SSH from your own network.",
+    "Only now set the policy of INPUT to DROP.",
+    "Go to the second machine. Try ping, SSH and the web page, and write down what each one says.",
+    "Look at the counters in front of the rules. Which rule caught your ping?"
+   ],
+   "code": [
+    "$ sudo iptables -L INPUT -v -n --line-numbers"
+   ]
+  },
+  {
+   "title": "Summary: a stateful firewall",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The first rule that fits decides, and the policy is for the rest.",
+    "It remembers connections: NEW, ESTABLISHED, RELATED.",
+    "Allow a few things, and drop everything else.",
+    "Test from outside, and never lock yourself out."
+   ],
+   "narration": "The memory makes the difference: answers may come in, strangers may not."
+  }
+ ],
+ "pause_question": {
+  "question": "The first rule is DROP for all packets, and the second one allows SSH. Why does SSH not work?",
+  "answer": "The rules are read from the top. The first one fits every packet and throws it away, so the second one is never reached. Change the order."
+ }
+}

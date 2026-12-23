@@ -282,7 +282,7 @@
         "First column: 32 43 f6 a8",
         "2a = 0010 1010"
       ],
-      "narration": "Here is a real block. The plaintext is 32 43 f6 a8 88 5a 30 8d 31 31 98 2a e0 37 07 39. Each pair of hex digits is one byte. They fill the grid in column major order. So the first column is 32 43 f6 a8, and the second is 88 5a 30 8d. The key fills its own grid in the same way. Each hex digit stands for 4 bits, so 2a is the 8 bits 0010 1010."
+      "narration": "Here is a real block. The plaintext is 32 43 f6 a8 88 5a 30 8d 31 31 98 2a e0 37 07 34. Each pair of hex digits is one byte. They fill the grid in column major order. So the first column is 32 43 f6 a8, and the second is 88 5a 30 8d. The key fills its own grid in the same way. Each hex digit stands for 4 bits, so 2a is the 8 bits 0010 1010."
     },
     {
       "title": "Rounds and transformations",

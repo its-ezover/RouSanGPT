@@ -1,0 +1,2125 @@
+# link_layer_services/2 board | Service 1: framing and access
+box h .19 .14 330 110 | header | MAC addresses {"kind":"accent","hidden":true}
+box d .5 .14 640 110 | datagram | from the network layer
+box t .81 .14 330 110 | trailer | bits against errors {"kind":"accent","hidden":true}
+box c .5 .62 1100 110 | a shared medium | first ask: may I send now? {"kind":"warn","hidden":true}
+> What can a link do for you? The first service is framing. The datagram gets a header in front and a trailer at the end. Now it's a frame.
+light d @framing
+show h @header
+show t @trailer
+light h d t @frame
+> In the header stand MAC addresses: who sends it, and who should get it. Careful, a MAC address is not an IP address! It belongs to a network card.
+light h @header
+note h "not an IP address!" "warn" @Careful
+note h "of a network card" "good" @belongs
+> Sometimes many devices share one medium, as in WiFi. Then the link layer also decides when you may send. That is link access.
+note h "" @medium
+show c @medium
+light c @when
+## network | Service 2: reliable delivery
+node a laptop 0 .5 | laptop
+node r router .5 .5 | router
+node b server 1 .5 | server
+link a r | WiFi
+link r b | fiber
+> The second service is reliable delivery between two neighbours. You know how it works from chapter 3, for example with Go-Back-N.
+send a r "frame" @reliable
+send r a "ACK" {"kind":"ack"} @chapter
+> Fiber makes almost no errors, and some twisted pair cables, too. There you rarely need it. But WiFi makes many errors, so there it's useful.
+light r-b @Fiber
+note b "almost no errors" "good" @almost
+light a-r @WiFi
+note a "many errors" "bad" @many
+> But TCP already repairs errors from end to end. Why do it twice?
+light a b @TCP
+note b "" @twice
+note a "" @twice
+> Because one short link is quick. You send the frame again over this link, and not over the whole way.
+send a r "frame" {"lose":true} @Because
+send a r "again" @again
+note r "only this link" "good" @link#2
+
+# link_layer_services/3 network | Services 3 to 6
+node a laptop 0 .55 | sender
+node b laptop 1 .55 | receiver {"queue":5}
+link a b
+> Number three is flow control. The sender is fast, the receiver is slow, and its memory gets full. So a window size says how many frames may come.
+send a b "frame" {"count":3,"gap":0.4} @fast
+queue b 5 @memory
+note a "window: wait!" "warn" @window
+queue b 1 @many
+> Number four is error detection. A signal gets weaker on its way, and there is noise. So a 1 can turn into a 0.
+note a "" @error
+send a b "1011" @signal
+note b "1010 ?" "bad" @turn
+> The receiver notices that. It asks for the frame again, or it simply throws it away.
+send b a "again, please" {"kind":"ack"} @asks
+drop b "1010" @throws
+> Number five is error correction. That's even better: the receiver finds the wrong bit and repairs it alone. Nobody has to send anything again.
+note b "1010 → 1011" "good" @repairs
+light b @Nobody
+> And the last one: half-duplex or full-duplex. Half-duplex is like a walkie-talkie. Both sides can send, but not at the same time.
+note b "" @last
+light @like
+send a b "over!" @Both
+send b a "my turn" {"kind":"ack"} @not
+> Full-duplex is like a phone call. Both can send at once.
+send a b "bla bla" @phone
+send b a "bla bla" {"kind":"ack"} @phone
+
+# link_layer_services/4 board | Where does it live?
+box cpu .19 .14 560 120 | processor and memory | application, transport, network
+box nic .81 .14 560 120 | network card, NIC | link layer + physical layer {"kind":"accent"}
+box e .16 .5 480 100 | Ethernet card {"hidden":true}
+box w .5 .5 480 100 | 802.11 card (WiFi) {"hidden":true}
+box c .84 .5 480 100 | Ethernet chip {"hidden":true}
+box m .5 .82 1300 100 | hardware + software + firmware {"kind":"good","hidden":true}
+> Where does all of this happen? In every host, every router and every switch. The link layer lives in an adaptor. Its other name is NIC, network interface card.
+light cpu nic @host
+light nic @adaptor
+> It can be an Ethernet card, or an 802.11 card for WiFi. Often it's only a small chip on the main board.
+show e @Ethernet
+show w @WiFi
+show c @chip
+> The adaptor does two layers: the link layer and the physical layer. The bus of the computer, for example PCI, connects it with the processor and the memory.
+light nic @layers
+arrow cpu nic "bus: PCI" @bus
+light cpu nic @connects
+> So it's a mix of hardware, software and firmware. Why so much hardware? Because frames arrive very fast, and the work must be done at the speed of the cable.
+show m @mix
+light nic @hardware#2
+note nic "as fast as the cable" "good" @speed
+
+# error_detection/0 board | Extra bits that watch over the data
+box d .2 .1 560 110 | data D | what you want to send {"kind":"accent"}
+box e .2 .4 560 110 | EDC | extra bits, made from D {"kind":"warn","hidden":true}
+box r .8 .25 560 120 | receiver | does EDC still fit to D? {"hidden":true}
+box p .16 .8 480 100 | parity checks {"hidden":true}
+box s .5 .8 480 100 | checksums {"hidden":true}
+box c .84 .8 480 100 | CRC {"hidden":true}
+> On a cable, a 0 can turn into a 1. But the receiver sees only bits. How can it notice that one is wrong?
+light d @0
+note d "0 … or 1?" "bad" @notice
+> With a trick. You send the data D, and together with it a few extra bits. They're calculated from the data. Their name is EDC: error detection and correction.
+note d "" @trick
+light d @data
+show e @extra
+light e @EDC
+> The receiver calculates them again. If the two parts don't fit any more, something was changed on the way.
+show r @receiver
+arrow d r "" @calculates
+arrow e r "" @calculates+0.4
+note r "doesn't fit: error!" "bad" @changed
+> There are three ways to make these extra bits: parity checks, checksums, and cyclic redundancy checks, CRC for short.
+note r "" @three
+show p @parity
+show s @checksums
+show c @cyclic
+light p s c @CRC
+> None of them is 100 percent safe. With bad luck, both parts change, and they still fit. With more extra bits, that happens very rarely.
+light d e @percent
+note r "still fits, but wrong" "warn" @still
+light e @more
+note r "very rare" "good" @rarely
+
+# error_detection/2 table | CRC: the idea, with normal numbers
+columns you send | divided by 9 | left over
+cells 522 | 58 | 0
+cells 532 | 59 | 1
+> Ethernet uses something stronger than parity: CRC, the cyclic redundancy check. The idea works with normal numbers, too. We agree on this: whatever we send can be divided by 9.
+calc "CRC: stronger than parity" "good" @CRC
+calc "our rule: it can be divided by 9" "warn" @agree
+light 1 @divided
+> I want to send you 52. So I add one digit, a 2, and I send 522. That's 9 times 58, and nothing is left.
+calc "52 + one more digit → 522" "good" @add
+cell 1 1 @522
+cell 1 2 @58
+cell 1 3 @nothing
+mark 1 3 good @nothing+0.4
+> But 532 arrives. You divide it by 9, and 1 is left over. So you know that something went wrong.
+cell 2 1 @532
+cell 2 2 @divide
+cell 2 3 @left
+mark 2 3 bad @wrong
+## board | The same with bits
+box d .3 .12 760 110 | data D {"kind":"accent"}
+box r .74 .12 420 110 | R | r extra bits {"kind":"warn","hidden":true}
+box g .3 .5 760 110 | generator G | both sides know it: r + 1 bits {"kind":"good"}
+box x .74 .5 420 110 | XOR | never borrow {"hidden":true}
+box q .5 .82 1300 90 | D and R together can be divided by G {"hidden":true}
+> With bits, both sides know a fixed pattern, the generator G. It has r plus 1 bits.
+light g @generator
+light g d @bits#2
+> The sender adds r bits to the data. We call them R. They're chosen so that all of it together can be divided by G.
+show r @adds
+light d r @chosen
+show q @divided
+> And we subtract with XOR. Equal bits give 0, different bits give 1, and you never have to borrow. But how do you find R? With one division, and that comes next.
+show x @XOR
+light x @Equal
+light r @find
+light g d @division
+
+# error_detection/4 table | What the receiver sees
+columns what arrives | the rest | so
+cells 101110011 | 000 | all bits are right
+cells 101001011 | 111 | throw it away
+> Now the receiver has 101110011, and it knows the same generator, 1001. It divides with the same XOR steps. The rest is 0, so every bit is right.
+cell 1 1 @101110011
+calc "divide by 1001, with XOR" "warn" @divides
+cell 1 2 @rest
+cell 1 3 @right
+mark 1 2 good @right+0.4
+> But often a short disturbance hits the cable. It damages several bits that stand next to each other. That's called a burst.
+calc "3 bits in a row are wrong: a burst" "bad" @damages
+cell 2 1 @several
+mark 2 1 bad @burst
+> The receiver divides again, and now 111 is left. So it throws the frame away.
+cell 2 2 @divides
+mark 2 2 bad @left
+cell 2 3 @throws
+> A parity bit can miss such a burst. A CRC with r bits finds every burst of r bits or fewer. Here that is up to 3 bits.
+light 2 @miss
+calc "r bits find every burst of up to r bits" "good" @finds
+light 1 @Here
+> Ethernet uses 32 bits. So almost no error slips through.
+calc "Ethernet: CRC with 32 bits" "good" @32
+light 2 @almost
+
+# channel_partitioning/0 network | Two on a line, or everybody together
+node a laptop 0 .2 | your PC
+node s switch 1 .2 | switch
+node p laptop 0 .85 | old modem
+node i router 1 .85 | the provider
+link a s | Ethernet
+link p i | PPP, dial-up
+> There are two types of links. A point-to-point link joins exactly two devices. For example, a PC and its Ethernet switch.
+light a s a-s @exactly
+send a s "hello" @PC
+> Or a modem at home that calls the provider. This link uses PPP. Nobody else is on the line, so nobody can disturb you.
+light p i p-i @modem
+send p i "hello" @PPP
+send i p "hi" {"kind":"ack"} @Nobody
+## board | A broadcast link: shared by many
+box a .27 .1 720 110 | old Ethernet | one cable for all computers
+box b .73 .1 720 110 | cable network, HFC | all homes, on the way up
+box c .27 .4 720 110 | WiFi, 802.11 | shared radio
+box d .73 .4 720 110 | satellite | shared radio, too
+box e .5 .75 1100 110 | a party | everybody shares the same air {"kind":"warn","hidden":true}
+> The other type is a broadcast link: many devices share one wire, or the same air. Old Ethernet was like that, and so is a cable network on the way up.
+light a b c d @many
+light a @Old
+light b @cable
+> WiFi shares the radio, and so does a satellite.
+light c @WiFi
+light d @satellite
+> Think of a party. All of you share the same air. If two people shout at the same time, you understand nobody. So we need rules: who may speak, and when?
+show e @party
+light e @share
+note e "BLA! BLA!" "bad" @shout
+note e "who, and when?" "good" @rules
+
+# channel_partitioning/1 network | Rules without a boss
+node a laptop 0 .1 | A
+node b laptop 0 .9 | B
+node x router .5 .5 | the shared air
+node c laptop 1 .1 | C
+node d laptop 1 .9 | D
+link a x
+link b x
+link c x
+link d x
+> Here four devices share one channel. When two of them send at the same time, their signals disturb each other.
+send a x "from A" @two
+send b x "from B" @two
+note x "?!?" "bad" @disturb
+> A collision means: a node receives two or more signals at once. Usually, all of them are lost.
+drop x "A + B" @collision
+note x "all lost" "bad" @lost
+> So we need a multiple access protocol. It decides how the devices share the channel, and that means: when each one may send.
+note x "" @need
+light a b c d @devices
+light a a-x @when
+light b b-x @send
+> It's a distributed algorithm. There is no boss, so every device follows the rules by itself.
+light a b c d @distributed
+note a "my rules" "good" @every
+note d "my rules" "good" @rules
+> And there's a catch. If the devices want to talk about the channel, they must use this same channel. There is no second one for that.
+note a "" @catch
+note d "" @catch
+send a x "may I?" {"kind":"warn"} @talk
+broadcast x "may I?" {"except":"a","kind":"warn"} @same
+light x @second
+
+# channel_partitioning/2 table | The perfect protocol
+columns wish | what it means
+cells 1. one device sends | it gets the full rate R
+cells 2. M devices send | each gets R / M on average
+cells 3. decentralized | no boss, no common clock
+cells 4. simple | cheap and easy to build
+> Let's dream a little. What would the perfect protocol look like? Take a channel with a rate of R bits per second.
+calc "the channel: R bits per second" "good" @channel
+light 1 @R
+> First, if only one device wants to send, it gets everything: the full rate R.
+row 1 @one
+mark 1 2 good @full
+> Second, if M devices want to send, they share it fairly. On average, each gets R divided by M. With 4 devices and 100 megabits per second, that's 25 each.
+row 2 @fairly
+calc "100 Mbps / 4 = 25 Mbps" "good" @100
+mark 2 2 good @each#2
+> Third, it's fully decentralized. There's no boss, because if the boss breaks, nobody can talk any more. And nobody needs the same clock or the same slots.
+row 3 @decentralized
+mark 3 2 warn @breaks
+light 3 @clock
+> And fourth, it's simple. No real protocol can do all four perfectly. So let's see who comes close.
+row 4 @simple
+calc "nobody has all four" "bad" @real
+light 1 @close
+
+# channel_partitioning/3 board | Three families
+box m .5 .06 900 90 | MAC: medium access control {"kind":"accent"}
+box a .165 .36 520 120 | channel partitioning | cut it into pieces {"hidden":true}
+box b .5 .36 520 120 | random access | just try it {"hidden":true}
+box c .835 .36 520 120 | taking turns | one after the other {"hidden":true}
+box a1 .165 .74 520 110 | time, frequency, code {"hidden":true}
+box b1 .5 .74 520 110 | collisions: repair them {"hidden":true}
+box c1 .835 .74 520 110 | much to send? longer turn {"hidden":true}
+> These rules are called MAC protocols. Here MAC means medium access control. There are three big families.
+light m @MAC
+show a @three
+show b @three+0.3
+show c @three+0.6
+> Channel partitioning cuts the channel into small pieces: time slots, frequencies or codes. Each piece belongs to one device, and nobody else may use it.
+light a @cuts
+show a1 @time
+light a a1 @belongs
+> Random access doesn't cut anything. Collisions are allowed, and afterwards you repair the damage.
+light b @cut
+show b1 @Collisions
+light b b1 @repair
+> And with taking turns, one speaks after the other. If you have more to send, your turn can be longer.
+light c @turns
+show c1 @more
+light c c1 @longer
+> We begin with the first family.
+light a a1 @first
+
+# aloha/0 network | Just send!
+node a laptop 0 .1 | A
+node b laptop 0 .9 | B
+node x router .5 .5 | the shared air
+node c laptop 1 .5 | C
+link a x
+link b x
+link c x
+> The next family is more relaxed: random access. You have a packet? Then send it, with the full rate R of the channel. You don't ask anybody.
+light a @packet
+send a c "full rate R" @send
+> There's no plan and no agreement. So sometimes two start at once, and that's a collision.
+light a b @agreement
+send a x "from A" @start
+send b x "from B" @start
+note x "collision!" "bad" @collision
+## board | Two questions, many protocols
+box q1 .27 .1 720 110 | How do I notice a collision? {"kind":"warn","hidden":true}
+box q2 .73 .1 720 110 | How do I repair it? {"kind":"warn","hidden":true}
+box a .27 .42 640 100 | slotted ALOHA {"hidden":true}
+box b .73 .42 640 100 | ALOHA {"hidden":true}
+box c .165 .74 480 100 | CSMA {"hidden":true}
+box d .5 .74 480 100 | CSMA/CD {"hidden":true}
+box e .835 .74 480 100 | CSMA/CA {"hidden":true}
+> So every random access protocol must answer two questions. How do you notice a collision? And how do you repair it?
+show q1 @notice
+show q2 @repair
+> For the second one, you can wait a little and then send again.
+light q2 @second
+note q2 "wait, then again" "good" @wait
+> There are several answers. We begin with slotted ALOHA and ALOHA.
+note q2 "" @several
+show a @slotted
+show b @ALOHA#2
+light a b @ALOHA#2
+> Then come three protocols that listen first: CSMA, with CD for Ethernet, and with CA for WiFi.
+show c @CSMA
+show d @CD
+show e @CA
+light c d e @WiFi
+
+# aloha/2 table | Good and bad
+columns good | bad
+cells alone: the full rate | collisions waste slots
+cells almost no boss | empty slots, too
+cells simple | the whole slot is lost
+cells  | all clocks must agree
+> Do you like slotted ALOHA? Look at the good side first. If you're the only one, you can send in every slot, with the full rate.
+cell 1 1 @only
+mark 1 1 good @full
+> It's highly decentralized. Only the slots must begin at the same time everywhere. And it's very simple.
+cell 2 1 @decentralized
+light 2 @slots
+cell 3 1 @simple
+> Now the bad side. Every collision wastes a slot. And some slots stay empty, because by chance nobody tries.
+cell 1 2 @collision
+cell 2 2 @empty
+mark 2 2 bad @nobody
+> A node may even notice the collision early, long before its packet is finished. But the rest of this slot is lost anyway.
+light 3 @early
+cell 3 2 @rest
+mark 3 2 bad @lost
+> And all the clocks must show the same time. That needs extra work.
+cell 4 2 @clocks
+mark 4 2 warn @extra
+
+# aloha/3 table | How often does it work?
+columns the question | the chance
+cells one certain node has success | p · (1 - p)^(N-1)
+cells any node has success | N · p · (1 - p)^(N-1)
+cells the best p, and very many nodes | 1/e = 0.37
+> Let's put a number on it. The efficiency says how many slots carry a frame with success, over a long time.
+calc "efficiency = good slots / all slots" "good" @efficiency
+light 1 @success
+> There are N nodes, and all of them have a lot to send. In every slot, each one sends with the probability p.
+calc "N nodes, each sends with probability p" "warn" @nodes
+light 2 @probability
+> When does your frame get through? You send, and all the others are quiet. The others are N minus 1 nodes, and each one is quiet with 1 minus p.
+cell 1 1 @frame
+calc "you send: p. Each other one is quiet: 1 - p" "warn" @quiet
+cell 1 2 @minus
+> But any of the N nodes can be the lucky one. So we multiply by N.
+cell 2 1 @lucky
+cell 2 2 @multiply
+> Now we look for the best p, and we take more and more nodes. The result is 1 over e. Here e is Euler's number, about 2.718.
+cell 3 1 @best
+cell 3 2 @result
+calc "e = 2.71828 …" "good" @Euler's
+> 1 divided by 2.718 is 0.37. So even in the best case, only 37 percent of the time is useful!
+mark 3 2 bad @0.37
+calc "at best 37 % of the slots" "bad" @percent
+
+# aloha/4 table | Problem 8: where does 1/e come from?
+columns step | what you write
+cells the efficiency | E(p) = N p (1 - p)^(N-1)
+cells the derivative | N (1 - p)^(N-2) · ((1 - p) - p (N - 1))
+cells it must be 0 | 1 - p = p (N - 1)
+cells so the best p is | p* = 1/N
+cells put it in | E(p*) = (1 - 1/N)^(N-1)
+cells written differently | (1 - 1/N)^N / (1 - 1/N)
+cells N grows and grows | (1/e) / 1 = 1/e
+> Do you want to know where 1 over e comes from? It's problem 8 in your slides. Part a begins with the efficiency E of p.
+light 1 @problem
+row 1 @begins
+> To find the top of a curve, you take the derivative. At the top, it's 0.
+row 2 @derivative
+row 3 @top#2
+> And it becomes 0 only when 1 minus p is the same as p times N minus 1. So the best p is 1 over N.
+mark 3 2 warn @same
+row 4 @best
+mark 4 2 good @1#3
+> That makes sense. With 10 nodes, each one sends in 1 slot of 10. So on average, exactly 1 node tries.
+calc "10 nodes · 1/10 = 1 try in each slot" "good" @10
+light 4 @average
+> Part b: put this p into the formula. N times 1 over N is 1, so it disappears. Then we write the rest as a fraction.
+row 5 @put
+calc "N · 1/N = 1" "good" @disappears
+row 6 @fraction
+> Now let N grow. The part below goes to 1. The part above goes to 1 over e, and that is a famous limit. So the result is 1 over e.
+light 6 @below
+calc "(1 - 1/N)^N → 1/e" "good" @famous
+row 7 @result
+mark 7 2 good @e#2
+
+# aloha/5 network | The curve of slotted ALOHA
+set {"chart":{"values":[19,30,35,37,36,33,30,27],"labels":["0.25","0.5","0.75","1","1.25","1.5","1.75","2"],"title":"successful slots in percent, for the load G","unit":"load G","top":46,"wide":1440}}
+> Now as a picture. To the right goes the load G. That's N times p: how many nodes try in one slot, on average.
+chart 1 1 @load
+> The more they try, the more gets through. At a load of 1, slotted ALOHA reaches its top: 37 percent.
+chart 4 2.5 @more
+event 4 "the top: 37 %" "good" @top
+> After that, it goes down again. More nodes try at once, so there are more collisions, and fewer successes.
+chart 8 2.6 @down
+event 8 "too many try" "bad" @collisions
+## network | And without slots
+set {"chart":{"values":[15,18,17,14,10,7,5,4],"labels":["0.25","0.5","0.75","1","1.25","1.5","1.75","2"],"title":"successful frames in percent, for the load G","unit":"load G","top":46,"wide":1440}}
+> And this is pure ALOHA, the one without slots. You meet it in a moment. Its top is only 18 percent.
+chart 2 1.4 @pure
+event 2 "the top: 18 %" "warn" @18
+> And it comes much earlier, at half the load. Then it falls, nearly down to nothing.
+light @comes
+chart 8 1.3 @falls
+event 8 "almost nothing" "bad" @nothing
+
+# aloha/6 table | Side by side
+columns load G | slotted ALOHA | without slots
+cells 0.5 | 30 % | 18 %
+cells 1 | 37 % | 14 %
+cells 2 | 27 % | 4 %
+cells 3 | 15 % | 0.7 %
+> Your slides show the same thing a second time, as throughput. That means: how much really gets through. Let's read a few points.
+light 1 @throughput
+calc "throughput s, for the offered load G" "good" @really
+> At a load of 0.5, the version without slots has its best moment, with 18 percent. But slotted ALOHA already has 30.
+cell 1 1 @load
+cell 1 3 @best
+mark 1 3 warn @18
+cell 1 2 @30
+> At 1, slotted ALOHA is at its top. The other one is falling already.
+cell 2 1 @1
+cell 2 2 @top
+mark 2 2 good @top+0.4
+cell 2 3 @falling
+> With even more load, each extra frame makes it worse.
+row 3 @load
+row 4 @extra
+mark 4 3 bad @worse
+> So slots are better everywhere. All the clocks must be the same for that, but it's worth it.
+calc "slots win at every load" "good" @better
+light 2 @worth
+
+# aloha/8 table | What do two frame times cost?
+columns what must happen | the chance
+cells you send | p
+cells nobody in the time before you | (1 - p)^(N-1)
+cells nobody while you send | (1 - p)^(N-1)
+cells all three together | p · (1 - p)^(2(N-1))
+cells the best p, very many nodes | 1/(2e) = 0.18
+> What does this longer danger cost? Three things must be true now. First, you send.
+light 1 @longer
+row 1 @First
+> Second, nobody has started in the frame time before you. Third, nobody starts while you are sending.
+row 2 @Second
+row 3 @Third
+> Multiply all three. It's nearly the old formula, but the exponent has doubled: 2 times N minus 1.
+row 4 @Multiply
+mark 4 2 warn @doubled
+> Again you take the best p, and more and more nodes. The result is 1 over 2e, and that's 0.18.
+row 5 @best
+mark 5 2 bad @0.18
+> So pure ALOHA is only half as good as slotted ALOHA. 18 percent!
+calc "slotted: 37 %, pure: 18 %" "bad" @half
+
+# aloha/9 network | 10 nodes, with slots
+set {"chart":{"values":[17,31,39,35,27,12,4,1],"labels":["0.02","0.05","0.1","0.15","0.2","0.3","0.4","0.5"],"title":"efficiency in percent, for the probability p","unit":"p","bars":true,"top":54,"wide":1440}}
+> Let's try it with real numbers: 10 nodes. If p is very small, almost nobody dares to send. So many slots stay empty.
+chart 1 1 @small
+event 1 "too shy" "warn" @empty
+> The best p is 1 over 10, so 0.1. Then 39 percent of the slots work.
+chart 3 1.4 @best
+event 3 "the best p" "good" @39
+> And if everybody sends too often, there are only collisions. At p equals 0.5, 1 percent is left.
+chart 8 2.6 @often
+event 8 "crash!" "bad" @percent
+## network | 10 nodes, without slots
+set {"chart":{"values":[14,20,15,8,4,0.5],"labels":["0.02","0.05","0.1","0.15","0.2","0.3"],"title":"efficiency in percent, for the probability p","unit":"p","bars":true,"top":54,"wide":1440}}
+> And now without slots. The best p is smaller, about 0.05, and you get only 20 percent.
+chart 2 1.4 @smaller
+event 2 "the best p" "good" @20
+> Then it falls down very fast. With only 10 nodes, both numbers are a little better than 37 and 18 percent. Those are for very many nodes.
+chart 6 1.6 @falls
+event 6 "nothing left" "bad" @better
+
+# csma_cd/0 bus | First listen, then talk
+set {"stations":[["A",0],["B",0.3],["C",0.62],["D",1]],"cross":4}
+> ALOHA talks without listening. That's a bit rude, isn't it? So here comes a polite protocol: CSMA, carrier sense multiple access.
+talk A 1.6 @talks
+note A "BLA BLA!" "warn" @rude
+note A "" @polite
+note B "shh, I'm listening" "good" @sense
+> Before you send, you listen to the cable. Is it quiet? The slides call that idle. Then you send your whole frame.
+note B "quiet: go!" "good" @quiet
+talk B 4.5 @send#2
+> Is somebody talking already? Then the channel is busy, and you wait. That's called deferring.
+note B "" @talking
+note C "busy: I wait" "warn" @busy
+note D "busy: I wait" "warn" @deferring
+> It's the same with people: don't interrupt others! When it's quiet again, it's your turn.
+note D "" @people
+note C "now me!" "good" @quiet
+talk C 2 @turn
+
+# csma_cd/2 board | Talk and listen at the same time
+box s .2 .12 560 110 | what I send {"kind":"accent"}
+box m .8 .12 560 110 | what I hear on the cable {"kind":"accent"}
+box e .5 .46 900 100 | the same? Then all is fine {"kind":"good","hidden":true}
+box n .5 .8 900 100 | different? Collision: stop! {"kind":"bad","hidden":true}
+> With CSMA, both frames are broken, but both nodes talk on until the end. What a waste! CSMA/CD is smarter. CD means collision detection.
+light s @both
+note s "still talking …" "bad" @waste
+note s "" @smarter
+light s m @detection
+> You listen before you send, as always. But you also listen while you send. If somebody else starts, you stop at once, like a polite person.
+light m @listen
+light s m @while
+show n @stop
+light n @polite
+> On a cable, that's easy. You measure how strong the signal is, and compare it with your own one.
+arrow s m "compare" @measure
+show e @compare
+light e @own
+> If the two are different, somebody else is on the cable, too. So the collision is found quickly, and only a little time is lost.
+light n @different
+light s m n @found
+note m "stronger than mine!" "bad" @quickly
+## network | Without a cable, it's hard
+node a laptop 0 .5 | you
+node b laptop .3 .5 | near you
+node c laptop 1 .5 | far away
+link a b
+link b c
+> In a wireless network, it's difficult. Your own signal is very loud at your own antenna. The signals of the others arrive very weak.
+send a b "LOUD" {"kind":"warn"} @loud
+note a "my own voice" "warn" @antenna
+send c a "quiet …" {"kind":"ack"} @weak
+> It's like shouting: while you shout, you can't hear a whisper. So WiFi does it in another way.
+note a "WHAT? WHO?" "bad" @hear
+light c @whisper
+light a b c @WiFi
+
+# csma_cd/4 board | Five steps in the network card
+box a .16 .12 480 110 | 1. make a frame | from the datagram {"kind":"accent"}
+box b .5 .12 480 110 | 2. is it quiet? | busy: wait. Quiet: send {"hidden":true}
+box c .84 .12 480 110 | 3. all sent? Done! | no collision {"kind":"good","hidden":true}
+box d .5 .5 480 110 | 4. collision: stop! | and send a jam signal {"kind":"bad","hidden":true}
+box e .16 .5 480 110 | 5. wait a random time | binary backoff {"kind":"warn","hidden":true}
+> Now the real thing: Ethernet uses CSMA/CD, and it has five steps. One: the network card gets a datagram and makes a frame.
+light a @Ethernet
+note a "datagram → frame" "good" @One
+> Two: it listens. If the channel is quiet, it starts to send. If it's busy, it waits until it's quiet.
+note a "" @Two
+show b @Two
+arrow a b "" @Two
+light b @busy
+> Three: the whole frame is out, and nobody has disturbed it? Then it's done.
+show c @Three
+arrow b c "" @Three
+light c @done
+> Four: there's a collision? Then it stops, and sends a jam signal. That's a short noise, so that everybody notices it.
+show d @Four
+arrow b d "" @Four
+light d @stops
+note d "KRRRR!" "bad" @noise
+> Five: it waits for a random time, and goes back to step two. The name for that is binary exponential backoff.
+show e @Five
+note d "" @Five
+arrow d e "" @Five+0.3
+arrow e b "again" @back
+light e @backoff
+## table | How long does it wait?
+columns collision m | choose K from | the longest wait
+cells 1 | 0, 1 | 512 bit times
+cells 2 | 0 to 3 | 1536 bit times
+cells 3 | 0 to 7 | 3584 bit times
+cells m | 0 to 2^m - 1 | K · 512 bit times
+> After the first collision, it takes a random number K: 0 or 1. Then it waits K times 512 bit times.
+cell 1 1 @first
+cell 1 2 @random
+cell 1 3 @waits
+> After the second one, K is between 0 and 3. After the third one, between 0 and 7. In general, up to 2 to the m, minus 1.
+row 2 @second
+row 3 @third
+row 4 @general
+mark 4 2 warn @m
+> Why random? If both waited for the same time, they would collide again. And why more and more? Many collisions mean that many nodes want to send. So everybody waits a bit longer.
+light 1 @random
+calc "same waiting time = next collision" "bad" @same
+light 3 @more
+calc "more collisions → wait longer" "good" @longer
+
+# csma_cd/5 table | How good is CSMA/CD?
+columns t_prop / t_trans | efficiency
+cells 1 | 17 %
+cells 0.1 | 67 %
+cells 0.01 | 95 %
+cells almost 0 | almost 100 %
+> Two times decide how good it is. T prop is how long a signal needs between the two nodes that are farthest apart. T trans is how long you need to send the longest frame.
+calc "t_prop: the way through the cable" "warn" @prop
+light 1 @farthest
+calc "t_trans: the time to send the longest frame" "warn" @trans
+> The efficiency is 1, divided by 1 plus 5 times t prop over t trans.
+calc "efficiency = 1 / (1 + 5 · t_prop / t_trans)" "good" @divided
+> If both times are the same, you get only 17 percent. If t prop is 10 times smaller, it's 67 already. And 100 times smaller gives 95 percent.
+row 1 @same
+mark 1 2 bad @17
+row 2 @10
+row 3 @100
+mark 3 2 good @95
+> So when does it come near 100 percent? With a very short cable: then you notice a collision at once.
+row 4 @near
+calc "short cable: t_prop goes to 0" "good" @short
+> Or with very long frames: then the short collisions don't matter much.
+calc "long frames: t_trans goes to infinity" "good" @long
+light 4 @matter
+> So it's far better than ALOHA. And it's still simple, cheap and without a boss.
+calc "ALOHA: at best 37 %" "bad" @ALOHA
+light 3 @simple
+calc "simple, cheap, decentralized" "good" @cheap
+
+# taking_turns/0 network | The cable of your street
+node h server 0 .5 | headend
+node f router .34 .5 | hub
+node m router .64 .5 | amplifier
+node a laptop 1 0 | home 1
+node b laptop 1 .5 | home 2
+node c laptop 1 1 | home 3
+link h f | fiber
+link f m | coax
+link m a
+link m b
+link m c
+> Here's a shared channel that really exists: the cable network for TV and Internet. Its name is HFC, hybrid fiber-coaxial: first fiber, then coax.
+light h @TV
+light h-f @hybrid
+light f-m m-a m-b m-c @coax
+> The station of the company is called the headend. It sends TV and data over fiber to a hub, and from there over coax and amplifiers to the homes.
+light h @station
+send h f "TV + data" @fiber
+light m @amplifiers
+broadcast m "TV + data" {"except":"f"} @coax
+> Down to the homes there's only one sender. So nothing can collide.
+light h @one
+note h "only me" "good" @sender
+> But on the way up, all the homes share the same cable. If two of them send at once, their signals collide.
+note h "" @up
+light a b c m-a m-b m-c f-m @share
+send a m "photo" @two
+send c m "game" @two
+note m "collision!" "bad" @collide
+> And the noise of all the homes adds up on this way, like water in a funnel. So your slides show a small gate at each house. It opens only when this home really sends.
+note m "all the noise" "warn" @noise
+light a b c @funnel
+note b "gate closed" "bad" @gate
+note b "gate open" "good" @opens
+> So these homes need rules. A multiple access protocol must say who may send now.
+note m "" @rules
+send h b "you may!" {"kind":"warn"} @rules
+
+# taking_turns/1 table | Why a third family?
+columns family | few want to send | all want to send
+cells channel partitioning | bad: 1/N of the rate | good: fair, no waste
+cells random access | good: the full rate | bad: collisions
+cells taking turns | good | good
+> So far we have two families, and each one has a bad day. Channel partitioning is perfect when everybody has a lot to send.
+cell 1 1 @partitioning
+cell 1 3 @perfect
+mark 1 3 good @everybody
+> But when only one device wants something, it's bad. It waits for its slot, and gets only 1 over N of the rate.
+cell 1 2 @only
+light 1 @waits
+mark 1 2 bad @over
+> With random access, it's the other way round. If you're alone, you get the whole channel. If everybody sends, there are only collisions.
+cell 2 1 @random
+cell 2 2 @alone
+mark 2 2 good @whole
+cell 2 3 @everybody
+mark 2 3 bad @collisions
+> Can't we have both? That's the idea of taking turns: the best of both worlds. We look at two ways: polling, and passing a token.
+cell 3 1 @turns
+cell 3 2 @best
+cell 3 3 @worlds
+calc "1. polling     2. token passing" "good" @polling
+
+# taking_turns/4 board | What does a token look like?
+header {"high":100,"y":230}
+row | starting delimiter: 11 | access control: 10 | ending delimiter: 11
+row | start: 3 | access: 3 | control: 3 | to: 4 | from: 4 | data: 7 | check: 3 | end: 2 | status: 3
+> Token ring is a network that really works in this way. Its token is tiny: only 3 bytes. A start, an access control byte, and an end.
+field "starting delimiter" "1 byte: here it begins" @start
+field "access control" "1 byte: is this a token or a frame?" @access
+field "ending delimiter" "1 byte: here it ends" @end
+> A frame with data has more fields. One for control, then two addresses: to whom, and from whom.
+field control "frame control: what kind of frame is it?" @control
+field to "the address of the receiver" @whom
+field from "the address of the sender" @from
+> Then come the data, and a check sequence against errors. At the very end, the status says if the receiver has got it.
+field data "what you want to send" @data
+field check "finds errors, like a CRC" @check
+field status "has the receiver got it?" @status
+## board | Inside the access control byte
+header {"high":120,"y":300}
+row | priority: 10 | token: 7 | monitor: 7 | reservation: 10
+> Look inside the access control byte. Three bits are the priority, from 000 up to 111. 111 is the most important one.
+field priority "3 bits: 000 is the lowest, 111 the highest" @priority
+light priority @important
+> One bit says what it is. 0 means token, and 1 means a frame with data.
+field token "1 bit: 0 = token, 1 = frame with data" @0
+> The monitor bit finds frames that go round and round, because nobody takes them away.
+light monitor @monitor
+field monitor "1 bit: already seen? Take it away!" @round
+> And with the last three bits, you can reserve the next token, with a priority.
+field reservation "3 bits: the next token is for me, please" @reserve
+
+# taking_turns/5 table | All families in one picture
+columns family | protocols | used in
+cells channel partitioning | TDMA, FDMA, codes | time, frequency
+cells random access | ALOHA, slotted ALOHA, CSMA | the first networks
+cells … on a cable | CSMA/CD | Ethernet
+cells … in the air | CSMA/CA | 802.11 WiFi
+cells taking turns | polling, token | Bluetooth, FDDI, token ring
+> Let's put everything together. The first family cuts the channel: by time, by frequency, or by code.
+cell 1 1 @first
+cell 1 3 @time
+cell 1 2 @code
+> The second one is random access. It's dynamic: you send when you need it. ALOHA, slotted ALOHA and CSMA belong here.
+cell 2 1 @random
+light 2 @dynamic
+cell 2 2 @ALOHA
+cell 2 3 @belong
+> On a cable, it's easy to hear the others. So Ethernet uses CD: it detects collisions.
+row 3 @cable
+mark 3 3 good @Ethernet
+> In the air, that's hard. So WiFi uses CA, collision avoidance. It tries to have no collision at all.
+row 4 @air
+mark 4 2 warn @avoidance
+> And the third family takes turns. Either a central station asks everybody, or a token goes round. You find that in Bluetooth, FDDI and token ring.
+cell 5 1 @third
+cell 5 2 @central
+light 5 @token
+cell 5 3 @Bluetooth
+
+# mac_and_arp/1 terminal | Your own MAC address
+set {"title":"Command Prompt","prompt":"C:\\Users\\user>"}
+> You can see your own addresses. On Windows, type ipconfig /all. This is a computer at JUST, from your slides.
+type "ipconfig /all" @type
+out "Host Name . . . . . . . . : user-PC" @computer
+out "DNS Suffix Search List. . : just.edu.jo" @JUST
+> The name of the network card: Intel 82579LM Gigabit. And here is its physical address. That's only another name for the MAC address.
+out "Description . . . . . . . : Intel(R) 82579LM Gigabit" @Intel
+out "Physical Address. . . . . : 24-BE-05-08-32-0F" @physical
+mark 5 good @MAC
+note 5 "MAC address" "good" @MAC
+> Now the IP address and its subnet mask. DHCP is on, so this address came from the DHCP server.
+out "DHCP Enabled. . . . . . . : Yes" @IP
+out "IPv4 Address. . . . . . . : 10.242.231.131" @IP
+out "Subnet Mask . . . . . . . : 255.255.255.224" @mask
+out "DHCP Server . . . . . . . : 10.243.232.6" @server
+mark 9 warn @server
+> The default gateway is the first router on the way out. And two DNS servers are ready to help.
+out "Default Gateway . . . . . : 10.242.231.129" @gateway
+note 10 "first router" "warn" @router
+out "DNS Servers . . . . . . . : 10.242.18.12, 10.242.18.11" @DNS
+> See the difference? The network has given you the IP address. But the MAC address came together with the card.
+mark 7 warn @IP
+note 7 "from the network" "warn" @IP
+light 5 @MAC
+note 5 "came with the card" "good" @card
+
+# mac_and_arp/2 network | Each card has its own address
+node s switch .5 .5 | the LAN
+node a laptop 0 .1 | 1A-2F-BB-76-09-AD
+node b laptop 1 .1 | 71-65-F7-2B-08-53
+node c laptop 0 .95 | 58-23-D7-FA-20-B0
+node d laptop 1 .95 | 0C-C4-11-6F-E3-98
+link a s
+link b s
+link c s
+link d s
+> Here is a LAN. It can be with cables or wireless. Four computers are connected, and look at their names: every adapter has a different MAC address.
+light s @LAN
+light a @computers
+light a b @names
+light a b c d @every
+> Nowhere in the world should there be two cards with the same one. Why? Because a frame could not find the right card any more.
+send a d "to 0C-C4…" @same
+light d @find
+note d "that's me!" "good" @right
+> Now a small question: your laptop has a card for the cable, and one for WiFi. How many MAC addresses does it have?
+note d "" @small
+note a "cable" @cable
+note a "cable + WiFi" @WiFi
+> Two! The address belongs to the card, not to the computer.
+note a "2 cards, 2 addresses" "good" @Two
+light a @card
+
+# mac_and_arp/3 board | A number for life
+box i .17 .1 460 110 | IEEE | gives out the numbers {"kind":"accent"}
+box f .5 .1 460 110 | a company | buys a part of them {"hidden":true}
+box c .83 .1 460 110 | network card | gets its own number {"kind":"good","hidden":true}
+box m .25 .46 760 120 | MAC = national ID number | stays with you wherever you live {"hidden":true}
+box p .75 .46 760 120 | IP = postal address | changes when you move house {"hidden":true}
+box m2 .25 .8 760 90 | flat → you can take it with you {"kind":"good","hidden":true}
+box p2 .75 .8 760 90 | hierarchical → you can't {"kind":"bad","hidden":true}
+> How can every address be different? An organization takes care of that: IEEE. A company that makes cards must buy a part of the addresses.
+light i @organization
+show f @company
+arrow i f "" @buy
+> And then it gives another number to each card.
+show c @number
+arrow f c "" @number
+light c @card
+> Think of a MAC address as your national ID number. It stays the same, wherever you live. An IP address is like your postal address. You move, and it changes.
+show m @ID
+light m @stays
+show p @postal
+light p @changes
+> So MAC addresses are flat. Nothing in them says where you are. That makes them portable: put the card into another LAN, and it keeps its number.
+light m @flat
+show m2 @portable
+light m m2 @keeps
+> IP addresses are hierarchical. The first part belongs to your subnet. In another subnet, you need a new one. So they aren't portable.
+light p @hierarchical
+show p2 @subnet
+light p p2 @portable
+
+# mac_and_arp/5 terminal | A real ARP table
+set {"title":"Command Prompt","prompt":"C:\\Users\\user>"}
+> This is the PC of Dr. Rousan, in May 2021. First, the command arp -d should delete the ARP table. But it fails: you must be an administrator.
+type "arp -d" @command
+out "The ARP entry deletion failed: The requested operation requires elevation." @fails
+mark 2 bad @administrator
+> The command arp -a shows the table. On the left stand the IP addresses, and next to them the MAC addresses.
+type "arp -a" @command
+out "Interface: 192.168.1.27 --- 0xe" @table
+out "Internet Address    Physical Address     Type" @left
+> The first two lines are dynamic. ARP has learned them by asking: the router, and another device at home. After about 20 minutes, they are forgotten.
+out "192.168.1.1         2c-79-d7-ba-7c-a0    dynamic" @first
+out "192.168.1.33        ac-81-12-26-5f-17    dynamic" @first+0.4
+mark 6 good @router
+mark 7 good @device
+note 6 "20 minutes" "warn" @20
+> The other lines are static. They're fixed, and nobody has to ask. For example the broadcast address: it has only F's, and that means everybody.
+out "192.168.1.255       ff-ff-ff-ff-ff-ff    static" @static
+out "255.255.255.255     ff-ff-ff-ff-ff-ff    static" @fixed
+mark 8 warn @broadcast
+note 8 "everybody" "warn" @everybody
+> And these ones are for multicast groups. Their MAC addresses always begin with 01-00-5e.
+out "224.0.0.2           01-00-5e-00-00-02    static" @groups
+out "224.0.0.22          01-00-5e-00-00-16    static" @groups+0.4
+mark 10 warn @begin
+
+# mac_and_arp/7 timeline | ARP in five steps
+host laptop | Host A
+host laptop | Host B
+> Let's say it once more, in five steps. One: A has a datagram for B, with the address 137.196.7.14. But B's MAC address isn't in its table.
+note 0 "datagram for .14" @datagram
+note 0 "MAC of B ?" "warn" @table
+> Two: A sends an ARP query to everybody, with the IP address of B in it. All the computers in the LAN get it.
+gap 20
+send "ARP query: who is .14?" {"kind":"warn"} @query
+note 1 "everybody gets it" @All
+> Three: only B answers, with its own MAC address. This answer goes only to A. We call that unicast.
+send "my MAC: 58-23-D7-FA-20-B0" {"from":1,"to":0,"kind":"ack"} @answers
+note 1 "unicast: only to A" "good" @unicast
+> Four: A saves the pair in its ARP table. After some time, it's old and disappears. Information like that is called soft state: you must refresh it, or it's gone.
+note 0 "saved" "good" @saves
+gap 60 @old
+note 0 "old: deleted" "bad" @disappears
+note 0 "= soft state" "warn" @soft
+> Five: ARP is plug-and-play. The tables fill up by themselves. No administrator has to do anything.
+note 1 "plug and play" "good" @Five
+note 1 "no admin needed" "good" @administrator
+
+# routing_to_another_subnet/0 table | Four cards, eight addresses
+columns card | IP address | MAC address
+cells host A | 111.111.111.111 | 74-29-9C-E8-FF-55
+cells router R, left | 111.111.111.110 | E6-E9-00-17-BB-4B
+cells router R, right | 222.222.222.220 | 1A-23-F9-CD-06-9B
+cells host B | 222.222.222.222 | 49-BD-D2-C7-56-2A
+> ARP only works inside one LAN. But what if B lives in another subnet? Then the datagram must go through a router. Let's meet everybody first.
+calc "ARP: only inside one LAN" "warn" @LAN
+calc "A → router R → B" "good" @router
+light 1 @meet
+> Host A has the IP address 111.111.111.111, and its MAC address begins with 74. Host B has 222.222.222.222, and its MAC address begins with 49.
+cell 1 1 @Host
+cell 1 2 @IP
+cell 1 3 @74
+cell 4 1 @B
+cell 4 2 @222.222.222.222
+cell 4 3 @49
+> The router stands in both subnets. So it has two cards, with two IP addresses and two MAC addresses. The left one belongs to the subnet of A, the right one to the subnet of B.
+cell 2 1 @router
+cell 3 1 @both
+cell 2 2 @IP
+cell 3 2 @IP+0.3
+cell 2 3 @MAC
+cell 3 3 @MAC+0.3
+mark 2 2 good @left
+mark 3 2 warn @right
+## network | What A must know
+node a laptop 0 .45 | Host A
+node r router .5 .45 | router R
+node b laptop 1 .45 | Host B
+link a r | 111.111.111
+link r b | 222.222.222
+> What must A know before it starts? B's IP address, for example from DNS. The address of the router, and that came with DHCP.
+light a @know
+note a "B's IP: from DNS" "good" @DNS
+note a "R's IP: from DHCP" "good" @DHCP
+> And the MAC address of the router. A finds it with ARP, because the router is in its own LAN.
+send a r "ARP: your MAC?" {"kind":"warn"} @MAC
+send r a "E6-E9-00-17-BB-4B" {"kind":"ack"} @finds
+note a "R's MAC: from ARP" "good" @own
+> Now we can watch the addresses on two levels: IP on the datagram, and MAC on the frame.
+light a r b @two
+note a "IP: from A to B" @datagram
+note r "MAC: new on each link" "warn" @frame
+
+# ethernet/0 board | Why did Ethernet win?
+box a .27 .12 720 110 | the first popular LAN | everybody knew it {"hidden":true}
+box b .73 .12 720 110 | simple and cheap | more than its rivals {"hidden":true}
+box s1 .1 .5 260 100 | 10 Mbps {"kind":"accent","hidden":true}
+box s2 .3666 .5 260 100 | 100 Mbps {"kind":"accent","hidden":true}
+box s3 .6333 .5 260 100 | 1 Gbps {"kind":"accent","hidden":true}
+box s4 .9 .5 260 100 | 10 Gbps {"kind":"accent","hidden":true}
+box m .5 .82 1200 100 | today: 1 chip, many speeds {"kind":"good","hidden":true}
+> If you've ever plugged a cable into a computer, it was almost surely Ethernet. It dominates the LANs with cables. Why did it win?
+show a @cable
+note a "you know this one" "good" @surely
+note a "" @win
+> It was the first LAN that many people used. And it's simpler and cheaper than the others.
+light a @first
+show b @simpler
+light b @cheaper
+> Then came the race for speed, and Ethernet ran with it: from 10 megabits up to 10 gigabits per second.
+light @race
+show s1 @10
+show s2 @10+0.7
+arrow s1 s2 "" @10+0.7
+show s3 @10+1.4
+arrow s2 s3 "" @10+1.4
+show s4 @10#2
+arrow s3 s4 "" @10#2
+> Today, one single chip can do several speeds. The example in your slides is the Broadcom BCM5761.
+show m @chip
+light m @several
+note m "Broadcom BCM5761" @Broadcom
+> And it all began with a sketch that Bob Metcalfe drew by hand, in the 1970s.
+light a @sketch
+note a "Metcalfe's drawing" "good" @Metcalfe
+
+# ethernet/2 board | The old bus cables
+box pc .16 .12 460 110 | PC | with a network card
+box k .5 .12 420 110 | AUI cable | transceiver cable {"hidden":true}
+box t .84 .12 460 110 | transceiver | on a vampire tap {"kind":"warn","hidden":true}
+box c .5 .52 1500 90 | thick yellow coax cable: at most 500 meters {"kind":"accent"}
+box l .06 .52 130 104 | end {"kind":"bad","hidden":true}
+box r .94 .52 130 104 | end {"kind":"bad","hidden":true}
+> On the old bus, one coaxial cable went past all the computers. In 10Base5, it was thick and yellow, and at most 500 meters long.
+light c @coaxial
+note c "10Base5 = thick coax" @10Base5
+light pc c @long
+> To connect, you put a vampire tap on the cable. Yes, really! It bites into the cable. A transceiver sits on it.
+note c "" @connect
+show t @vampire
+arrow t c "" @bites
+light t c @transceiver
+> And from there, a cable with an AUI plug goes to the network card in the PC.
+show k @AUI
+arrow t k "" @AUI
+arrow k pc "" @card
+light pc k t @PC
+> Both ends of the bus need a terminator. Without it, the signals bounce back like an echo.
+show l r @terminator
+light l r @terminator
+note c "no echo" "good" @echo
+## table | What does the name tell you?
+columns part | means
+cells 10 | 10 Mbps
+cells Base | baseband: only one signal at a time
+cells 5 | up to 500 meters
+> The name tells you everything. 10 is the speed: 10 megabits per second. Base means baseband. And the 5 means 500 meters.
+row 1 @10
+row 2 @Base
+row 3 @5
+> Then there was 10Base2. Its cable was thinner, and it went directly from one computer to the next.
+light 3 @10Base2
+calc "10Base2: thinner coax, from PC to PC" "good" @thinner
+
+# ethernet/3 network | Today: a star
+node s switch .5 .5 | switch
+node a laptop 0 .14 | PC
+node b laptop 1 .14 | PC
+node c phone 0 .95 | IP phone
+node d server 1 .95 | camera
+link a s
+link b s | 1000 Mb/s
+link c s
+link d s
+> Today, Ethernet is a star. Every device has a cable of its own, and all the cables end in a switch.
+light a b c d @device
+light a-s b-s c-s d-s @cables
+light s @switch
+> The names still tell you the cable. 10BaseT: T for twisted pair. 100BaseFX: FX for fiber.
+note a "10BaseT: twisted pair" @twisted
+note b "100BaseFX: fiber" @fiber
+> A typical switch has 10 ports, and each one can do 1000 megabits per second. That's a gigabit.
+note a "" @typical
+note b "" @typical
+light s @ports
+send a b "1 Gbps" @1000
+> And look for the letters PoE: power over Ethernet. Then the cable also brings electricity. So your camera or your phone needs no extra power plug.
+note s "PoE" "good" @PoE
+send s d "power + data" {"kind":"warn"} @electricity
+send s c "power + data" {"kind":"warn"} @electricity
+light c d @plug
+
+# ethernet/5 board | What the card does with a frame
+box f .13 .12 400 110 | a frame arrives {"kind":"accent"}
+box q .47 .12 430 110 | is it for me? | my address, or broadcast {"hidden":true}
+box n .87 .12 400 110 | no: throw it away {"kind":"bad","hidden":true}
+box c .47 .47 430 110 | is the CRC right? {"hidden":true}
+box e .87 .47 400 110 | no: throw it away {"kind":"bad","hidden":true}
+box u .47 .82 700 90 | look at the type → IP {"kind":"good","hidden":true}
+> A frame arrives. Each address in it has 6 bytes. The card reads the destination first: is that me?
+light f @frame
+note f "6 bytes + 6 bytes" @bytes
+show q @destination
+arrow f q "" @destination
+> Is it my own address, or the broadcast address, as in an ARP query? Then I go on. All other frames are thrown away.
+note f "" @own
+light q @broadcast
+show n @other
+arrow q n "no" @thrown
+> Then comes the CRC. If it isn't right, there was an error, and the frame is dropped.
+show c @CRC
+arrow q c "" @CRC
+show e @error
+arrow c e "no" @dropped
+> The type field says who gets the data. Mostly it's IP. But there are others, for example Novell IPX and AppleTalk.
+show u @type
+arrow c u "" @type
+light u @IP
+light c u @AppleTalk
+
+# ethernet/6 timeline | No hello, and no ACK
+host laptop | Card A
+host switch | Switch
+host laptop | Card B
+> Ethernet is very simple. It's connectionless: card A never says hello first. It just sends.
+note 0 "no hello" "warn" @connectionless
+send "frame 1" {"from":0,"to":2} @sends
+> And it's unreliable. Card B never sends an ACK, and no NAK either. So A never knows if its frame has arrived.
+note 2 "no ACK" "warn" @ACK
+note 0 "arrived?" "warn" @knows
+> Look: frame 2 has an error on its way. It's thrown away, and nobody says a word.
+gap 20 @Look
+send "frame 2" {"from":0,"to":2,"lose":0.7} @2
+note 2 "silence" "bad" @nobody
+> Who brings it back? Only a higher layer, if the sender uses one, for example TCP. Otherwise the data is lost.
+gap 60 @Who
+send "TCP: frame 2 again" {"from":0,"to":2,"kind":"ack"} @TCP
+note 2 "OK" "good" @Otherwise
+> Is that bad? No! Errors on a cable are rare. If you checked every frame, it would cost more than it saves.
+note 0 "rare" "good" @rare
+> And if a cable is shared, Ethernet uses unslotted CSMA/CD, with binary backoff. You know that already.
+gap 60 @shared
+note 1 "CSMA/CD" @shared
+light 1 @backoff
+
+# ethernet/7 board | One family, many standards
+box f .5 .08 1500 110 | same MAC protocol, same frame format | the link layer {"kind":"good"}
+box s .5 .38 1500 100 | 2 Mbps · 10 Mbps · 100 Mbps · 1 Gbps · 10 Gbps · 40 Gbps {"hidden":true}
+box c .27 .68 720 110 | copper, twisted pair {"kind":"warn","hidden":true}
+box g .73 .68 720 110 | fiber {"kind":"accent","hidden":true}
+> There isn't only one Ethernet. There are many standards, and all of them are called 802.3. What do they have in common? The MAC protocol, and the format of the frame.
+light f @standards
+note f "802.3" "good" @802.3
+note f "" @common
+light f @format
+> What's different? First, the speed: from 2 megabits up to 40 gigabits per second.
+show s @speed
+light s @40
+> And second, the physical layer. Some use copper cables, others use fiber.
+show c @copper
+show g @fiber
+light c g @fiber
+> Copper has names like 100BASE-TX, T4 and T2. Fiber has FX, SX and BX. The 100 is the speed again.
+note c "100BASE-TX, -T4, -T2" "warn" @Copper
+note g "100BASE-FX, -SX, -BX" @Fiber
+light s @speed
+> And why is this so useful? The frame always looks the same. So it can go from a slow cable to a fast one, and nobody has to change it. That's why Ethernet could grow for so long.
+light f @useful
+light c g @slow
+light f s @grow
+
+# switches/0 network | What does the switch do?
+node s switch .5 .5 | switch
+node a laptop 0 .1 | A
+node b laptop 0 .95 | B
+node c laptop 1 .1 | C
+node d laptop 1 .95 | D
+link a s
+link b s
+link c s
+link d s
+> In the middle of the star sits the switch. It's a device of the link layer, and it isn't lazy. It takes a frame in, stores it, and then sends it on.
+light s @switch
+send a s "to C" @takes
+note s "stored" "good" @stores
+send s c "to C" @sends
+> It reads the MAC address on the frame. Then it sends the frame only to where it belongs. Sometimes that's one door, sometimes several.
+note s "for C? Door 3" @reads
+light s c c-s @belongs
+light c d c-s d-s @several
+> If there's a cable that is shared, the switch must be polite, too. It uses CSMA/CD there.
+note s "CSMA/CD" "warn" @polite
+light s d-s @shared
+> And it's transparent: the computers don't even know that a switch is there. A thinks it talks directly to C.
+note s "" @transparent
+light a b c d @computers
+note a "Hi C!" "good" @thinks
+send a c "Hi C!" @directly
+> It's plug-and-play, and it learns everything by itself. You put in the cables, and it works. No configuration!
+note a "" @plug-and-play
+light a-s b-s c-s d-s @cables
+note s "ready!" "good" @works
+
+# switches/1 board | A real switch from the front
+grid p .05 .12 .08 .2 116 104 | 1 3 5 7 9 11 13 15 17 19 21 | 2 4 6 8 10 12 14 16 18 20 22
+box u1 .96 .12 116 104 | up {"kind":"warn"}
+box u2 .96 .32 116 104 | up {"kind":"warn"}
+box m .27 .7 740 110 | Cisco Catalyst 2960-X | several of them in one tower {"hidden":true}
+box k .74 .7 740 110 | Catalyst 1000 Series | another one from your slides {"hidden":true}
+> What does such a thing look like? From the front, you mostly see ports: small holes for network cables, in long rows.
+light p1..p11 @front
+light p12..p22 @ports
+light p1..p22 @rows
+> In each port sits one computer, or another switch.
+light p1 @port
+note p1 "a PC" "good" @computer
+light p1 p16 @switch
+note p16 "another switch" "warn" @switch
+> At the side are a few special ones, the uplinks. They connect the switch with the rest of the network, and often they're faster.
+note p1 "" @special
+note p16 "" @special
+light u1 u2 @uplinks
+note u2 "faster" "good" @faster
+> The photos in your slides show the Cisco Catalyst 2960-X, several of them in one tower, and the Catalyst 1000 series.
+note u2 "" @photos
+show m @Cisco
+show k @1000
+light m k @series
+
+# switches/3 table | The memory of the switch
+columns MAC address | interface | time stamp
+cells A | 1 | 9:32
+cells A' | 4 | 9:33
+cells B' | 5 | 9:35
+> The switch has six doors, and it knows: A' is behind door 4, and B' is behind door 5. How does it know that?
+calc "A' → door 4     B' → door 5" "good" @behind
+light 2 @door#2
+calc "who told the switch?" "warn" @How
+> Each switch has a switch table. One entry has three things: the MAC address of a computer, the interface that leads to it, and a time stamp.
+cell 1 1 @address
+cell 1 2 @interface
+cell 1 3 @stamp
+row 2 @stamp+0.5
+row 3 @stamp+1
+> That looks like the table of a router! So is there a routing protocol, too, like OSPF?
+calc "like a routing table?" "warn" @router
+light 1 @protocol
+> No, nothing like that. No messages, no calculation. The switch fills its table all alone, and the trick is called self-learning.
+calc "no routing protocol" "bad" @No
+light 2 @calculation
+calc "self-learning!" "good" @self-learning
+
+# switches/4 terminal | Look into a real switch
+set {"title":"Cisco switch","prompt":"Switch#"}
+> On a Cisco switch, you can look at this table. The command is show mac-address-table. The switch has just started, so the table is empty.
+type "enable" "Switch>" @Cisco
+type "show mac-address-table" @command
+out "Vlan    Mac Address       Type        Ports" @started
+note 3 "empty!" "warn" @empty
+> Now the computers send some frames, and we look again. Suddenly the table is full. Cisco calls it the CAM table.
+type "show mac-address-table" @frames
+out "Vlan    Mac Address       Type        Ports" @again
+out "   1    0001.6462.12ce    DYNAMIC     Fa0/3" @full
+out "   1    0001.c965.b519    DYNAMIC     Gig0/1" @full+0.2
+out "   1    0007.ecdd.4128    DYNAMIC     Fa0/2" @full+0.4
+out "   1    0060.3e7d.d194    DYNAMIC     Gig0/1" @full+0.6
+out "   1    0090.2b22.9cc1    DYNAMIC     Gig0/1" @full+0.8
+out "   1    00e0.8fad.629a    DYNAMIC     Fa0/1" @full+1
+> Dynamic means: the switch has learned it alone. Three computers have a port of their own: Fa0/1, 2 and 3.
+light 5 @Dynamic
+mark 6 good @port
+mark 8 good @2
+mark 11 good @3
+> But look, three addresses are behind the same port, Gig0/1. Why? There is the cable to the other switch, and those computers sit behind it.
+mark 7 warn @three
+mark 9 warn @same
+mark 10 warn @same+0.3
+note 7 "the other switch" "warn" @cable
+> And how long does it remember? The aging time is 300 seconds. If a computer is silent for so long, the switch forgets it.
+clear @how
+type "show mac-address-table aging-time" @how+0.1
+out "Vlan    Aging Time" @aging
+out "   1    300" @300
+out "  13    300" @300+0.3
+out "  42    300" @300+0.6
+note 3 "5 minutes" "warn" @silent
+mark 3 bad @forgets
+
+# switches/6 board | What happens with each frame?
+box a .165 .1 520 110 | 1. learn | who sent it, and which door? {"kind":"accent"}
+box b .5 .1 520 110 | 2. look up | where is the receiver? {"hidden":true}
+box n .84 .1 480 110 | not in the table? {"hidden":true}
+box y .5 .44 520 100 | in the table? {"hidden":true}
+box f .84 .44 480 100 | flood: to all others {"kind":"warn","hidden":true}
+box s .25 .8 640 110 | same door as the sender | throw it away {"kind":"bad","hidden":true}
+box d .75 .8 640 110 | another door | send it only there {"kind":"good","hidden":true}
+> A frame comes in. What does the switch do? First, it learns: it writes down the MAC address of the sender, and the door where the frame came in.
+light a @frame
+note a "?" "" @do
+light @learns
+note a "A" "good" @MAC
+light a @sender
+note a "A: door 1" "good" @door
+> Second, it looks for the MAC address of the receiver in its table.
+note a "" @Second
+show b @looks
+arrow a b "" @looks
+light b @table
+> Is it there? Then there are two cases. If the receiver is behind the same door as the sender, the switch throws the frame away. The receiver has heard it already.
+show y @there
+arrow b y "" @there
+show s @same
+arrow y s "" @same
+light s @throws
+> If it's behind another door, the frame goes out only there.
+show d @another
+arrow y d "" @another
+light y d @only
+> And if the receiver isn't in the table? Then the switch floods: it sends the frame out of all doors, but not back to where it came from. One of them must be right.
+show n @receiver
+arrow b n "" @receiver
+show f @floods
+arrow n f "" @floods
+light n f @all
+note f "not back!" "bad" @back
+
+# switches/8 table | Three frames, one after the other
+columns frame | the switch learns | receiver known? | it goes out
+cells A → A' | A: door 1 | no | everywhere: flood
+cells A' → A | A': door 4 | yes: door 1 | only door 1
+cells A → A' | nothing new | yes: door 4 | only door 4
+> Now you're the switch! Your table is empty, and three frames come in. Each time: first learn the sender, then look for the receiver.
+calc "table: empty" "warn" @empty
+calc "1. learn     2. look up" "good" @learn
+> Frame one goes from A to A'. You learn: A is behind door 1. But A' isn't in your table. So you flood it.
+cell 1 1 @Frame
+cell 1 2 @learn
+calc "table: A = 1" "good" @door
+cell 1 3 @table
+cell 1 4 @flood
+mark 1 4 warn @flood+0.3
+> Frame two is the answer, from A' to A. You learn: A' is behind door 4. And you know A already. So it goes only to door 1.
+cell 2 1 @answer
+cell 2 2 @learn
+calc "table: A = 1, A' = 4" "good" @door
+cell 2 3 @already
+cell 2 4 @only
+mark 2 4 good @only+0.3
+> Frame three goes from A to A' again. Now you know both. It goes only to door 4, and nobody else hears it.
+cell 3 1 @three
+cell 3 2 @again
+cell 3 3 @both
+cell 3 4 @only
+mark 3 4 good @only+0.3
+> So only the very first frame was flooded. After that, everything is quiet.
+light 1 @first
+calc "1 flood, then never again" "good" @quiet
+
+# switches/10 network | Exercise: C writes to I
+node s4 switch .5 .12 | S4
+node s1 switch .14 .56 | S1
+node s2 switch .5 .56 | S2
+node s3 switch .86 .56 | S3
+node a laptop 0 1 | A
+node c laptop .22 1 | C
+node e laptop .5 1 | E
+node g laptop .78 1 | G
+node i laptop 1 1 | I
+link s4 s1
+link s4 s2
+link s4 s3
+link a s1
+link c s1
+link e s2
+link g s3
+link i s3
+> Now an exercise from your slides. Four switches, and all the tables are empty. C sends a frame to I, and then I answers. Who learns what?
+light s1 s2 s3 s4 @switches
+light c @sends
+light i @answers
+> C sends. S1 learns where C is. But it doesn't know I, so it floods the frame, also up to S4.
+light @sends
+send c s1 "to I" @sends
+note s1 "C!" "good" @learns
+broadcast s1 "to I" {"except":"c"} @floods
+> S4 learns that C is behind S1. It doesn't know I either, so it floods to S2 and S3.
+note s4 "C: S1" "good" @learns
+broadcast s4 "to I" {"except":"s1"} @floods
+> These two learn where C is, and they flood, too. And now the frame reaches I. All four switches know C.
+note s2 "C: S4" "good" @learn
+note s3 "C: S4" "good" @learn+0.3
+broadcast s2 "to I" {"except":"s4"} @flood
+broadcast s3 "to I" {"except":"s4"} @flood
+light i @reaches
+## network | And the answer
+node s4 switch .5 0 | S4
+node s1 switch .14 .48 | S1
+node s2 switch .5 .48 | S2
+node s3 switch .86 .48 | S3
+node a laptop 0 1 | A
+node c laptop .22 1 | C
+node e laptop .5 1 | E
+node g laptop .78 1 | G
+node i laptop 1 1 | I
+link s4 s1
+link s4 s2
+link s4 s3
+link a s1
+link c s1
+link e s2
+link g s3
+link i s3
+> Now I answers. S3 learns where I is. And it already knows the way to C, so the frame goes up on only one cable.
+send i s3 "to C" {"kind":"ack"} @answers
+note s3 "I!" "good" @learns
+send s3 s4 "to C" {"kind":"ack"} @only
+> S4 learns that I is behind S3, and passes it on to S1. S1 learns it, too, and gives the frame to C.
+note s4 "I: S3" "good" @learns
+send s4 s1 "to C" {"kind":"ack"} @passes
+note s1 "I: S4" "good" @learns#2
+send s1 c "to C" {"kind":"ack"} @gives
+> So S1, S3 and S4 know both now. But S2 knows only C. The answer has never passed there!
+light s1 s3 s4 @both
+light s2 @only
+note s2 "I ? never heard" "bad" @never
+
+# switches/11 network | The network of a company
+node x cloud 0 0 | outside
+node r router .3 0 | router
+node s switch .62 .06 | switch
+node s1 switch .3 .52 | switch 1
+node s2 switch .62 .52 | switch 2
+node m server 1 .06 | mail server
+node w server 1 .52 | web server
+node a laptop .12 1 | PC
+node b laptop .4 1 | PC
+node c laptop .62 1 | PC
+node d laptop .86 1 | PC
+link x r
+link r s
+link s s1
+link s s2
+link s m
+link s2 w
+link a s1
+link b s1
+link c s2
+link d s2
+> This is how it looks in a real organization. There are many computers, a mail server and a web server. Several switches connect them all.
+light a b c d @computers
+light m w @server
+light s s1 s2 @switches
+> All of this together is one IP subnet. Inside it, you need no router. The switches find the way with the MAC address.
+light a b c d m w s s1 s2 @subnet
+send a w "to MAC of w" {"time":0.7} @find
+> Only the way to the outside goes through the router. It works with IP addresses.
+light r x x-r r-s @outside
+send d x "to google.com" {"time":0.55,"kind":"second"} @router
+
+# switches/12 table | Switch or router?
+columns  | switch | router
+cells store and forward? | yes | yes
+cells layer | 2: link layer | 3: network layer
+cells reads | MAC address | IP address
+cells the table comes from | flooding and learning | routing algorithms
+cells setup | plug and play | needs configuration
+cells works | inside one network | between networks
+> Switch or router: what's the difference? Two things are the same. Both store a packet and then forward it, and both have a forwarding table.
+row 1 @store
+calc "both have a forwarding table" "good" @table
+> But a router is a device of the network layer, so it reads the IP address. A switch is a device of the link layer. It reads only the MAC address.
+cell 2 1 @layer
+cell 2 3 @layer
+cell 3 1 @reads
+cell 3 3 @IP
+cell 2 2 @link
+cell 3 2 @MAC
+> The tables are made differently, too. A router calculates its table with routing algorithms. A switch floods and learns.
+cell 4 1 @tables
+cell 4 3 @algorithms
+cell 4 2 @floods
+mark 4 2 good @learns
+> A switch works at once, without any setup. But it's only for the inside of one network.
+cell 5 1 @works
+cell 5 2 @setup
+cell 6 1 @only
+cell 6 2 @inside
+> A router needs some configuration. But it can connect different networks with each other, and that's how the Internet was born.
+cell 5 3 @configuration
+cell 6 3 @connect
+mark 6 3 good @Internet
+
+# vlans/0 network | One big network, three problems
+node s switch .5 .1 | main switch
+node c switch .14 .5 | Computer Sc.
+node e switch .5 .5 | Electrical E.
+node p switch .86 .5 | Computer E.
+node c1 laptop 0 1 | CS user
+node c2 laptop .24 1 | CS
+node e1 laptop .42 1 | EE
+node e2 laptop .62 1 | free desk
+node p1 laptop .8 1 | CE
+node p2 laptop 1 1 | CE
+link s c
+link s e
+link s p
+link c1 c
+link c2 c
+link e1 e
+link e2 e
+link p1 p
+link p2 p
+> A faculty has three departments: Computer Science, Electrical Engineering and Computer Engineering. Each one has a switch, and all are connected.
+light c c1 c2 @Science
+light e e1 e2 @Electrical
+light p p1 p2 @Engineering#2
+light s s-c s-e s-p @connected
+> Now somebody from Computer Science gets a desk in the Electrical Engineering building. But this person still wants to be in the network of CS. What now?
+light c1 @somebody
+note e2 "new desk" "warn" @desk
+light c e2 @CS
+note e2 "I'm CS!" "bad" @What
+> The second problem: it's one single broadcast domain. If one computer shouts, for example with ARP or DHCP, everybody must listen.
+note e2 "" @second
+send p2 p "ARP: who has …?" {"time":0.7} @shouts
+send p2 c1 "ARP" {"time":0.6} @example
+send p2 e1 "ARP" {"time":0.6} @ARP
+send p2 c2 "ARP" {"time":0.6} @DHCP
+> That's a waste of time, and it's bad for security and privacy, too. All departments hear the messages of the others.
+light c1 c2 e1 e2 p1 @waste
+note c1 "I hear all!" "bad" @privacy
+note e1 "me, too!" "bad" @hear
+> New cables for the whole building would help, but they're expensive. It's much easier with software: with virtual LANs.
+note c1 "" @cables
+note e1 "" @cables
+light s c e p @software
+note s "VLAN" "good" @virtual
+
+# vlans/2 network | Separated, but friends
+node r router .5 -.02 | router
+node s switch .5 .52 | switch
+node a laptop 0 .1 | EE, port 2
+node b laptop 0 .9 | EE, port 7
+node c laptop 1 .1 | CS, port 9
+node d laptop 1 .9 | CS, port 15
+link r s
+link a s
+link b s
+link c s
+link d s
+> What do you win with that? The traffic is isolated. A frame from ports 1 to 8 can only reach ports 1 to 8.
+light a b a-s b-s @isolated
+send a b "to all EE" @frame
+light c d @only
+note d "I hear nothing" "good" @reach
+> Sometimes ports aren't practical. Then you can also define a VLAN with the MAC addresses of the computers.
+note d "" @practical
+light a b c d @computers
+note a "or by my MAC" @MAC
+> The groups are dynamic. The administrator can give a port to another VLAN at any time, and nobody touches a cable.
+note a "" @dynamic
+light b b-s @port
+note b "now CS!" "warn" @another
+note b "no new cable" "good" @touches
+> But what if EE wants to send something to CS? This needs a router, as if they were two separate switches.
+note b "" @send
+send a r "to CS" {"time":0.8} @send
+send r c "to CS" {"time":0.8,"kind":"second"} @router
+light r @separate
+> In a shop, you often find both in one box: a switch with a router inside.
+light r s r-s @box
+note r "2 in 1" "good" @inside
+
+# vlans/4 board | What does the tag look like?
+header {"high":96,"y":220,"bits":64}
+row | preamble: 9 | destination: 9 | source: 8 | type: 6 | data: 16 | CRC: 6
+row | preamble: 9 | destination: 9 | source: 8 | tag: 10 | type: 6 | data: 16 | CRC: 6
+> Above, you see the normal Ethernet frame. Below is the frame with 802.1Q. It has something new: the tag, right behind the source address.
+light preamble destination source type data CRC @normal
+light tag @new
+field tag "4 extra bytes" @tag
+> The frame has changed. So the old CRC doesn't fit any more, and the switch must calculate it again.
+light @changed
+field CRC "calculated again" @CRC
+## board | Inside the tag
+header {"high":120,"y":300}
+row | protocol identifier: 14 | priority: 7 | VLAN ID: 11
+> The first 2 bytes are the tag protocol identifier. They always have the value 81-00. So the receiver knows at once: this is a frame of 802.1Q.
+field "protocol identifier" "2 bytes" @bytes
+field "protocol identifier" "2 bytes, always 0x8100" @value
+light "protocol identifier" @receiver
+field "protocol identifier" "0x8100: this is 802.1Q" @frame
+> The other 2 bytes are the control information. In there are 3 bits for the priority, like the type of service in IP.
+light priority "VLAN ID" @control
+field priority "3 bits, like the type of service in IP" @priority
+> And 12 bits hold the number of the VLAN. With 12 bits, you can count 4096 of them. That's enough for a very big university.
+field "VLAN ID" "12 bits: which VLAN?" @12
+field "VLAN ID" "2^12 = 4096 numbers" @4096
+
+# vlans/5 table | An example with Packet Tracer
+columns computer | IP address | VLAN | switch
+cells PC 1 | 192.168.1.2 | 2 | 1
+cells PC 2 | 192.168.1.3 | 2 | 1
+cells PC 3 | 192.168.1.4 | 3 | 1
+cells PC 4 | 192.168.1.6 | 3 | 2
+cells PC 5 | 192.168.1.7 | 3 | 2
+cells PC 6 | 192.168.1.8 | 2 | 2
+> Let's build it, with the program Cisco Packet Tracer. We have two switches, with three computers each.
+row 1 @build
+row 2 @build+0.5
+row 3 @build+1
+row 4 @switches
+row 5 @switches+0.5
+row 6 @switches+1
+> PC 1, 2 and 6 belong to VLAN 2. PC 3, 4 and 5 belong to VLAN 3. So each VLAN goes over both switches!
+mark 1 3 good @1
+mark 2 3 good @2
+mark 6 3 good @6
+mark 3 3 warn @3
+mark 4 3 warn @4
+mark 5 3 warn @5
+calc "each VLAN is on both switches" "good" @both
+## terminal | Switch 1
+set {"title":"Switch 1","prompt":"Switch1(config-if)#"}
+> On switch 1, port 2 gets VLAN 2. It's an access port: it belongs to one VLAN only, and the computer never sees a tag. Port 3 gets the same.
+type "interface fastEthernet 0/2" "Switch1(config)#" @port
+type "switchport mode access" @access
+type "switchport access vlan 2" @belongs
+note 3 "PC 1, and PC 2 on 0/3" "good" @same
+> Port 4 belongs to PC 3, so it gets VLAN 3.
+type "interface fastEthernet 0/4" "Switch1(config)#" @Port
+type "switchport mode access" @PC
+type "switchport access vlan 3" @gets
+note 6 "PC 3" "good" @3#2
+> Port 1 is the cable to switch 2. All VLANs must cross it, so it becomes a trunk. VLAN 2 to 4 are allowed on it.
+clear @Port
+type "interface fastEthernet 0/1" "Switch1(config)#" @Port+0.1
+type "switchport mode trunk" @trunk
+type "switchport nonegotiate" @trunk+1
+type "switchport trunk allowed vlan 2-4" @allowed
+> At the end, save everything. Otherwise it's gone after the next restart.
+type "copy running-config startup-config" "Switch1#" @save
+note 5 "saved" "good" @restart
+> Switch 2 works in the same way. For example, its port 2 gets VLAN 3.
+clear @Switch
+type "interface fastEthernet 0/2" "Switch2(config)#" @Switch+0.1
+type "switchport mode access" "Switch2(config-if)#" @way
+type "switchport access vlan 3" "Switch2(config-if)#" @port
+
+# mpls/0 board | Between two layers
+box n .27 .1 760 110 | layer 3: network | IP {"kind":"accent"}
+box m .27 .37 760 110 | layer 2.5 | MPLS {"kind":"warn","hidden":true}
+box l .27 .64 760 110 | layer 2: link | many technologies {"kind":"good"}
+box a .78 .04 560 88 | ATM {"hidden":true}
+box f .78 .24 560 88 | Frame Relay {"hidden":true}
+box s .78 .44 560 88 | SONET {"hidden":true}
+box e .78 .64 560 88 | Ethernet {"hidden":true}
+> MPLS means multiprotocol label switching. And it doesn't fit into any layer! It works between layer 2 and layer 3. So people call it a layer 2.5 protocol.
+light n l @layer
+show m @between
+light m @2.5
+> Below it, you can have very different technologies: ATM, the asynchronous transfer mode. Frame Relay. SONET, that's synchronous optical networking. Or simply Ethernet.
+light l @Below
+show a @ATM
+show f @Relay
+show s @SONET
+show e @Ethernet
+> Before MPLS, a provider needed one network for each kind of traffic. Now one network is enough for all of them.
+light a f s e @kind
+note m "one network for all" "good" @enough
+light m @all
+> MPLS is packet-switched, like IP. The new thing is a short label on each packet. Think of the sticker on your suitcase at the airport.
+note m "" @packet-switched
+light n m @IP
+note m "+ a short label" "good" @label
+
+# mpls/3 board | Where does the label sit?
+box p1 .16 .1 420 100 | PPP header
+box p2 .43 .1 380 100 | label {"kind":"warn","hidden":true}
+box p3 .76 .1 640 100 | packet of layer 2 or 3
+box m1 .16 .37 420 100 | MAC header
+box m2 .43 .37 380 100 | label {"kind":"warn","hidden":true}
+box m3 .76 .37 640 100 | packet of layer 2 or 3
+grid c .06 .66 .125 0 200 100 | GFC VPI VCI PTI CLP HEC DATA
+> The label sits in front of the packet. On SONET lines, it comes between the PPP header and the packet.
+show p2 @label
+light p1 p2 p3 @SONET
+> In a LAN, it comes between the MAC header and the packet. And there can be more than one label, like a stack of plates.
+show m2 @between
+light m1 m2 m3 @packet
+note m2 "1 or more" "good" @more
+> ATM has very small packets, called cells. There, the label takes the place of two fields, the VPI and the VCI. So the cell doesn't get longer.
+note m2 "" @cells
+light c1..c7 @cells
+light c2 c3 @two
+note c3 "= the label" "warn" @VCI
+## table | A real packet, caught with Wireshark
+columns field | value
+cells the packet | 46: a ping reply
+cells IP addresses | 192.168.1.1 → 192.168.4.1
+cells Ethernet type | 0x8847 = MPLS
+cells label | 19
+cells Exp | 0
+cells S | 1 = the last label
+cells TTL | 254
+> Your slides show a real one, caught with Wireshark. It's packet number 46, the answer to a ping, from 192.168.1.1 to 192.168.4.1.
+row 1 @46
+row 2 @from
+> The Ethernet type is 0x8847. That tells everybody: here comes MPLS.
+row 3 @type
+mark 3 2 warn @MPLS
+> Then the MPLS header: label 19, the experimental bits are 0, and the TTL is 254.
+row 4 @19
+row 5 @experimental
+row 7 @TTL
+> And S is 1. So this is the last label of the stack, and after it comes the IP header. Careful: one of your slides says it the other way round, but this packet shows how it really is.
+row 6 @S
+mark 6 2 good @last
+light 2 @header
+light 6 @slides
+calc "S = 1: no more labels" "good" @really
+
+# mpls/4 board | A router that reads labels
+box l .5 .06 1100 88 | LSR: label-switched router {"kind":"accent"}
+box m .25 .34 720 110 | MPLS table | which label? {"kind":"good"}
+box i .75 .34 720 110 | IP table | which address?
+box t .25 .74 720 110 | traffic engineering | two ways to the same place {"hidden":true}
+box b .75 .74 720 110 | backup path | calculated in advance {"kind":"warn","hidden":true}
+> A router that understands MPLS is called a label-switched router, LSR. It only looks at the label. It doesn't look at the IP address at all.
+light l @LSR
+light l m @label
+note i "not used here" "bad" @address
+> It has an extra table for that. The MPLS table is separate from the IP table.
+note i "" @extra
+light m @extra
+light m i @separate
+> So MPLS can decide in another way than IP. It can send two flows to the same destination on two different ways, because it also looks at who sends. That's traffic engineering.
+light m @decide
+show t @two
+light t @who
+light m t @engineering
+> And if a link breaks, a backup path is ready at once. It was calculated long before.
+show b @backup
+light b @calculated
+> That's good for phone calls over the Internet, Voice over IP. In a call, you don't want to wait until the routers have found a new way.
+note b "good for VoIP" "good" @phone
+light b @Voice
+light m b @wait
+light l b @found
+
+# mpls/7 network | How do the routers prepare the way?
+node r6 router 0 .1 | R6
+node r4 router .32 .5 | R4 (entry)
+node r3 router .68 .5 | R3
+node r1 router 1 .5 | R1
+node r2 router .68 1 | R2
+link r6 r4
+link r4 r3
+link r3 r1
+link r4 r2
+link r2 r1
+> How do the routers agree on such a way? First, they need information. So OSPF and IS-IS were extended. IS-IS means intermediate system to intermediate system.
+light r6 r4 r3 r1 r2 @routers
+broadcast r4 "OSPF +" @OSPF
+broadcast r1 "IS-IS +" @intermediate
+> Now their messages also say how fast a link is, and how much of it is already reserved.
+broadcast r3 "1 Gbps" @fast
+broadcast r3 "400 M reserved" {"kind":"warn"} @reserved
+> Then the entry router takes over. It uses the protocol RSVP-TE: resource reservation protocol, traffic engineering.
+light r4 @entry
+note r4 "RSVP-TE" "good" @RSVP-TE
+> It goes along the way, from router to router, and each one writes a line into its MPLS table.
+note r4 "" @along
+send r4 r3 "RSVP-TE" {"kind":"second"} @along
+note r3 "in 10, out 6" "good" @writes
+send r3 r1 "RSVP-TE" {"kind":"second"} @writes
+note r1 "in 6" "good" @table
+> Such a line says: this label comes in, that label goes out, over this interface. So the label changes at each hop. It only means something between two neighbours.
+light r3 @line
+send r4 r3 "10" {"kind":"warn"} @in
+send r3 r1 "6" {"kind":"warn"} @out
+light r4-r3 r3-r1 @neighbours
+
+# mpls/8 table | The tables on the way
+columns router | in | out | to | interface
+cells R4 | – | 10 | A | 0
+cells R4 | – | 8 | A | 1
+cells R4 | – | 12 | D | 0
+cells R3 | 10 | 6 | A | 1
+cells R3 | 12 | 9 | D | 0
+cells R2 | 8 | 6 | A | 0
+cells R1 | 6 | – | A | 0
+> Here are the tables from your slides, all in one. R4 is the entry. For A, it has two ways: out with label 10 on interface 0, or with label 8 on interface 1.
+light 1 @tables
+row 1 @10
+row 2 @8
+> Follow the first way. R3 gets label 10, and sends it out with label 6, on interface 1.
+fly 1 3 4 2 @gets
+cell 4 1 @gets
+cell 4 3 @6
+cell 4 4 @6
+cell 4 5 @interface
+> Now the second way. R2 gets label 8. It also sends it out with label 6, on interface 0.
+fly 2 3 6 2 @gets
+cell 6 1 @gets
+cell 6 3 @6
+cell 6 4 @6
+cell 6 5 @interface
+> Both ways end at R1. In comes 6, and there's no label for out. So R1 takes the label off, and A gets the normal packet.
+fly 4 3 7 2 @comes
+cell 7 1 @comes
+cell 7 3 @no
+cell 7 4 @no
+cell 7 5 @off
+mark 7 3 good @off
+> And for D? R4 puts on label 12, and R3 makes a 9 out of it, on interface 0.
+row 3 @12
+row 5 @R3
+mark 5 3 warn @9
+
+# mpls/9 network | From 18 to 16
+node a router 0 .5 | PE1
+node p router .5 .5 | P1
+node b router 1 .5 | next router
+link a p | Fa0/0
+link p b | Fa0/1
+> Now a real router. A packet with label 18 comes from PE1, and arrives at P1. P1 is a label-switched router.
+send a p "18 | packet" @18
+light p @P1#2
+note p "in: 18" "warn" @label-switched
+> It takes off the 18 and puts on its own label, 16. The slides also call the label a tag.
+note p "swap: 18 → 16" "good" @puts
+send p b "16 | packet" {"kind":"second"} @16
+light p b @tag
+## terminal | The table of P1
+set {"title":"Router P1","prompt":"P1#"}
+> And this is its table. You get it with show mpls forwarding-table.
+type "show mpls forwarding-table" @show
+out "Local  Outgoing   Prefix           Bytes   Outgoing   Next" @table
+out "tag    tag        or tunnel        tag sw. interface  hop" @table
+> Look at the line with 18. Out goes 16, over the interface Fa0/1, and the next hop is 10.1.1.6.
+out "16     Pop tag    10.0.0.101/32    1162    Fa0/0      10.1.1.2" @Look
+out "17     Pop tag    10.1.1.8/30      0       Fa0/0      10.1.1.2" @Look+0.2
+out "18     16         10.0.0.102/32    712     Fa0/1      10.1.1.6" @Look+0.4
+out "19     Pop tag    10.0.0.2/32      0       Fa0/1      10.1.1.6" @Look+0.6
+out "20     Pop tag    10.1.1.12/30     0       Fa0/1      10.1.1.6" @Look+0.8
+mark 6 good @16
+light 6 @next
+> In the other lines stands Pop tag. That means: take the label off, and send the packet on without one.
+mark 4 warn @Pop
+mark 5 warn @Pop+0.2
+mark 7 warn @Pop+0.4
+mark 8 warn @Pop+0.6
+light 4 @without
+
+# mpls/10 network | A network with six routers
+node a router .3 .1 | Pescara
+node b router .85 .1 | Pesaro
+node c router .3 .55 | Pauillac
+node d router .85 .55 | Pomerol
+node e router 0 .95 | Perugia
+node f router .575 .95 | Pulligny
+link a c
+link b d
+link c d
+link c e
+link c f
+link d f
+> One more example. This network has six routers, and somebody has given them beautiful names. We look at the table of Pomerol.
+light a b c d e f @six
+light d @Pomerol
+note d "my table?" "good" @table
+> Three routers are its direct neighbours: Pauillac, Pesaro and Pulligny. The two others, Pescara and Perugia, are behind Pauillac.
+note d "" @Three
+light c b f @neighbours
+light a e c @behind
+## terminal | The table of Pomerol
+set {"title":"Router Pomerol","prompt":"Pomerol#"}
+> A packet with label 18 is for 10.10.10.4. That's Pescara, two hops away. So it gets a new label, 21. And 22 becomes 16, for 10.10.10.5, that's Perugia.
+type "show mpls forwarding-table" @packet
+out "Local  Outgoing   Prefix           Interface" @18
+out "17     Pop tag    10.10.10.1/32    Se3/0" @18+0.2
+out "18     21         10.10.10.4/32    Se3/0" @18+0.4
+out "20     Pop tag    10.10.10.6/32    Se2/0" @18+0.6
+out "22     16         10.10.10.5/32    Se3/0" @18+0.8
+out "23     Pop tag    10.10.10.2/32    Se4/0" @18+1
+mark 4 good @new
+note 4 "Pescara" "good" @21
+mark 6 good @22
+note 6 "Perugia" "good" @Perugia
+> But label 17 is for 10.10.10.1, and that's Pauillac, right next door. There stands Pop tag.
+light 3 @17
+mark 3 warn @Pop
+note 3 "Pauillac" "warn" @next
+> Why? The next router is already the goal. A label wouldn't help it any more. So Pomerol takes it off, and saves the neighbour some work.
+light 3 @goal
+note 5 "Pesaro" "warn" @label
+note 7 "Pulligny" "warn" @label
+mark 5 warn @off
+mark 7 warn @off
+
+# mpls/11 network | Example 1: push, swap, pop
+node i router 0 .4 | ingress
+node m switch .42 .4 | core
+node e router .8 0 | egress
+node x router .8 .95 | 171.69
+node h server 1 .4 | 128.89.25.4
+link i m
+link m e
+link m x
+link e h
+> The first example shows the three actions with their short names: push, swap and pop. A packet for 128.89.25.4 comes to the first router, the ingress.
+light i m e @three
+light i @ingress
+note i "for 128.89.25.4" @packet
+> Its table says: label 20, on interface 1. So it puts the 20 on. That's a push.
+note i "push 20" "good" @puts
+send i m "20 | packet" @puts
+light i @push
+> The next one doesn't read the address any more. It sees the 20, and makes a 30 out of it, on interface 0. That's a swap.
+note i "" @next
+note m "swap: 20 → 30" "warn" @makes
+send m e "30 | packet" {"kind":"second"} @interface
+light m @swap
+> The last router is the egress. In its table, 30 has no new label. So it takes the label off: a pop. The packet looks like at the beginning.
+note m "" @last
+note e "pop 30" "bad" @off
+send e h "packet" {"kind":"ack"} @looks
+> For 171.69, it's the same. The label is 21 first, and then 36.
+note e "" @same
+send i m "21 | packet" {"kind":"warn"} @21
+send m x "36 | packet" {"kind":"warn"} @36
+light x @36
+
+# mpls/12 table | Example 2: one core node, many ways
+columns node | in label | in door | out door | out label
+cells ingress, for a | – | – | 1 | 4
+cells ingress, for b | – | – | 1 | 5
+cells core | 4 | 2 | 0 | 9
+cells core | 8 | 3 | 0 | 10
+cells core | 5 | 2 | 1 | 7
+cells egress | 9 | 1 | 0 | –
+> The second example is for reading at home. It's a picture with three tables, and here they are together. A packet for 128.89.25.4 comes to the ingress. It gives it label 4.
+calc "128.89.25.4 and 171.69.13.9" "good" @tables
+row 1 @ingress
+mark 1 5 good @4
+> The core node has a table with labels only. In comes 4, and out goes 9, through door 0.
+fly 1 5 3 2 @comes
+cell 3 1 @comes
+cell 3 3 @comes
+cell 3 4 @out
+cell 3 5 @9
+> At the egress, 9 comes in, and no label goes out. So the normal packet leaves for 128.89.
+fly 3 5 6 2 @comes
+cell 6 1 @egress
+cell 6 3 @egress
+cell 6 4 @no
+cell 6 5 @no
+mark 6 5 good @leaves
+> A packet for 171.69.13.9 gets label 5. In the core, it turns off to another door, with label 7.
+row 2 @5
+row 5 @core
+mark 5 4 warn @door
+> So one core node can carry very many ways. It tells them apart only by their labels. And the label can stand for a whole group of packets: the slides call it FEC, a forwarding equivalence class.
+row 4 @many
+light 3 @apart
+calc "FEC = packets with the same way" "good" @group
+
+# mpls/13 network | Example 3, step 1: who can reach what?
+node i router 0 .4 | ingress
+node m switch .42 .4 | middle
+node e router .85 0 | to 128.89
+node x router .85 .95 | to 171.69
+link i m
+link m e
+link m x
+> The third example builds everything from zero, in three steps. In step one, there are no labels yet. It's quite normal routing, with OSPF or EIGRP.
+light i m e x @builds
+note m "no labels yet" "warn" @labels
+light i-m m-e m-x @routing
+> The router on the right says: you can reach 128.89 through me! And the one below says it for 171.69.
+note m "" @right
+light @right
+send e m "128.89: via me" @reach
+send x m "171.69: via me" {"kind":"second"} @below
+> The middle one tells the next one: you can reach both through me.
+send m i "both: via me" {"kind":"warn"} @both
+note i "both: door 1" "good" @through
+> Now each table has addresses and doors. The columns for the labels are still empty. So remember: MPLS always begins with normal IP routing.
+note m "door 0 or door 1" "good" @doors
+note i "label: ?" "warn" @empty
+light i m e x @always
+
+# mpls/14 network | Example 3, step 2: hand out the labels
+node i router 0 .4 | ingress
+node m switch .42 .4 | middle
+node e router .85 0 | to 128.89
+node x router .85 .95 | to 171.69
+link i m
+link m e
+link m x
+> In step two, another protocol gives out the labels: LDP, the Label Distribution Protocol. And it works backwards, from the goal to the start.
+light i m e x @labels
+light e x @goal
+light i @start
+> The last router says: for 128.89, please use label 9. The one below says: for 171.69, use label 7.
+light @last
+send e m "128.89: use 9" @use
+send x m "171.69: use 7" {"kind":"second"} @use#2
+> The middle one chooses its own labels, and tells them to the ingress: 4 for 128.89, and 5 for 171.69.
+send m i "128.89: use 4" @tells
+send m i "171.69: use 5" {"kind":"second"} @5
+> So its table is complete. In 4, out 9. In 5, out 7.
+table m "middle" ["in","to","out"] [["4","128.89","9"],["5","171.69","7"]] @table
+mark m 0 @4
+mark m 1 @5
+> Why does the next router choose the label, and not the sender? Because the next router must recognize it when the packet comes. The slides call this downstream allocation.
+light m @choose
+light e x @recognize
+note e "I know my 9!" "good" @packet
+
+# mpls/15 network | Example 3, step 3: go!
+node i router 0 .4 | ingress
+node m switch .42 .4 | middle
+node e router .85 0 | egress
+node x router .85 .95 | to 171.69
+node h server 1 .45 | 128.89.25.4
+link i m
+link m e
+link m x
+link e h
+> In step three, the packets can drive. One for 128.89.25.4 arrives at the ingress. It's a normal IP packet.
+light i @arrives
+note i "for 128.89.25.4" @normal
+> The ingress looks up the address, only this one time. Then it sends the packet out with label 4.
+note i "128.89 → label 4" "good" @time
+send i m "4 | packet" @sends
+> The switch in the middle doesn't care about the address. It sees the 4 and writes a 9.
+note i "" @middle
+note m "4 → 9" "warn" @sees
+send m e "9 | packet" {"kind":"second"} @9
+> The egress knows label 9, and it has no label for out. So it takes it off, and the IP packet arrives.
+note m "" @knows
+note e "9 → no label" "good" @no
+send e h "packet" {"kind":"ack"} @takes
+> So the address was looked up only once, at the edge. In the middle, everything is quick.
+note e "" @once
+light i @once
+light m @quick
+
+# data_center_networks/0 board | A city full of computers
+box h .5 .06 1300 96 | 10,000s to 100,000s of computers, close together {"kind":"accent"}
+box a .165 .34 500 120 | shops | Amazon {"hidden":true}
+box b .5 .34 500 120 | videos and content | YouTube, Akamai, Apple … {"hidden":true}
+box c .835 .34 500 120 | search, data mining | Google {"hidden":true}
+box p .27 .74 720 110 | many programs | each one has masses of clients {"kind":"warn","hidden":true}
+box q .73 .74 720 110 | share the work | nobody may be a bottleneck {"kind":"good","hidden":true}
+> You search for something, or watch a video. Where does that happen? In a data center. That's a building with tens or hundreds of thousands of computers, very close together.
+light h @data
+note h "a whole city!" "good" @building
+note h "" @close
+> Who has one? Shops like Amazon. Companies with a lot of content, like YouTube, Akamai, Apple and Microsoft. And search engines like Google, which also do data mining.
+show a @Shops
+show b @content
+show c @search
+light c @mining
+> Microsoft even packs its computers into containers, each one 40 feet long, like on a ship. There are photos from Chicago in your slides.
+light h @containers
+note h "in 40-foot containers" "warn" @40
+> And what's difficult? Many programs run at the same time, and each of them has masses of clients.
+note h "" @difficult
+show p @programs
+light p @masses
+> So the work must be shared out well. No processor, no cable and no disk may be the one that holds all the others up.
+show q @shared
+light q @processor
+note q "no traffic jams!" "good" @holds
+
+# day_in_the_life/0 board | Everything together
+box a .2 .06 500 96 | application {"kind":"accent"}
+box t .2 .28 500 96 | transport {"kind":"good"}
+box n .2 .5 500 96 | network {"kind":"warn"}
+box l .2 .72 500 96 | link {"kind":"bad"}
+box q .7 .17 900 120 | a student opens www.google.com | that's all … {"hidden":true}
+box w .7 .56 900 120 | at least 5 protocols must work | in the right order {"kind":"accent","hidden":true}
+> You've done it! We've travelled down through all the layers: application, transport, network and link.
+light a @application
+light t @transport
+light n @network
+light l @link
+> But we've looked at each one alone. Now we put everything together, and we find all the protocols that take part.
+light a t @alone
+light a t n l @together
+> And we do that with a very simple story. A student comes to the university with a laptop, connects it, and opens www.google.com.
+show q @student
+light q @laptop
+note q "click!" "good" @opens
+> It sounds easy. But before you see the page, at least five protocols must do their job, one after the other. Do you know which ones?
+note q "" @easy
+show w @five
+light w @other
+note w "DHCP, … ?" "warn" @which
+
+# day_in_the_life/1 network | The four places
+node l laptop 0 .8 | student
+node s switch .22 .5 | the school
+node c cloud .55 .5 | Comcast
+node d server .55 .02 | DNS server
+node g cloud .82 .5 | Google
+node w server 1 .02 | web server
+link l s
+link s c
+link c d
+link c g
+link g w
+> Here's the map for our story. The laptop connects to the network of the school. Its addresses are 68.80.2.0/24.
+light l s l-s @laptop
+note s "68.80.2.0/24" "good" @addresses
+> The school belongs to a bigger network, the provider Comcast, with 68.80.0.0/13. The DNS server stands there, too.
+light s c s-c @Comcast
+note s "inside 68.80.0.0/13" "warn" @with
+light d c-d @DNS
+> Can you see it? /24 is longer than /13, so the school is a small part inside the big block of Comcast.
+light s @longer
+note s "/24 is inside /13" "good" @inside
+> The page is on a web server in Google's network, 64.233.160.0/19. This server has the address 64.233.169.105.
+note s "" @page
+light g w g-w @Google's
+note w "64.233.169.105" "good" @address
+> And the laptop? It knows nothing yet. No IP address, no router, no DNS server.
+note w "" @laptop
+light l @laptop
+note l "who am I?" "bad" @nothing
+
+# day_in_the_life/3 network | The answer: DHCP ACK
+node l laptop 0 .5 | laptop
+node s switch .4 .5 | switch
+node r router .85 .5 | router + DHCP
+link l s
+link s r
+> Let's look into this answer. It's called a DHCP ACK, and there are four things in it.
+light r @look
+note r "DHCP ACK" "good" @ACK
+> Your new IP address. The IP address of the first router. And the name and the IP address of the DNS server.
+note r "1. your IP address" @new
+note r "2. the first router" @router
+note r "3. DNS server: name" @name
+note r "4. DNS server: IP" @DNS
+> The router packs it: DHCP into UDP, UDP into IP, and IP into an Ethernet frame. Then the frame goes to the switch.
+note r "UDP" @UDP
+note r "IP" @IP
+note r "Ethernet frame" @Ethernet
+send r s "DHCP ACK" {"kind":"ack"} @goes
+> The switch knows the way already. It learned the laptop's door when the request came by.
+note r "" @knows
+note s "laptop: door 1" "good" @learned
+send s l "DHCP ACK" {"kind":"ack"} @request
+> The laptop unpacks everything again, up to DHCP. Now it has an IP address. It knows its first router, and the DNS server.
+note s "" @unpacks
+note l "IP address: yes" "good" @has
+note l "router: yes" "good" @router
+note l "DNS server: yes" "good" @DNS
+

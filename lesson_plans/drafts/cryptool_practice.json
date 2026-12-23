@@ -1,0 +1,109 @@
+{
+ "topic": "CrypTool: break the old ciphers",
+ "video_title": "CrypTool: break the old ciphers",
+ "aliases": [
+  "cryptool",
+  "cryptool online",
+  "frequency analysis tool",
+  "break caesar",
+  "break vigenere",
+  "avalanche in aes"
+ ],
+ "chapter": 40,
+ "course": "Cryptography",
+ "map_id": "cryptool_practice",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "What CrypTool is",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Free, made for learning",
+    "Online in the browser, or as a program"
+   ],
+   "narration": "CrypTool is a free collection of tools to play with ciphers. It is made for students. The easiest way is CrypTool-Online: open cryptool.org, choose CrypTool-Online, and pick a cipher. It runs in your browser, and there is nothing to install. For Windows there is also CrypTool 2, a program in which you connect small blocks: a text, a cipher, a key, and a result."
+  },
+  {
+   "title": "Break Caesar in one minute",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "25 keys: try them all",
+    "Or look for the most frequent letter"
+   ],
+   "narration": "Caesar has only 25 useful keys, so you could simply try them all. But there is a nicer way. In a long English text, about 13 of 100 letters are an E. So if the letter H is the most frequent one, H is probably the E. From E to H, it is three steps, and the key is 3.",
+   "steps": [
+    "Open the app Caesar / ROT13, and encrypt an English text with a key that a friend chooses.",
+    "Look for the most frequent letter in the result. In English, that is probably an E.",
+    "Count how far your letter is away from E. That is the key.",
+    "Check it: decrypt with this key. If it is wrong, try the letter for T or A."
+   ]
+  },
+  {
+   "title": "Why Vigenere is harder",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The letter counts become flat",
+    "First find the length of the key"
+   ],
+   "narration": "Now encrypt the same text with Vigenere, and look at the letter counts again. The high towers are gone, because an E becomes a different letter each time. But the key repeats. If the key has 5 letters, then the letters 1, 6, 11 and so on are all moved by the same amount. So you first find the length of the key, and then you break 5 small Caesar ciphers. CrypTool shows you both steps."
+  },
+  {
+   "title": "Watch AES mix",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Change one bit",
+    "After two rounds, everything is different"
+   ],
+   "narration": "Open the step-by-step app for AES. Enter a key and a text, and look at the 16 bytes after every round. Then change a single bit of the text, and compare. After the first round, only 4 bytes are different. After the second round, it is all 16. In the lecture this is called diffusion, and here you can see it with your own eyes."
+  },
+  {
+   "title": "RSA with small numbers",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "p = 7, q = 11, e = 17",
+    "n = 77, phi = 60, d = 53"
+   ],
+   "narration": "Take RSA with small primes, and let CrypTool check your calculation. With p = 7 and q = 11, n is 77, and phi of n is 6 times 10, so 60. Take e = 17. Then d is 53, because 17 times 53 is 901, and that is 1 more than 15 times 60. Encrypt the number 8, and you get 57. Decrypt 57, and 8 is back. Do it on paper first, then use the tool to check it."
+  },
+  {
+   "title": "Summary: CrypTool",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "CrypTool-Online runs in the browser, at cryptool.org.",
+    "Caesar: the most frequent letter is probably the E.",
+    "Vigenere: first the length of the key, then several Caesars.",
+    "One changed bit changes all of AES after two rounds."
+   ],
+   "narration": "With CrypTool you see what the lecture tells you. Calculate on paper first, and then check yourself with the tool."
+  }
+ ],
+ "pause_question": {
+  "question": "In a long ciphertext, made with Caesar from an English text, the most frequent letter is K. What is the key, probably?",
+  "answer": "6. The most frequent letter in English is E, and from E to K it is six steps: F, G, H, I, J, K."
+ }
+}

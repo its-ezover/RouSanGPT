@@ -1,0 +1,130 @@
+{
+ "topic": "VLANs on a switch",
+ "video_title": "VLANs on a switch",
+ "aliases": [
+  "vlan configuration",
+  "switchport access vlan",
+  "vlan in packet tracer",
+  "trunk port",
+  "dot1q",
+  "show vlan brief",
+  "interface range",
+  "NES413 lab 7",
+  "networks lab 7"
+ ],
+ "chapter": 3,
+ "course": "Computer Networks Lab",
+ "map_id": "packet_tracer_vlans",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "One switch, two networks",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "VLAN 10: students",
+    "VLAN 20: teachers"
+   ],
+   "narration": "All ports of a switch belong to one network, and everybody hears every broadcast. Now students and teachers should be apart, but we have only one switch. So we cut it into two virtual ones. Ports 1 to 5 go into VLAN 10, and ports 6 to 10 go into VLAN 20. Between them, there is no way, as if they were two different switches."
+  },
+  {
+   "title": "Make the VLANs",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "First the VLAN with its number and name",
+    "Then the ports"
+   ],
+   "narration": "First you make the VLANs, and you can give them a name. Then you choose the ports. With \"range\", you do several at once. The mode access means: a normal computer is connected here, and it belongs to one VLAN. The computer itself doesn't know anything about it.",
+   "code": [
+    "$ S1(config)# vlan 10",
+    "$ S1(config-vlan)# name STUDENTS",
+    "$ S1(config-vlan)# exit",
+    "$ S1(config)# interface range f0/1 - 5",
+    "$ S1(config-if-range)# switchport mode access",
+    "$ S1(config-if-range)# switchport access vlan 10"
+   ]
+  },
+  {
+   "title": "Check that they are apart",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "show vlan brief: which port is where?",
+    "Ping inside works, ping across doesn't"
+   ],
+   "narration": "Look at the list first: every port stands behind its VLAN. All others are still in VLAN 1. Then ping. Inside VLAN 10, it works. From VLAN 10 to VLAN 20, it doesn't, even if the addresses fit. In simulation mode, you see why: the ARP question is only sent to the ports of the same VLAN.",
+   "code": [
+    "$ S1# show vlan brief",
+    "| 10   STUDENTS   active   Fa0/1, Fa0/2, Fa0/3, Fa0/4, Fa0/5",
+    "| 20   TEACHERS   active   Fa0/6, Fa0/7, Fa0/8, Fa0/9, Fa0/10"
+   ]
+  },
+  {
+   "title": "One cable for all VLANs: the trunk",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Between two switches",
+    "Every frame gets a tag with its VLAN"
+   ],
+   "narration": "With a second switch in the next room, you would need one cable for every VLAN. A trunk does it with one. The switch puts a tag of 4 bytes into every frame, with the number of the VLAN inside. The other switch reads it, takes it off, and sends the frame only to the ports of this VLAN. That is the standard 802.1Q. Both switches must know the VLANs, so make them on both.",
+   "code": [
+    "$ S1(config)# interface g0/1",
+    "$ S1(config-if)# switchport mode trunk",
+    "$ S1# show interfaces trunk"
+   ]
+  },
+  {
+   "title": "In the lab, step by step",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "One switch becomes two"
+   ],
+   "narration": "What you should see: after step 2, a ping into the other VLAN fails, although both PCs are in the same IP network. The switch doesn't look at IP addresses at all. On the trunk, the frame has four bytes more, and on the way to the PC, they are gone again. Show both frames in your report.",
+   "steps": [
+    "Connect four PCs to one switch, all in the same network, and check every ping.",
+    "Make VLAN 10 and VLAN 20, and put two PCs into each.",
+    "Ping again. Which pings still work?",
+    "Add a second switch with the same VLANs, and make the cable between them a trunk.",
+    "Look at the tag in the simulation mode, on the cable between the switches."
+   ]
+  },
+  {
+   "title": "Summary: VLANs in Packet Tracer",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "A VLAN cuts one switch into several.",
+    "An access port belongs to one VLAN, and a trunk carries all of them.",
+    "show vlan brief shows which port is where.",
+    "From one VLAN to another, you need a router."
+   ],
+   "narration": "Two groups, one switch: VLANs keep them apart, and one trunk connects all switches."
+  }
+ ],
+ "pause_question": {
+  "question": "Two PCs are on the same switch, with the addresses 192.168.10.5 and 192.168.10.6, but ping fails. What is probably wrong?",
+  "answer": "They are in different VLANs. The switch sends the ARP question only to ports of the same VLAN. show vlan brief shows it."
+ }
+}

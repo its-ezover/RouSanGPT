@@ -1,0 +1,151 @@
+{
+ "topic": "A honeypot with Scapy",
+ "video_title": "A honeypot with Scapy",
+ "aliases": [
+  "honeypot",
+  "scapy",
+  "port scanner",
+  "yes man",
+  "yesman",
+  "syn scan",
+  "nmap",
+  "detect a scan",
+  "NES553 lab 6",
+  "security lab 6"
+ ],
+ "chapter": 3,
+ "course": "Network Security Lab",
+ "map_id": "honeypot_scapy",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "How a port scan works",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "SYN-ACK: open",
+    "RST: closed",
+    "Nothing: a firewall"
+   ],
+   "narration": "A burglar first looks at which windows are open. On a network, that is a port scan. A program sends a SYN to one port after the other. If a SYN-ACK comes back, a service listens there. If an RST comes back, the port is closed. If nothing comes back, there is probably a firewall. Administrators use the same method to find open ports in their own network. Only scan computers that belong to you, or in the lab."
+  },
+  {
+   "title": "The man who always says yes",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Every port answers: SYN-ACK",
+    "The scanner sees 65,535 open ports",
+    "And we see the scanner"
+   ],
+   "narration": "Now the trick of this lab. We build a computer that says yes to everything. For every SYN, it sends a SYN-ACK, no matter which port. The scanner gets a list with 65,535 open ports, and that is worth nothing. He doesn't know which one is real. And we get something, too: nobody has a reason to talk to this computer. So whoever knocks here is looking for something, and we have his address. That is called a honeypot."
+  },
+  {
+   "title": "Scapy: build packets in Python",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "One layer on top of the other: IP / TCP",
+    "Look at every field"
+   ],
+   "narration": "Scapy is a library for Python. You put a packet together from its layers, with a slash between them. What you don't fill in, Scapy fills in for you. With show, you see every field. In no other tool can you see so clearly what a header is. To send and to receive packets, it needs root rights.",
+   "code": [
+    "> from scapy.all import IP, TCP, sniff, send",
+    "> p = IP(dst=\"10.0.2.5\") / TCP(dport=80, flags=\"S\")",
+    "> p.show()"
+   ]
+  },
+  {
+   "title": "The honeypot, line by line",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "sniff: wait for SYNs",
+    "Turn around addresses and ports",
+    "ack = his number + 1"
+   ],
+   "narration": "The function sniff listens, and calls our function for every packet. If the flag S is set, we write down who it was, and which port he wanted. Then we build the answer. Sender and receiver change places, and so do the ports. The flags are S and A. And the acknowledgement number is his number plus 1, as in every handshake.",
+   "code": [
+    "| from scapy.all import IP, TCP, sniff, send",
+    "|",
+    "| def answer(p):",
+    "|     if p[TCP].flags == \"S\":",
+    "|         print(\"scan from\", p[IP].src, \"port\", p[TCP].dport)",
+    "|         ip = IP(src=p[IP].dst, dst=p[IP].src)",
+    "|         tcp = TCP(sport=p[TCP].dport, dport=p[TCP].sport,",
+    "|                   flags=\"SA\", seq=1000, ack=p[TCP].seq + 1)",
+    "|         send(ip / tcp, verbose=False)",
+    "|",
+    "| sniff(filter=\"tcp and dst host 10.0.2.5\", prn=answer)"
+   ]
+  },
+  {
+   "title": "The kernel wants to answer, too",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "No program on this port: the kernel sends an RST",
+    "So keep the RST inside"
+   ],
+   "narration": "If you try it like this, the scanner still sees closed ports. Why? Scapy works beside the kernel. The kernel gets the SYN as well, finds no program on this port, and sends an RST. So he gets two different answers. The solution is a rule of the firewall: don't let any RST out of this computer. Now only our SYN-ACK arrives. Use this rule only on the honeypot, and remove it afterwards.",
+   "code": [
+    "$ sudo iptables -A OUTPUT -p tcp --tcp-flags RST RST -j DROP"
+   ]
+  },
+  {
+   "title": "In the lab, step by step",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Set the trap, and walk into it yourself"
+   ],
+   "narration": "What you should see: for the scanner, every single port is open, and that is already a sign that something is wrong. A real computer never has that. Keep the trap away from your real machines. If somebody really gets in, he must not find a way on from there.",
+   "steps": [
+    "Choose an address in the lab network that no machine uses.",
+    "Write the program: it listens for SYN packets to this address, writes a line into a file, and answers with SYN and ACK.",
+    "Stop the kernel from answering with RST.",
+    "Scan the address from the second machine. How many ports are open?",
+    "Read your file: who came, when, and to which ports?",
+    "Let it run while you do something else. Does anybody come whom you didn't expect?"
+   ]
+  },
+  {
+   "title": "Summary: a honeypot",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "A scan sends SYNs, and reads the answers.",
+    "The honeypot answers yes on every port, so the scan is worth nothing.",
+    "Whoever knocks at this door is a suspect.",
+    "Scapy builds the answer: addresses and ports turned around, ack plus 1."
+   ],
+   "narration": "A computer that says yes to everybody tells a burglar nothing, and tells you everything about him."
+  }
+ ],
+ "pause_question": {
+  "question": "In your honeypot, why must the acknowledgement number be the sequence number of the SYN plus 1?",
+  "answer": "Because the SYN counts like one byte. The scanner expects exactly this number. With another one, the answer doesn't belong to his SYN, and he ignores it."
+ }
+}

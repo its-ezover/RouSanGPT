@@ -1,5 +1,6 @@
 import re
 import shutil
+import subprocess
 import tempfile
 import threading
 import time
@@ -11,11 +12,13 @@ from pathlib import Path
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 import agent
 import binaries
 import cancel
+import chapter_lessons
+import course_guide
 import formula_tools
 import gemini_client
 import gemini_models
@@ -23,12 +26,21 @@ import history_store
 import ingest_lib
 import recipes
 import knowledge
+import lesson_player
+import lesson_video
 import local_ai
+import natural_voice
+import own_lessons
+import past_exams
+import progress
 import providers
 import settings
+import stickers
 import slide_images
+import spoken
 import tts
 import video_tools
+import your_slides
 from app_paths import CODE_DIR, DATA_DIR, INSTALLED
 
 agent.disable_popups()          # the web page shows pictures and videos itself
@@ -69,7 +81,6 @@ STALE_WORKING = 6 * JOB_KEEP    # a "working" job older than this died with its 
 # Voices for "Listen" (tried in this order)
 VOICES_AR = ["ar-JO-SanaNeural", "ar-SA-ZariyahNeural", "ar-EG-SalmaNeural"]
 VOICES_EN = ["en-US-AvaMultilingualNeural", "en-US-AriaNeural"]
-ARABIC_LETTER = re.compile(r"[\u0600-\u06FF]")
 
 
 def get_session(chat_id):
@@ -142,6 +153,7 @@ class ChatRequest(BaseModel):
     message: str
     language: str = "auto"
     backend: str = "auto"          # "auto", "gemini", "groq", "local" (Ollama) or "lmstudio"
+    level: str = "normal"          # "new", "normal" or "exam" (tutor_rules.LEVELS)
 
 
 class FormulaToolRequest(BaseModel):
@@ -168,6 +180,7 @@ class RenameRequest(BaseModel):
 
 class SpeakRequest(BaseModel):
     text: str
+    piece: int = 0                # which piece of a long answer (see /api/speak)
 
 
 class KeyRequest(BaseModel):
@@ -186,7 +199,10 @@ class SettingsRequest(BaseModel):
     video_detail: str | None = None
     video_length: str | None = None
     captions: bool | None = None
-    notebook: bool | None = None
+    stickers: str | None = None
+    chat_packo: bool | None = None
+    voice: str | None = None
+    voice_name: str | None = None
     mascot: bool | None = None
     ask_before_video: bool | None = None
 
@@ -220,7 +236,7 @@ def status():
             "knowledge_files": sum(len(v) for k, v in agent.SOURCES.items() if k != "answers"),
             "has_key": bool(settings.api_key()),
             "default_language": s["default_language"], "default_backend": s["default_backend"],
-            "look": s["look"],
+            "look": s["look"], "stickers": s["stickers"], "chat_packo": s["chat_packo"] is not False,
             "local_running": running, "local_ready": running and local_ai.has_model(models, wanted),
             "local_installed": running or local_ai.is_installed(),
             "local_model": wanted,
@@ -292,7 +308,7 @@ def remove_chat(chat_id: str):
 
 # ---------- Asking the tutor ----------
 
-def run_job(job_id, chat_id, text, language, backend):
+def run_job(job_id, chat_id, text, language, backend, level="normal"):
     """Runs in the background so that long jobs (videos) cannot time out the page."""
     print(f"  (question received: {text[:60]!r}, language={language}, backend={backend})", flush=True)
     token = start_work(job_id)
@@ -305,10 +321,18 @@ def run_job(job_id, chat_id, text, language, backend):
                 job = jobs.get(job_id)
                 if job is not None:          # forgotten as stale while this thread still works
                     job["message"] = message
+
+        def write(so_far):                  # the answer while it is written
+            token.check()
+            with jobs_lock:
+                if job_id in jobs:
+                    jobs[job_id]["partial"] = so_far
         with session.lock:                  # one question at a time per chat
             token.check()
-            result = session.ask(text, language, backend, on_status=show)
+            result = session.ask(text, language, backend, on_status=show, level=level, on_text=write)
             keep_result(job_id)
+            if sticker := stickers.choose(text, result, history_store.get_messages(chat_id)):      # Packo, now and then
+                result = {**result, "sticker": sticker}
             title = history_store.add_exchange(chat_id, text, result)
             history_store.save_state(chat_id, session.state())
         print("  (answer ready)", flush=True)
@@ -339,7 +363,7 @@ def chat(req: ChatRequest):
     job_id = new_job()
     with jobs_lock:
         jobs[job_id].update(chat_id=req.chat_id, text=text)
-    threading.Thread(target=run_job, args=(job_id, req.chat_id, text, req.language, req.backend),
+    threading.Thread(target=run_job, args=(job_id, req.chat_id, text, req.language, req.backend, req.level),
                      daemon=True).start()
     return {"job_id": job_id}
 
@@ -442,10 +466,11 @@ def cancel_job(job_id: str):
 
 
 @app.get("/api/result/{job_id}")
-def result(job_id: str, wait: float = 0):
+def result(job_id: str, wait: float = 0, seen: int = 0):
     """The result of a background job. wait: seconds to wait for it to finish (at
     most 15) - the answer then arrives the moment it is ready, without asking again
-    and again."""
+    and again. seen: how many letters of the answer the page shows already: it gets
+    more of it as soon as there is more."""
     with jobs_lock:
         job = jobs.get(job_id)
     if job is None:
@@ -454,12 +479,12 @@ def result(job_id: str, wait: float = 0):
         # wait until the job is done, or its message changes (so "Gemini is busy,
         # retrying..." shows at once)
         message, until = job.get("message", ""), time.time() + min(wait, 15)
-        while time.time() < until and job.get("message", "") == message:
-            if job["event"].wait(min(0.5, max(0.0, until - time.time()))):
+        while time.time() < until and job.get("message", "") == message and len(job.get("partial", "")) == seen:
+            if job["event"].wait(min(0.15, max(0.0, until - time.time()))):
                 break
     if job["status"] == "working":
         return {"status": "working", "seconds": int(time.time() - job["started"]),
-                "message": job.get("message", "")}
+                "message": job.get("message", ""), "partial": job.get("partial", "")}
     with jobs_lock:
         jobs.pop(job_id, None)
     if job["status"] == "cancelled":
@@ -467,6 +492,216 @@ def result(job_id: str, wait: float = 0):
     if job["status"] == "error":
         return {"status": "error", "error": job["error"]}
     return {"status": "done", **job["result"]}
+
+
+# ---------- The course guide (course_guide.py, web/guide) ----------
+
+@app.get("/api/practice/{what}")
+def practice_round(what: str, count: int = 5, level: int = 0, name: str = ""):
+    found = course_guide.practice_round(what, max(1, min(count, 20)), max(0, min(level, 2)), name or None)
+    if found is None:
+        raise HTTPException(404, "There are no questions about this.")
+    return found
+
+
+class ProgressRequest(BaseModel):
+    topic: str
+    event: str
+
+
+@app.get("/api/guide")
+def guide():
+    return course_guide.overview()
+
+
+@app.get("/api/guide/{topic}")
+def guide_page(topic: str):
+    page = own_lessons.guide_page(topic) if topic.startswith(own_lessons.PREFIX) else course_guide.page(topic)
+    if page is None:
+        raise HTTPException(404, "This topic is not in the guide.")
+    return page
+
+
+@app.get("/api/guide/{topic}/picture/{index}")
+def guide_picture(topic: str, index: int):
+    path = course_guide.picture(topic, index)
+    if path is None:
+        raise HTTPException(404, "There is no such picture")
+    return FileResponse(path, media_type="image/png", headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/api/guide/{topic}/show/{index}")
+def guide_show(topic: str, index: int):
+    """The picture of a section, for an answer in the chat: {"film": ...} or {"image": its address}."""
+    found = course_guide.shown(topic, index)
+    if found is None:
+        raise HTTPException(404, "There is no such picture")
+    return found
+
+
+@app.get("/api/guide/{topic}/yours")
+def guide_your_slides(topic: str):
+    """The slides and pages of the student's own files about this topic."""
+    found = your_slides.about(topic)
+    if found is None:
+        raise HTTPException(404, "This topic is not in the guide.")
+    return {**found, "exam": past_exams.about(topic)}
+
+
+@app.get("/api/material-page")
+def material_page(file: str, number: int, exam: bool = True):
+    """The picture of one slide or page of the student's own files. exam: with what the past exams asked, highlighted."""
+    picture = past_exams.picture(file, number) if exam else your_slides.png(file, number)
+    if not picture:
+        raise HTTPException(404, "There is no picture of this page")
+    return Response(picture, media_type="image/png", headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/api/guide/{topic}/slide/{index}")
+def guide_slide(topic: str, index: int):
+    path = course_guide.slide(topic, index)
+    if path is None:
+        raise HTTPException(404, "There is no such slide")
+    return FileResponse(path, media_type="image/png", headers={"Cache-Control": "max-age=86400"})
+
+
+class TopicRequest(BaseModel):
+    text: str
+
+
+@app.post("/api/topic")
+def topic_of(req: TopicRequest):
+    """The course topic a question is about, or {}. When the AI cannot answer, the page offers its lesson."""
+    import topic_pack
+    entry = topic_pack.find(req.text[:500])
+    return {"id": entry["id"], "title": entry["title"]} if entry else {}
+
+
+@app.post("/api/progress")
+def note_progress(req: ProgressRequest):
+    if course_guide.course_map.by_id(req.topic) is None or req.event not in ("read", "lesson", "right", "wrong"):
+        raise HTTPException(400, "Unknown topic or event")
+    progress.note(req.topic, req.event)
+    return {"status": progress.status(req.topic)}
+
+
+@app.delete("/api/progress")
+def clear_progress():
+    progress.forget()
+    return {"ok": True}
+
+
+# ---------- Live lessons (lesson_player.py, web/player) ----------
+
+class SoundPart(BaseModel):
+    model_config = {"populate_by_name": True}
+    start: float = Field(alias="from")
+    to: float
+    file: str
+    shift: float
+
+
+class LessonVideoRequest(BaseModel):
+    topic: str
+    fps: int = 30
+    seconds: float
+    parts: list[SoundPart] = Field(default=[], max_length=3000)      # a whole chapter: the pieces of its recordings
+
+
+@app.get("/api/lessons")
+def lessons():
+    """The live lessons, for the home screen."""
+    return [lesson_player.card(t) for t in lesson_player.ids()]
+
+
+@app.get("/api/lesson/{topic}")
+def lesson(topic: str):
+    found = lesson_player.ready(topic)
+    if found is None:
+        raise HTTPException(404, "There is no live lesson about this yet.")
+    return found
+
+
+@app.get("/api/own-lessons")
+def own_lesson_list():
+    """The lessons that the AI made on request (own_lessons.py)."""
+    return own_lessons.every()
+
+
+@app.delete("/api/own-lessons/{topic}")
+def forget_own_lesson(topic: str):
+    own_lessons.forget(topic)
+    return {"ok": True}
+
+
+@app.get("/api/chapter-lesson/{course}-{number}")
+def chapter_lesson(course: str, number: int):
+    """A whole chapter: the pieces that the page plays as one long lesson (web/player/chapter.js)."""
+    found = chapter_lessons.chapter(course, number)
+    if found is None:
+        raise HTTPException(404, "There is no such chapter.")
+    return found
+
+
+@app.get("/api/full-lesson/{topic}")
+def full_lesson(topic: str):
+    """One topic with everything that belongs to it."""
+    found = chapter_lessons.full(topic)
+    if found is None:
+        raise HTTPException(404, "There is no lesson about this yet.")
+    return found
+
+
+@app.get("/api/lesson-voice/{name}")
+def lesson_voice(name: str):
+    path = lesson_player.voice_file(name)
+    if path is None:
+        raise HTTPException(404, "There is no such sound")
+    return FileResponse(path, media_type="audio/ogg", headers={"Cache-Control": "no-cache"})
+
+
+@app.post("/api/lesson-video/start")
+def start_lesson_video(req: LessonVideoRequest):
+    """Save a lesson as an MP4: the page then sends its pictures (lesson_video.py)."""
+    if not (10 <= req.fps <= 60 and 0 < req.seconds < 7200):
+        raise HTTPException(400, "That video cannot be made")
+    try:
+        return {"id": lesson_video.Export(req.topic, req.fps, req.seconds, [p.model_dump(by_alias=True) for p in req.parts]).id}
+    except (ValueError, binaries.ToolMissing) as e:
+        raise HTTPException(400, str(e))
+
+
+@app.post("/api/lesson-video/{job_id}")
+def add_lesson_pictures(job_id: str, frames: list[UploadFile] = File(...)):
+    job = lesson_video.find(job_id)
+    if job is None:
+        raise HTTPException(404, "This video is no longer being made")
+    try:
+        job.add([f.file.read() for f in frames])
+    except (ValueError, OSError) as e:
+        lesson_video.drop(job_id)
+        raise HTTPException(400, str(e))
+    return {"ok": True}
+
+
+@app.post("/api/lesson-video/{job_id}/finish")
+def finish_lesson_video(job_id: str):
+    job = lesson_video.find(job_id)
+    if job is None:
+        raise HTTPException(404, "This video is no longer being made")
+    try:
+        name = job.finish()
+    except (RuntimeError, OSError, subprocess.TimeoutExpired) as e:
+        raise HTTPException(500, str(e)[:200])
+    finally:
+        lesson_video.drop(job_id)
+    return {"url": f"/files/videos/{name}", "name": name}
+
+
+@app.delete("/api/lesson-video/{job_id}")
+def stop_lesson_video(job_id: str):
+    lesson_video.drop(job_id)
+    return {"ok": True}
 
 
 # ---------- Course materials ----------
@@ -495,7 +730,21 @@ ingesting = Counter()                   # files being added right now (never qui
 
 @app.get("/api/materials")
 def list_materials():
-    return knowledge.materials()
+    return [{**m, "exam": past_exams.is_exam(m["name"])} for m in knowledge.materials()]
+
+
+class ExamMark(BaseModel):
+    name: str
+    exam: bool
+
+
+@app.post("/api/materials/exam")
+def mark_exam(mark: ExamMark):
+    """The student says that a file is a past exam, or that it is not."""
+    if not any(m["name"] == mark.name for m in knowledge.materials()):
+        raise HTTPException(404, "There is no such file")
+    past_exams.mark(mark.name, mark.exam)
+    return {"exam": past_exams.is_exam(mark.name)}
 
 
 def run_ingest(job_id, path):
@@ -640,36 +889,53 @@ def transcribe_audio(audio: UploadFile = File(...), language: str = Form("auto")
     return {"text": text}
 
 
-def clean_for_speech(text):
-    """Remove the formatting symbols so the voice does not read them out."""
-    text = re.sub(r"```.*?```", " ", text, flags=re.S)
-    text = re.sub(r"https?://\S+", " ", text)
-    # math, read the way it is said: 2^k * q -> 2 to the power k times q
-    text = re.sub(r"(?<=[\w)])(?: \* |\*)(?=[\w(])", " times ", text)
-    text = re.sub(r"\^", " to the power ", text)
-    text = text.replace("->", " to ")
-    text = re.sub(r"[*_`#>|]", "", text)
-    # emojis are for the eyes: a voice would read them out as words ("light bulb")
-    text = re.sub("[\U0001F000-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF\uFE0F\u200D]", "", text)
-    text = re.sub(r"^\s*[-\u2022]\s+", "", text, flags=re.M)
-    return re.sub(r"\s+", " ", text).strip()[:1500]
-
-
 @app.post("/api/speak")
 def speak(req: SpeakRequest):
-    """Read an answer aloud. Arabic text gets a Jordanian voice."""
-    text = clean_for_speech(req.text)
-    if not text:
+    """Read one piece of an answer aloud (spoken.pieces: a short first one, so the sound starts
+    soon). The page asks for the next piece while this one plays. X-Pieces says how many there
+    are. Arabic text gets a Jordanian voice."""
+    parts = spoken.pieces(spoken.plain(req.text))
+    if not parts:
         raise HTTPException(400, "Nothing to read")
-    mostly_arabic = len(ARABIC_LETTER.findall(text)) > 0.3 * len(text)
-    voices = VOICES_AR if mostly_arabic else VOICES_EN
+    if not 0 <= req.piece < len(parts):
+        raise HTTPException(400, "There is no such piece")
+    voices = VOICES_AR if tts.arabic(req.text) else VOICES_EN
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp) / "speech.mp3"
         try:
-            tts.synthesize(text, out, voices)
+            tts.synthesize(parts[req.piece], out, voices)
         except RuntimeError as e:
             raise HTTPException(502, str(e))
-        return Response(out.read_bytes(), media_type="audio/mpeg")
+        return Response(out.read_bytes(), media_type="audio/mpeg", headers={"X-Pieces": str(len(parts))})
+
+
+# ---------- The natural voice (natural_voice.py) ----------
+
+@app.get("/api/voice")
+def voice_status():
+    return {"installed": natural_voice.available(), "megabytes": natural_voice.megabytes(), "voice": settings.voice(),
+            "name": settings.voice_name() or natural_voice.VOICE, "names": natural_voice.VOICES}
+
+
+def run_voice_install(job_id):
+    def progress(done):
+        with jobs_lock:
+            if job_id in jobs:
+                jobs[job_id]["message"] = f"Downloading the voice: {done:.0%}"
+    try:
+        natural_voice.install(progress)
+        finish_job(job_id, "done", result={"installed": True})
+    except Exception as e:
+        print("  (voice download failed:", repr(e)[:200], ")", flush=True)
+        finish_job(job_id, "error", error="The voice could not be downloaded. Is the internet working?")
+
+
+@app.post("/api/voice/install")
+def install_voice():
+    """Download the natural voice once (a job, like an answer)."""
+    job_id = new_job("Downloading the voice...")
+    threading.Thread(target=run_voice_install, args=(job_id,), daemon=True).start()
+    return {"job_id": job_id}
 
 
 # ---------- Settings ----------
@@ -688,7 +954,8 @@ def get_settings():
             "look": s["look"], "new_models": s["new_models"], "video_quality": settings.video_quality(),
             "video_resolution": settings.video_resolution(), "video_detail": settings.video_detail(),
             "video_length": settings.video_length(),
-            "captions": settings.captions(), "mascot": settings.mascot(), "notebook": settings.notebook(),
+            "stickers": settings.get("stickers"), "chat_packo": settings.get("chat_packo") is not False,
+            "captions": settings.captions(), "mascot": settings.mascot(), "voice": settings.voice(),
             "ask_before_video": settings.ask_before_video(),
             "local_model": agent.local_model(), "app_mode": lifecycle.app_mode,
             "data_dir": str(DATA_DIR)}
@@ -764,12 +1031,24 @@ def change_settings(req: SettingsRequest):
         if req.video_length not in settings.VIDEO_LENGTHS:
             raise HTTPException(400, "Unknown video length")
         changes["video_length"] = req.video_length
+    if req.stickers is not None:
+        if req.stickers not in settings.STICKERS:
+            raise HTTPException(400, "Unknown choice for the stickers")
+        changes["stickers"] = req.stickers
+    if req.chat_packo is not None:
+        changes["chat_packo"] = bool(req.chat_packo)
     if req.captions is not None:
         changes["captions"] = bool(req.captions)
     if req.mascot is not None:
         changes["mascot"] = bool(req.mascot)
-    if req.notebook is not None:
-        changes["notebook"] = bool(req.notebook)
+    if req.voice is not None:
+        if req.voice not in settings.VOICES:
+            raise HTTPException(400, "Unknown voice choice")
+        changes["voice"] = req.voice
+    if req.voice_name is not None:
+        if req.voice_name not in natural_voice.VOICES:
+            raise HTTPException(400, "Unknown voice")
+        changes["voice_name"] = req.voice_name
     if req.ask_before_video is not None:
         changes["ask_before_video"] = bool(req.ask_before_video)
     settings.save(changes)

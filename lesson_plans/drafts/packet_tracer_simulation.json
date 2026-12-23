@@ -1,0 +1,136 @@
+{
+ "topic": "Simulation mode: follow a frame, then a packet",
+ "video_title": "Simulation mode: follow a frame, then a packet",
+ "aliases": [
+  "data link layer simulation",
+  "network layer simulation",
+  "simulation mode in packet tracer",
+  "event list",
+  "pdu details",
+  "mac address table in packet tracer",
+  "edit filters",
+  "outbound pdu"
+ ],
+ "chapter": 1,
+ "course": "Computer Networks Lab",
+ "map_id": "packet_tracer_simulation",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "Two clocks",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Realtime: everything at once",
+    "Simulation: nothing moves until you press the button"
+   ],
+   "narration": "Packet Tracer has two clocks. In Realtime, a ping is over before you can look. In Simulation, time stands still, and you move it forward yourself, one step with every click. At the bottom right, change to Simulation. A list opens: the Event List. Every line is one packet at one device. Before you start, press Edit Filters, and leave only what you need, for example ARP and ICMP. If you don't, routing messages and switch messages fill the list.",
+   "steps": [
+    "At the bottom right, click on Simulation.",
+    "Press Show All/None, so that nothing is selected. Then press Edit Filters, and select ARP and ICMP.",
+    "On PC1, open the Command Prompt and ping PC2.",
+    "Press the button for one step (Capture then Forward), and look where the envelope goes."
+   ]
+  },
+  {
+   "title": "The switch learns",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "An empty table: send to everybody",
+    "Every frame teaches: this MAC is at this port"
+   ],
+   "narration": "A new switch knows nobody. Its table is empty. PC1 sends its ARP question, and the switch does two things. It writes down who has sent the frame, and at which port. And because the question is for everybody, it sends it out of all other ports. When PC2 answers, the switch writes down PC2, too. But this time, it already knows where PC1 is. So the answer goes out of one port only. After two frames, the switch knows both.",
+   "code": [
+    "$ Switch# show mac address-table",
+    "| Vlan    Mac Address       Type        Ports",
+    "|    1    0001.6458.6542    DYNAMIC     Fa0/1",
+    "|    1    0060.2f1a.0b31    DYNAMIC     Fa0/2"
+   ]
+  },
+  {
+   "title": "Open the envelope",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "OSI Model: what the device does, layer by layer",
+    "Inbound and Outbound PDU Details: the real headers"
+   ],
+   "narration": "Click on an envelope. The first tab shows the layers. On the left is what comes in, and on the right is what goes out. Click on a layer, and Packet Tracer tells you in one sentence what the device does there. The other tabs show the headers with all their fields. In the frame, look for the two MAC addresses. In the packet, look for the two IP addresses and the TTL. A switch has only the two lowest layers, so it never looks at the IP address."
+  },
+  {
+   "title": "Through a router",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The frame is new on every link",
+    "The packet stays the same, only the TTL gets smaller"
+   ],
+   "narration": "Now put a router between two networks, and follow one ping from PC1 to PC2. Write down four addresses on the first link: two MAC addresses and two IP addresses. Then do the same on the second link. The IP addresses are the same: from PC1 to PC2. But the MAC addresses are new. On the first link, the frame goes from PC1 to the router. On the second one, it goes from the router to PC2. And the TTL is one smaller. That is the whole difference between the two layers: the frame is for the next step, and the packet is for the whole way."
+  },
+  {
+   "title": "What the signs mean",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "A green check mark: accepted",
+    "A red cross: thrown away, and often that's right"
+   ],
+   "narration": "Sometimes an envelope gets a red cross. That means: this device throws it away. It isn't always a mistake. An ARP question goes to everybody, and all computers that are not meant throw it away. But if a router puts a cross on your ping, click on it. In the tab with the layers, a sentence tells you why, for example: the routing table has no route to this address. That is the fastest way to find a mistake."
+  },
+  {
+   "title": "In the lab, step by step",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Week 1 of the lab: follow one frame"
+   ],
+   "narration": "What you should see: PC3 also gets the first question, and throws it away. The second ping needs no ARP any more. Behind the router, both MAC addresses are new, and both IP addresses are the same as before. Put this into a small table, because it is the most important result of the whole week.",
+   "steps": [
+    "Build three PCs around one switch, and change to the simulation mode.",
+    "Leave only ARP and ICMP in the filters, and ping from PC1 to PC2.",
+    "Look at the MAC table of the switch after each step. When does each line appear?",
+    "Ping a second time. Which messages are missing now?",
+    "Put a router in between, and write down all four addresses, before and after it."
+   ]
+  },
+  {
+   "title": "Summary: simulation mode",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "In Simulation, you press the button, and every packet makes one step.",
+    "A switch learns from the sender of every frame.",
+    "Behind a router, the MAC addresses are new. The IP addresses stay.",
+    "A click on the envelope tells you why a device threw it away."
+   ],
+   "narration": "Use this mode whenever something doesn't work. You don't have to guess, you can look."
+  }
+ ],
+ "pause_question": {
+  "question": "You follow a ping through a router. Which addresses are different after the router, and which are the same?",
+  "answer": "The two MAC addresses are different, because every link gets a new frame. The two IP addresses are the same, because the packet goes the whole way. The TTL is one smaller."
+ }
+}

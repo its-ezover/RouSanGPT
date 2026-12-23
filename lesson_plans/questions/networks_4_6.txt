@@ -1,0 +1,445 @@
+Questions about ideas for chapters 4 to 6. The format is explained in networks_1_3.txt.
+
+# network_layer_overview
+? Which part belongs to the control plane?
++ finding the paths through the network | Routing: slow, for the whole network.
+- moving a packet from an input to an output | That is the data plane: one router, billionths of a second.
+- checking the header checksum | The data plane does that for every packet.
+- storing packets in a queue | That happens in the data plane.
+! Which one plans, and which one does the work for each packet?
+? You drive through the country. What is forwarding, and what is routing?
++ Taking the right exit is forwarding, planning the trip is routing | One place, against the whole way.
+- Planning the trip is forwarding, taking the exit is routing | The other way round.
+- Both are the planning | Forwarding happens at every crossing.
+- Both happen only at home | The exits come on the way.
+
+# network_service_model
+? What does the Internet's network layer promise?
++ nothing: it does its best | Best effort: no guarantee for delivery, order, time or speed.
+- that every packet arrives | TCP adds that later.
+- that packets arrive in order | They may take different ways.
+- a minimum speed | There is none.
+? Why was "best effort" such a success?
++ It is simple, so it could grow everywhere, and there is mostly enough capacity | Smart end systems do the rest.
+- It is the only way to build a network layer, so nobody ever had another choice | Others existed, like ATM with guarantees.
+- It never loses packets | It does.
+- It gives video its own lane | It treats all packets the same.
+
+# router_architecture
+? Where does a modern router look up the output port?
++ in every input port, with its own copy of the table | So there is no bottleneck in the middle.
+- in the routing processor, which every packet has to visit | It would be far too slow for that.
+- in the output port | Then the packet would already have to be there.
+- in the switching fabric | It only carries the packet across.
+? Which part works in software, in milliseconds or seconds?
++ the routing processor | It runs the routing protocols: the control plane.
+- the input ports | Hardware, in nanoseconds.
+- the switching fabric | Hardware as well.
+- the output ports | Hardware as well.
+
+# longest_prefix_matching
+? Why does the longest prefix win, and not the first one?
++ It is the most exact description of the destination | A small exception inside a big block still finds its way.
+- It is found faster than the shorter ones in the table | Speed is not the reason. TCAMs make it fast.
+- The longest one is always the newest | Age plays no role.
+- It is the cheapest link | Costs are used by routing, not here.
+
+# switching_fabrics
+? What is the advantage of a crossbar over a bus?
++ Several packets can cross at the same time | As long as they go to different outputs.
+- It is simpler | A bus is simpler.
+- It needs no input ports and no output ports | Every fabric needs them.
+- It never has to wait | Two packets for the same output still wait.
+? Why is switching over the memory slow?
++ Every packet crosses the bus of the memory twice | Once in, once out.
+- The memory must be emptied after every single packet | It does not.
+- The packets are sorted by size | They are not.
+- It uses radio | It does not.
+
+# router_queueing
+? What is head-of-the-line blocking?
++ The first packet in an input queue waits, and holds up those behind it | Although their outputs may be free.
+- The last packet in a queue is dropped, because the queue is already full | That is tail drop.
+- Two packets collide on the cable | That is a matter of the link layer.
+- The first packet is always sent twice | No.
+? Packets come from many inputs for one output. Where do they wait?
++ at the output port | They arrive there faster than the link can send.
+- in the routing processor | It does not touch these packets.
+- at the sender | The sender does not know about the queue.
+- nowhere, they are lost at once | Only when the buffer is full.
+
+# packet_scheduling
+? What is the danger of strict priority?
++ The low class may never get its turn | As long as high-priority packets keep coming.
+- Packets of one class change their order | Inside a class it is first in, first out.
+- The link stands still | It is always sending when something waits.
+- All packets are lost | No.
+
+# ipv4_datagram
+? What is the TTL field for?
++ So that a packet cannot go round for ever | Every router takes 1 off, and at 0 the packet is thrown away.
+- It measures how many seconds a packet was on the way | It counts routers, not seconds.
+- It says when the packet was sent | It does not.
+- It tells the priority | That is the type of service field.
+? Which field tells the destination whether TCP or UDP is inside?
++ upper layer (protocol) | 6 stands for TCP, 17 for UDP.
+- version | That is 4 or 6, for IPv4 or IPv6.
+- identifier (the 16-bit one) | That one is for fragments.
+- header checksum | It finds errors in the header.
+
+# ip_fragmentation
+? Who puts the fragments together again?
++ the destination host | Routers have no time for it, and the fragments may take different ways.
+- the next router | It only passes them on.
+- the router that cut them | It never sees them again.
+- nobody, each fragment is used alone | TCP needs the whole datagram.
+
+# ip_subnetting
+? What does /26 mean in 10.0.5.0/26?
++ The first 26 bits name the network | The other 6 are for the hosts.
+- There are 26 hosts | There are 64 addresses, 62 of them for hosts.
+- The last 26 bits are for the hosts | The other way round: 6 are.
+- It is network number 26 | It is the length of the network part.
+? When are two devices in the same subnet?
++ when they can reach each other without a router | And their addresses begin with the same network part.
+- when they have the same ISP | Millions can have the same ISP.
+- when they are in the same room and use the same WiFi | They could still be in two networks.
+- when they have the same host part | The network part must be the same.
+
+# dhcp
+? In which order do the four DHCP messages come?
++ discover, offer, request, ACK | Who is there? - Take this one. - I want it. - It is yours.
+- request, offer, discover, ACK | First the client must find a server.
+- offer, discover, ACK, request | The client starts.
+- SYN, SYN ACK, ACK, FIN | That is TCP.
+? Why does the client send its first message to 255.255.255.255?
++ It does not know any server yet, so it asks everybody | Broadcast.
+- That is the address of every DHCP server | It is the broadcast address.
+- That is its own address | It has none yet: its source is 0.0.0.0.
+- So that the message can leave the house and reach the ISP | A broadcast stays in the own network.
+
+# address_allocation
+? An ISP serves 8 companies out of one big block. What does it tell the rest of the Internet?
++ one single prefix for all of them | Route aggregation: smaller tables everywhere.
+- eight prefixes, one for each company | Not needed, as long as they lie together.
+- the address of every computer | Nobody could store that.
+- nothing | Then nobody would find the companies.
+? One of these companies moves to another ISP and keeps its addresses. How do packets still find it?
++ The new ISP announces a longer, more specific prefix | The longest prefix wins.
+- The old ISP goes on and sends everything to the new place | It is not needed.
+- The company must get new addresses | It may keep them.
+- By its name in DNS | DNS gives the address, not the way.
+
+# subnet_examples
+? You borrow 3 bits for subnets. How many subnets do you get, and what does it cost?
++ 8 subnets, but fewer hosts in each | Every borrowed bit doubles the networks and halves the hosts.
+- 3 subnets, and the hosts stay the same | 3 bits give 2^3 = 8 combinations.
+- 8 subnets with more hosts in each | The bits are missing in the host part.
+- 6 subnets | 2^3 = 8. (Only very old rules left out two of them.)
+
+# nat
+? Your phone at home has the address 192.168.1.7. Why can your neighbour's phone have the same one?
++ These addresses are used only inside each home | Outside, only the routers' public addresses are seen.
+- The two phones share one connection, and take turns | They are in two separate networks.
+- One of them does not work then | Both work.
+- Addresses are given out twice by mistake | It is planned: private address ranges.
+? Why is it hard to reach a server behind NAT from outside?
++ There is no row in the table before something goes out | So the router does not know who is meant.
+- NAT blocks all servers at home, because the ISPs want it so | It is a side effect, not a law.
+- The server has no port | It has one, but only inside.
+- The packets are too big | Size is not the problem.
+
+# ipv6
+? What was the main reason for IPv6?
++ The IPv4 addresses are running out | 128 bits instead of 32.
+- IPv4 is not secure enough for banks | That was not the main reason.
+- IPv4 cannot carry video | It does so every day.
+- Routers liked bigger headers | The header is even simpler: always 40 bytes.
+? What does an IPv6 router do with a datagram that is too big for the next link?
++ It throws it away and tells the sender | "Packet too big": the sender must make smaller ones.
+- It cuts it into fragments | That was IPv4. In IPv6, only the sender may do that.
+- It sends it anyway | The link cannot carry it.
+- It compresses it until it fits the link | Routers don't do that.
+
+# generalized_forwarding
+? What is new in "match plus action"?
++ The router may look at many header fields and do more than forwarding | Drop, change, copy, or ask the controller.
+- The router looks only at the destination address, but it is much faster now | That is the classic way.
+- It looks at nothing | Then it could not decide.
+- It works only with IPv6 | It works with any header.
+? A firewall can be built with one flow table. How?
++ a match for unwanted packets, with the action "drop" | One rule for each thing that you want to stop.
+- by cutting the cable | That stops everything.
+- by a longer TTL | That has nothing to do with it.
+- only with extra hardware in front of the switch, never inside | The table is enough.
+
+# control_plane_intro
+? What is the difference in SDN?
++ A central controller calculates the tables and sends them to the routers | The routers themselves only forward.
+- Every router calculates its own table and tells its neighbours about the result | That is the traditional way.
+- There are no tables any more | There are: flow tables.
+- The hosts choose the way | They don't.
+? What do routers do in the traditional way?
++ They talk to each other and each one calculates its own table | Per-router control.
+- They ask one central computer for the way of every new packet | That is SDN.
+- They copy the table of the first router | Every router needs its own.
+- A person writes all tables by hand | That works only in very small networks.
+
+# routing_algorithms
+? In a link-state algorithm, what does every router know?
++ the whole map, with all link costs | Each one tells everybody about its own links.
+- only its neighbours | That is distance vector.
+- only the way to the next router | Then it could not calculate the paths.
+- nothing, it asks when it needs a path | It calculates in advance.
+
+# dijkstra
+? A node has just been added to N′. What do we know about it?
++ its cheapest path is final | No later step can make it better, because costs are never negative.
+- it is a neighbour of u | It can be far away.
+- its cost can still get smaller | Only for nodes outside N′.
+- it is the last one | Only when all others are in.
+
+# distance_vector
+? When does a node send its distance vector to its neighbours?
++ when its own vector has changed | No news, no message.
+- every time a data packet passes through | That would be far too often.
+- never, they have to ask | It tells them by itself.
+- only once, at the start | Links change later too.
+? What does a node in distance-vector routing know about the way to y?
++ how far it is, and which neighbour to take | Not the rest of the way.
+- the whole path, with every router on the way | That would be link state (or BGP).
+- all link costs of the network | Only those of its own links.
+- nothing | Then it could not forward.
+
+# dv_link_cost_changes
+? A link suddenly gets very expensive. Why does distance vector need so many rounds?
++ Two neighbours believe each other's old numbers and count up step by step | Count to infinity: bad news travels slowly.
+- The messages get lost | They arrive, but they are out of date.
+- The algorithm forgets all it knew and has to start again from the beginning | It goes on with old numbers.
+- Good and bad news travel at the same speed | Good news travels fast.
+? What does poisoned reverse say?
++ If I go through you, I tell you that my distance is infinite | So you will never go through me.
+- I send you a wrong table from time to time, to test your algorithm | The "lie" has a purpose.
+- I never tell you anything | Then you would not learn new ways.
+- All costs are doubled | No.
+
+# intra_as_routing
+? Why is the Internet divided into autonomous systems?
++ It is too big for one table, and every network wants its own rules | Scale and administrative freedom.
+- Because the big cables end at the borders, and each country needs its own part | Cables cross borders.
+- Because IP addresses are too short | That is not connected.
+- Because every country has one AS | There are many thousands of them.
+? Which protocol runs inside an AS?
++ an intra-AS protocol, such as OSPF or RIP | All routers of the AS use the same one.
+- BGP, which finds the best way for each prefix | BGP connects the ASes (and carries their routes inside, as iBGP).
+- DNS | That translates names.
+- ARP | That finds MAC addresses in one network.
+
+# rip_ospf
+? What is the main difference between RIP and OSPF?
++ RIP is distance vector with hop counts, OSPF is link state with Dijkstra | Hops against link costs.
+- RIP is link state with Dijkstra, OSPF is distance vector with hop counts | The other way round.
+- RIP is for big networks, OSPF for small ones | RIP allows at most 15 hops.
+- OSPF connects different ASes | That is BGP.
+? Why does OSPF have areas?
++ So that a big network has smaller maps | Link-state messages stay inside an area.
+- So that each floor has its own WiFi | It is about routers.
+- To use fewer IP addresses | The number of addresses stays.
+- Because Dijkstra works only with 10 routers | It works with many, but it costs more.
+
+# bgp
+? How does a BGP router notice a loop?
++ It finds its own AS number in the AS path | Then it does not take the route.
+- The TTL is 0 | That stops packets, not routes.
+- It has seen this route more than 15 times | That is RIP.
+- It cannot notice it | The AS path is there for exactly that.
+? What is hot potato routing?
++ Get the packet out of my own network as cheaply as possible | Without a thought for the way after that.
+- Send the packet on the path that is cheapest for everybody | It looks only at its own cost.
+- Send every packet twice | No.
+- Throw away old packets | No.
+
+# sdn_control_plane
+? How does an SDN switch know what to do with a new kind of packet?
++ It asks the controller, which can send a new flow entry | "Packet-in" goes up, "flow-mod" comes down.
+- It asks its neighbours, and learns the best way from them | In SDN, the switches don't calculate.
+- It guesses | It has a clear rule for this case.
+- It broadcasts it for ever | It does not.
+? Where do the "network apps", like routing or load balancing, run in SDN?
++ on top of the controller | They use its picture of the whole network.
+- in the memory of every switch | The switches are simple and fast.
+- in the user's browser | No.
+- in the cable | No.
+
+# icmp
+? Which message does traceroute wait for from the routers on the way?
++ TTL expired | ICMP type 11: here your packet died.
+- echo reply | That is the answer to a ping.
+- destination port unreachable | That one comes from the destination, at the very end.
+- SYN ACK | That is TCP.
+? What is ICMP used for?
++ Hosts and routers tell each other about errors, and ping | "Destination unreachable", echo request and reply.
+- DHCP servers use it to give out addresses to new hosts | That is DHCP.
+- to encrypt packets | It does not.
+- to send email | That is SMTP.
+
+# network_management
+? What is the difference between polling and a trap in SNMP?
++ In polling the manager asks, a trap comes from the device by itself | "How are you?" against "Help, a link is down!"
+- A trap is a question from the manager, polling is a report from the device | The other way round.
+- Both are the same | One needs a question first.
+- A trap deletes the device | It is only a message.
+? What is in the MIB?
++ the values that describe a device | For example, how many datagrams a card has received.
+- the passwords of everybody who may log in | It is not for that.
+- the web pages of the router | No.
+- the routing algorithm | That is a program, not a value.
+
+# link_layer_services
+? What does the link layer do?
++ It brings a frame over one single link to the next node | From neighbour to neighbour.
+- It brings data from the first to the last computer | That is IP and TCP.
+- It finds the way through the network | That is routing.
+- It shows the web page | That is the application.
+? Where is the link layer?
++ mostly in the network card | Hardware plus a little software.
+- only in routers | Every device with a link has it.
+- only in the browser | No.
+- only in the operating system | Most of it is hardware on the card.
+
+# error_detection
+? Why is a single parity bit weak?
++ It does not notice two flipped bits | The number of ones is even again.
+- It makes the data twice as long | It adds only one bit.
+- It works only with zeros | It works with all data.
+- It finds errors that are not there | It does not.
+
+# channel_partitioning
+? When are TDMA and FDMA good, and when are they bad?
++ Good when all send much, bad when only a few send | Empty slots stay empty.
+- Good when only one station sends, bad when all do | Then most of the channel is wasted.
+- Always good | There is waste at low load.
+- Good only for WiFi | They are used in many places.
+
+# aloha
+? Why is slotted ALOHA twice as good as pure ALOHA?
++ Frames overlap completely or not at all | In pure ALOHA, a frame can also hit the end of the one before.
+- The slots make the bits faster | The rate stays the same.
+- Only one station is allowed in slotted ALOHA | All may send.
+- It listens before it sends | That is CSMA.
+
+# csma_cd
+? CSMA listens before it sends. Why are there still collisions?
++ The signal needs time, so the other one may not be heard yet | Both hear silence and start.
+- Some stations don't follow the rules, and send whenever they want | It also happens when all do.
+- The cable is too thick | No.
+- They are never collisions, only noise | They are.
+? What happens after many collisions in a row?
++ The waiting times get longer on average | The range doubles each time: more stations, more patience.
+- The card sends louder | It cannot do that.
+- The waiting times get shorter each time | Then there would be even more collisions.
+- The frame is cut in two | It is not.
+
+# taking_turns
+? What is the weak point of token passing?
++ If the token gets lost, nobody may send | It must be made again, and waiting for it costs time.
+- Two stations often send at the same time | Only the one with the token sends.
+- Only two stations can take part | There can be many.
+- It works only by radio | It does not.
+? In polling, who decides who sends?
++ the master | It asks one station after the other.
+- the fastest station | Speed does not matter.
+- chance | That would be random access.
+- the station with the token | That is token passing.
+
+# mac_and_arp
+? Why do we need MAC addresses, when we have IP addresses?
++ A frame needs an address for the next hop on this link | The IP address is for the end of the trip.
+- MAC addresses are valid in the whole Internet, IP addresses are not | They work only inside one network.
+- IP addresses are not unique | Public ones are.
+- We don't: they are an old habit | Without them, a card would not know which frames are its own.
+? What does B do when it gets an ARP query for its IP address?
++ It answers only the one who asked, with its MAC address | The question was a broadcast, the answer is not.
+- It answers with a broadcast, so that everybody learns its address | Not needed.
+- It asks back | The question is clear.
+- It asks the DNS server | DNS has nothing to do with it.
+
+# routing_to_another_subnet
+? How does A know that B is not in its own network?
++ It compares B's address with its own, using the subnet mask | Another network part: so off to the router.
+- It asks the router | It decides by itself.
+- It sends an ARP query for B, and gets no answer for a long time | It knows before it sends.
+- B's MAC address looks different | It doesn't know it.
+
+# ethernet
+? What does "Ethernet is connectionless and unreliable" mean?
++ No handshake, and no ACK for frames | A bad frame is dropped. TCP must notice the gap.
+- The plug often falls out of the socket | It is very dependable. The word means only: no ACKs.
+- It loses half of all frames | Hardly any.
+- It needs a phone connection | No.
+? What are the first 8 bytes of a frame (the preamble) for?
++ They wake up the receiver and set its clock | Then it knows when each bit begins.
+- They hold the destination address of the frame | That comes right after them.
+- They hold the CRC | That is at the end.
+- They hold the IP header | That is in the data part.
+
+# switches
+? How does a switch learn where a device is?
++ from the source address of the frames that come in | "Aha, A is behind port 1."
+- from the destination address of the frames that go out | That says where a frame wants to go, not where someone is.
+- from the administrator | It is plug-and-play.
+- from the router | It learns alone.
+? What is the difference between a switch and a router?
++ A switch looks at MAC addresses, a router at IP addresses | Layer 2 against layer 3.
+- A router looks at MAC addresses, a switch at IP addresses | The other way round.
+- There is none | They work in different layers.
+- Only switches have a table | Both have one.
+
+# vlans
+? What does a VLAN do?
++ It splits one switch into several separate networks | Traffic between them must go through a router.
+- It joins several switches to one that is twice as fast | That is something else.
+- It makes the WiFi stronger | It has nothing to do with radio.
+- It gives every device a new MAC address | The addresses stay.
+? What is a trunk port for?
++ It carries the frames of all VLANs between two switches | With a tag (802.1Q) that says which VLAN it is.
+- It is for the fastest computer | It connects switches.
+- It connects the switch to the Internet, for all devices together | It connects two switches.
+- It throws away foreign frames | It carries them on.
+
+# mpls
+? What does a label-switched router look at?
++ only the label | A short number of fixed length, very fast to look up.
+- the IP address of every packet | That is what the label saves.
+- the TCP ports | No.
+- the MAC address of the first computer | No.
+? What can MPLS do that normal IP forwarding cannot?
++ choose the path also by the source, not only by the destination | Useful for traffic engineering and quick detours.
+- work without any table | It has label tables.
+- send packets faster than the cable allows, because labels are short | Nobody can.
+- replace TCP | It works below IP.
+
+# data_center_networks
+? What does a load balancer do?
++ It takes the requests from outside and gives each one to a server that is not busy | And it hides the inside of the data center.
+- It weighs the servers | Only in the name.
+- It stores all data | Others do that.
+- It repairs broken servers automatically, and tells the visitors to come back a little later | It only stops sending to them.
+? Why are there many paths between two racks?
++ more throughput, and it works on when one part breaks | Rich interconnection.
+- because cables are cheap | The reason is speed and safety.
+- so that every packet can choose the way that it likes best | They go where they are sent.
+- it is a mistake in the plan | It is on purpose.
+
+# day_in_the_life
+? You plug in your laptop and open www.google.com. Which protocol comes first?
++ DHCP | Without an address of its own, it can do nothing else.
+- HTTP | It needs a TCP connection, and that needs an address.
+- DNS | To ask, the laptop needs an address and the DNS server's address: from DHCP.
+- TCP | First it must know whom to talk to.
+! What does a laptop not have in the first second?
+? Why is there an ARP query before the DNS question?
++ The DNS question must go through the router, and the laptop needs its MAC address | The frame needs an address for the next hop.
+- ARP asks for the IP address of Google, and DNS needs that address in its question | That is DNS.
+- ARP opens the TCP connection | That is the handshake.
+- It is not needed | Without it, the frame has no destination.

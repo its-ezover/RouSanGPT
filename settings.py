@@ -27,13 +27,19 @@ DEFAULTS = {
     "video_detail": "detailed",       # quick, normal, detailed or full (Full details: everything, no time limit)
     "video_length": "fit",            # fit (scenes kept to a time, a chapter about 5 minutes) or full (no limit)
     "captions": True,                 # captions burnt into new videos
+    "stickers": "sometimes",          # Packo's stickers in the chat: often, sometimes or never (stickers.py)
+    "chat_packo": True,               # Packo behind the message box
     "mascot": True,                   # the talking mascot in new videos (mascot.py)
-    "notebook": True,                 # calculations written on a notebook page beside the slide (notebook.py)
+    "notebook_page": False,           # calculations written on a notebook page beside the slide (notebook.py)
+    "voice": "auto",                  # auto (the natural voice when it is installed), natural or online (tts.py)
+    "voice_name": "",                 # which natural voice (natural_voice.VOICES); empty: the default one
     "ask_before_video": True,         # show the video's plan first (video_tools.plan_video)
     "groq_enabled": False,            # Groq as a backup when Gemini is busy or out of quota (providers.py)
     "groq_model": "auto",             # auto (the best one available) or a Groq model's id
 }
 LOOKS = ("minimal", "classic", "aero", "cybercore", "y2k")
+STICKERS = ("often", "sometimes", "never")
+VOICES = ("auto", "natural", "online")
 VIDEO_QUALITIES = ("normal", "light")
 VIDEO_DETAILS = ("quick", "normal", "detailed", "full")
 VIDEO_LENGTHS = ("fit", "full")
@@ -150,9 +156,23 @@ def mascot():
 
 
 def notebook():
-    """Settings > Videos > Notebook (on by default): calculations are written on a page
-    beside the slide while they are said."""
-    return get("notebook") is not False
+    """Calculations written on a page beside the slide while they are said. Off: the page cut
+    off the slide's text at the left (overhaul step 0.5). "notebook_page": true in settings.json
+    turns it back on."""
+    return get("notebook_page") is True
+
+
+def voice():
+    """Settings > Voice: "auto", "natural" or "online" (tts.py)."""
+    value = get("voice")
+    return value if value in VOICES else "auto"
+
+
+def voice_name():
+    """The natural voice's name ("" for the default one)."""
+    import natural_voice
+    name = get("voice_name")
+    return name if name in natural_voice.VOICES else ""
 
 
 def captions():
@@ -166,4 +186,9 @@ def aero():
 
 
 def local_model():
-    return (get("local_model") or os.getenv("LOCAL_MODEL") or "qwen2.5:7b").strip()
+    """The model of the local AI: the chosen one, or the one that fits this computer best (local_ai.default_model)."""
+    chosen = get("local_model") or os.getenv("LOCAL_MODEL")
+    if not chosen:
+        import local_ai
+        chosen = local_ai.default_model()
+    return chosen.strip()

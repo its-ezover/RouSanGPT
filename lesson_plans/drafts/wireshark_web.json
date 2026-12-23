@@ -1,0 +1,112 @@
+{
+ "topic": "Wireshark: DNS, HTTP and TLS",
+ "video_title": "Wireshark: DNS, HTTP and TLS",
+ "aliases": [
+  "dns query in wireshark",
+  "http request in wireshark",
+  "password in http",
+  "client hello",
+  "server name indication",
+  "tls handshake in wireshark"
+ ],
+ "chapter": 4,
+ "course": "Computer Networks Lab",
+ "map_id": "wireshark_web",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "What happens when you open a page",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "First DNS, then TCP, then HTTP or TLS",
+    "You can see every step"
+   ],
+   "narration": "Start a capture, open a page, and stop it. Now go through the packets in their order. First, your computer asks for the address: a DNS query and its response. Then it opens a connection: SYN, SYN-ACK, ACK. After that comes the request. That is exactly the story of the lecture, and here you can count every packet and measure every time."
+  },
+  {
+   "title": "DNS: one question, one answer",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Filter: dns",
+    "Query and response have the same ID"
+   ],
+   "narration": "Filter with dns. The query goes to port 53, and it asks for a record of type A, that is an IPv4 address. Open the response and look at Answers: there is the address, and the time to live. The transaction ID is the same in both, so your computer knows which answer belongs to which question. If you see nothing, your browser may ask DNS over HTTPS. Then use nslookup in the terminal."
+  },
+  {
+   "title": "HTTP: everything is readable",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Filter: http",
+    "Even a password"
+   ],
+   "narration": "Filter with http. In the request, you can read the method, the path, the host, and the browser. In the response, there is the status code. And now the important part. Look at a login over HTTP: the POST request has the user name and the password in plain text. Everybody on the way can read it: in the café, at the provider, at every router. Try it in the lab of this app.",
+   "code": [
+    "| http.request.method == \"POST\""
+   ]
+  },
+  {
+   "title": "HTTPS: what is still visible",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Filter: tls.handshake.type == 1",
+    "The name of the server, but not the page"
+   ],
+   "narration": "Now the same with HTTPS. Look for the Client Hello, the first message of TLS. It lists the ciphers your browser knows. And it has the name of the server in plain text, because the server must know which certificate to send. After that, you only see \"Application Data\". So somebody who listens knows that you talk to your bank. But he does not know your password, or what you do there."
+  },
+  {
+   "title": "In the lab, step by step",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Week 4 of the lab: one page, from the name to the picture"
+   ],
+   "narration": "What you should see: the second time, the server often answers 304, not modified. Then the page comes from the memory of your browser. In the questions of this exercise, you often have to say when the file was last changed: this is in the header Last-Modified. With HTTPS, you see only the name of the server, and no request any more.",
+   "steps": [
+    "Empty the memory of your browser, start the capture, and open a page without HTTPS.",
+    "Filter with http, and find the request and its answer.",
+    "Write down: which version, which status code, and which kind of file?",
+    "Load the page again. Which status code comes now?",
+    "Open a page with HTTPS, and compare what you can still read."
+   ]
+  },
+  {
+   "title": "Summary: a web page in Wireshark",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "DNS, then the TCP handshake, then HTTP or TLS.",
+    "With HTTP, everybody on the way can read everything.",
+    "With HTTPS, only the name of the server and the sizes are visible.",
+    "The filters are dns, http and tls."
+   ],
+   "narration": "Open one page and follow it packet by packet. You will never forget the order again."
+  }
+ ],
+ "pause_question": {
+  "question": "A friend says: with HTTPS, nobody can see which web site I visit. Is that right?",
+  "answer": "Not completely. The page, your data and your password are encrypted. But the IP address is visible, and the name of the server usually stands in the Client Hello in plain text."
+ }
+}

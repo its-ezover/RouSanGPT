@@ -1,0 +1,518 @@
+Silent animations for the cryptography course. The format is explained in networks_1_2.txt.
+
+# security_attacks/0 network | Reading, and changing
+node a laptop 0 .3 | Alice
+node n router .5 .3 | network
+node b laptop 1 .3 | Bob
+node t person .5 1 | Trudy
+link a n
+link n b
+link t n
+> A passive attack: Trudy only reads. Nothing changes, so nobody notices.
+send a b "pay 10"
+send n t "pay 10" {"kind":"bad"} +1.2
+> An active attack: she stops the message, and sends another one.
+send a n "pay 10"
+send n t "pay 10" {"kind":"bad"} +1.2
+send t n "pay 1000" {"kind":"bad"} +2.6
+send n b "pay 1000" {"kind":"bad"} +3.8
+> Bob can notice that, if he checks. But by then, it has already happened.
+note b "really?"
+
+## board | A threat, or an attack?
+box t .22 .2 560 130 | a threat | something could happen {"kind":"warn"}
+box a .75 .2 560 130 | an attack | somebody does it {"kind":"bad"}
+box o .22 .66 560 100 | an open window {"hidden":true}
+box i .75 .66 560 100 | somebody climbs in {"hidden":true}
+> Don't mix up two words. A threat is only a danger, for example an open window.
+light t @threat
+show o @open
+arrow t o "" @window
+> An attack is when somebody really climbs in.
+light a @attack
+show i @climbs
+arrow a i "" @climbs
+
+# symmetric_cipher_model/0 board | One key for both
+box p .1 .3 240 110 | plaintext | hello
+box e .33 .3 260 130 | encrypt {"kind":"accent"}
+box c .55 .3 260 110 | ciphertext | KHOOR
+box d .76 .3 240 130 | decrypt {"kind":"accent"}
+box q .94 .3 200 110 | plaintext | hello
+box k .55 .85 420 110 | secret key | the same for both {"kind":"warn"}
+> Alice encrypts the plaintext with a key.
+arrow p e
+arrow k e
+> Out comes the ciphertext. Everybody may see it.
+arrow e c
+> Bob decrypts it with the same key.
+arrow c d
+arrow k d
+arrow d q
+> So only one thing must stay secret: the key. Both need it, and nobody else may have it.
+light k
+
+# caesar_cipher/0 board | Three places further
+set {"area":[150,220,1620,520]}
+box a .14 .12 200 120 | a | 0
+box b .38 .12 200 120 | b | 1
+box y .62 .12 200 120 | y | 24
+box z .86 .12 200 120 | z | 25
+box a2 .14 .88 200 120 | D | 3 {"hidden":true,"kind":"accent"}
+box b2 .38 .88 200 120 | E | 4 {"hidden":true,"kind":"accent"}
+box y2 .62 .88 200 120 | B | 1 {"hidden":true,"kind":"good"}
+box z2 .86 .88 200 120 | C | 2 {"hidden":true,"kind":"good"}
+> Every letter is replaced by the one three places further. So a becomes D, and b becomes E.
+arrow a a2 "+3"
+show a2 +0.5
+arrow b b2 "+3" +0.9
+show b2 +1.4
+> But what comes three places after y? We start again at the front: z, a, b.
+light y
+arrow y y2 "+3"
+show y2 +0.5
+> In numbers: 24 + 3 = 27, and 27 - 26 = 1. That is b. This is what mod 26 does.
+light y y2
+note y "24 + 3 = 27" +0.8
+note y2 "27 - 26 = 1" "good" +3
+> In the same way, z becomes C.
+light
+note y ""
+note y2 ""
+arrow z z2 "+3"
+show z2 +0.5
+
+
+# vigenere_cipher/0 board | Every letter gets its own shift
+set {"area":[150,200,1620,560]}
+box a .1 .1 200 105 | w | 22
+box b .3 .1 200 105 | e | 4
+box c .5 .1 200 105 | a | 0
+box d .7 .1 200 105 | r | 17
+box e .9 .1 200 105 | e | 4
+box k1 .1 .48 200 105 | d | +3 {"kind":"warn"}
+box k2 .3 .48 200 105 | e | +4 {"kind":"warn"}
+box k3 .5 .48 200 105 | c | +2 {"kind":"warn"}
+box k4 .7 .48 200 105 | e | +4 {"kind":"warn"}
+box k5 .9 .48 200 105 | p | +15 {"kind":"warn"}
+box x1 .1 .88 200 105 | Z | 25 {"hidden":true,"kind":"accent"}
+box x2 .3 .88 200 105 | I | 8 {"hidden":true,"kind":"accent"}
+box x3 .5 .88 200 105 | C | 2 {"hidden":true,"kind":"accent"}
+box x4 .7 .88 200 105 | V | 21 {"hidden":true,"kind":"accent"}
+box x5 .9 .88 200 105 | T | 19 {"hidden":true,"kind":"accent"}
+> The text begins with "we are". The key word is deceptive. We write it below the text.
+light k1 k2 k3 k4 k5
+> Every key letter says how far to move. d means 3, so w becomes Z.
+light
+arrow a k1
+arrow k1 x1 +0.3
+show x1 +0.6
+> The next ones: 4 + 4 is 8, that is I. Then 0 + 2, 17 + 4, and 4 + 15.
+arrow b k2
+arrow k2 x2 +0.2
+show x2 +0.4
+arrow c k3 +0.6
+arrow k3 x3 +0.8
+show x3 +1
+arrow d k4 +1.2
+arrow k4 x4 +1.4
+show x4 +1.6
+arrow e k5 +1.8
+arrow k5 x5 +2
+show x5 +2.2
+> Look at the two e's: one became I, and the other one became T. Counting letters does not help any more.
+light b e x2 x5
+light x2 @I
+light x5 @other
+light b e x2 x5 @Counting
+
+# one_time_pad/1 board | XOR with a random key
+set {"area":[150,200,1620,560]}
+box a .1 .08 170 105 | 1
+box b .25 .08 170 105 | 0
+box c .4 .08 170 105 | 1
+box d .55 .08 170 105 | 1
+box p .84 .08 330 105 | plaintext
+box k1 .1 .48 170 105 | 0 {"kind":"warn"}
+box k2 .25 .48 170 105 | 1 {"kind":"warn"}
+box k3 .4 .48 170 105 | 1 {"kind":"warn"}
+box k4 .55 .48 170 105 | 0 {"kind":"warn"}
+box k .84 .48 330 105 | key {"kind":"warn"}
+box x1 .1 .88 170 105 | 1 {"hidden":true,"kind":"accent"}
+box x2 .25 .88 170 105 | 1 {"hidden":true,"kind":"accent"}
+box x3 .4 .88 170 105 | 0 {"hidden":true,"kind":"accent"}
+box x4 .55 .88 170 105 | 1 {"hidden":true,"kind":"accent"}
+box x .84 .88 330 105 | ciphertext {"kind":"accent"}
+> Every bit of the text gets its own random key bit.
+light k1 k2 k3 k4 k
+> The rule of XOR: different bits give 1, equal bits give 0.
+light
+show x1 +0.2
+show x2 +0.6
+show x3 +1
+show x4 +1.4
+> XOR with the same key again, and the text is back. But never use a key twice.
+light k1 k2 k3 k4 k
+
+# transposition_ciphers/0 board | Replace the letters, or move them
+set {"area":[150,200,1620,560]}
+box a1 .1 .1 170 110 | H
+box a2 .27 .1 170 110 | E
+box a3 .44 .1 170 110 | L
+box a4 .61 .1 170 110 | L
+box a5 .78 .1 170 110 | O
+box b1 .1 .5 170 110 | K {"hidden":true,"kind":"accent"}
+box b2 .27 .5 170 110 | H {"hidden":true,"kind":"accent"}
+box b3 .44 .5 170 110 | O {"hidden":true,"kind":"accent"}
+box b4 .61 .5 170 110 | O {"hidden":true,"kind":"accent"}
+box b5 .78 .5 170 110 | R {"hidden":true,"kind":"accent"}
+box bt .96 .5 230 90 | other letters {"hidden":true}
+box c1 .1 .9 170 110 | L {"hidden":true,"kind":"good"}
+box c2 .27 .9 170 110 | O {"hidden":true,"kind":"good"}
+box c3 .44 .9 170 110 | H {"hidden":true,"kind":"good"}
+box c4 .61 .9 170 110 | L {"hidden":true,"kind":"good"}
+box c5 .78 .9 170 110 | E {"hidden":true,"kind":"good"}
+box ct .96 .9 230 90 | other places {"hidden":true}
+> A substitution replaces every letter by another one.
+show b1 b2 b3 b4 b5 bt
+> A transposition keeps the letters. It only moves them to other places.
+show c1 c2 c3 c4 c5 ct
+> So the letters are still the same: one H, one E, two L, one O. An attacker sees that at once.
+light a1 a2 a3 a4 a5 c1 c2 c3 c4 c5
+
+# feistel_structure/1 board | One round
+box l .22 .08 380 96 | left half L
+box r .78 .08 380 96 | right half R
+box f .5 .42 400 120 | F | uses the round key {"kind":"accent"}
+box k .5 .08 260 90 | round key {"kind":"warn"}
+box x .22 .42 180 110 | XOR {"kind":"good"}
+box m .22 .92 460 96 | new L = old R
+box n .78 .92 460 96 | new R = L XOR F(R)
+> The block is cut into two halves. The right one goes into the function F, together with the round key.
+arrow r f
+arrow k f
+> The result is mixed with the left half: XOR.
+arrow f x
+arrow l x
+> Then the halves change places.
+arrow x n
+arrow r m +0.5
+> To decrypt, do the same with the round keys in reverse order. F never has to be undone.
+light f
+
+# block_vs_stream/1 board | Two ways to encrypt
+box a .2 .15 460 100 | stream cipher {"kind":"accent"}
+box b .2 .45 460 100 | 1 0 1 1 0 0 1 | one bit after the other
+box c .8 .15 460 100 | block cipher {"kind":"good"}
+box d .8 .45 460 100 | 128 bits | all at once
+box e .2 .82 560 110 | bit XOR key bit | fast, good for a live call
+box f .8 .82 560 110 | the whole block is mixed | good for files and databases
+> A stream cipher takes the text bit by bit, or byte by byte.
+light a b e
+> A block cipher takes a whole block, and every output bit depends on all input bits.
+light c d f
+> With the right mode, a block cipher can work like a stream cipher, too.
+light
+
+# aes_structure/10 board | One round of AES
+box a .5 .06 760 90 | the block: 16 bytes in a square
+box s .5 .27 760 90 | SubBytes | every byte is replaced (S-box) {"kind":"accent"}
+box r .5 .48 760 90 | ShiftRows | the rows move {"kind":"accent"}
+box m .5 .69 760 90 | MixColumns | the columns are mixed {"kind":"accent"}
+box k .5 .9 760 90 | AddRoundKey | XOR with the round key {"kind":"warn"}
+> Every round has four steps. First, each byte is replaced by another one.
+arrow a s
+light s
+> Then the rows move, and the columns are mixed. So one byte spreads over the whole block.
+arrow s r
+arrow r m +0.5
+light r m
+> At the end comes the round key. Only this step uses the key.
+arrow m k
+light k
+> Every step takes a square of 16 bytes, and gives back a square of 16 bytes.
+light a s @takes
+light a s r m k @gives
+> With a 128-bit key, this happens 10 times. The last round has no MixColumns.
+light
+
+# aes_shiftrows/0 board | The rows move to the left
+set {"area":[260,190,1400,600]}
+box a .12 .1 150 110 | 0 {"kind":"accent"}
+box b .27 .1 150 110 | 4
+box c .42 .1 150 110 | 8
+box d .57 .1 150 110 | 12
+box e .12 .38 150 110 | 1 {"kind":"accent"}
+box f .27 .38 150 110 | 5
+box g .42 .38 150 110 | 9
+box h .57 .38 150 110 | 13
+box i .12 .66 150 110 | 2 {"kind":"accent"}
+box j .27 .66 150 110 | 6
+box k .42 .66 150 110 | 10
+box l .57 .66 150 110 | 14
+box m .12 .94 150 110 | 3 {"kind":"accent"}
+box n .27 .94 150 110 | 7
+box o .42 .94 150 110 | 11
+box p .57 .94 150 110 | 15
+box r0 .86 .1 330 90 | stays
+box r1 .86 .38 330 90 | 1 to the left
+box r2 .86 .66 330 90 | 2 to the left
+box r3 .86 .94 330 90 | 3 to the left
+> The 16 bytes stand in a square, column by column. Look at the first column: 0, 1, 2, 3.
+light a e i m
+> Row 0 stays. Row 1 moves by one, row 2 by two, and row 3 by three.
+light r0 r1 r2 r3
+## board | After ShiftRows
+set {"area":[260,190,1400,600]}
+box a .12 .1 150 110 | 0 {"kind":"accent"}
+box b .27 .1 150 110 | 4
+box c .42 .1 150 110 | 8
+box d .57 .1 150 110 | 12
+box e .57 .38 150 110 | 1 {"kind":"accent"}
+box f .12 .38 150 110 | 5
+box g .27 .38 150 110 | 9
+box h .42 .38 150 110 | 13
+box i .42 .66 150 110 | 2 {"kind":"accent"}
+box j .57 .66 150 110 | 6
+box k .12 .66 150 110 | 10
+box l .27 .66 150 110 | 14
+box m .27 .94 150 110 | 3 {"kind":"accent"}
+box n .42 .94 150 110 | 7
+box o .57 .94 150 110 | 11
+box p .12 .94 150 110 | 15
+> Now the four bytes of the first column stand in four different columns.
+light a e i m
+> The next step mixes the columns. So one byte soon reaches all the others.
+light
+
+# ecb_cbc/5 board | ECB: every block alone
+box p1 .2 .1 300 100 | block 1 | HELLO
+box p2 .5 .1 300 100 | block 2 | HELLO
+box p3 .8 .1 300 100 | block 3 | WORLD
+box e1 .2 .48 260 110 | encrypt {"kind":"accent"}
+box e2 .5 .48 260 110 | encrypt {"kind":"accent"}
+box e3 .8 .48 260 110 | encrypt {"kind":"accent"}
+box c1 .2 .88 300 100 | X7Q2
+box c2 .5 .88 300 100 | X7Q2
+box c3 .8 .88 300 100 | 9KZL
+> Every block is encrypted by itself, with the same key.
+arrow p1 e1
+arrow e1 c1 +0.3
+arrow p2 e2 +0.6
+arrow e2 c2 +0.9
+arrow p3 e3 +1.2
+arrow e3 c3 +1.5
+> Block 1 and block 2 are equal. So their ciphertext is equal, too.
+light p1 p2 c1 c2
+> Everybody can see the pattern. That is why ECB is not used for long messages.
+light c1 c2 +0.3
+light p1 p2 c1 c2 @ECB
+> There is one more problem. Many messages begin in the same way, for example with the same header.
+light p1 c1 @begin
+note p1 "always the same header" "warn" @header
+> Then the attacker knows a text and its ciphertext, without any work.
+note c1 "a pair that he knows" "bad" @ciphertext
+
+# ecb_cbc/8 board | CBC: a chain
+box i .06 .42 200 100 | IV {"kind":"warn"}
+box p1 .28 .06 280 96 | block 1
+box p2 .58 .06 280 96 | block 2
+box p3 .88 .06 280 96 | block 3
+box x1 .28 .42 150 96 | XOR {"kind":"good"}
+box x2 .58 .42 150 96 | XOR {"kind":"good"}
+box x3 .88 .42 150 96 | XOR {"kind":"good"}
+box c1 .28 .9 300 100 | encrypt: C1 {"kind":"accent"}
+box c2 .58 .9 300 100 | encrypt: C2 {"kind":"accent"}
+box c3 .88 .9 300 100 | encrypt: C3 {"kind":"accent"}
+> The first block is mixed with a random start value, the IV. Then it is encrypted.
+arrow p1 x1
+arrow i x1
+arrow x1 c1 +0.5
+> The next block is mixed with the ciphertext before it.
+arrow c1 x2
+arrow p2 x2
+arrow x2 c2 +0.5
+> And so on. Now equal blocks look different.
+arrow c2 x3
+arrow p3 x3
+arrow x3 c3 +0.5
+> The price: the blocks can only be encrypted one after the other.
+light c1 c2 c3
+light c1 @one
+light c2 @after
+> And how does the receiver get block 2 back? He decrypts C2, and mixes in C1 once more.
+light c2 x2 @decrypts
+light c2 c1 x2 @mixes
+> The same XOR twice cancels out, and only block 2 is left.
+light p2 x2 @cancels
+note x2 "C1 cancels out" "good" @cancels
+
+# ctr_mode/0 board | CTR: encrypt a counter
+box n1 .2 .06 300 96 | counter 1 {"kind":"warn"}
+box n2 .5 .06 300 96 | counter 2 {"kind":"warn"}
+box n3 .8 .06 300 96 | counter 3 {"kind":"warn"}
+box e1 .2 .36 260 100 | encrypt {"kind":"accent"}
+box e2 .5 .36 260 100 | encrypt {"kind":"accent"}
+box e3 .8 .36 260 100 | encrypt {"kind":"accent"}
+box x1 .2 .66 330 96 | XOR block 1 {"kind":"good"}
+box x2 .5 .66 330 96 | XOR block 2 {"kind":"good"}
+box x3 .8 .66 330 96 | XOR block 3 {"kind":"good"}
+box c1 .2 .95 260 84 | C1
+box c2 .5 .95 260 84 | C2
+box c3 .8 .95 260 84 | C3
+> Here the text itself never goes through the cipher. A counter does.
+arrow n1 e1
+arrow n2 e2
+arrow n3 e3
+> The result is a key stream. It is XORed with the text.
+arrow e1 x1
+arrow e2 x2
+arrow e3 x3
+arrow x1 c1 +0.5
+arrow x2 c2 +0.5
+arrow x3 c3 +0.5
+> Every block needs only its own number. So all blocks can be done at the same time.
+light n1 n2 n3
+light n1 n2 n3 e1 e2 e3 c1 c2 c3 +2.6
+> But never use the same counter twice with the same key.
+note n1 "only once" "warn" +0.4
+
+# lfsr/3 board | A shift register
+set {"area":[150,240,1620,480]}
+box f .45 .9 420 100 | b1 XOR b0 {"kind":"good"}
+box a .3 .3 170 130 | 0 | b3
+box b .45 .3 170 130 | 0 | b2
+box c .6 .3 170 130 | 0 | b1
+box d .75 .3 170 130 | 1 | b0
+box o .95 .3 200 110 | output: 1 {"kind":"accent"}
+> Four cells, each with one bit. The seed is 0001.
+light a b c d
+> The new bit is b1 XOR b0: 0 XOR 1 is 1.
+arrow c f
+arrow d f
+light c d f
+> All bits move one place to the right. The last one goes out: that is the key stream.
+light o
+arrow d o
+arrow f a
+## board | After one step
+set {"area":[150,240,1620,480]}
+box f .45 .9 420 100 | b1 XOR b0 {"kind":"good"}
+box a .3 .3 170 130 | 1 | b3 {"kind":"good"}
+box b .45 .3 170 130 | 0 | b2
+box c .6 .3 170 130 | 0 | b1
+box d .75 .3 170 130 | 0 | b0
+box o .95 .3 200 110 | output: 0 {"kind":"accent"}
+> The new bit has come in on the left. Now it is 1000, and the next bit that goes out is 0.
+light a
+light a b c d @1000
+light d o @next
+> And then the same again: a new bit, a shift, and one bit goes out.
+light a @new
+light d o @out
+
+# stream_ciphers/0 board | A key stream for both sides
+box k .18 .12 360 100 | key | short and secret {"kind":"warn"}
+box g .18 .5 360 110 | generator {"kind":"accent"}
+box s .18 .9 360 100 | key stream | 0 1 1 0 1 ...
+box p .55 .5 300 100 | plaintext
+box x .55 .9 200 100 | XOR {"kind":"good"}
+box c .86 .9 320 100 | ciphertext
+> A generator makes an endless stream of bits out of a short key.
+arrow k g
+arrow g s
+> The stream is XORed with the text, bit by bit.
+arrow s x
+arrow p x
+arrow x c
+> The receiver has the same key, so he makes the same stream, and gets the text back.
+light k g s
+> The same stream must never be used for two texts.
+note s "only once" "warn" +0.4
+
+# public_key_principles/1 network | Two keys
+node a person 0 .5 | Alice
+node b person 1 .5 | Bob
+link a b
+> Bob makes two keys: a public one and a private one. He gives the public one to everybody.
+note b "2 keys"
+send b a "public key" {"kind":"ack"} +0.8
+> Alice encrypts her message with Bob's public key.
+note a "encrypt"
+send a b "x7#k9q" +1
+> Only Bob's private key can open it. Not even Alice can.
+note a ""
+note b "private key opens it" "good"
+
+# rsa/1 board | Two primes, and what comes out
+box p .3 .08 360 110 | p = 5 | prime, secret {"kind":"bad"}
+box q .7 .08 360 110 | q = 11 | prime, secret {"kind":"bad"}
+box n .28 .5 620 110 | n = 5 x 11 = 55 | everybody may know it {"kind":"good"}
+box f .74 .5 620 110 | phi(n) = 4 x 10 = 40 | secret {"kind":"bad"}
+box t .5 .92 1300 100 | an attacker sees only 55, and must find 5 and 11
+> The owner chooses two prime numbers, and keeps them secret.
+light p q
+> Their product is n. It is a part of both keys.
+light n
+arrow p n
+arrow q n
+> With p and q, phi(n) is easy: one less than each of them, multiplied.
+light f
+arrow p f
+arrow q f
+> Everybody else only sees n. With 55, that is no problem. With 600 digits, it is hopeless.
+light t n
+note n "55 = 5 x 11: easy" "" @55
+note n "600 digits: hopeless" "bad" @600
+
+# divisibility_gcd/2 board | The Euclidean algorithm
+box a .5 .08 1000 100 | gcd(60, 24)
+box b .5 .36 1000 100 | 60 = 2 x 24 + 12
+box c .5 .64 1000 100 | 24 = 2 x 12 + 0
+box d .5 .92 1000 100 | gcd(60, 24) = 12 {"hidden":true,"kind":"good"}
+> What is the biggest number that divides both 60 and 24?
+light a
+> Take 24 away from 60 as often as you can. 12 is left over.
+light b
+> Now forget the 60. Do the same with 24 and 12: nothing is left over.
+light c
+> When the remainder is 0, we are done. The last number we divided by, 12, is the answer.
+light
+show d
+
+# modular_arithmetic/0 board | Like a clock
+set {"area":[150,190,1620,600]}
+box h1 0.374 0.119 96 80 | 1
+box h2 0.428 0.280 96 80 | 2
+box h3 0.448 0.500 96 80 | 3
+box h4 0.428 0.720 96 80 | 4
+box h5 0.374 0.881 96 80 | 5
+box h6 0.300 0.940 96 80 | 6
+box h7 0.226 0.881 96 80 | 7
+box h8 0.172 0.720 96 80 | 8
+box h9 0.152 0.500 96 80 | 9
+box h10 0.172 0.280 96 80 | 10
+box h11 0.226 0.119 96 80 | 11
+box h12 0.300 0.060 96 80 | 12
+box q .78 .2 560 110 | 10 o'clock + 5 hours
+box a .78 .5 560 110 | 10 + 5 = 15 {"hidden":true}
+box b .78 .8 560 110 | 15 mod 12 = 3 {"hidden":true,"kind":"accent"}
+> It is 10 o'clock. What time is it in 5 hours?
+light h10 q
+> We count: 11, 12, 1, 2, 3.
+arrow h10 h11
+light h11
+arrow h11 h12 +0.5
+light h12 +0.5
+arrow h12 h1 +1
+light h1 +1
+arrow h1 h2 +1.5
+light h2 +1.5
+arrow h2 h3 +2
+light h3 +2
+> It would be 15, but there is no 15 on the clock. After 12, it starts again.
+show a
+light h3 a
+> That is all that modulo means: take 12 away, and keep what is left.
+show b
+light h3 b

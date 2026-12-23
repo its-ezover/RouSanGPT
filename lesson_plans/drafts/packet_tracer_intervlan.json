@@ -1,0 +1,142 @@
+{
+ "topic": "Router on a stick",
+ "video_title": "Router on a stick",
+ "aliases": [
+  "router on a stick",
+  "inter-vlan routing",
+  "subinterface",
+  "encapsulation dot1q",
+  "routing between vlans",
+  "NES413 lab 8",
+  "networks lab 8"
+ ],
+ "chapter": 3,
+ "course": "Computer Networks Lab",
+ "map_id": "packet_tracer_intervlan",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "Two VLANs that want to talk",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Every VLAN is its own network",
+    "Between two networks: a router"
+   ],
+   "narration": "The students in VLAN 10 want to print, and the printer is in VLAN 20. The switch will never let the frame across. Each VLAN is a network of its own: 192.168.10.0/24 and 192.168.20.0/24. And between two networks, there is always a router. You could use one port of the router for every VLAN. But with ten VLANs, you would need ten ports."
+  },
+  {
+   "title": "One cable, several virtual ports",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "A subinterface for every VLAN",
+    "encapsulation dot1Q: which tag",
+    "The real port: no address, but turned on"
+   ],
+   "narration": "So we take one cable, and cut the port of the router into virtual ones. They are called subinterfaces. The name is the port, a dot, and a number. It is a good habit to take the number of the VLAN. The line \"encapsulation dot1Q 10\" says: this one belongs to the tag 10. It must stand before the address, or the router refuses the address. The real port gets no address, but it needs \"no shutdown\".",
+   "code": [
+    "$ R1(config)# interface g0/0",
+    "$ R1(config-if)# no shutdown",
+    "$ R1(config-if)# interface g0/0.10",
+    "$ R1(config-subif)# encapsulation dot1Q 10",
+    "$ R1(config-subif)# ip address 192.168.10.1 255.255.255.0",
+    "$ R1(config-subif)# interface g0/0.20",
+    "$ R1(config-subif)# encapsulation dot1Q 20",
+    "$ R1(config-subif)# ip address 192.168.20.1 255.255.255.0"
+   ]
+  },
+  {
+   "title": "The switch: a trunk to the router",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The port to the router: trunk",
+    "The ports to the PCs: access"
+   ],
+   "narration": "The cable to the router carries both VLANs, so this port of the switch must be a trunk. If you forget it, the router gets frames without a tag, and doesn't know what to do with them. The ports of the PCs stay access ports. And each PC takes the subinterface of its own VLAN as its gateway.",
+   "code": [
+    "$ S1(config)# interface g0/1",
+    "$ S1(config-if)# switchport mode trunk"
+   ]
+  },
+  {
+   "title": "Up with one tag, down with another",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "PC in VLAN 10, tag 10, router",
+    "Router, tag 20, PC in VLAN 20"
+   ],
+   "narration": "Follow a ping in simulation mode. The PC sends the frame to its gateway. The switch writes the tag 10 into it, and sends it up the trunk. The router takes the packet out, looks at the address, and sends it down the same cable, now with the tag 20. The switch removes the tag, and gives the frame to the printer. So the packet goes up and down the same cable. That is why it is called a router on a stick."
+  },
+  {
+   "title": "Check it step by step",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "First ping your gateway, then the other VLAN",
+    "show ip interface brief, show interfaces trunk"
+   ],
+   "narration": "Ping your own gateway first. If that fails, look at the VLAN of your port, at the trunk, and at the number behind dot1Q. If it works, ping the other gateway, and then the other PC. If only the last step fails, the other PC has a wrong gateway. In larger networks, a multilayer switch does the same work inside, and it is much faster.",
+   "code": [
+    "$ R1# show ip interface brief",
+    "$ S1# show interfaces trunk"
+   ]
+  },
+  {
+   "title": "In the lab, step by step",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Bring both VLANs together again"
+   ],
+   "narration": "What you should see: the frame goes over the same cable two times, up with tag 10, and down with tag 20. If only one VLAN works, compare the numbers behind encapsulation dot1Q with your VLANs. The most common mistake is a different one: people forget no shutdown on the real port, and then all subinterfaces are off.",
+   "steps": [
+    "Give each VLAN its own IP network, and change the addresses of the PCs.",
+    "Make the port to the router a trunk.",
+    "Turn on the port of the router, and make one subinterface for each VLAN.",
+    "Set the gateway of each PC to the subinterface of its VLAN.",
+    "Ping from VLAN 10 to VLAN 20, and follow the frame."
+   ]
+  },
+  {
+   "title": "Summary: router on a stick",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Every VLAN is a network, and needs a gateway.",
+    "One subinterface for each VLAN, with encapsulation dot1Q.",
+    "The port of the switch to the router is a trunk.",
+    "The packet goes up with one tag, and comes down with the other."
+   ],
+   "narration": "One cable, one router port, and many VLANs: the tags keep them apart."
+  }
+ ],
+ "pause_question": {
+  "question": "Everything is configured, but the PC in VLAN 10 can't even reach its gateway 192.168.10.1. Name two things that you check.",
+  "answer": "Is the port of the switch to the router a trunk? And does the number behind encapsulation dot1Q fit the VLAN? Also check that the real port g0/0 has no shutdown, and that the PC's port is in VLAN 10."
+ }
+}

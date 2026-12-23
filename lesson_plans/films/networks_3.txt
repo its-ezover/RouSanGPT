@@ -1,0 +1,372 @@
+Silent animations for chapter 3. The format is explained in networks_1_2.txt.
+
+# transport_services/1 network | Two houses, one post office
+node a person 0 .05 | Tom
+node b person 0 .5 | Sara
+node c person 0 .95 | Leo
+node h laptop .28 .5 | Ann's house
+node p cloud .5 .5 | post
+node g laptop .72 .5 | Bill's house
+node d person 1 .05 | Mia
+node e person 1 .5 | Noah
+node f person 1 .95 | Ella
+link a h
+link b h
+link c h
+link h p
+link p g
+link g d
+link g e
+link g f
+> The children in Ann's house write letters to the children in Bill's house.
+light a b c d e f
+> Ann collects the letters and brings them to the post. That is the transport layer.
+light h
+send a h "to Mia"
+send c h "to Ella" +0.3
+> The post carries them from house to house. That is the network layer.
+light p
+send h g "letters"
+> And Bill gives each letter to the right child.
+light g
+send g d "to Mia"
+send g f "to Ella" +0.3
+> In the book, 12 children live in each house. The houses are the hosts, the children are the processes, and their letters are the messages.
+light a b c d e f @children
+light h g @hosts
+light a b c d e f @processes
+send b h "to Noah" @letters
+> Ann and Bill need the post, and they add something to it: every child gets the right letter. But they can't make the post faster.
+light p @post
+light h g @add
+send g e "to Noah" @right
+note p "not faster" "bad" @faster
+
+# multiplexing/1 network | Multiplexing and demultiplexing
+node a browser 0 .1 | browser
+node b phone 0 .9 | chat app
+node h laptop .3 .5 | your laptop
+node i cloud .55 .5 | Internet
+node s server .82 .5 | server
+node c database 1.02 .1 | web program
+node d server 1.02 .9 | chat program
+link a h
+link b h
+link h i
+link i s
+link s c
+link s d
+> Several programs want to send at the same time. The transport layer collects all of it.
+send a h "port 80"
+send b h "port 5222" {"kind":"second"}
+> It writes the port numbers into the header, and gives everything to IP. That is multiplexing.
+send h s "port 80"
+send h s "port 5222" {"kind":"second"} +0.5
+> On the other side, the port number says which program gets it: demultiplexing.
+send s c "port 80"
+send s d "port 5222" {"kind":"second"} +0.2
+> The door between a program and the network is called a socket. The sender collects from many sockets. The receiver reads the header, and finds the right socket.
+light a b @door
+note a "a socket" "good" @socket
+send a h "port 80" @collects
+send b h "port 5222" {"kind":"second"} @collects+0.3
+note s "which socket?" "warn" @reads
+send s c "port 80" @finds
+
+# multiplexing/5 network | UDP: only the destination port counts
+node a laptop 0 .1 | host A
+node b laptop 0 .9 | host B
+node s server .62 .5 | server
+link a s
+link b s
+> The server has one UDP socket, for port 6428.
+table s "UDP sockets" ["port","program"] [["6428","P1"]]
+> Host A sends to port 6428. It goes to P1.
+send a s "to 6428"
+mark s 0 +1.2
+> Host B sends to 6428 as well, and it reaches the same socket. UDP does not look at the sender.
+send b s "to 6428" {"kind":"second"}
+> Now the example with all its numbers. The program on A has port 9157. So its segment says: from 9157, to 6428.
+light a @example
+note a "port 9157" @9157
+send a s "9157 → 6428" @from
+> The answer turns both numbers around: from 6428, to 9157.
+send s a "6428 → 9157" {"kind":"ack"} @turns
+> And now you. The program on B has port 5775. What stands on its segment, and what on the answer? From 5775 to 6428, and then back, from 6428 to 5775.
+note b "port 5775" @5775
+send b s "5775 → 6428" {"kind":"second"} @From
+send s b "6428 → 5775" {"kind":"ack"} @back
+
+# multiplexing/8 network | TCP: every connection has its own socket
+node a laptop 0 .1 | A
+node b laptop 0 .9 | C
+node s server .62 .4 | web server B :80
+link a s
+link b s
+> A connects to port 80. The server makes a socket only for this connection.
+send a s "A:9157"
+table s "TCP sockets on port 80" ["from","socket"] [["A : 9157","P4"]]
+> C connects too, to the same port 80. It gets a second socket.
+send b s "C:5775" {"kind":"second"}
+row s ["C : 5775","P5"] +1.3
+> And C opens another tab: again a new one. Address and port of the sender count as well.
+send b s "C:9157" {"kind":"warn"}
+row s ["C : 9157","P6"] +1.3
+> Look at the numbers: A and C both use port 9157! That's no problem, because their addresses are different.
+mark s 0 @A
+mark s 2 @C
+note a "9157" "warn" @9157
+note b "9157" "warn" @9157+0.3
+> And the answer goes back the other way round: from B, port 80, to A, port 9157.
+note a "" @answer
+note b "" @answer
+send s a "B:80 → A:9157" {"kind":"ack"} @80
+
+# rdt_basics/7 timeline | A packet gets damaged
+host laptop | Sender
+host server | Receiver
+> The sender sends a packet, and waits.
+send "packet"
+> On the way, a bit has flipped. The checksum shows it.
+note 1 "checksum wrong" "bad"
+> The receiver says: not OK. That is a NAK.
+send "NAK" {"from":1,"to":0,"kind":"bad"}
+> So the sender sends the same packet again.
+send "packet"
+> Now it is right, and the receiver says OK.
+note 1 "OK" "good"
+send "ACK" {"from":1,"to":0,"kind":"ack"} +0.6
+
+# rdt_basics/8 timeline | What if the ACK is damaged?
+host laptop | Sender
+host server | Receiver
+> The packet arrives, and the receiver sends an ACK.
+send "packet"
+send "ACK" {"from":1,"to":0,"kind":"ack"} +1.2
+> But the ACK itself is damaged. The sender can't read it.
+note 0 "ACK or NAK?" "bad"
+> To be safe, it sends the packet again. But the receiver has it already. Is it a new one, or a copy?
+send "packet"
+note 1 "new or a copy?" "bad" +1.2
+> This is the fatal flaw of rdt2.0. The sender doesn't know what happened on the other side, and just sending again can make copies.
+note 0 "what happened there?" "warn" @know
+note 1 "two copies?" "bad" @copies
+> So we need three new rules. If an answer is broken, send the packet again. Give every packet a number. And if the receiver gets a number twice, it throws the copy away.
+note 0 "1. send it again" @again
+note 0 "2. with a number" @number
+note 1 "3. throw copies away" "good" @throws
+
+# rdt_basics/9 timeline | rdt2.1: numbers help
+host laptop | Sender
+host server | Receiver
+> Now every packet has a number: 0 or 1.
+send "packet 0"
+> The ACK is damaged, so the sender repeats packet 0.
+send "ACK ???" {"from":1,"to":0,"kind":"bad"}
+send "packet 0" +1.3
+> The receiver waits for 1, and gets 0. So it knows: that is a copy. It throws it away, and sends an ACK.
+note 1 "a copy" "bad"
+send "ACK" {"from":1,"to":0,"kind":"ack"} +1
+> Then comes the next one, with number 1.
+send "packet 1"
+note 1 "new!" "good" +1.2
+## board | The four states of the sender
+box a .17 .08 480 110 | wait for data {"kind":"accent"}
+box b .83 .08 480 110 | wait for the answer | to packet 0 {"kind":"warn"}
+box c .83 .62 480 110 | wait for data {"kind":"accent"}
+box d .17 .62 480 110 | wait for the answer | to packet 1 {"kind":"warn"}
+> Because of the numbers, the sender now has four states. It sends packet 0, and waits for the answer.
+light a b c d @four
+arrow a b "send packet 0" @sends
+light b @answer
+> Is the answer a NAK, or is it broken? Then it sends packet 0 again. Is it a good ACK? Then it goes on.
+note b "NAK, or broken: send again" "bad" @NAK
+note b "" @good
+arrow b c "a good ACK" @good
+light c @on
+> And then everything again, with packet 1. After that, it starts from the beginning, with 0.
+arrow c d "send packet 1" @packet
+light d @1
+arrow d a "a good ACK" @starts
+light a @0
+
+# rdt3_stop_and_wait/2 timeline | A packet gets lost
+host laptop | Sender
+host server | Receiver
+set {"slope":70,"gap":34}
+> The sender starts a timer with every packet.
+send "packet 0"
+timer 0
+> The packet gets there, and the ACK comes back in time.
+send "ACK 0" {"from":1,"to":0,"kind":"ack"}
+stop +1
+> The next one gets lost. Nobody answers.
+send "packet 1" {"lose":true}
+timer 0 +0.2
+> The timer runs out, and the sender sends it again.
+timeout
+send "packet 1" +0.9
+send "ACK 1" {"from":1,"to":0,"kind":"ack"} +2
+
+# rdt3_stop_and_wait/3 timeline | An ACK gets lost
+host laptop | Sender
+host server | Receiver
+set {"slope":70,"gap":34}
+> Packet 1 arrives, but its ACK gets lost.
+send "packet 1"
+timer 0 +0.1
+send "ACK 1" {"from":1,"to":0,"kind":"ack","lose":true} +1.2
+> For the sender it looks just the same: no answer. So it sends packet 1 again.
+timeout
+send "packet 1" +0.9
+> The receiver sees the same number again, and throws the copy away. But it must send the ACK again.
+note 1 "a copy" "bad"
+send "ACK 1" {"from":1,"to":0,"kind":"ack"} +0.8
+## timeline | The clock was too fast
+host laptop | Sender
+host server | Receiver
+set {"slope":80,"gap":34}
+> One more case. Nothing is lost at all, but the ACK is slow, and the clock runs out too early.
+send "packet 1"
+timer 0 +0.2
+send "ACK 1" {"from":1,"to":0,"kind":"ack","time":3.2} @ACK
+timeout "too early!" @early
+> So packet 1 goes out twice, for nothing. Then the first ACK arrives, and the sender happily goes on with packet 0.
+send "packet 1" {"near":true} @twice
+gap 16 @arrives
+note 0 "ah, there it is" "good" @arrives+0.05
+send "packet 0" @on
+> The receiver finds the copy, and sends its ACK again. And the sender just ignores the second one.
+note 1 "a copy" "bad" @copy
+send "ACK 1" {"from":1,"to":0,"kind":"ack"} @ACK
+note 0 "I know" @ignores
+> So a wrong clock costs time, but it never breaks anything.
+send "ACK 0" {"from":1,"to":0,"kind":"ack"} @costs
+
+# rdt3_stop_and_wait/5 wire | Sending a little, waiting a lot
+set {"rows":[{"label":"stop-and-wait: one packet for each round trip","nodes":[["laptop","sender"],["server","receiver"]],"trans":0.25,"prop":2.6}]}
+> The packet is on the cable in no time. Then the sender only waits.
+go 0
+> The packet travels, and then the ACK must come all the way back.
+go 0
+> With a long, fast cable, the sender does nothing for more than 99 percent of the time.
+say 0 "the cable is almost empty"
+## table | How busy is the sender?
+columns what happens | when
+cells the first bit leaves | t = 0
+cells the last bit leaves | t = L / R = 0.008 ms
+cells the ACK is back | t = RTT + L / R = 30.008 ms
+cells busy | 0.008 / 30.008 = 0.00027
+> Let's measure it with our numbers. At time 0, the first bit leaves. After L over R, that's 0.008 milliseconds, the last bit is out.
+light 1 @measure
+calc "a clock at the sender" "warn" @measure+0.5
+row 1 @0
+light 2 @L
+row 2 @R
+mark 2 2 warn @out
+> Then the packet travels, the ACK travels back, and only then, after 30.008 milliseconds, the next packet may go.
+light 2 @travels
+row 3 @30.008
+> So the sender works for 0.008 out of 30.008 milliseconds. That's 0.00027. This number is called the utilization.
+light 2 @works
+row 4 @0.00027
+mark 4 2 bad @utilization
+
+# tcp_segments/1 board | The TCP header
+header {"high":74,"y":176}
+row | source port: 16 | destination port: 16
+row | sequence number: 32
+row | acknowledgement number: 32
+row | header length: 4 | not used: 6 | flags: 6 | receive window: 16
+row | checksum: 16 | urgent pointer: 16
+row | data: 32
+> The ports say which programs talk to each other.
+light "source port" "destination port"
+> The sequence number is the number of the first data byte in this segment.
+light "sequence number"
+> The ACK number says which byte the other side wants next.
+light "acknowledgement number"
+> The flags have one bit each: SYN, ACK, FIN and some more.
+light flags
+> The receive window says how many more bytes fit into the buffer.
+light "receive window"
+> And the checksum finds bit errors.
+light checksum
+> Remember: both numbers count bytes, not segments. And the header length counts in steps of 4 bytes, because the options can make the header longer.
+light "sequence number" "acknowledgement number" @numbers
+field "header length" "its value x 4 = bytes: 5 means 20 bytes" @length
+> The data has no fixed length. At most, it's 2 to the 16, that's 65,536 bytes, or 64 kilobytes.
+light data @data
+field data "up to 2^16 = 65,536 bytes" @16
+
+# tcp_segments/6 timeline | Typing one letter with telnet
+host laptop | Host A
+host server | Host B
+> You press C. One byte goes out, with number 42. A waits for byte 79 of the other side.
+send "Seq=42, ACK=79, C"
+> B confirms: I have 42, now I want 43. And it sends the letter back, as its byte 79.
+send "Seq=79, ACK=43, C" {"from":1,"to":0,"kind":"ack"}
+> A confirms the echo. There is no more data in this segment.
+send "Seq=43, ACK=80"
+> Did you see it? The answer of B had two jobs in one segment: the ACK for your C, and the letter for your screen. That saves one packet.
+note 1 "ACK + data" "good" @two
+light 1 @screen
+
+# tcp_flow_control/1 board | The receive window
+box b .5 .3 1300 150 | {"size":10}
+box d .255 .3 480 150 | data that waits | not read yet {"kind":"accent"}
+box f .745 .3 660 150 | free space | = rwnd
+box p .1 .8 340 110 | application | reads slowly
+box s .84 .8 400 110 | sender | may send so much
+> The receiver has a buffer. New data waits there until the application reads it.
+light d
+> The rest is free. That is the receive window, rwnd.
+light f
+> The receiver writes this number into every segment. The sender never sends more than that.
+light f s
+arrow f s "rwnd"
+> When the application reads slowly, the window gets smaller, and the sender slows down.
+light p d
+arrow d p "reads"
+
+# congestion_principles/0 network | Too many senders
+node a laptop 0 .05 | A
+node b laptop 0 .5 | B
+node c laptop 0 .95 | C
+node r router .45 .5 | router {"queue":7}
+node d server 1 .5 | servers
+link a r
+link b r
+link c r
+link r d | the same link for all
+> One sender alone is no problem.
+send a d "" {"count":3,"gap":0.4}
+> But when many send as fast as they can, the queue grows, and everybody waits longer.
+send a r "" {"count":4,"gap":0.25}
+send b r "" {"count":4,"gap":0.25,"kind":"second"}
+send c r "" {"count":4,"gap":0.25,"kind":"warn"}
+queue r 7 +1.4
+send r d "" {"count":4,"gap":0.6} +0.8
+> In the end, packets are lost. Now they are sent again, and that makes it even worse.
+drop r "lost"
+send a r "again" {"kind":"bad"} +0.8
+drop r "lost" +2
+
+# congestion_principles/2 network | Work for nothing
+node a laptop 0 .5 | A
+node r1 router .28 .5 | R1
+node r2 router .56 .5 | R2 {"queue":4}
+node b server .84 .5 | B
+node c laptop .56 1 | others
+link a r1
+link r1 r2
+link r2 b
+link c r2
+> A packet crosses the first link, and the router R1 does its work.
+send a r1 "packet"
+queue r2 4
+> At R2, the queue is full of other packets. Our packet is dropped.
+send r1 r2 "packet"
+drop r2 "dropped" +1.1
+> All the work before was for nothing. And the same packet has to come again.
+note r1 "for nothing" "bad"

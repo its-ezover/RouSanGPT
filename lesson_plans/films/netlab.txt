@@ -1,0 +1,337 @@
+# lab_addressing/1 network | How many networks are there?
+node a laptop .03 .5 | PC1
+node s1 switch .2 .5 | switch
+node r1 router .38 .5 | R1
+node r2 router .62 .5 | R2
+node s2 switch .8 .5 | switch
+node b laptop .97 .5 | PC2
+link a s1
+link s1 r1
+link r1 r2
+link r2 s2
+link s2 b
+> Before you write one address, count the networks. PC1, its switch, and the port of the router belong together. That's one.
+light a s1 @switch
+note s1 "network 1" "good" @one
+> On the other side, it's the same. That's the second one.
+light s2 b @other
+note s2 "network 2" "good" @second
+> And the cable between the two routers? It is a network, too, even if only two addresses live there. So there are three.
+light r1 r2 @cable
+note r1 "network 3" "warn" @network
+note r2 "network 3" "warn" @network
+
+# lab_addressing/2 table | The largest one first
+columns network | needs | takes | begins at
+cells left side | 50 PCs | 64: /26 | .0
+cells right side | 20 PCs | 32: /27 | .64
+cells the cable | 2 routers | 4: /30 | .96
+> We may use 192.168.5.0 with 24 bits. Begin with the largest one: 50 PCs.
+cell 1 1 @largest
+cell 1 2 @50
+> 32 addresses would be too few, so it takes 64. That is a /26, and it begins at zero.
+cell 1 3 @64
+cell 1 4 @zero
+> The next one begins where the first one ends, at 64. For 20 PCs, 32 addresses are enough.
+cell 2 1 @next
+cell 2 4 @64
+cell 2 2 @20
+cell 2 3 @32
+> And the cable begins at 96. Two routers need two addresses, so four are enough, with the first and the last one.
+cell 3 1 @cable
+cell 3 4 @96
+cell 3 2 @Two
+cell 3 3 @four
+## table | What you write down
+columns network | your devices | mask
+cells 192.168.5.0/26 | .1 to .62 | 255.255.255.192
+cells 192.168.5.64/27 | .65 to .94 | 255.255.255.224
+cells 192.168.5.96/30 | .97 and .98 | 255.255.255.252
+> For typing, you also need the masks. A 26 is 255.255.255.192, and your devices can take 1 to 62.
+cell 1 1 @typing
+mark 1 1 warn @masks
+cell 1 3 @26
+mark 1 1 "" @devices
+cell 1 2 @devices
+mark 1 2 good @62
+> A 27 ends with 224, and there's room from 65 to 94.
+cell 2 1
+cell 2 3 @224
+cell 2 2 @65
+> And a 30 ends with 252. That one is always the same, for every cable between two routers. So learn it by heart.
+cell 3 1
+cell 3 3 @252
+cell 3 2 @cable
+mark 3 3 good @heart
+
+# cisco_shortcuts/0 terminal | Ask the router
+set {"title":"Router R1","prompt":"R1(config-if)#"}
+> You want to give a port its address, but you forgot the command. Write a letter and a question mark.
+type "ip a?"
+out "access-group  address" @question
+> The router shows every word that begins with your letter. So it is address. And what comes after it? Ask again.
+light 2 @begins
+mark 2 good @address
+type "ip address ?" @again
+out "A.B.C.D  IP address" @again+1.2
+out "dhcp     IP Address negotiated via DHCP" @again+1.2
+mark 4 good @again+1.6
+> You don't have to know it by heart. The router tells you, step by step.
+light 2 @tells
+light 4 @step
+> And if nothing fits, or nothing happens? Then you are in the wrong mode. Look at the sign at the front of the line.
+light 1 @nothing
+note 1 "the right mode?" "warn" @wrong
+> With a question mark alone, it shows everything that fits at this place. And the Tab key writes a word to its end for you.
+type "?" @alone
+note 5 "everything that fits" "good" @everything
+type "ip addr" @Tab
+note 6 "Tab → ip address" "good" @end
+
+# cisco_shortcuts/1 table | Write less
+columns the long form | short
+cells configure terminal | conf t
+cells interface gigabitEthernet 0/0 | int g0/0
+cells no shutdown | no shut
+cells show ip interface brief | sh ip int br
+> Every word may be short, as long as only one command fits. Configure terminal becomes conf t.
+cell 1 1 @Configure
+cell 1 2 @conf
+> The interface is int, and its number.
+cell 2 1 @interface
+cell 2 2 @int
+> No shutdown loses only four letters.
+cell 3 1 @shutdown
+cell 3 2 @four
+> And the most useful command of all, with only nine letters: show IP interface brief.
+cell 4 2 @nine
+cell 4 1 @show
+mark 4 2 good @brief
+> If it's too short, the router says: ambiguous command. That means that more than one command fits.
+calc "co t ?  ambiguous command" "bad" @ambiguous
+light 1 @fits
+> And in a report, write the long form, because there, somebody wants to read it.
+calc "in a report: the long form" "good" @long
+light 4 @read
+
+# packet_tracer_stp/1 network | A frame that never dies
+node p laptop .03 .5 | PC1
+node a switch .27 .5 | S1
+node k none .5 .1 | cable 1
+node m none .5 .9 | cable 2
+node b switch .73 .5 | S2
+node q laptop .97 .5 | PC2
+link p a
+link a k
+link k b
+link a m
+link m b
+link b q
+> Two switches, and two cables between them. PC1 sends one question to everybody.
+send p a "to all" @sends
+> S1 sends it out of all other ports, so through both cables. S2 gets it two times.
+send a k "to all" @both
+send a m "to all" @both
+send k b "to all" @cables+0.8
+send m b "to all" @cables+0.8
+note b "x 2" "warn" @times
+> And S2 does the same. Each copy goes back through the other cable.
+send b m "to all" @back
+send b k "to all" @back
+note a "x 4" "warn" @cable
+> A frame has no counter that ends it. So it goes round and round, and there are more and more of them.
+send a k "x 8" @counter
+send a m "x 8" @counter
+note b "x 16" "warn" @round
+send b k "x 1000" @more
+send b m "x 1000" @more
+note a "x 1000" "bad" @them
+> After one second, millions of frames are on the way, and nobody can work any more. That's a broadcast storm. And it all began with one small question.
+note b "x 1,000,000" "bad" @millions
+note p "no network" "bad" @nobody
+note q "no network" "bad" @nobody+0.3
+light p @question
+
+# packet_tracer_stp/2 network | One cable waits
+node r switch .5 .08 | S1 {"sub":"the root"}
+node a switch .16 .85 | S2
+node b switch .84 .85 | S3
+link r a
+link r b
+link a b
+> Now three switches, in a circle. They choose one of them as the root. Here, it's S1.
+light r @root
+note r "root" "good" @S1
+> Every other switch keeps its shortest way to the root.
+send a r "my way" @shortest
+send b r "my way" @way
+> The third cable isn't needed. So one of its ports is blocked, and there is no circle any more.
+note b "blocked" "warn" @blocked
+light b @circle
+> And if a cable breaks? Then the blocked port opens, and everything goes on.
+cut r b @breaks
+note b "open again" "good" @opens
+send b a "my way" @goes
+> The switches do all this by themselves. It's called the spanning tree protocol. In Packet Tracer, you can see it: one light stays orange.
+light r a b @themselves
+note r "spanning tree" "accent" @spanning
+note b "orange light" "warn" @orange
+
+# packet_tracer_acl/0 table | The first line that fits decides
+columns line | says | the packet
+cells 1 | deny FTP from the students | web page, port 80
+cells 2 | permit everything | web page, port 80
+> A student opens a web page on the server. The router reads its list from the top.
+cell 1 1 @top
+cell 1 2 @top+0.6
+cell 1 3 @page
+> The first line forbids FTP. This packet wants a web page, so the line doesn't fit. Next one.
+mark 1 3 warn @fit
+cell 2 1 @Next
+> The second line permits everything. It fits, so the packet may pass.
+cell 2 2 @permits
+cell 2 3 @fits
+mark 2 3 good @pass
+> If the lines stood the other way round, the FTP packet would pass, too. The router stops reading at the first one that fits.
+calc "the order decides" "warn" @stops
+> So a list has only two kinds of lines: permit and deny. It stands like a guard at the door between your networks, for example at the server of the teachers.
+light 2 @permit
+light 1 @deny
+calc "the guard at the door" @guard
+light 2 @networks
+calc "the first line that fits decides" "good" @server
+
+# packet_tracer_acl/1 board | The line that nobody sees
+box p .12 .15 300 110 | PC 1.10
+box q .12 .75 300 110 | all others
+box l1 .52 .15 520 100 | deny host 192.168.1.10
+box l2 .52 .75 520 100 | deny everything | invisible {"hidden":true,"kind":"bad"}
+box l3 .52 .45 520 100 | permit any {"hidden":true,"kind":"good"}
+box n .9 .45 240 200 | server
+> You write one line: this one PC may not pass.
+arrow p l1 "" @one
+note l1 "stop" "good" @pass
+> But now nobody can pass. Behind your line stands another one, and no command shows it: deny everything.
+show l2 @another
+arrow q l2 "" @everything
+note l2 "stop!" "bad" @everything
+> So you need a second line. Permit any. Now all the others fit here, before the invisible one.
+show l3 @second
+note l2 "" @second
+arrow q l3 "" @fit
+arrow l3 n "" @before
+> This is the most common mistake in this exercise. So the last line that you write is almost always: permit ip any any.
+light l1 @common
+light l3 @last
+note l3 "permit ip any any" "good" @permit
+
+# wireshark_measure/1 timeline | One round trip
+host laptop | you
+host server | server
+> Click on the SYN, and set its time to zero.
+send "SYN" @SYN
+note 0 "0.000 s" "" @zero
+> The SYN ACK comes back after 31 thousandths of a second. That's one round trip.
+send "SYN, ACK" {"from":1,"to":0,"kind":"ack"} @comes
+note 0 "0.031 s" "good" @thousandths
+> Your own ACK follows at once. It says nothing about the line, only about your computer.
+send "ACK" @follows
+
+# wireshark_measure/2 table | How fast was the download?
+columns step | calculation | result
+cells bytes | from Conversations | 1,250,000
+cells bits | 1,250,000 · 8 | 10,000,000
+cells speed | 10,000,000 / 4 s | 2,500,000 bps
+> Wireshark says: this connection has carried 1,250,000 bytes, in four seconds.
+cell 1 1
+cell 1 2 @connection
+cell 1 3 @bytes
+> A speed is counted in bits. So times eight: ten million bits.
+cell 2 1 @bits
+cell 2 2 @eight
+cell 2 3 @ten
+> And divided by four seconds.
+cell 3 1 @divided
+cell 3 2 @four
+cell 3 3 @seconds
+> That is 2.5 megabits per second.
+calc "2.5 Mbps" "good" @megabits
+
+# gns3_mikrotik/2 table | The same task, two languages
+columns the task | Cisco | MikroTik
+cells name | hostname R1 | /system identity set name=R1
+cells address | ip address 10.0.1.1 … | /ip address add address=10.0.1.1/24 …
+cells turn it on | no shutdown | nothing to do
+cells look | show ip int brief | /ip address print
+cells save | copy run start | nothing to do
+> The ideas are the same, and only the words are different. Here is the name.
+row 1 @name
+> The address: with Cisco, you go into the port first. With MikroTik, the port stands in the same line.
+cell 2 1 @address
+cell 2 2 @Cisco
+cell 2 3 @MikroTik
+> On a MikroTik router, the ports are on already.
+row 3 @ports
+mark 3 3 good @already
+> To look at something, you write print.
+row 4 @look
+> And every line counts at once, so you don't have to save.
+row 5 @once
+mark 5 3 good @save
+
+# gns3_mikrotik/4 terminal | A net under the rope
+set {"title":"MikroTik, far away","prompt":"[admin@R1] >"}
+> You work on a router that is far away. First press Ctrl and X. Now it is in safe mode.
+type "Ctrl+X"
+out "[Safe Mode taken]" @safe
+mark 2 good @mode
+> You change the address of the port over which you are connected. And that was a mistake.
+type "/ip address remove 0" "[admin@R1] <SAFE>" @change
+note 3 "connection lost!" "bad" @mistake
+> The router notices that you are gone. So it takes the change back by itself, and you can log in again.
+out "(the change is taken back)" @takes
+mark 4 good @log
+
+# lab_exam_plan/1 board | Thirty minutes
+box p .12 .1 330 130 | 5 minutes | paper: the table
+box b .5 .1 440 130 | 15 minutes | build: bottom to top {"kind":"accent"}
+box t .88 .1 330 130 | 10 minutes | test and save {"kind":"good"}
+box s1 .1 .8 250 100 | cables {"hidden":true}
+box s2 .37 .8 250 100 | addresses {"hidden":true}
+box s3 .64 .8 250 100 | routes {"hidden":true}
+box s4 .91 .8 270 100 | DHCP, NAT… {"hidden":true}
+> You have thirty minutes. The first five belong to the paper: all networks and all addresses in one table.
+light p @paper
+> Then you build, always from the bottom to the top. First the cables.
+arrow p b "" @build
+show s1 @cables
+> Then the addresses, and a ping. Then the routes, and a ping. And then everything else.
+show s2 @addresses
+arrow s1 s2 "" @addresses
+show s3 @routes
+arrow s2 s3 "" @routes
+show s4 @else
+arrow s3 s4 "" @else
+> So ten minutes are left for testing and for saving. Save on every device, before you stand up.
+arrow b t "" @ten
+light t @saving
+note t "copy run start" "good" @Save
+
+# lab_exam_plan/2 network | The first ping that fails shows the place
+node a laptop .04 .5 | PC1
+node r1 router .36 .5 | R1
+node r2 router .66 .5 | R2
+node b laptop .96 .5 | PC2
+link a r1
+link r1 r2
+link r2 b
+> Don't ping from one end to the other at once. First your own gateway.
+send a r1 "ping" @gateway
+note r1 "yes" "good" @gateway+1.2
+> Then the next router. No answer. So the mistake is between R1 and R2, or in a route.
+send a r2 "ping" @next
+note r2 "no answer" "bad" @answer
+light r1 r2 @between
+> You have only pinged two times, and you know where to look. PC2 was never the problem.
+light b @PC2
+note b "not here" "" @never

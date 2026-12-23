@@ -1,0 +1,514 @@
+# firewall_iptables/0 board | Three lists of rules
+box k .5 .06 760 110 | the Linux kernel | iptables gives it the rules {"kind":"accent"}
+box i .16 .42 480 110 | INPUT | to this computer {"hidden":true}
+box f .5 .42 480 110 | FORWARD | only passes through {"hidden":true}
+box o .84 .42 480 110 | OUTPUT | from this computer {"hidden":true}
+box p .5 .78 1100 100 | from where? to where? which port? {"kind":"warn","hidden":true}
+> A firewall stands at the door and looks at every packet. From where does it come, where does it want to go, and to which port?
+light k @door
+show p @where
+light p @port
+> On Linux, the firewall is a part of the kernel, the heart of the system. You talk to it with the program iptables.
+light k @kernel
+light k p @iptables
+> The rules stand in three lists. INPUT is for packets to this computer, and OUTPUT is for packets from it.
+show i @INPUT
+arrow k i "" @INPUT
+show o @OUTPUT
+arrow k o "" @OUTPUT
+light i o @from
+> And FORWARD is for packets that only pass through. You need that one when your computer is a router.
+show f @FORWARD
+arrow k f "" @FORWARD
+light f @router
+## table | The first rule that fits decides
+columns INPUT | the rule | does it fit?
+cells 1 | a known connection: let it in | no
+cells 2 | SSH from the lab: let it in | no
+cells policy | everything else: throw it away | this counts
+> Every list is read from the top to the bottom. A stranger wants to see your web page. Does the first rule fit?
+light 1 @top
+cell 1 1 @stranger
+cell 1 2 @first
+cell 1 3 @fit
+> No. Then the next one. Also no. If a rule fits, it decides, and nobody reads the rest.
+cell 2 1 @next
+cell 2 2 @next+0.3
+cell 2 3 @Also
+calc "the first rule that fits decides" "good" @decides
+> And if no rule fits at all, the policy of the list counts. That's the standard answer.
+row 3 @policy
+mark 3 3 warn @standard
+## terminal | Look at the three lists
+> With the letter L, you see all three lists. The letter v counts the packets, and n shows plain numbers.
+type "sudo iptables -L -v -n" @letter
+note 1 "all three lists" "good" @three
+note 1 "v: how many packets" "good" @counts
+note 1 "n: numbers, no names" "good" @plain
+
+# firewall_iptables/4 network | Test it from the other side
+node a laptop .06 .5 | second machine
+node f firewall .5 .5 | your firewall
+node s server .94 .5 | the services
+link a f
+link f s
+> Never test a firewall from the inside. Go to another computer, and test two things.
+light a @another
+note a "test from here" "good" @test#2
+> First, SSH must work. Try to log in.
+send a s "SSH" "" @SSH
+note s "hello!" "good" @log
+> Second, everything else must not work. Many people forget this half.
+send a f "web page" {"kind":"bad"} @else
+drop f "no!" @not
+note f "all the rest: no" "warn" @forget
+## table | The order matters
+columns line | the rule | what happens
+cells 1 | everything: DROP | every packet ends here
+cells 2 | SSH: ACCEPT | never reached!
+> The order is important, too. Here, the first line throws everything away.
+cell 1 1 @first
+cell 1 2 @everything
+cell 1 3 @away
+> So the second line for SSH is never reached. It looks right, but it does nothing.
+cell 2 1 @second
+cell 2 2 @SSH
+cell 2 3 @reached
+mark 2 3 bad @nothing
+## terminal | Count, and save
+> How do you find such a mistake? The letter v shows for each rule how many packets it has caught. Zero means: this rule does nothing.
+type "sudo iptables -L INPUT -v -n --line-numbers" @mistake
+note 1 "v: how many caught?" "good" @caught
+note 1 "0 = does nothing?" "warn" @Zero
+> And one more surprise: after a restart, all rules are gone. So save them into a file.
+note 1 "restart: all gone!" "bad" @gone
+type "sudo iptables-save > rules.txt" @save
+> On newer systems, you may meet the program nft. It's the younger brother, and does the same work.
+light 1 @newer
+note 2 "nft: the same work" "good" @nft
+
+# firewall_iptables/5 table | Six steps, one snapshot
+columns step | what you do | what you see
+cells 1 | snapshot, then read the policy | write it down
+cells 2 | known connections, and itself | two rules
+cells 3 | SSH from your own network | one rule
+cells 4 | only now: the policy DROP | the door closes
+cells 5 | ping, SSH, web from outside | only SSH works
+cells 6 | look at the counters | which rule caught the ping?
+> In the lab, take a snapshot of your machine first. Then read the rules that are there, and write down the policy of INPUT.
+cell 1 1 @snapshot
+cell 1 2 @snapshot+0.3
+cell 1 3 @write
+calc "sudo iptables -L INPUT -v -n --line-numbers" "" @INPUT
+> Now two rules that everybody needs: old connections may go on, and the computer may talk to itself. Then comes the rule for SSH.
+calc "" @Now
+row 2 @old
+row 3 @SSH
+> Only now set the policy to DROP. If you do that before the rule for SSH, you lock yourself out. That's why you took the snapshot!
+row 4 @Only
+mark 4 2 warn @before
+calc "too early = locked out" "bad" @lock
+light 1 @snapshot
+> Go to the second machine. SSH works, ping gets no answer, and the browser waits and waits.
+calc "" @Go
+row 5 @SSH
+mark 5 3 good @works
+calc "waiting = the packet was thrown away without a word" "warn" @waits
+> If you write REJECT instead of DROP, the browser gives up at once, because it gets a clear no.
+calc "DROP: silence. REJECT: a clear no" "good" @REJECT
+light 4 @once
+> At the end, look at the counters. Which rule has caught your ping?
+calc "" @counters
+row 6 @counters
+mark 6 3 good @ping
+
+# snort_ids/0 network | A guard who reads everything
+node a laptop .05 .8 | outside
+node s switch .5 .8 | the line
+node b server .95 .8 | your server
+node i firewall .5 .1 | Snort
+link a s
+link s b
+link s i
+> Snort is a free program that finds intruders. Such a program is called an IDS. It reads all packets on a line.
+light i @Snort
+send a b "packet" @finds
+send s i "copy" "" @reads
+> It compares each packet with a list of rules. This one fits no rule, so nothing happens.
+note i "fits a rule? no" @compares
+send a b "a normal page" @fits
+note i "nothing to do" "good" @nothing
+> And this one? It fits a rule. So Snort writes an alarm. It doesn't stop the packet, it only calls you.
+send a b "strange" {"kind":"bad"} @this
+send s i "copy" {"kind":"bad"} @fits
+note i "ALARM!" "bad" @alarm
+light i @calls
+> You can download thousands of ready rules. But in the lab, you write your own ones, because then you understand how they work.
+note i "thousands of rules" "" @thousands
+note i "my first own rule" "good" @own
+
+# snort_ids/2 board | Look inside the packet
+set {"area":[120,170,1680,700]}
+box r .5 .06 900 100 | alert tcp any any -> any 80 {"kind":"accent","hidden":true}
+box m .5 .28 1100 90 | msg:"Password without encryption"; {"hidden":true}
+box c .27 .54 700 120 | content:"password="; | the word in the packet {"kind":"warn","hidden":true}
+box n .73 .54 700 120 | nocase; | big or small letters {"hidden":true}
+box s .5 .8 700 90 | sid:1000002; rev:1; {"hidden":true}
+> A rule can also look inside the packet. Do you remember? Web pages without encryption use port 80.
+show r @inside
+note r "port 80: HTTP" "warn" @encryption
+> This rule searches for a word: password, with an equal sign. That's how a form sends your password over HTTP.
+note r "" @searches
+show c @word
+light c @equal
+show m @form
+light c m @HTTP
+> Nocase means: big or small letters, it doesn't matter. And the rule has its number, and its version.
+show n @Nocase
+light n @letters
+show s @number
+light s @version
+## timeline | One SYN, or twenty?
+host person | scanner
+host server | your server
+> You can also look at the flags. A SYN means: somebody wants to open a connection. One SYN is normal.
+send "SYN to port 80" @SYN
+note 1 "normal" "good" @normal
+> But look at this: SYN, SYN, SYN, to one port after the other, from the same address.
+send "SYN to port 21" @SYN
+send "SYN to port 22" @SYN#2
+send "SYN to port 23" @SYN#3
+send "SYN to port 24" @port
+> So you use a filter that counts. Twenty in three seconds look like a port scan, and then the alarm comes.
+note 0 "20 in 3 s?" "warn" @Twenty
+note 1 "port scan!" "bad" @scan
+
+# snort_ids/4 board | Not too wide, not too narrow
+box w .18 .1 500 120 | too wide | fits everything {"kind":"bad"}
+box g .5 .1 420 120 | a good rule {"kind":"good","hidden":true}
+box n .82 .1 500 120 | too narrow | fits one exact word {"kind":"bad"}
+box w2 .18 .56 500 110 | it calls all day | soon, nobody listens {"hidden":true}
+box n2 .82 .56 500 110 | one letter is different | and it misses the attack {"hidden":true}
+> A smoke alarm that rings for every piece of toast: what do you do? You take out the battery.
+light w @alarm
+show w2 @toast
+arrow w w2 "" @toast
+light w2 @battery
+> A rule that's too wide is the same. It calls all the time, and soon nobody listens.
+light w w2 @wide
+light w2 @nobody
+> A rule that's too narrow is quiet. But if the attacker changes one letter, it misses him.
+light n @narrow
+show n2 @changes
+arrow n n2 "" @changes
+light n n2 @misses
+> So a good rule stands in the middle, and you find it only by testing.
+show g @good
+light g @testing
+## network | Where should it stand?
+node a laptop .04 .5 | browser
+node i firewall .5 .5 | Snort
+node s server .96 .5 | web server
+link a i
+link i s
+> There's one more problem: Snort can't look into HTTPS. It sees who talks with whom, and how much, but not the words.
+send a s "x9 f2 7c" {"kind":"warn"} @HTTPS
+note i "who? how much?" "warn" @whom
+note i "the words? no idea" "bad" @words
+> So put it where the data can be read, or on the server itself. There, everything is open again.
+note i "" @put
+note s "Snort, right here" "good" @server
+light s @open
+
+# snort_ids/5 table | Your first own alarm
+columns step | what you do | what you should see
+cells 1 | HOME_NET = your lab | the right network
+cells 2 | a rule for every ping | number over 1,000,000
+cells 3 | let Snort check it | no error
+cells 4 | start it, send 4 pings | 4 alarms
+cells 5 | a rule for a secret word | an alarm from the browser
+cells 6 | make rule 1 quieter | 1 alarm in a minute
+> First, tell Snort what your home is. HOME_NET in the settings is the network of your lab.
+row 1 @home
+light 1 @network
+> Now write your first own rule: an alarm for every ping. Its number must be above one million, because the smaller ones belong to Snort.
+row 2 @rule
+mark 2 3 warn @million
+light 2 @smaller
+> Let Snort check the settings before you start it. If it complains, read the number of the line. Mostly, it's a forgotten semicolon.
+row 3 @check
+calc "error? look at that line: a semicolon?" "warn" @complains
+light 3 @semicolon
+> Then send four pings from the second machine, and count. Every ping that comes in gives one alarm.
+calc "" @send
+row 4 @four
+mark 4 3 good @one
+> You see eight? Then your rule looks in both directions, and it also calls for the answers.
+calc "8 alarms: it counts the answers, too" "bad" @eight
+light 2 @directions
+> Next, a rule for a word that must not leave your network. Send it with your browser. And at the end, make the first rule quieter: one alarm in a minute is enough.
+calc "" @Next
+row 5 @word
+light 5 @browser
+row 6 @quieter
+mark 6 3 good @minute
+
+# pki_lab/0 terminal | You are the authority now
+> Who says that a certificate is real? Today, you do. You play the authority, the CA, and you begin with one command.
+light @real
+type "openssl req -x509 -newkey rsa:2048 -nodes -keyout ca.key -out ca.crt -days 3650 -subj “/CN=Lab CA”" @play
+light 1 @command
+## board | What have you made?
+box k .22 .12 580 120 | ca.key | the private key {"kind":"bad","hidden":true}
+box c .78 .12 580 120 | ca.crt | the certificate: Lab CA {"kind":"good","hidden":true}
+box d .78 .5 580 100 | 3650 days = 10 years {"hidden":true}
+box r .5 .8 1100 100 | every root certificate looks like this {"kind":"accent","hidden":true}
+> The command makes two files. The first one is the private key of your CA, with 2048 bits.
+show k @first
+light k @2048
+> The second one is the certificate. In it stands the name, Lab CA, and it's good for 3650 days. That's ten years.
+show c @certificate
+light c @name
+show d @3650
+> Who has signed it? Nobody stands above you. So you sign it with your own key.
+light c @signed
+arrow k c "signs" @sign
+light k c @own
+> That sounds strange, but every root certificate in your browser looks like that, too.
+show r @root
+light r c @browser
+> Keep the file ca.key safe. Whoever has it can make certificates in your name.
+light k @safe
+note k "keep it safe!" "warn" @Whoever
+note k "false certificates!" "bad" @name
+
+# pki_lab/1 terminal | The shop asks for a certificate
+> Now change your hat: you are the shop. The shop makes a key pair of its own, and a request.
+light @hat
+type "openssl req -newkey rsa:2048 -nodes -keyout shop.key -out shop.csr -subj “/CN=shop.example”" @makes
+> Compare it with the command of the CA. Here, x509 is missing. So you don't get a certificate, only a request, the file shop.csr.
+light 1 @Compare
+mark 1 warn @missing
+light 1 @request
+## network | Only one file goes on a journey
+node s server .1 .55 | the shop
+node c person .9 .55 | the CA
+link s c
+> In the request stand two things: the name of the shop, and its public key. Only this file goes to the CA.
+note s "name + public key" "good" @name
+send s c "shop.csr" @goes
+> The private key, shop.key, never leaves the computer of the shop.
+note s "shop.key stays here" "warn" @private
+light s @leaves
+> And if a CA asks you for your private key? Then run away. An honest CA never needs it.
+send c s "your private key?" {"kind":"bad"} @asks
+note s "no!" "bad" @away
+note c "I don't need it" "good" @honest
+
+# pki_lab/4 network | Try to cheat
+node b browser .06 .5 | browser
+node s server .94 .5 | other.example
+link b s
+> Let's cheat a little. Take the certificate of the shop, and put it on another website.
+light s @cheat
+note s "shop.example" "warn" @another
+> The browser comes and asks: who are you? And it gets the certificate of the shop.
+send b s "who are you?" @asks
+send s b "I'm shop.example" {"kind":"bad"} @gets
+> The signature is fine. But the name doesn't fit the address, so the browser complains.
+light b @signature
+note b "wrong name!" "bad" @complains
+## network | The more dangerous trick
+node b laptop .06 .85 | your computer
+node t router .5 .4 | man in the middle
+node s server .94 .85 | your bank
+link b t
+link t s
+> Now think about this: what if somebody could put his own CA into the list of your computer?
+light b @think
+note b "list: + his CA" "bad" @list
+> Then he could stand in the middle, and make a certificate for every name in the world. Also for your bank.
+light t @middle
+send t b "I'm your bank" {"kind":"bad"} @bank
+> And your browser would say: all fine. You would never see a warning.
+note b "all fine!" "warn" @fine
+note t "reads everything" "bad" @never
+> So be careful when a program, or a Wi-Fi, asks you to install a certificate. Say no, if you don't know why.
+note t "install this?" "warn" @install
+note b "no, thanks" "good" @no
+
+# pki_lab/5 table | From the red warning to the lock
+columns step | what you do | what you see
+cells 1 | key and certificate of the CA | ca.key, ca.crt
+cells 2 | a request, and sign it | with subjectAltName
+cells 3 | openssl verify | shop.crt: OK
+cells 4 | Apache: both files, SSL on | name in /etc/hosts
+cells 5 | open the page | a warning: unknown CA
+cells 6 | import your CA, open it again | the lock is closed
+cells 7 | the same page, another name | a warning again
+> You know the first three steps already: make your authority, sign the request of the shop, and check the chain. Don't forget the subjectAltName.
+row 1 @authority
+row 2 @sign
+row 3 @chain
+mark 2 3 warn @forget
+> Now give the certificate and the key to the web server Apache, and switch on SSL. Write the name of the shop into the file etc hosts, so your computer finds it.
+row 4 @Apache
+light 4 @SSL
+mark 4 3 warn @hosts
+> Open the page. A warning! Read it completely, and write down what the browser complains about: nobody knows your authority.
+row 5 @page
+mark 5 3 bad @warning
+light 5 @nobody
+> So import the certificate of your authority into the browser, and try again. The lock is closed.
+row 6 @import
+mark 6 3 good @lock
+> Then open the same page with another name. There's a warning again, although the signature is right. The certificate belongs to somebody else.
+row 7 @another
+mark 7 3 bad @warning
+calc "right signature, wrong name" "warn" @signature
+> At the end, take your authority out of the browser. You know why.
+calc "clean up: remove your CA!" "good" @out
+light 6 @why
+
+# secure_tunnels/0 network | The old machine that nobody can change
+node a laptop .06 .85 | worker
+node t person .5 .45 | listener
+node m server .94 .85 | old machine
+link a t
+link t m
+> In many companies stands a machine that works perfectly, and is twenty years old. It only speaks Telnet, FTP or HTTP.
+light m @machine
+note m "20 years old" "warn" @twenty
+note m "Telnet, FTP, HTTP" "warn" @Telnet
+> None of them encrypts. So everybody on the way can read the password.
+send a m "password: 1234" {"kind":"bad"} @None
+note t "1234, thank you" "bad" @read
+## board | What can you do?
+box o .5 .08 700 110 | the old program {"kind":"warn"}
+box c .16 .44 500 110 | change it? {"hidden":true}
+box w .5 .44 460 110 | throw it away? {"hidden":true}
+box l .84 .44 500 110 | leave it as it is? {"hidden":true}
+box p .5 .82 1100 100 | protect it from the outside {"kind":"good","hidden":true}
+> Can you change the program? No. The company that wrote it doesn't exist any more.
+show c @change
+arrow o c "" @change
+note c "the company is gone" "bad" @exist
+> Can you throw it away? No, the whole factory needs it. And you can't leave it as it is, either.
+show w @throw
+arrow o w "" @throw
+note w "still needed" "bad" @needs
+show l @leave
+arrow o l "" @leave
+note l "all can read it" "bad" @either
+> So there's only one way left. You don't touch the program. You protect it from the outside, like an old picture behind glass.
+light o @touch
+note c "" @protect
+note w "" @protect
+note l "" @protect
+show p @protect
+light p o @glass
+
+# secure_tunnels/3 network | A helper on the server: stunnel
+node a laptop .03 .1 | worker 1
+node b laptop .03 .95 | worker 2
+node t firewall .52 .52 | stunnel
+node o server .97 .52 | old program
+link a t
+link b t
+link t o
+> With SSH, every worker needs an account. If many people use the old service, you put the helper on the server itself.
+light a b @worker
+light t @helper
+> This helper is called stunnel. It listens on a new port, 443, and speaks TLS there.
+note t "port 443: TLS" "good" @443
+send a t "x9 f2 7c" "" @TLS
+> Everything it gets, it decrypts. Then it gives it to the old program on the same machine, at port 80.
+send b t "4b e1 08" @gets
+send t o "password" @gives
+note o "port 80" "warn" @80
+> The old program notices nothing. It thinks that somebody speaks HTTP with it, like twenty years ago.
+light o @notices
+note o "nice, HTTP!" "good" @HTTP
+## terminal | Four lines of settings
+set {"title":"the settings of stunnel"}
+> All of that fits into four lines. The first one is only a name for this service.
+out "[web]" @first
+note 1 "just a name" @name
+> Accept is the new door, for everybody outside. Connect is the old program, on this machine.
+out "accept  = 443" @Accept
+note 2 "the new door, with TLS" "good" @outside
+out "connect = 127.0.0.1:80" @Connect
+note 3 "the old program, inside" "warn" @machine
+> And cert is the certificate. It needs one, like every web server with HTTPS.
+out "cert    = /etc/stunnel/server.pem" @cert
+note 4 "like every HTTPS server" "good" @every
+
+# secure_tunnels/4 network | The door that people forget
+node a laptop .04 .15 | worker
+node t person .04 .95 | stranger
+node s server .9 .55 | old machine
+link a s "443: tunnel"
+link t s "80: still open"
+> You have a beautiful tunnel now. But the old port 80 is still open for everybody.
+send a s "x9 f2 7c" @tunnel
+send t s "hello, port 80" {"kind":"bad"} @old
+> That's like a new steel door at the front, and an open window behind the house. Nobody is forced to use the tunnel.
+note s "2 ways in" "bad" @window
+light t @forced
+> So close it. The old service must only listen to its own computer, or the firewall blocks its port from outside.
+note s "80: only for me" "good" @own
+cut t s @blocks
+## terminal | One rule closes it
+> This rule throws away everything that wants to go to port 80, if it doesn't come from inside.
+type "sudo iptables -A INPUT -p tcp --dport 80 ! -i lo -j DROP" @rule
+light 1 @80
+> Look at the exclamation mark. It means: not. And lo is the computer itself. So everything that's not from the computer itself is dropped.
+note 1 "! = not" "warn" @exclamation
+note 1 "lo = itself" "good" @lo
+light 1 @dropped
+## network | Now check it
+node a laptop .04 .5 | another machine
+node w router .5 .5 | the network
+node s server .96 .5 | old machine
+link a w
+link w s
+> Then check it from another machine. In Wireshark, you should see only encrypted data.
+send a s "x9 f2 7c" @check
+note w "Wireshark: only noise" "good" @encrypted
+> The old mistakes in the program are still there. But strangers can't reach them any more.
+note s "old mistakes inside" "warn" @mistakes
+light s @reach
+note a "can't reach them" "good" @strangers
+
+# secure_tunnels/5 table | Before and after the tunnel
+columns step | what you do | what you see
+cells 1 | a web page on the old machine | no encryption
+cells 2 | record with Wireshark, open it | every word!
+cells 3 | build the SSH tunnel |
+cells 4 | open the page through the tunnel | the same page
+cells 5 | look at the recording | only SSH, port 22
+cells 6 | close port 80 for the others | only the tunnel works
+> Start a small web page on the old machine, without encryption. On the second machine, let Wireshark record, and open the page.
+row 1 @small
+row 2 @record
+> In this first recording, you can read every word of the page.
+light 2 @recording
+mark 2 3 bad @word
+> Now build the SSH tunnel. Open the page again, but this time, through your own end of the tunnel.
+cell 3 1 @build
+cell 3 2 @build+0.3
+row 4 @again
+light 4 @own
+> Look at the recording again. There's only SSH on port 22, and you can't read anything.
+row 5 @recording
+mark 5 3 good @22
+> It says: connection refused? Then the web page isn't running, or it listens on another port.
+calc "refused: page off? wrong port?" "bad" @refused
+light 3 @port
+> And think: the tunnel ends on the old machine. So localhost in the command means the old machine, not yours.
+calc "localhost = the old machine" "warn" @localhost
+light 3 @command
+> At the end, close port 80 for everybody except the machine itself, and show that only the tunnel still works.
+calc "" @close
+row 6 @80
+mark 6 3 good @only

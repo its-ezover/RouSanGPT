@@ -1,0 +1,110 @@
+{
+ "topic": "TLS: from the first byte to the last",
+ "video_title": "TLS: from the first byte to the last",
+ "aliases": [
+  "record protocol",
+  "tls record",
+  "alert protocol",
+  "heartbleed",
+  "tls sequence number",
+  "downgrade attack",
+  "close_notify",
+  "hsts",
+  "tls 1.2 vs 1.3"
+ ],
+ "chapter": 17,
+ "course": "Network Security",
+ "map_id": "tls_record",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "Cut into records",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "At most 16 KB in each piece",
+    "Each piece gets its own tag"
+   ],
+   "narration": "After the handshake, the data are cut into pieces, the records, with at most 16 kilobytes each. Every record is encrypted, and gets a tag at its end. The receiver checks the tag first. If one bit is wrong, he throws the record away and closes the connection at once. There is no second try."
+  },
+  {
+   "title": "Counting, without saying the number",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Every record has a number",
+    "It isn't sent, but the tag knows it"
+   ],
+   "narration": "An attacker can't change a record. But could he leave one out, or swap two of them? No, because both sides count. The number of the record is not sent. But it is part of the calculation. If a record is missing, the receiver counts wrong, and the next tag doesn't fit."
+  },
+  {
+   "title": "The end, too",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "close_notify: that was all",
+    "Without it, something may be missing"
+   ],
+   "narration": "How do you know that a page is complete? Somebody could cut the connection in the middle. That's why TLS says goodbye with a message of its own: close notify. If it doesn't come, the browser knows that something may be missing. Mistakes are also told by such messages, the alerts."
+  },
+  {
+   "title": "Lessons from old mistakes",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Downgrade: talk them into an old version",
+    "Heartbleed: one missing check"
+   ],
+   "narration": "TLS has made many mistakes, and learned from them. In a downgrade attack, somebody in the middle talks both sides into an old, weak version. So TLS 1.3 threw all weak ciphers out, and the server signs the whole conversation. And in 2014, there was Heartbleed. The mathematics was right, but the program OpenSSL forgot to check a length. So strangers could read the memory of the server. The cipher was never broken."
+  },
+  {
+   "title": "HTTPS without a gap",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The first visit may begin with HTTP",
+    "HSTS: from now on, only HTTPS"
+   ],
+   "narration": "If you type only shop.example, an old browser first asked over HTTP. In this short moment, somebody could stay in between and never send you to HTTPS. With HSTS, the website says: for the next year, only come with HTTPS. The browser remembers it.",
+   "code": [
+    "$ curl -sI https://shop.example | grep -i strict",
+    "| strict-transport-security: max-age=31536000"
+   ]
+  },
+  {
+   "title": "Summary: TLS records",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Data travel in records, each with a tag.",
+    "Both sides count, so nothing can be left out or swapped.",
+    "close_notify tells that it was complete.",
+    "Most holes were in programs, not in the cipher."
+   ],
+   "narration": "Good protocols also protect the order and the end."
+  }
+ ],
+ "pause_question": {
+  "question": "An attacker removes one TLS record from the stream. He doesn't change any other. How does the receiver notice it?",
+  "answer": "Both sides count the records, and the number is part of the tag. After the missing one, the receiver uses the wrong number, and the tag doesn't fit."
+ }
+}

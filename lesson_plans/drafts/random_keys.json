@@ -1,0 +1,146 @@
+{
+ "topic": "Random numbers: a key that nobody can guess",
+ "video_title": "Random numbers: a key that nobody can guess",
+ "aliases": [
+  "random numbers for keys",
+  "pseudo random number generator",
+  "prng lab",
+  "srand time",
+  "dev urandom",
+  "seed of a random generator",
+  "entropy",
+  "predictable key",
+  "openssl rand"
+ ],
+ "chapter": 2,
+ "course": "Information Security Lab",
+ "map_id": "random_keys",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "The strongest cipher, and a weak key",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "AES can't be broken",
+    "But somebody can guess the key"
+   ],
+   "narration": "Nobody can break AES today. So an attacker doesn't try. He asks another question: where does the key come from? If he knows how you made it, he makes it again. Then the strongest cipher of the world helps nothing. A key must be a number that nobody can guess, and that is harder than it sounds, because a computer does exactly what it is told."
+  },
+  {
+   "title": "The mistake: the clock as the beginning",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The same beginning gives the same numbers",
+    "Two starts in one second: the same key"
+   ],
+   "narration": "Many programs make random numbers with a formula. It needs a number to begin with, the seed. From the same seed always come the same numbers. In this exercise, the program takes the clock as its seed, in seconds. Start it two times in the same second, and look: both keys are equal. One second later, the key looks completely different. So it looks random, but it isn't.",
+   "code": [
+    "$ ./key; ./key; sleep 1; ./key",
+    "| 1797952696: 876d5aae1eac893953e651e6e6fa36bb",
+    "| 1797952696: 876d5aae1eac893953e651e6e6fa36bb",
+    "| 1797952697: f019849432177b86747facaf0fc38714"
+   ]
+  },
+  {
+   "title": "How many keys are left?",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The key has 128 bits",
+    "But one day has only 86,400 seconds",
+    "So there are only 86,400 keys: not even 17 bits"
+   ],
+   "narration": "The key has 128 bits. That would be more keys than anybody could ever try. But if the attacker knows the day on which you made it, there are only 86,400 seconds, so there are only 86,400 keys. That is about 16 bits and a half. An ordinary laptop tries them all in less than a tenth of a second. The length of a key says nothing if its beginning can be guessed."
+  },
+  {
+   "title": "Real chance",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Linux collects chance from the machine",
+    "/dev/urandom and openssl rand use it"
+   ],
+   "narration": "Good chance comes from things that nobody can foresee: the exact moment when you press a key, when a packet arrives, how long the disk needs. Linux collects all of that, mixes it, and gives it out through a special file, /dev/urandom. The command openssl rand uses it, too. Call it two times, also in the same second: the results have nothing in common.",
+   "code": [
+    "$ openssl rand -hex 16",
+    "| 2f1e5061495c6a53012d3cb93248b724",
+    "$ openssl rand -hex 16",
+    "| b243a40cc3f86d35dc3fc83443a0036b"
+   ]
+  },
+  {
+   "title": "In your own programs",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Python: secrets for keys, random for games",
+    "C: getrandom, never rand"
+   ],
+   "narration": "Every language has two kinds of random numbers. One is fast, and good for games and tests. The other one is for secrets. In Python, the library random always gives the same numbers for the same seed. For keys, passwords and codes, take the library secrets. In C, rand is only for games. Ask the system with getrandom.",
+   "code": [
+    "> import random, secrets",
+    "> random.seed(5); random.getrandbits(64)",
+    "| 4712128852136459333",
+    "> random.seed(5); random.getrandbits(64)",
+    "| 4712128852136459333",
+    "> secrets.token_hex(16)",
+    "| 5bc1b15fe5d967a794f5edbd9aa5a982"
+   ]
+  },
+  {
+   "title": "In the lab, step by step",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "You make a bad key, count, and make a good one"
+   ],
+   "narration": "What you should see: without srand, you get the same key at every start, even tomorrow. With the clock, you get a new key every second. With /dev/urandom, you never see the same key again. For the report, answer this: how many keys must an attacker try in each of the three cases?",
+   "steps": [
+    "Compile the small program from the exercise, and start it two times in a row. Compare the keys.",
+    "Take away the line with srand, and start it again. What is always the same now?",
+    "Write down how many seconds are between two moments, and calculate how many bits that is.",
+    "Read 16 bytes from /dev/urandom, and show them as hex. Do it two times.",
+    "Change the program, so that it takes its key from there."
+   ]
+  },
+  {
+   "title": "Summary: random numbers",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "A formula always gives the same numbers for the same seed.",
+    "The clock is a bad seed: one day has only 86,400 seconds.",
+    "For keys: /dev/urandom, openssl rand, or secrets in Python."
+   ],
+   "narration": "A key is only as strong as the way it was made."
+  }
+ ],
+ "pause_question": {
+  "question": "A program makes a key of 256 bits. Its seed is the time in seconds, and you know the hour. How many keys must you try?",
+  "answer": "At most 3,600, because an hour has 3,600 seconds. The 256 bits don't help at all."
+ }
+}

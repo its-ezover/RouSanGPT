@@ -1,0 +1,396 @@
+Questions about ideas for Cryptography. The format is explained in networks_1_3.txt.
+
+# security_concepts
+? What is the difference between a threat and an attack?
++ A threat could happen, an attack does happen | A possible danger, and somebody who uses it.
+- They are two words for the same thing | One is only possible, the other one is real.
+- A threat is worse | An attack is the threat come true.
+- An attack is always an accident | It is done on purpose.
+
+# cia_triad
+? A hacker changes the amount on your bank transfer. Which goal is broken?
++ integrity | Data must not be changed without permission.
+- confidentiality | That would be: somebody reads it.
+- availability | That would be: the bank cannot be reached.
+- none of them | Changing data is a classic attack.
+? A website is down because of a DDoS attack. Which goal is broken?
++ availability | The service must be there when you need it.
+- integrity | Nothing was changed.
+- confidentiality | Nothing was read.
+- all three | Only one of them here.
+
+# security_attacks
+? Somebody reads your encrypted messages and only looks at who writes to whom, and how often. What is this?
++ traffic analysis, a passive attack | Nothing is changed, so it is very hard to notice.
+- a masquerade: he pretends to be you | That is pretending to be somebody else.
+- a replay | That is sending a caught message again.
+- no attack at all | Even without the text, he learns a lot.
+? Which kind of attack is hard to notice, but can be prevented well?
++ a passive one | Encryption helps. There are no traces, because nothing changes.
+- an active one | Easier to notice, harder to prevent.
+- both kinds | They are opposites here.
+- a denial of service | That one is active and very easy to notice.
+
+# security_services_mechanisms
+? What is the difference between a service and a mechanism?
++ The service is what you want, the mechanism is how you get it | For example confidentiality, and encryption.
+- The service is how you do it, the mechanism is what you want | The other way round.
+- There is none | A mechanism, like a signature, can serve several services.
+- A mechanism is always a machine | It can be an algorithm.
+? Which service makes sure that a sender cannot say later: "That was not me"?
++ nonrepudiation | A digital signature can do it.
+- confidentiality | That is about reading.
+- availability | That is about reaching a service.
+- access control | That is about who may do what.
+
+# network_security_model
+? Two people want to talk safely over the Internet. What do both need, that the attacker must not have?
++ a secret, for example a key | The algorithm itself may be known.
+- an algorithm that nobody else knows | Good ciphers are public. Only the key is secret.
+- the same computer | No.
+- a fast connection | Speed does not make it safe.
+
+# divisibility_gcd
+? Why does the Euclidean algorithm work?
++ gcd(a, b) is the same as gcd(b, a mod b) | The numbers get smaller, but their common divisors stay.
+- because a and b always have to be prime numbers | They can be any numbers.
+- because it tries all numbers | It does not have to.
+- because a mod b is always 0 | Only at the end.
+
+# modular_arithmetic
+? What does "17 and 5 are congruent modulo 12" mean?
++ They have the same remainder when divided by 12 | Like 17 o'clock and 5 o'clock.
+- 17 is the result when you multiply 12 by 5 and reduce it | It is about remainders.
+- 17 minus 5 is less than 12 | It is exactly 12: a multiple of the modulus.
+- Both can be divided by 12 | Neither can.
+
+# extended_euclid_inverse
+? When does a number a have an inverse modulo n?
++ when gcd(a, n) = 1 | Otherwise no multiple of a can have the remainder 1.
+- always | 2 has no inverse modulo 26, for example.
+- only when n is a prime | Then every a except 0 has one, but others can work too.
+- when a is smaller than n | That is not enough.
+
+# prime_numbers
+? What does "every number has exactly one prime factorization" mean?
++ However you split it, you end up with the same primes | 60 is always 2 · 2 · 3 · 5.
+- Every number has only one prime number that divides it | 60 can be divided by 2, by 3 and by 5.
+- There is only one prime | There are infinitely many.
+- It is easy to find | For very big numbers it is extremely hard. RSA lives from that.
+
+# fermat_euler
+? What does Euler's theorem have that Fermat's theorem does not?
++ It works for every modulus, not only for primes | With φ(n) in the place of p − 1.
+- It works only when the modulus is a prime number | That is Fermat's.
+- It needs no condition | a and n must be relatively prime.
+- It is only for even numbers | No.
+
+# miller_rabin
+? The Miller-Rabin test says "composite". How sure is that?
++ completely sure | A prime would never behave like that.
+- 75% sure | That is about the other answer, "inconclusive".
+- not sure at all | This answer is a proof.
+- only sure for small numbers | For all numbers.
+? The test says "inconclusive" ten times, with ten random numbers. What do you know?
++ The number is almost certainly a prime | Being lucky ten times has a chance below (1/4)^10.
+- It is now proven that the number is a prime | Almost certain is not a proof, but good enough.
+- It is composite | Then one of the tests would very likely have said so.
+- Nothing at all | Every round makes you surer.
+
+# chinese_remainder
+? What is the Chinese remainder theorem good for in RSA?
++ calculating with two small numbers instead of one big one | Modulo p and modulo q, then put them together: much faster.
+- finding the two big primes for the key as fast as possible | That is Miller-Rabin.
+- hiding the message | It only speeds up the calculation.
+- making the key longer | It does not change the key.
+
+# discrete_logarithms
+? Which direction is easy, and which one is hard?
++ g^x mod p is easy, finding x is hard | That is what Diffie-Hellman builds on.
+- g^x mod p is hard, finding x is easy | The other way round.
+- both are easy | For big p, nobody knows a fast way to find x.
+- both are hard | Square and multiply is fast.
+
+# symmetric_cipher_model
+? What must stay secret in a good symmetric cipher?
++ only the key | The algorithm may be known to everybody.
+- the algorithm | It gets known sooner or later. Then everything would be lost.
+- the ciphertext | It is made to be seen by others.
+- everything | Not needed, and not possible.
+? Which attack gives the attacker the most?
++ chosen text | He can pick texts and see what comes out.
+- ciphertext only | That is the weakest position.
+- known plaintext | Better than nothing, but he could not choose the texts.
+- all are the same | They differ a lot.
+
+# caesar_cipher
+? Why is the Caesar cipher so weak?
++ There are only 25 keys to try | You can do that by hand.
+- The key is too long | It is one small number.
+- It changes the order of the letters | It only replaces them.
+- It works only in Latin | It works in any alphabet.
+
+# monoalphabetic_cipher
+? There are 26! keys, more than 4 · 10²⁶. Why can it still be broken easily?
++ The letters keep their frequencies | The most common cipher letter is most likely an e.
+- Computers can try all keys | Not that many.
+- The key is written into the text | It is not.
+- Because it is old | Age is not the reason.
+
+# playfair_cipher
+? Why is Playfair better than replacing single letters?
++ It replaces pairs, and there are 676 of them | Single letter frequencies are hidden much better.
+- It works without any key, so none can be stolen | It has a keyword.
+- It uses a computer | It was done by hand.
+- It cannot be broken | It can, with enough text.
+
+# hill_cipher
+? What is the weak point of the Hill cipher?
++ It is linear, so a few known pairs of text give the key | A known-plaintext attack solves simple equations.
+- Every letter keeps its frequency, so it can be guessed easily | It hides them well.
+- It has only 25 keys | That is Caesar.
+- It cannot be decrypted | It can, with the inverse matrix.
+
+# vigenere_cipher
+? How can you find the length of the key in a Vigenère text?
++ from repeated pieces of ciphertext | The distance between them is often a multiple of the key length.
+- from the first letter of the text | It tells you nothing.
+- by counting the vowels | They are hidden.
+- you cannot | You can, and then each part is a simple Caesar cipher.
+
+# one_time_pad
+? Why can nobody break a one-time pad, not even with endless computing power?
++ Every plaintext of that length is equally possible | For each one, there is a fitting key.
+- The key is so long that no computer can store it all | It is about proof, not about work.
+- XOR cannot be undone | It can: with the key.
+- Because the algorithm is secret | It is well known.
+? Why is it used so rarely?
++ The key must be random, as long as the message, and used only once | Getting such keys to the other side is the hard part.
+- It is not safe enough for important messages, only for short ones | It is perfectly safe.
+- It is too slow | XOR is very fast.
+- It needs a prime number | It does not.
+
+# transposition_ciphers
+? How do you recognize a transposition cipher?
++ The letters have the normal frequencies of the language | They only changed their places.
+- All 26 letters appear about equally often in the text | That would be a good substitution.
+- The text has only 25 letters | No.
+- The text is shorter than before | It has the same letters.
+
+# steganography
+? What does steganography hide?
++ that there is a message at all | A normal letter lies on the table, and nobody looks for more.
+- only the meaning of the message | That's cryptography.
+- the name of the sender | That isn't its job.
+- the key | It doesn't need one.
+! What does somebody see who looks at it?
+? Which one is an old trick of steganography?
++ tiny pin holes on some letters | You only see them in front of a light.
+- moving every letter three places | That's the cipher of Caesar.
+- writing the text in a zigzag | That's the rail fence, a transposition.
+- a key as long as the text | That's the one-time pad.
+? What is the big drawback of steganography?
++ You need a lot of data to hide a few bits, and it's worthless once the trick is known | So encrypt first, and then hide.
+- It needs a very long key | It doesn't need a key.
+- Everybody can see at once that you have a secret | It's the other way round.
+- It only works with paper | It works with photos and sound, too.
+
+# block_vs_stream
+? What is the difference between a block cipher and a stream cipher?
++ A block cipher takes a whole block at once, a stream cipher goes bit by bit or byte by byte | 128 bits at a time, or one after the other.
+- A block cipher needs no key | Both need one.
+- A stream cipher is always safer than a block cipher, because every bit gets a new key | Not in general.
+- A block cipher works only with pictures | It works with all data.
+
+# feistel_structure
+? What is so practical about a Feistel cipher?
++ Decrypting is the same as encrypting, with the round keys in reverse order | And F does not have to be reversible.
+- It needs only one round | It needs many.
+- F can be undone, so each round can simply be calculated backwards | That is exactly what it does not need.
+- It has no key | It has one for each round.
+
+# des
+? Why is DES no longer safe?
++ Its key has only 56 bits | All keys can be tried within a day.
+- Its S-boxes are secret | They are public.
+- It has too many rounds | 16 rounds are not the problem.
+- It was never safe | It was good for its time.
+
+# avalanche_and_strength
+? What is the avalanche effect?
++ One changed bit in the text or key changes about half of the output bits | So similar texts look totally different.
+- One changed bit in the text changes exactly one bit of the output | Then an attacker could follow it.
+- The output gets longer and longer | The length stays.
+- The cipher gets slower with every round | That is not meant.
+
+# groups_rings_fields
+? What can you do in a field that you cannot always do in a ring?
++ divide by every element except 0 | Every element except 0 has an inverse.
+- add | You can do that in both.
+- multiply two elements of the set | You can do that in both.
+- subtract | You can do that in both.
+
+# finite_fields_gf_p
+? Why must p be a prime in GF(p)?
++ Only then every number except 0 has an inverse | Modulo 6, for example, 2 has none.
+- Because primes are odd | 2 is a prime too.
+- So that the field has endlessly many elements | It has exactly p elements.
+- It is only a tradition | It would not be a field otherwise.
+
+# polynomial_arithmetic
+? With coefficients modulo 2, what is the difference between adding and subtracting?
++ none | 1 + 1 = 0, so plus and minus give the same: XOR.
+- subtracting gives negative numbers | There are none modulo 2.
+- adding has a carry | There is no carry.
+- subtracting is not allowed | It is.
+
+# finite_fields_gf_2n
+? Why does AES use GF(2⁸) and not simply numbers modulo 256?
++ Modulo 256, many bytes have no inverse | GF(2⁸) uses all 256 bytes, and every one except 0 can be inverted.
+- 256 is too big | GF(2⁸) has 256 elements too.
+- Because it is slower and so safer | It is fast: shifts and XOR.
+- Because 256 is a prime number, like 2 or 257 | It is not. That is the problem.
+
+# aes_structure
+? Which step of AES uses the key?
++ only AddRoundKey | The others mix, but without a key anybody could undo them.
+- all four | Only one of them.
+- only SubBytes, in every round | The S-box is fixed and public.
+- only ShiftRows | It only moves bytes.
+? Is AES a Feistel cipher?
++ no: it changes the whole block in every round | That is why each step must have an inverse.
+- yes, it swaps the two halves in each round | DES changes only one half per round.
+- only with a 256-bit key | The structure is always the same.
+- only when decrypting | No.
+
+# aes_subbytes
+? What does SubBytes bring into AES?
++ something nonlinear | Without the S-box, AES would be a set of simple equations.
+- the key | That is AddRoundKey.
+- the mixing of the columns | That is MixColumns.
+- a longer block | The block stays at 128 bits.
+
+# aes_shiftrows
+? Why does AES need ShiftRows?
++ so that the four bytes of a column get spread over all four columns | Otherwise each column would be a small cipher of its own.
+- to make the block a little longer, so that more bytes fit into each row | It only moves bytes.
+- to hide the key | The key is not used here.
+- to make it faster | It makes it safer.
+
+# aes_mixcolumns
+? What happens when one byte of a column changes before MixColumns?
++ all four bytes of that column change | Each new byte is made from all four old ones.
+- only this one byte changes in the column | That would be SubBytes.
+- the whole block changes at once | Only after the next round.
+- nothing | Then the step would be useless.
+
+# aes_addroundkey_key_expansion
+? Why does the key expansion use a round constant (Rcon)?
++ so that every round key is made a little differently | Without it, the rounds would look too much alike.
+- to keep the round keys secret, because nobody knows it | The constants are public.
+- to shorten the key | It gets longer: 44 words from 4.
+- to check the key for mistakes | It does not check anything.
+
+# ecb_cbc
+? You encrypt a picture with ECB, and you can still see the shapes. Why?
++ Equal blocks give equal ciphertext blocks | The pattern stays. That is why ECB is not used for long data.
+- The key was too short for such a big file | It happens with every key.
+- ECB does not encrypt pictures | It does, block by block.
+- The computer made a mistake | That is how ECB works.
+? What is the IV for in CBC?
++ It makes the first block different every time | So the same message twice gives two different ciphertexts.
+- It is a second secret key, which only the receiver knows | It does not have to be secret, only unpredictable.
+- It tells the length of the message | No.
+- It repairs errors | No.
+
+# cfb_ofb
+? CFB and OFB make something out of a block cipher. What?
++ a stream cipher | It makes a key stream, and that is XORed with the text.
+- a hash function | No.
+- a public-key cipher | The key stays the same on both sides.
+- a longer key | The key does not change.
+
+# ctr_mode
+? Why is CTR mode so popular?
++ All blocks can be done at the same time | Block 1000 needs only counter 1000, not the 999 blocks before it.
+- It needs no key | It needs one.
+- It hides errors | One wrong bit stays one wrong bit.
+- The counter may be used again and again | Never with the same key: that would be the worst mistake.
+? What happens when the same counter values are used twice with the same key?
++ The same key stream is used twice, and the XOR of the two texts can be seen | Like a one-time pad used twice.
+- Nothing | It breaks the security.
+- It gets slower | It is not about speed.
+- The receiver cannot decrypt the second message, because the counter is used up | He can. But so can others, partly.
+
+# random_numbers
+? What is the difference between a TRNG and a PRNG?
++ A TRNG uses real chance, a PRNG calculates from a seed | Same seed, same numbers.
+- A PRNG uses real chance, and a TRNG calculates from a seed | The other way round.
+- A TRNG is always faster | It is slower.
+- There is none | One of them can be repeated.
+? When is a PRNG good enough for keys?
++ when nobody can predict the next bit, even after seeing many | Unpredictable forward and backward.
+- when the numbers look mixed | That is not enough: an LCG looks mixed too.
+- when it is fast | Speed does not make it safe.
+- when zeros and ones appear about equally often in a long output | Needed, but 010101... has that too.
+
+# prng_algorithms
+? Why should an LCG never make keys?
++ From a few outputs, you can calculate a, c and m, and then everything | It is fine for games and simulations.
+- It is much too slow for the many keys that a server needs every second | It is very fast.
+- It makes only even numbers | No.
+- It needs real chance | It needs only a seed.
+
+# stream_ciphers
+? What must never happen with a stream cipher?
++ using the same key stream twice | The XOR of the two ciphertexts is the XOR of the two texts.
+- encrypting a short message | That is fine.
+- XOR with a zero | That is normal: about every second key bit is 0.
+- decrypting with the same key | That is how it works.
+
+# lfsr
+? An LFSR has 4 cells. How long can its output be before it repeats?
++ 15 bits | 2⁴ − 1: all states except 0000.
+- 16 bits | The state 0000 would stay for ever, so it cannot be one of them.
+- 4 bits | The feedback makes it much longer.
+- it never repeats | There are only 16 states, so it must.
+
+# rc4
+? How does RC4 encrypt a byte?
++ It takes the next byte of the key stream and XORs it with the text | A stream cipher.
+- It looks the byte up in a fixed table and sends what it finds there | The table changes all the time.
+- It multiplies it by the key | No.
+- It waits for a block of 16 bytes | It works byte by byte.
+
+# public_key_principles
+? Alice wants to send Bob a secret message. Which key does she use?
++ Bob's public key | Only Bob's private key can open it again.
+- her own public key | Then only she could open it.
+- her own private key | Then everybody could open it: that is a signature.
+- Bob's private key | Only Bob has it.
+? What does it prove when a message can be opened with Alice's public key?
++ that it was made with her private key, so by her | That is the idea of a digital signature.
+- that it was secret, and nobody else could read it | Everybody has her public key.
+- that Bob wrote it, and nobody else | He does not have her private key.
+- nothing | It proves where it comes from.
+
+# rsa
+? Everybody knows e and n. Why can't everybody calculate d?
++ They would need φ(n), and for that the two primes | Factoring a very big n takes far too long.
+- d is a random number, and it has nothing to do with e and n | It is calculated from e and φ(n).
+- e and d are the same | They are different.
+- It is forbidden | The numbers protect it, not the law.
+
+# rsa_computation
+? Why is e = 65537 used so often?
++ Its binary form has only two ones, so it is fast | 1 0000 0000 0000 0001: many squarings, but only few multiplications.
+- It is the biggest prime | There is no biggest prime.
+- It is a secret number | It is public.
+- It makes the private exponent d as short as possible | d is long.
+
+# rsa_security
+? What is a timing attack on RSA?
++ measuring how long decrypting takes, to guess the bits of d | A 1 bit needs one multiplication more.
+- sending the message at midnight | No.
+- trying all possible keys one after the other, for a long time | That is brute force.
+- waiting until the key runs out | No.

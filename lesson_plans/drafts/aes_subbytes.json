@@ -19,7 +19,9 @@
   "scenes": [
     {
       "title": "What SubBytes does",
-      "slides": [],
+      "slides": [
+        "Ch06-AES.pdf#17"
+      ],
       "picture": "none",
       "inputs": [],
       "calculator": "",
@@ -42,7 +44,9 @@
     },
     {
       "title": "A byte is also a polynomial",
-      "slides": [],
+      "slides": [
+        "Ch06-AES.pdf#19"
+      ],
       "picture": "none",
       "inputs": [],
       "calculator": "",
@@ -64,7 +68,9 @@
     },
     {
       "title": "Step 1: the inverse of {byte}",
-      "slides": [],
+      "slides": [
+        "Ch06-AES.pdf#19"
+      ],
       "picture": "anim_explainer:gf2n_inverse",
       "inputs": [
         "0x{byte}"
@@ -109,7 +115,9 @@
     },
     {
       "title": "Step 2: mix the bits of {inverse}",
-      "slides": [],
+      "slides": [
+        "Ch06-AES.pdf#19"
+      ],
       "picture": "anim_explainer:aes_affine",
       "inputs": [
         "{inverse}"
@@ -137,7 +145,10 @@
     },
     {
       "title": "Why two steps?",
-      "slides": [],
+      "slides": [
+        "Ch06-AES.pdf#17",
+        "Ch06-AES.pdf#19"
+      ],
       "picture": "none",
       "inputs": [],
       "calculator": "",
@@ -154,11 +165,13 @@
         "Alone: 00 stays 00, 01 stays 01",
         "Mixing: 00 becomes 63"
       ],
-      "narration": "Why does AES need both steps? The inverse is the part that is not linear. Without it, all of AES would be made of linear steps, and an attacker could solve it like a set of simple equations. But the inverse alone leaves easy patterns: 01 is its own inverse, and 00 has no inverse, so AES keeps it as 00. The second step breaks those patterns. It turns 00 into 63, and no byte in the S-box maps to itself."
+      "narration": "Why does AES need both steps? The inverse is the part that is not linear. Without it, all of AES would be made of linear steps, and an attacker could solve it like a set of simple equations. But the inverse alone leaves easy patterns: 01 is its own inverse, and 00 has no inverse, so AES keeps it as 00. The second step breaks those patterns. It turns 00 into 63, and no byte in the S-box maps to itself. Your slide has a short list for that. SubBytes is not linear. No byte is replaced by itself, and no byte is replaced by its opposite, where all bits are flipped. And still, everything can be undone, with a second table for the way back."
     },
     {
       "title": "The S-box in use",
-      "slides": [],
+      "slides": [
+        "Ch06-AES.pdf#18"
+      ],
       "picture": "anim_explainer:aes_subbytes",
       "inputs": [
         "EA",

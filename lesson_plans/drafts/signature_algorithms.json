@@ -1,0 +1,95 @@
+{
+ "topic": "The signatures of today: DSA, ECDSA, Ed25519",
+ "video_title": "The signatures of today: DSA, ECDSA, Ed25519",
+ "aliases": [
+  "DSA",
+  "ECDSA",
+  "Ed25519",
+  "EdDSA",
+  "RSA-PSS",
+  "nonce reuse",
+  "digital signature algorithm",
+  "digital signature standard"
+ ],
+ "chapter": 13,
+ "course": "Network Security",
+ "map_id": "signature_algorithms",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "RSA, but with filling",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Plain RSA has a weakness",
+    "PSS mixes in random bytes"
+   ],
+   "narration": "The small example with 55 shows the idea, but nobody uses RSA like this. Without filling, an attacker can multiply two signatures and gets a third one that is valid. So the hash is mixed with random bytes and a fixed pattern first. The modern way is called PSS. For the same reason, encryption with RSA needs a filling as well."
+  },
+  {
+   "title": "DSA: only for signing",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "An American standard since the nineties",
+    "Two numbers: r and s"
+   ],
+   "narration": "DSA comes from the family of Diffie-Hellman and ElGamal. It can sign, but it can't encrypt. A signature has two numbers, r and s. For every signature, the signer needs a new random number, called k. The first number, r, comes from k alone. The second one, s, connects k, the private key and the hash. Whoever checks it needs only the public key."
+  },
+  {
+   "title": "The danger of a random number",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "k must be new and secret, every time",
+    "Used twice: the private key is lost"
+   ],
+   "narration": "This random number k is dangerous. If you use the same k for two different messages, everybody can calculate your private key from the two signatures, with school mathematics. That really happened: in 2010, a game console signed all its software with the same k, and its key was found."
+  },
+  {
+   "title": "ECDSA and Ed25519",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "ECDSA: DSA on an elliptic curve",
+    "Ed25519: k comes from the message itself"
+   ],
+   "narration": "ECDSA is DSA with points on a curve, so it is short and fast. Most websites use it today, and Bitcoin does, too. Ed25519 is a newer way. It doesn't need a random number at all: it calculates k with a hash, from the private key and the message. So the same mistake can't happen any more. SSH makes such keys for you.",
+   "code": [
+    "$ ssh-keygen -t ed25519"
+   ]
+  },
+  {
+   "title": "Summary: Signatures of today",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "RSA signs only with a filling (PSS).",
+    "DSA and ECDSA need a new secret k for every signature.",
+    "The same k twice gives the private key away.",
+    "Ed25519 calculates k from the message."
+   ],
+   "narration": "Good cryptography also forgives mistakes."
+  }
+ ],
+ "pause_question": {
+  "question": "ECDSA is strong. How can a program still lose its private key with only two signatures?",
+  "answer": "If it uses the same random number k for two different messages, the private key can be calculated from the two signatures."
+ }
+}

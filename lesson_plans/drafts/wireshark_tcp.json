@@ -1,0 +1,127 @@
+{
+ "topic": "Wireshark: watch TCP work",
+ "video_title": "Wireshark: watch TCP work",
+ "aliases": [
+  "three-way handshake in wireshark",
+  "retransmission in wireshark",
+  "tcp.analysis",
+  "sequence numbers in wireshark",
+  "rtt in wireshark"
+ ],
+ "chapter": 4,
+ "course": "Computer Networks Lab",
+ "map_id": "wireshark_tcp",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "Find the handshake",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Filter: tcp.flags.syn == 1",
+    "SYN, then SYN-ACK, then ACK"
+   ],
+   "narration": "Filter with tcp.flags.syn == 1. You get two packets for each new connection: the SYN and the SYN-ACK. The ACK that follows has no SYN flag. Click on the first one and look at its options: the maximum segment size, the window, and window scaling. Both sides tell each other what they can do, and that happens only here.",
+   "code": [
+    "| tcp.flags.syn == 1 && tcp.flags.ack == 0     only the first SYN"
+   ]
+  },
+  {
+   "title": "Sequence numbers that start at 0",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Wireshark subtracts the first number",
+    "The real one stands next to it"
+   ],
+   "narration": "In the lecture, a connection starts with a random number. In Wireshark, it starts at 0. That is only to make it easy to read: Wireshark subtracts the first number everywhere. The real one stands in the line below, with the word raw. Now follow the numbers. If a segment has Seq=1 and Len=335, the next one from this side has Seq=336. And the ACK of the other side is 336, too."
+  },
+  {
+   "title": "See a lost packet",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Filter: tcp.analysis.retransmission",
+    "Look at the time before it"
+   ],
+   "narration": "Wireshark thinks along. When a segment is sent for the second time, it writes \"TCP Retransmission\" and paints the line black. With the filter tcp.analysis.retransmission, you find them all. Look at the time between the first and the second try. After a timeout, it is at least 200 milliseconds. After three duplicate ACKs, it is much shorter: that is fast retransmit.",
+   "code": [
+    "| tcp.analysis.retransmission"
+   ]
+  },
+  {
+   "title": "Measure the round-trip time",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "From the SYN to the SYN-ACK",
+    "That is one RTT"
+   ],
+   "narration": "How far away is the server? Take the time of the SYN and the time of the SYN-ACK. The difference is one round trip, and no server work is in it. If you click on an ACK, Wireshark even tells you: open TCP, then SEQ/ACK analysis. Compare a server in your country with one on the other side of the world. No faster line can remove this time."
+  },
+  {
+   "title": "Statistics for the whole connection",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Statistics, Conversations",
+    "Statistics, TCP Stream Graphs"
+   ],
+   "narration": "In the menu Statistics, there are two tools for homework. Conversations shows who talks to whom, how many bytes, and how fast. TCP Stream Graphs draws the sequence numbers over time. In this picture, you can see slow start: first few packets, then twice as many, and so on, always with a pause of one round trip between them."
+  },
+  {
+   "title": "In the lab, step by step",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Week 5 of the lab: numbers, windows and losses"
+   ],
+   "narration": "What you should see: Wireshark shows relative numbers that begin at 0. You can turn that off in the settings for TCP, and then you see the real ones. For the report, take one packet with data and its ACK, and show with a calculation that the numbers fit: sequence number plus length gives the ACK.",
+   "steps": [
+    "Start the capture, load a larger file, and stop.",
+    "Find the three packets of the handshake, and write down both beginning numbers.",
+    "Calculate the next sequence number from the length of the data, and check it.",
+    "Look for packets that were sent again.",
+    "Find the end of the connection: a FIN, or a reset?"
+   ]
+  },
+  {
+   "title": "Summary: TCP in Wireshark",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Look for the flag SYN to find the handshakes.",
+    "The numbers start at 0, because Wireshark makes them relative.",
+    "Wireshark marks what was sent again.",
+    "From SYN to SYN-ACK is one round-trip time."
+   ],
+   "narration": "Everything from the TCP lecture is in your own packets: the handshake, the numbers, the losses, and the time."
+  }
+ ],
+ "pause_question": {
+  "question": "A segment has Seq=1 and Len=500. Which acknowledgement number does the other side send back?",
+  "answer": "501. It is the number of the next byte that it expects: 1 + 500."
+ }
+}

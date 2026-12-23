@@ -1,0 +1,139 @@
+{
+ "topic": "Attacks on TCP, and how to stop them",
+ "video_title": "Attacks on TCP, and how to stop them",
+ "aliases": [
+  "syn flood",
+  "tcp reset attack",
+  "tcp session hijacking",
+  "reverse shell",
+  "syn cookies",
+  "half-open connections",
+  "tcp rst",
+  "NES553 lab 7",
+  "security lab 7"
+ ],
+ "chapter": 2,
+ "course": "Network Security Lab",
+ "map_id": "tcp_attacks",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "SYN flood: a waiting room full of nobody",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Every SYN gets a place in a table",
+    "The last ACK never comes"
+   ],
+   "narration": "In the three-way handshake, the server gets a SYN, answers with a SYN-ACK, and waits for the last ACK. While it waits, it keeps a place in a table for this connection. An attacker sends thousands of SYNs, with false sender addresses, and never sends the last ACK. Soon the table is full, and real visitors can't get in. On the server, you see it at once: a long list of connections in the state SYN-RECV, from addresses all over the world.",
+   "code": [
+    "$ ss -tan state syn-recv | wc -l"
+   ]
+  },
+  {
+   "title": "SYN cookies: remember nothing",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The server hides its notes in the sequence number",
+    "Only the last ACK opens a connection"
+   ],
+   "narration": "The answer to it is a beautiful idea. The server keeps no place at all. It calculates a number from both addresses, both ports and a secret, and sends it as its own sequence number. If the last ACK comes back, it contains this number plus 1. The server calculates again, and if it fits, it opens the connection now. For a false address, no ACK ever comes, and nothing was wasted. On Linux, this is turned on when the table gets full.",
+   "code": [
+    "$ sysctl net.ipv4.tcp_syncookies",
+    "| net.ipv4.tcp_syncookies = 1"
+   ]
+  },
+  {
+   "title": "One false RST ends everything",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "An RST closes a connection at once",
+    "It must have a sequence number that fits"
+   ],
+   "narration": "TCP has a flag that ends a connection at once: RST. If an attacker sends one in the name of the other side, the connection is dead. For that, he needs both addresses, both ports, and a sequence number that fits into the window. Somebody in the same network can simply read them. Somebody outside has to guess. That is why the first number must be random, and why modern systems only accept an RST with exactly the expected number, and ask back otherwise."
+  },
+  {
+   "title": "Hijacking: speaking with a foreign voice",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Right addresses, ports and numbers: TCP believes it",
+    "Telnet can't notice it, SSH can"
+   ],
+   "narration": "TCP doesn't check who is speaking. If a packet has the right addresses, the right ports and the next sequence number, its data are accepted. So somebody who can listen can also put in a line of his own, in the middle of a Telnet session, and the server thinks that it comes from the user. The real user notices that his session hangs, because his numbers don't fit any more. With SSH or TLS, it does not work. Without the key, nobody can make a packet that passes the check."
+  },
+  {
+   "title": "Reverse shell: the call comes from inside",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The victim calls the attacker",
+    "Many firewalls only look at what comes in"
+   ],
+   "narration": "After a break-in, an attacker wants to work on the computer comfortably. The firewall lets nobody in. So he makes the computer call him: a program on it opens a connection to the outside, and gives him a command line. That is a reverse shell. From inside to outside, most firewalls allow everything. So look at what goes out: a web server has no reason to start a connection to an unknown address. Allow only the connections that it needs, and look at the list from time to time.",
+   "code": [
+    "$ ss -tanp state established"
+   ]
+  },
+  {
+   "title": "In the lab, step by step",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Count the open places"
+   ],
+   "narration": "What you should see: without cookies, the list fills up, and the login hangs. With cookies, the login works, although the list is just as full. And SSH doesn't help against the RST, because the RST belongs to TCP, below SSH. But nobody can write a command into it any more.",
+   "steps": [
+    "On the server, look at the setting for SYN cookies, and turn it off for the exercise.",
+    "Count the half-open connections. Before the exercise, there should be none.",
+    "Do the exercise of the lab sheet, and count again every few seconds. Try to log in from the third machine.",
+    "Turn the SYN cookies on, and repeat it. Count, and try to log in.",
+    "For the RST: open a connection, and find its last sequence number in Wireshark. Explain why the attacker needs it.",
+    "Do the same with an SSH connection. What can the attacker still do, and what not?"
+   ],
+   "code": [
+    "$ ss -tan state syn-recv | wc -l"
+   ]
+  },
+  {
+   "title": "Summary: attacks on TCP",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "SYN flood: the table is full. SYN cookies need no table.",
+    "RST and hijacking: somebody knows the right numbers.",
+    "A reverse shell comes from inside: filter what goes out.",
+    "Encryption with a key stops everybody who only speaks TCP."
+   ],
+   "narration": "TCP trusts every packet whose numbers fit. A key, as in SSH and TLS, makes the difference."
+  }
+ ],
+ "pause_question": {
+  "question": "Why does a random first sequence number help against attackers from outside, but not against somebody in the same network?",
+  "answer": "The one outside can't see the packets, so he has to guess among about four billion numbers. The one in the same network can simply read the numbers. Against him, only encryption with a key helps."
+ }
+}

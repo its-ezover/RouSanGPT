@@ -1,0 +1,532 @@
+More silent animations for the networks course. The format is explained in networks_1_2.txt.
+"live 2-4" shows the scenes 2 to 4 of the topic's live lesson (lesson_plans/live/).
+
+# go_back_n/0 live 0
+# go_back_n/3 live 1
+# go_back_n/4 live 2-4
+# encapsulation/0 live 0-1
+# encapsulation/2 live 2-3
+# tcp_congestion_control/0 live 0
+# tcp_congestion_control/1 live 1-2
+# tcp_congestion_control/2 live 2-4
+
+# selective_repeat/3 timeline | Only the lost packet comes again
+host laptop | sender
+host server | receiver
+set {"window":{"size":4,"count":10},"got":true,"slope":62,"gap":26}
+> The window is 4. The sender sends 0, 1, 2 and 3. Packet 2 gets lost.
+send "0" {"seq":0}
+send "1" {"seq":1} +0.35
+send "2" {"seq":2,"lose":true} +0.7
+send "3" {"seq":3} +1.05
+got 0 +1.1
+got 1 +1.5
+> ACK 0 and ACK 1 move the window. So 4 and 5 may go, too.
+ack "ACK 0"
+ack "ACK 1" +0.35
+window 2 +1.4
+send "4" {"seq":4} +1.6
+send "5" {"seq":5} +1.95
+> The receiver keeps 3, 4 and 5, although 2 is missing. It acknowledges each one by itself.
+ack "ACK 3"
+ack "ACK 4" +0.35
+ack "ACK 5" +0.7
+note 1 "keeps 3, 4, 5" "good" +0.3
+> Only the timer of packet 2 runs out. So only packet 2 is sent again.
+send "2" {"seq":2,"again":true}
+got 2 +1.1
+got 3 +1.3
+got 4 +1.5
+got 5 +1.7
+> Now all four are delivered together, and the window jumps to 6.
+ack "ACK 2"
+window 6 +1.1
+> Why to 6? The sender had already written down the ACKs for 3, 4 and 5. Only number 2 was holding the window back.
+note 0 "3, 4, 5: done" "good" @written
+flash 2 5 @holding
+
+# nat/3 network | One address for the whole home
+node a laptop 0 .05 | 10.0.0.1
+node b phone 0 .9 | 10.0.0.2
+node r router .42 .45 | NAT router
+node s server 1 .45 | web server
+link a r
+link b r
+link r s
+> The laptop sends a request. Its private address is the source.
+send a r "from 10.0.0.1:3345"
+> The router writes its own address and a new port on it, and keeps both in a table.
+table r "NAT table" ["outside","inside"] [["138.76.29.7:5001","10.0.0.1:3345"]]
+send r s "from 138.76.29.7:5001" {"kind":"second"} +0.8
+> The server answers to the router. It never sees the laptop's address.
+send s r "to 138.76.29.7:5001" {"kind":"ack"}
+> The router finds port 5001 in the table, and sends the answer to the laptop.
+mark r 0
+send r a "to 10.0.0.1:3345" {"kind":"ack"} +0.6
+
+# dijkstra/1 network | Dijkstra, step by step
+node u router .02 .5 | u
+node v router .32 .08 | v
+node x router .32 .92 | x
+node w router .68 .08 | w
+node y router .68 .92 | y
+node z router .98 .5 | z
+link u v | 2
+link u x | 1
+link u w | 5
+link v x | 2
+link v w | 3
+link x w | 3
+link x y | 1
+link w y | 1
+link w z | 5
+link y z | 2
+> Start at u. Its neighbours: v costs 2, x costs 1, w costs 5.
+light u
+note v "2"
+note x "1"
+note w "5"
+> x is the closest, so it is done. Through x: y costs 1 + 1 = 2, and w costs 1 + 3 = 4. That is better than 5.
+light u x u-x
+note y "2" "" "@1#2"
+note w "4" "good" "@3"
+> Next, y and v both cost 2. We take y. Through y: w costs 3, and z costs 4.
+light u x y u-x x-y
+note w "3" "good"
+note z "4"
+> Then v, then w, then z. Nothing gets better any more.
+light u x y v u-x x-y u-v
+light u x y v w u-x x-y u-v w-y "@w"
+light u x y v w z u-x x-y u-v w-y y-z "@z"
+> These links are left: the cheapest way from u to everybody.
+light u-x x-y u-v w-y y-z +0.6
+## board | The rule behind it
+box s .24 .04 660 110 | at the start: N' = {u} | direct links: their cost, all others: ∞
+box w .76 .04 660 110 | take the smallest D(w) | put w into N' {"hidden":true}
+box f .5 .4 1300 110 | D(v) = min( D(v), D(w) + c(w, v) ) {"kind":"accent","hidden":true}
+box e .5 .74 900 100 | until all routers are in N' {"kind":"good","hidden":true}
+> Here's the same as a rule. At the start, N prime has only u in it. The neighbours get the cost of their link, and all others infinity.
+light s @start
+note s "nobody knows the rest yet" @infinity
+> Then you take the router w with the smallest D, and put it into N prime. Its way can't get better: every other way to it already costs more.
+note s "" @Then
+show w @smallest
+arrow s w "" @smallest
+light w @better
+note w "finished!" "good" @other
+> Now update its neighbours. Keep the old way to v, or go through w: you take the smaller one of the two.
+note w "" @update
+show f @update
+light f @old
+note f "the old way, or the way over w" "warn" @smaller
+> And again, until all of them are in N prime.
+note f "" @again
+show e @again
+light e @all
+
+# dijkstra/4 network | From the tree to the table
+node u router .02 .5 | u
+node v router .32 .08 | v
+node x router .32 .92 | x
+node w router .68 .08 | w
+node y router .68 .92 | y
+node z router .98 .5 | z
+link u v | 2
+link u x | 1
+link x y | 1
+link w y | 1
+link y z | 2
+> Only the cheapest ways are left. Every router hangs on exactly one branch.
+light u x y v w z u-x x-y u-v w-y y-z
+note u "the root" "good" @branch
+> How do you find them in the table? Go backwards, with the predecessors: z came from y, y came from x, and x came from u.
+note u "" @backwards
+light z @backwards
+light z y y-z @y
+light z y x y-z x-y @x
+light z y x u y-z x-y u-x @u
+> The way to z is u, x, y, z. But u only has to know the first step: the link to x.
+light u x y z u-x x-y y-z
+> The same holds for y and w. Only v has a link of its own.
+table z "the table of u" ["to","link"] [["v","(u, v)"],["x","(u, x)"],["y","(u, x)"],["w","(u, x)"],["z","(u, x)"]]
+light u v u-v
+
+# switches/2 network | Two talks at the same time
+node s switch .5 .5 | switch
+node a laptop 0 .1 | A
+node b laptop 0 .9 | B
+node c laptop 1 .1 | A'
+node d laptop 1 .9 | B'
+link a s
+link b s
+link c s
+link d s
+> A sends to A', and B sends to B', at the same moment.
+send a c "to A'"
+send b d "to B'" {"kind":"second"}
+> There is no collision: every cable is a world of its own, and the switch keeps the frames apart.
+light a-s c-s
+> Only when two frames want to leave through the same port, one has to wait.
+light
+> A switch with six interfaces, like this one, has a direct cable for each computer. And it has a buffer: if a door is busy, the frame waits inside.
+light s @six
+light a-s b-s c-s d-s @direct
+note s "the frame waits" "warn" @buffer
+> Each cable is full-duplex, and it's a collision domain of its own. On the old bus, these two talks had to wait for each other.
+note s "" @full-duplex
+send a c "to A'" @full-duplex
+send c a "to A" {"kind":"ack"} @full-duplex
+light a-s @domain
+light a b c d @wait
+
+# packet_scheduling/1 board | Priority
+box q1 .5 .12 1500 90 | they arrive: 1 (low), 2 (high), 3 (low), 4 (high), 5 (high) {"size":34}
+box a .14 .6 240 120 | 2 | high {"hidden":true,"kind":"accent"}
+box b .32 .6 240 120 | 4 | high {"hidden":true,"kind":"accent"}
+box c .5 .6 240 120 | 5 | high {"hidden":true,"kind":"accent"}
+box d .68 .6 240 120 | 1 | low {"hidden":true}
+box e .86 .6 240 120 | 3 | low {"hidden":true}
+> Five packets wait. Some are important, and some are not.
+light q1
+> The high ones go first, in the order in which they came.
+light
+show a
+show b +0.7
+show c +1.4
+> Only when no high packet is left, the low ones have their turn.
+show d
+show e +0.7
+> How does the router know the class? The packet can carry a mark. Or the router looks at the header: the addresses, or the port numbers.
+light q1 @class
+note q1 "a mark?" "warn" @mark
+note q1 "the addresses? the ports?" "warn" @header
+> Think of two real packets. Your voice call, VoIP, gets a high priority. An email over SMTP gets a low one. It can wait a second, and you'll never notice.
+note q1 "" @Think
+light a b c @VoIP
+note b "VoIP" "good" @high
+light d e @email
+note d "SMTP" "bad" @low
+
+# packet_scheduling/2 board | Round robin
+box q1 .5 .12 1500 90 | they arrive: 1 (A), 2 (B), 3 (B), 4 (A), 5 (B) {"size":34}
+box a .14 .6 240 120 | 1 | class A {"hidden":true,"kind":"accent"}
+box b .32 .6 240 120 | 2 | class B {"hidden":true,"kind":"good"}
+box c .5 .6 240 120 | 4 | class A {"hidden":true,"kind":"accent"}
+box d .68 .6 240 120 | 3 | class B {"hidden":true,"kind":"good"}
+box e .86 .6 240 120 | 5 | class B {"hidden":true,"kind":"good"}
+> Two classes, A and B. Each one has its own queue.
+light q1
+> The scheduler takes one from A, then one from B, and so on.
+light
+show a
+show b +0.7
+show c +1.4
+show d +2.1
+> A has nothing left, so B goes on alone. No class ever waits forever.
+show e
+light c @left
+light d e @alone
+> It works like the policeman at a big crossing: every road has its turn. And always one whole packet, never half of one.
+light a c @road
+light b d @turn
+light e @whole
+
+# aloha/1 board | Slotted ALOHA: the rules
+box w .5 .06 900 90 | ALOHA = hello, in Hawaii {"kind":"accent"}
+box a .165 .32 500 110 | all frames | have the same size {"hidden":true}
+box b .5 .32 500 110 | 1 slot | = the time for 1 frame {"hidden":true}
+box c .835 .32 500 110 | same clock | start only when a slot starts {"hidden":true}
+box g .25 .68 700 110 | no collision? | next slot: the next frame {"kind":"good","hidden":true}
+box r .75 .68 700 110 | collision? | try again with probability p {"kind":"bad","hidden":true}
+> The first one is called slotted ALOHA. It comes from Hawaii, and there the word means hello, like marhaba.
+light w @Hawaii
+note w "marhaba!" "good" @marhaba
+> It has three simple rules. All frames have the same size. The time is cut into slots, and one slot is exactly long enough for one frame.
+note w "" @rules
+show a @size
+show b @slots
+light b @long
+> All nodes have the same clock, and they start only at the beginning of a slot. If two of them send in the same slot, everybody notices the collision.
+show c @clock
+light c @beginning
+light a b c @everybody
+> A new frame goes out in the next slot. If all is well, the next frame can follow at once.
+light b @next
+show g @well
+light g @follow
+> But if there was a collision, you send it again in one of the next slots, only with the probability p, until it works. Why not always? Because then both would crash again and again.
+show r @collision
+light r @probability
+note r "like throwing dice" "warn" @until
+light g r @both
+## board | Slotted ALOHA: six slots
+set {"area":[150,190,1620,600]}
+box a1 .1 .2 210 90 | 1 {"kind":"accent"}
+box a4 .58 .2 210 90 | 1 {"kind":"accent","hidden":true}
+box b1 .1 .45 210 90 | 2 {"kind":"good"}
+box b3 .42 .45 210 90 | 2 {"kind":"good","hidden":true}
+box c1 .1 .7 210 90 | 3 {"kind":"warn"}
+box c6 .9 .7 210 90 | 3 {"kind":"warn","hidden":true}
+box r1 .1 .95 210 80 | collision {"hidden":true,"kind":"bad"}
+box r2 .26 .95 210 80 | empty {"hidden":true}
+box r3 .42 .95 210 80 | success {"hidden":true}
+box r4 .58 .95 210 80 | success {"hidden":true}
+box r5 .74 .95 210 80 | empty {"hidden":true}
+box r6 .9 .95 210 80 | success {"hidden":true}
+> Three stations have a new frame. All three send in the first slot: a collision.
+show r1 +1
+> In every later slot, each one tries again only with some probability. In slot 2, nobody does.
+show r2
+> In slot 3, only station 2 sends: success.
+show b3
+show r3 +0.6
+> Then station 1, an empty slot, and at last station 3.
+show a4
+show r4 +0.5
+show r5 +1.2
+show c6 +1.9
+show r6 +2.4
+> Half of the slots were lost here. In the long run, at best 37 percent are successful.
+light r1 r2 r4
+light r3 r5 r6 +2.6
+
+# error_detection/1 board | A parity bit
+set {"area":[150,200,1620,560]}
+box a .14 .3 150 140 | 1
+box b .3 .3 150 140 | 0
+box c .46 .3 150 140 | 1
+box d .62 .3 150 140 | 1
+box p .84 .3 200 140 | 1 | parity bit {"kind":"accent"}
+box x .3 .3 150 140 | 1 {"hidden":true,"kind":"bad"}
+box n .5 .8 1300 100 | four 1s: even, all fine {"kind":"good"}
+box m .5 .8 1300 100 | five 1s: odd, something is wrong {"hidden":true,"kind":"bad"}
+> The data 1011 has three 1s. The sender adds one more, so that the number is even.
+light p
+> On the way, one bit flips.
+light
+hide b n
+show x
+> The receiver counts five 1s. That is odd, so it knows that there is an error.
+show m
+> But when two bits flip, the number is even again, and nobody notices.
+light m
+## board | Parity in rows and columns
+grid m .28 .06 .09 .2 120 100 | 1 0 1 1 1 | 0 1 1 0 0 | 1 1 0 0 0 | 0 0 0 1 1
+box x .46 .26 120 100 | 0 {"kind":"bad","hidden":true}
+box r .86 .26 330 90 | row 2 is odd {"kind":"warn","hidden":true}
+box c .86 .66 330 90 | column 3 is odd {"kind":"warn","hidden":true}
+> So people use a better trick. Write the bits as a table, and add a parity bit to every row and to every column.
+light m1..m4 m6..m9 m11..m14 @table
+light m5 m10 m15 @row
+light m16..m20 @column
+> Now one bit flips. In its row, the number of 1s is odd. In its column, too.
+light @Now
+hide m8 @flips
+show x @flips
+show r @row
+light m6 m7 x m9 m10 r @odd
+show c @column
+light m3 x m13 m18 c @too
+> Where the two meet, there is the wrong bit. So the receiver can turn it around, and nobody has to send anything again.
+light x r c @meet
+hide x @turn
+show m8 @turn
+light m8 @nobody
+
+# switching_fabrics/1 network | Switching over the memory
+node a switch 0 .15 | input 1
+node b switch 0 .85 | input 2
+node m database .5 .5 | memory
+node x switch 1 .15 | output 1
+node y switch 1 .85 | output 2
+link a m
+link b m
+link m x
+link m y
+> The oldest routers were simple computers. A packet goes into the memory first,
+send a m "packet"
+> and from there to the output. Every packet crosses the bus twice.
+send m y "packet"
+> The other one must wait until the memory is free.
+note b "waits"
+send b m "packet" {"kind":"second"} +0.8
+> The CPU did all of this itself, one copy after the other. So a router was only as fast as its memory.
+note b "" @CPU
+note m "the CPU copies" "warn" @copy
+light m @memory
+
+# switching_fabrics/3 network | Several packets at the same time
+node a switch 0 0 | input 1
+node b switch 0 .5 | input 2
+node c switch 0 1 | input 3
+node g router .5 .5 | crossbar
+node x switch 1 0 | output 1
+node y switch 1 .5 | output 2
+node z switch 1 1 | output 3
+link a g
+link b g
+link c g
+link g x
+link g y
+link g z
+> A crossbar has many crossing paths.
+light g
+> So three packets for three different outputs can go at once.
+light
+send a y "1"
+send b z "2" {"kind":"second"}
+send c x "3" {"kind":"warn"}
+> Only packets for the same output have to wait for each other.
+send a y "1"
+note b "waits: same output"
+> The idea is borrowed. Crossbars and banyan networks were first built to connect many processors in one computer.
+note b "" @idea
+light g @borrowed
+note g "also: banyan" @banyan
+light a b c x y z g @processors
+> The best ones even cut each datagram into cells of the same size, and put them together again at the output. So the Cisco 12000 moves 60 gigabits per second.
+send a x "cell" {"count":3,"gap":0.45,"time":0.7} @cells
+note g "60 Gbps" "good" @60
+
+# ipv6/3 network | A tunnel through the IPv4 world
+node a router 0 .5 | A (IPv6)
+node b router .2 .5 | B (both)
+node c router .4 .5 | C (IPv4)
+node d router .6 .5 | D (IPv4)
+node e router .8 .5 | E (both)
+node f router 1 .5 | F (IPv6)
+link a b
+link b c
+link c d
+link d e
+link e f
+> A sends an IPv6 datagram to F. The routers C and D don't understand IPv6.
+send a b "v6: A to F"
+> So B puts the whole datagram into an IPv4 datagram, addressed to E.
+note b "into an IPv4 envelope"
+> C and D see only a normal IPv4 datagram from B to E.
+note b ""
+send b e "v4: B to E [v6]" {"kind":"second","time":0.9}
+> E takes the IPv6 datagram out again, and sends it on.
+note e "unpack"
+send e f "v6: A to F" +0.8
+
+# p2p_file_distribution/1 network | The server does it all alone
+node s server .5 .1 | server
+node a laptop 0 .9 | 1
+node b laptop .33 .95 | 2
+node c laptop .66 .95 | 3
+node d laptop 1 .9 | 4
+link s a
+link s b
+link s c
+link s d
+> Four people want the same file. The server has to send four copies, one after the other.
+send s a "file"
+send s b "file" +1
+send s c "file" +2
+send s d "file" +3
+> With a thousand people, it must send a thousand copies. The time grows with every new one.
+light s @people
+send s a "copy" @copies
+send s b "copy" @copies+0.5
+send s c "copy" @grows
+send s d "copy" @new
+> In our letters: N copies with F bits, at the speed us. That's N times F, divided by us. But it can't be faster than the slowest download either: F divided by dmin. The larger one of the two counts.
+note s "N x F / us" "warn" @divided
+light d @slowest
+note d "F / dmin" "bad" @dmin
+light s d @larger
+
+# p2p_file_distribution/2 network | Everybody helps
+node s server .5 .1 | server
+node a laptop 0 .9 | 1
+node b laptop .33 .95 | 2
+node c laptop .66 .95 | 3
+node d laptop 1 .9 | 4
+link s a
+link s b
+link s c
+link s d
+link a b
+link b c
+link c d
+> The server gives a different piece to each one.
+send s a "A"
+send s b "B" +0.2
+send s c "C" +0.4
+send s d "D" +0.6
+> Then the peers exchange the pieces among themselves.
+send a b "A" {"kind":"second"}
+send b c "B" {"kind":"second"}
+send c d "C" {"kind":"second"}
+send d c "D" {"kind":"warn"} +0.5
+send c b "C" {"kind":"warn"} +0.5
+send b a "B" {"kind":"warn"} +0.5
+> Every new peer wants the file, but it also helps to upload.
+light a b c d @peer
+send s a "1" @wants
+send s c "2" @wants+0.4
+send a b "1" @helps
+send c d "2" @helps+0.4
+> And in letters? The server must send the file at least once: F divided by us. The slowest peer needs F divided by dmin, as before.
+note s "F / us" "warn" @us
+note d "F / dmin" "bad" @dmin
+> And third, all the copies, N times F, divided by all the uploads together: us plus N times u. The largest of these three counts.
+note s "N x F / (us + N x u)" "good" @uploads
+light s a b c d @together
+
+# subnet_examples/0 board | Borrowing 3 bits
+header {"high":120,"y":330}
+row | network: 24 | host: 8
+> 192.168.20.0/24: 24 bits for the network, and 8 bits for the hosts.
+field network "192.168.20.0/24"
+field network "the first 24 bits" @24
+field host "the last 8 bits" @8
+> We want 8 subnets. So we borrow 3 bits from the host part, because 2^3 is 8.
+field host "borrow 3 of these 8 bits"
+## board | After borrowing
+header {"high":120,"y":330}
+row | network: 24 | subnet: 3 | host: 5
+> Now it is a /27. Three bits number the subnets,
+field subnet "000 to 111: 8 subnets"
+> and only 5 bits are left for the hosts: 32 addresses, 30 of them usable.
+field host "2^5 - 2 = 30 hosts"
+## table | Who gets which subnet?
+columns number | last byte | used for
+cells 0 to 3 | 0, 32, 64, 96 | the buildings A, B, C, D
+cells 4 to 6 | 128, 160, 192 | wires between the sites
+cells 7 | 224 | still free
+> What do we do with the 8 subnets? They begin at 0, 32, 64, and so on. The first four are for the networks in the buildings A, B, C, and D.
+calc "192.168.20.0, .32, .64, .96 …" "accent" @32
+row 1 @first
+> The next three are for the lines between the sites, the WAN links.
+row 2 @three
+mark 2 3 warn @WAN
+> And the last one, 224, stays free. You'll be happy about it when the company builds a new house.
+row 3 @224
+mark 3 3 good @happy
+
+# subnet_examples/2 board | Borrowing 2 bits
+header {"high":120,"y":330}
+row | network: 24 | host: 8
+> 192.168.1.0/24. The mask is 255.255.255.0: its first 24 bits are 1.
+field network "192.168.1.0/24"
+field network "mask: 255.255.255.0" @mask
+field network "mask: 11111111 11111111 11111111 00000000" @first
+> We need four subnets. So we borrow 2 bits, because 2^2 is 4.
+field host "borrow 2 of these 8 bits"
+## board | After borrowing
+header {"high":120,"y":330}
+row | network: 24 | sub net: 2 | host: 6
+> The mask gets two more 1s: its last byte is 11000000, and that is 192.
+field "sub net" "two more 1s in the mask"
+field "sub net" "last byte: 11000000 = 192" @last
+> So it is a /26 now. Every subnet has 6 bits for its hosts: 64 addresses.
+field "sub net" "00, 01, 10, 11: 4 subnets"
+field host "2^6 = 64 addresses" @Every
+> They begin at 0, 64, 128, and 192. The router in this example has only three interfaces, so the fourth subnet stays free. And as always: more subnets, but fewer addresses in each one.
+field "sub net" "0, 64, 128, 192" @64
+field "sub net" "3 used, 1 free" @three
+field host "fewer addresses in each" @fewer
+

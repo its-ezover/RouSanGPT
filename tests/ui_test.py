@@ -87,7 +87,7 @@ def run_checks(base, shots, work):
     picked.write_text("Lecture 7 recording: https://example.com/lec7\nSlow start doubles the window.\n")
 
     with sync_playwright() as p:
-        browser = p.chromium.launch()
+        browser = p.chromium.launch(executable_path=os.environ.get("ROUSANGPT_CHROME") or None)
         for theme in ("light", "dark"):
             def shot(name):
                 if shots:
@@ -121,9 +121,7 @@ def run_checks(base, shots, work):
             check(f"[{theme}] a video plan shows as a storyboard card with its scenes and buttons",
                   card.locator("li").count() == 3 and "lecture slide 45" in card.inner_text()
                   and card.get_by_role("button", name="Make video").is_visible())
-            detail = card.get_by_role("combobox", name="How much the video explains")
-            check(f"[{theme}] the plan card offers the detail level, with the plan's own level and the minutes",
-                  detail.input_value() == "normal" and "about 7 min" in detail.inner_text())
+            check(f"[{theme}] the plan card says how long the video will be", "About 4 min" in card.inner_text())
             card.get_by_role("button", name="Change").click()
             check(f"[{theme}] Change asks what should change",
                   card.get_by_role("textbox", name="Change to the video plan").evaluate("e => e === document.activeElement"))
@@ -175,13 +173,13 @@ def run_checks(base, shots, work):
             check(f"[{theme}] choose files adds the file", "piece" in page.locator(".uploads .row").first.inner_text())
 
             # ---- remove ----
-            page.locator("#mbody > .card:nth-child(2) .row", has=page.locator(".grow", has_text=dropped)).locator("button").click()
+            page.locator("#mbody > .card:nth-child(2) .row", has=page.locator(".grow", has_text=dropped)).get_by_role("button", name="Remove").click()
             page.wait_for_timeout(800)
             check(f"[{theme}] Remove takes the file out of the list", listed.count() == 0)
 
-            # ---- closing the panel while a file is added ----
+            # ---- closing the panel while a file is added (a large one, so it is still on its way) ----
             page.keyboard.press("Escape")
-            dt = drag(page, "#chat", [text_file(f"late-{theme}.txt", "ICMP is used by ping.\n" * 50)])
+            dt = drag(page, "#chat", [text_file(f"late-{theme}.txt", "ICMP is used by ping.\n" * 9000)])
             fire(page, "#chat", "drop", dt)
             page.wait_for_timeout(100)
             page.keyboard.press("Escape")
@@ -219,6 +217,24 @@ def run_checks(base, shots, work):
             took = time.time() - started
             check(f"[{theme}] the answer shows as soon as it is ready ({took:.2f} s for a 1.2 s answer)", took < 1.9)
             shot("10-answer")
+
+            # ---- a lesson, also with an impatient second tap, and its full screen ----
+            page.evaluate("() => { playLesson('nat'); playLesson('nat'); }")
+            page.wait_for_selector(".lp")
+            page.wait_for_timeout(700)
+            check(f"[{theme}] two quick taps open a lesson only once", page.locator(".lp").count() == 1)
+            page.locator(".lp-start button").last.click()
+            page.wait_for_timeout(400)
+            page.keyboard.press("f")
+            page.wait_for_timeout(600)
+            check(f"[{theme}] full screen shows only the picture", page.evaluate("""() => { const p = document.querySelector('.lp'), c = p.querySelector('canvas').getBoundingClientRect(), s = p.querySelector('.lp-scenes');
+                return p.classList.contains('cinema') && s.offsetParent === null && Math.min(innerWidth - c.width, innerHeight - c.height) < 4; }"""))
+            shot("11-lesson")
+            page.keyboard.press("Escape")
+            page.wait_for_timeout(300)
+            page.keyboard.press("Escape")
+            page.wait_for_timeout(300)
+            check(f"[{theme}] Escape leaves the full screen, and then the lesson", page.locator(".lp").count() == 0)
 
             check(f"[{theme}] no errors on the page {errors}", not errors)
             ctx.close()

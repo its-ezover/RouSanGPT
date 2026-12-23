@@ -1,0 +1,136 @@
+{
+ "topic": "ARP spoofing and false DNS answers",
+ "video_title": "ARP spoofing and false DNS answers",
+ "aliases": [
+  "arp spoofing",
+  "arp poisoning",
+  "dns spoofing",
+  "man in the middle",
+  "dnssec",
+  "dynamic arp inspection",
+  "NES553 lab 8",
+  "security lab 8"
+ ],
+ "chapter": 2,
+ "course": "Network Security Lab",
+ "map_id": "spoofing_arp_dns",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "ARP believes everybody",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "No question needed, no proof asked",
+    "The newest answer wins"
+   ],
+   "narration": "\"Who has 192.168.1.1?\" Everybody hears this question, and everybody can answer it. ARP has no way to check who is telling the truth. Many computers even believe an answer that they never asked for. So somebody in the same network can say: 192.168.1.1, that is me. And from now on, all packets for the router go to him."
+  },
+  {
+   "title": "The man in the middle",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "To Sara: I am the router",
+    "To the router: I am Sara",
+    "He passes everything on, so nobody notices"
+   ],
+   "narration": "He tells the lie two times. To Sara he says: I am the router. To the router he says: I am Sara. Now every packet goes through his computer. He passes it on, so everything still works, and nobody notices anything. But he can read everything that is not encrypted, and he can change it."
+  },
+  {
+   "title": "How you see it",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "arp -a: two addresses with the same MAC address",
+    "Wireshark warns you"
+   ],
+   "narration": "Look into your table. If the router and another computer have the same MAC address, something is wrong. In Wireshark, you see many ARP answers that nobody asked for. And Wireshark itself warns you, with the words \"duplicate use of IP address detected\".",
+   "code": [
+    "$ arp -a",
+    "| 192.168.1.1    08-00-27-aa-10-42",
+    "| 192.168.1.37   08-00-27-aa-10-42",
+    "| arp.duplicate-address-detected"
+   ]
+  },
+  {
+   "title": "A false answer for a name",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Who answers first, wins",
+    "The DNS server remembers the lie for hours"
+   ],
+   "narration": "With DNS, it is similar. Your computer asks for a name over UDP, and takes the first answer that fits: the right ID, and the right port. Somebody in the same network can read both, and answers faster than the real server. Then your browser goes to a wrong computer. It is even worse when he deceives the DNS server of the whole company. The server keeps the lie in its cache, and gives it to everybody, for hours."
+  },
+  {
+   "title": "What helps",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Switches that check ARP",
+    "DNSSEC: answers with a signature",
+    "HTTPS: the last wall"
+   ],
+   "narration": "Good switches know which address belongs to which port, because they have listened to DHCP. They throw false ARP answers away. That is called Dynamic ARP Inspection. For DNS, there is DNSSEC: the answers are signed, and a false one doesn't fit. Random ports and random IDs make guessing hard for everybody outside. And if all of that fails, there is HTTPS. The wrong computer has no certificate for your bank, so the browser warns you. That is why you never click such a warning away."
+  },
+  {
+   "title": "In the lab, step by step",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Write down the right addresses first"
+   ],
+   "narration": "What you should see: after step 3, the router has the MAC address of the attacker. Wireshark warns you with the words duplicate use. With the permanent entry, nothing changes any more. At the end, delete this entry, or your network will not work on the day when somebody changes the router.",
+   "steps": [
+    "Ping every machine once. Then write down the ARP table of each one: this is the truth.",
+    "Start Wireshark with the filter arp.",
+    "Do the exercise of your lab sheet, only in the lab network.",
+    "Look at the ARP tables again. Which two IP addresses have the same MAC address now?",
+    "Find the warning about the duplicate address in Wireshark.",
+    "Now write the right address of the router into the table by hand, as a permanent one, and do the exercise again."
+   ],
+   "code": [
+    "$ ip neigh"
+   ]
+  },
+  {
+   "title": "Summary: ARP and DNS",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "ARP believes every answer, so somebody can sit in the middle.",
+    "The same MAC address two times in the ARP table is a warning.",
+    "For DNS, the first answer that fits wins, and the cache keeps it.",
+    "Inspection in the switch, DNSSEC and HTTPS help."
+   ],
+   "narration": "Both protocols are old, and trust everybody. So the proof has to come from somewhere else: from a signature or a certificate."
+  }
+ ],
+ "pause_question": {
+  "question": "In the café, your browser suddenly warns about the certificate of your bank. What could have happened, and what do you do?",
+  "answer": "Somebody may have sent you to a wrong computer, with ARP or DNS. He has no real certificate for the bank. Don't click the warning away: close the page, and use the mobile network."
+ }
+}

@@ -1,0 +1,135 @@
+{
+ "topic": "Snort: write your own alarm",
+ "video_title": "Snort: write your own alarm",
+ "aliases": [
+  "snort",
+  "snort rule",
+  "intrusion detection lab",
+  "ids rule",
+  "suricata",
+  "alert tcp any any",
+  "sid"
+ ],
+ "chapter": 1,
+ "course": "Network Security Lab",
+ "map_id": "snort_ids",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "What Snort does",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "It reads every packet that comes by",
+    "It compares it with your rules"
+   ],
+   "narration": "Snort is a free program that finds intruders, an IDS. It reads all packets on a line, and compares each of them with a list of rules. If one fits, it writes an alarm. Thousands of rules are ready to download. But in the lab, you write your own ones, because then you understand how they work."
+  },
+  {
+   "title": "A rule has two parts",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Outside the brackets: which packets?",
+    "Inside: what is in them, and what do I say?"
+   ],
+   "narration": "A rule begins with what should happen: alert. Then comes the protocol, then from where, an arrow, and to where. It is like a firewall rule, with an address and a port on both sides. In the brackets stands the rest: the message for you, what should be in the packet, and a number for the rule. Your own numbers begin above one million.",
+   "code": [
+    "| alert tcp any any -> 192.168.1.0/24 23 (msg:\"Somebody uses Telnet\"; sid:1000001; rev:1;)"
+   ]
+  },
+  {
+   "title": "Look inside the packet",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "content: a word in the packet",
+    "flags:S: a SYN"
+   ],
+   "narration": "You can look into the packet, too. With content, you search for a word, for example a password that goes over HTTP. With flags, you look for a SYN. And with a filter, you count: one SYN is normal, but twenty in three seconds from the same address look like a port scan.",
+   "code": [
+    "| alert tcp any any -> any 80 (msg:\"Password without encryption\"; content:\"password=\"; nocase; sid:1000002; rev:1;)"
+   ]
+  },
+  {
+   "title": "Start it, and test it",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "-T checks your rules",
+    "Then listen, and make some traffic"
+   ],
+   "narration": "First you check your rules, because one missing semicolon is enough for an error. Then you start Snort on your network card, and let it write to the screen. Now make the traffic yourself, from the other virtual machine: open a Telnet connection. The alarm should come at once. If not, check the direction and the port in your rule.",
+   "code": [
+    "$ sudo snort -T -c /etc/snort/snort.conf",
+    "$ sudo snort -A console -q -i eth0 -c /etc/snort/snort.conf",
+    "| [**] [1:1000001:1] Somebody uses Telnet [**] {TCP} 192.168.1.20:40112 -> 192.168.1.10:23"
+   ]
+  },
+  {
+   "title": "A good rule",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Not too wide: too many alarms",
+    "Not too narrow: the next attack gets by"
+   ],
+   "narration": "A rule that is too wide calls all the time, and soon nobody listens. A rule that is too narrow misses an attack as soon as one letter is different. And Snort can't look into HTTPS. For encrypted traffic, you only see who talks with whom, and how much. So a good IDS stands where the data are readable, or on the server itself."
+  },
+  {
+   "title": "In the lab, step by step",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Write, test, trigger, improve"
+   ],
+   "narration": "What you should see: every ping that comes in gives one alarm. If you also see alarms for the answers, your rule looks in both directions. Numbers below one million belong to the rules that come with Snort. And if the check complains, read the number of the line. Most of the time, it is a forgotten semicolon.",
+   "steps": [
+    "Set HOME_NET in the settings to the network of your lab.",
+    "Write your first own rule: an alarm for every ping. Give it a number above one million.",
+    "Let Snort check the settings before you start it.",
+    "Start Snort, and send four pings from the second machine. Count the alarms.",
+    "Write a rule for a word that must not leave your network, and send it with your browser.",
+    "Now make the first rule quieter: one alarm in a minute is enough."
+   ]
+  },
+  {
+   "title": "Summary: Snort",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Snort compares every packet with rules.",
+    "A rule: what to do, from where, to where, and in brackets the details.",
+    "Test it with your own traffic.",
+    "It can't read encrypted data."
+   ],
+   "narration": "Write a rule, make the traffic, see the alarm: then you have understood it."
+  }
+ ],
+ "pause_question": {
+  "question": "What does this rule find: alert tcp any any -> 192.168.1.0/24 23?",
+  "answer": "Every TCP packet from anywhere to port 23 of a computer in 192.168.1.0/24. That is Telnet."
+ }
+}

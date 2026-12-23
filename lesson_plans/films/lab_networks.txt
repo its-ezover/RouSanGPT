@@ -1,0 +1,668 @@
+Silent animations for the networks lab (Packet Tracer). The format: docs/lessons.md. (“ and ” stand for the normal quotation mark.)
+
+# packet_tracer_start/1 network | Two PCs and a switch
+node a laptop .08 .5 | PC1
+node s switch .5 .5 | switch 2960
+node b laptop .92 .5 | PC2
+link a s
+link s b
+> We drag a switch and two PCs into the window. Then each PC gets a cable to the switch: Copper Straight-Through.
+light s @switch
+light a b @PCs
+light @cable
+send a s "cable" @cable
+send b s "cable" @cable+0.3
+> The port of the switch is orange at first. It checks that there is no loop. After half a minute, it turns green.
+note s "checking…" "warn" @orange
+note s "ready" "good" @green
+> Now the addresses. Both begin with the same three numbers, so they are in the same network.
+note s ""
+note a "192.168.1.10" @addresses
+note b "192.168.1.11" @addresses+0.4
+> Then ping. The question goes there, and the answer comes back. Your first network works.
+send a b "ping"
+send b a "reply" {"kind":"ack"} @answer
+note s "" @works
+> One more thing about the cables. Between two devices of the same kind, for example two switches, take Copper Cross-Over.
+light s @cables
+note s "2 switches: Cross-Over" "warn" @two
+## table | Where do you click?
+columns what you want | where it is
+cells the switch 2960 | bottom left: Network Devices, Switches
+cells two PCs | End Devices
+cells the cables | Connections (the flash)
+cells one end: the PC | FastEthernet0
+cells the other end: the switch | any free port
+> And where is all this in the window? At the bottom left. Choose Network Devices, then Switches, and drag a 2960.
+cell 1 1 @bottom
+cell 1 2 @Choose
+mark 1 2 good @Switches
+calc "2960: drag it into the middle" "good" @drag
+> The PCs are under End Devices.
+row 2 @End
+> The cables are behind the flash. It's called Connections. There, take Copper Straight-Through.
+row 3 @flash
+calc "Copper Straight-Through" "good" @Copper
+> Click on the PC first, and take FastEthernet0. Then click on the switch, and take a free port. Now wait, until both ends are green.
+calc "" @first
+row 4 @FastEthernet0
+row 5 @switch
+mark 5 2 good @green
+
+# packet_tracer_start/4 network | One click, one step
+node a laptop .06 .3 | PC1
+node s switch .5 .3 | switch
+node b laptop .94 .3 | PC2
+node c laptop .5 1 | PC3
+link a s
+link s b
+link s c
+> At the bottom right, change from Realtime to Simulation. Under Edit Filters, leave only ARP and ICMP.
+note s "Simulation" @Simulation
+note s "only ARP + ICMP" "good" @only
+> We ping, and press the button for one step. You see every packet as an envelope. But the first envelope is not the ping. It is ARP.
+note s "" @We
+light a @ping
+light a-s @step
+note a "who has .11?" @ARP
+> The question goes to the switch, and the switch sends it to everybody.
+send a s "ARP?"
+send s b "ARP?" @switch#2
+send s c "ARP?" @switch#2
+drop c "not me" @everybody
+> Only PC2 answers: that is me, and this is my MAC address.
+send b a "ARP: me!" {"kind":"ack"}
+note a "now I know it" "good" @MAC
+> And only now the ping itself goes out. It goes to PC2 alone, not to everybody.
+send a b "ping"
+send b a "reply" {"kind":"ack"} @alone
+> Click on any envelope, and you see its headers, layer by layer.
+note a "" @envelope
+send a b "ping" @envelope
+note s "IP, MAC, …" "good" @headers
+
+# packet_tracer_router/0 network | One foot in each network
+node a laptop 0 .5 | 192.168.1.10
+node s1 switch .22 .5 | 192.168.1.0/24
+node r router .5 .5 | R1
+node s2 switch .78 .5 | 192.168.2.0/24
+node b laptop 1 .5 | 192.168.2.10
+link a s1
+link s1 r ".1.1"
+link r s2 ".2.1"
+link s2 b
+> On the left is one network, and on the right is another one. The switches connect the devices inside.
+light a s1 @left
+light s2 b @right
+> The router stands in the middle. Each of its ports belongs to one network, and has an address in it.
+light r
+note r "192.168.1.1" @ports
+note r "192.168.2.1" @address
+> A packet for the other side goes to the router first. The router passes it on.
+note r ""
+light
+send a r "to 2.10"
+send r b "to 2.10" @passes
+> And the answer takes the same way back.
+send b r "to 1.10" {"kind":"ack"}
+send r a "to 1.10" {"kind":"ack"} +1.3
+> Which address do the ports get? Usually the first one of the network. For the router itself, take a 1941.
+note r ".1.1 and .2.1" "good" @first
+note s1 "" @router
+light r @1941
+
+# packet_tracer_router/3 terminal | Address, mask, and turn it on
+set {"title":"Router R1","prompt":"R1(config)#"}
+> First we go into the port. g0/0 is short for GigabitEthernet 0/0.
+type "interface g0/0"
+> Then the address and the mask of the network on this side.
+type "ip address 192.168.1.1 255.255.255.0" "R1(config-if)#"
+> And now the line that everybody forgets: no shutdown. Every port of a Cisco router is off until you write it.
+type "no shutdown" "R1(config-if)#" @no
+mark 3 warn @Every
+out "%LINK-5-CHANGED: Interface GigabitEthernet0/0, changed state to up" @write
+> The same again for the second port, with the address of the other network.
+type "interface g0/1" "R1(config-if)#"
+type "ip address 192.168.2.1 255.255.255.0" "R1(config-if)#" @address
+type "no shutdown" "R1(config-if)#" @other
+mark 7 good @other+1.4
+> Now look at the picture of your network. When the light on the cable turns green, it was right.
+light 4 @picture
+note 4 "green light" "good" @green
+
+# packet_tracer_router/4 network | Why every PC needs a gateway
+node a laptop .04 .5 | PC1
+node r router .5 .5 | R1
+node b laptop .96 .5 | PC2
+link a r
+link r b
+> PC1 wants to talk to PC2, and that is another network. Without a gateway, it doesn't know the way out.
+note a "way out?" "bad" @Without
+> With a gateway, it sends the packet to the router, and the router passes it on.
+note a "gateway .1.1" "good" @gateway
+send a r "ping" @sends
+send r b "ping" @passes
+> But PC2 needs a gateway, too. If it has none, the answer never comes back.
+note b "way out?" "bad" @none
+> Now both sides have one, and the ping works.
+note b "gateway .2.1" "good"
+send b r "reply" {"kind":"ack"} @one
+send r a "reply" {"kind":"ack"} @works
+
+# packet_tracer_static/0 network | R1 doesn't know the way
+node a laptop 0 .4 | PC1
+node r1 router .33 .4 | R1
+node r2 router .67 .4 | R2
+node b laptop 1 .4 | PC2
+link a r1
+link r1 r2 "10.0.0.0/30"
+link r2 b
+> Now there are two routers. R1 knows its own two networks, and nothing else.
+table r1 "R1" ["network","way"] [["192.168.1.0","my port"],["10.0.0.0","my port"]]
+> A packet for the network 192.168.2.0 arrives. R1 looks into its table, and finds no line.
+send a r1 "to 2.10"
+note r1 "no line!" "bad" @finds
+> So it throws the packet away.
+drop r1 "to 2.10"
+> We write the route by hand: this network, and the next router. Now the packet gets there.
+note r1 ""
+row r1 ["192.168.2.0","10.0.0.2"] @route
+send a r1 "to 2.10" @router
+send r1 r2 "to 2.10" @packet
+send r2 b "to 2.10" @packet+1.1
+> But the answer needs a way back. So R2 gets a route, too.
+send b r2 "to 1.10" {"kind":"ack"}
+table r2 "R2" ["network","way"] [["192.168.1.0","10.0.0.1"]] @R2
+send r2 a "to 1.10" {"kind":"ack"} @too
+
+# packet_tracer_static/2 terminal | Two lines, one on each router
+set {"title":"Routers R1 and R2","prompt":"R1(config)#"}
+> On R1, we write the route to the right side. First the network and its mask, then the next router.
+type "ip route 192.168.2.0 255.255.255.0 10.0.0.2"
+note 1 "there" "good" @right
+> On R2, we write the route to the left side. This is the way back, and many students forget it.
+type "ip route 192.168.1.0 255.255.255.0 10.0.0.1" "R2(config)#"
+note 2 "and back" "warn" @back
+> Then look into the table. The letter S says that you wrote this route.
+type "show ip route" "R1#"
+out "C    10.0.0.0/30 is directly connected, Serial0/0/0" +0.8
+out "C    192.168.1.0/24 is directly connected, GigabitEthernet0/0" +1
+out "S    192.168.2.0/24 [1/0] via 10.0.0.2" +1.2
+mark 6 good @wrote
+> In place of the next router, you can also name your own port, for example s0/0/0. That works on a cable with only one router at the other end.
+light 1 @place
+note 1 "or: … s0/0/0" @port
+light 2 @works
+light 1 @router#2
+
+# packet_tracer_dynamic/1 network | RIP: tell your neighbour what you know
+node r1 router .1 .35 | R1
+node r2 router .5 .35 | R2
+node r3 router .9 .35 | R3
+link r1 r2
+link r2 r3
+> Three routers in a row. At the start, each one only knows its own network.
+table r1 "R1" ["network","hops"] [["1.0","0"]]
+table r2 "R2" ["network","hops"] [["2.0","0"]] +0.2
+table r3 "R3" ["network","hops"] [["3.0","0"]] +0.4
+> Now they talk. Every 30 seconds, each router sends its whole table to its neighbours.
+send r1 r2 "my table"
+send r3 r2 "my table"
+row r2 ["1.0","1"] @whole
+row r2 ["3.0","1"] @whole+0.3
+> The neighbour writes down what is new, and adds one hop. Then it tells the others.
+send r2 r1 "my table" @tells
+send r2 r3 "my table" @tells
+> Now everybody knows every network, and nobody wrote a single route by hand.
+row r1 ["2.0","1"] @everybody
+row r1 ["3.0","2"] @network
+row r3 ["2.0","1"] @wrote
+row r3 ["1.0","2"] @route
+> To the PCs, no updates are needed. That is why this port is passive.
+note r1 "PC side: passive" @passive
+## terminal | Turn on RIP
+set {"title":"Router R1","prompt":"R1(config-router)#"}
+> First, remove the static routes: the same line, with no in front. Then turn on RIP. Version 2 also sends the mask.
+type "no ip route 192.168.2.0 255.255.255.0 10.0.0.2" "R1(config)#" @remove
+type "router rip" "R1(config)#" @RIP
+type "version 2" @Version
+> Then no auto-summary. Without it, RIP would throw your small subnets together into one large class.
+type "no auto-summary" @auto-summary
+note 4 "keep my subnets" "good" @subnets
+> After network, write only the networks at your own ports, and not the ones that you want to reach. That's the most common mistake here.
+type "network 192.168.1.0" @network
+type "network 10.0.0.0" @ports
+note 5 "at MY ports" "warn" @reach
+note 6 "at MY ports" "warn" @mistake
+> And behind the port to the PCs, no router lives. So it's passive.
+type "passive-interface g0/0" @PCs
+
+# packet_tracer_dynamic/3 terminal | Whom does the router trust?
+set {"title":"Router R1","prompt":"R1#"}
+> Let's look at the table with OSPF. The letter O says that OSPF found this route.
+type "show ip route"
+out "C    192.168.1.0/24 is directly connected, GigabitEthernet0/0" +0.7
+out "O    192.168.2.0/24 [110/65] via 10.0.0.2, Serial0/0/0" +0.9
+mark 3 good @letter
+> The first number in the brackets says how much the router trusts it. Smaller is better.
+note 3 "110 = trust" @trusts
+> The second number is the cost of the whole way.
+note 3 "65 = cost" @cost
+> RIP has 120. So if both know a way, OSPF wins, and you don't see the route of RIP at all.
+out "R    192.168.2.0/24 [120/1] via 10.0.0.2, Serial0/0/0" @both
+mark 4 bad @wins
+note 4 "not used" "bad" @wins
+> A static route has 1, so it wins against both. And the cost? RIP counts the hops, and OSPF looks at the speed of the links.
+note 3 "static: 1, OSPF: 110, RIP: 120" "good" @static
+note 4 "1 = hops" "warn" @hops
+note 3 "65 = from the speed" "good" @speed
+> Two more commands help you. The first one shows which protocols are running, and the second one shows the neighbours of OSPF.
+type "show ip protocols" @first
+type "show ip ospf neighbor" @second
+
+# packet_tracer_dynamic/4 network | A cable breaks at night
+node r1 router .1 .15 | R1
+node r2 router .9 .15 | R2
+node r3 router .5 .95 | R3
+link r1 r2
+link r1 r3
+link r3 r2
+> There are two ways from R1 to R2: the direct one, and the one over R3. The packets take the short one.
+send r1 r2 "ping" @packets
+> Now this cable breaks.
+cut r1 r2
+send r1 r2 "ping" @cable
+> With static routes, it would stay broken until somebody comes. But the routers notice it, and tell each other.
+send r1 r3 "link is down" {"kind":"warn"} @notice
+send r2 r3 "link is down" {"kind":"warn"} @notice
+> They calculate again. A few pings are lost, and then the traffic goes over R3.
+note r1 "new way: R3" "good" @again
+send r1 r3 "ping" @traffic
+send r3 r2 "ping" @traffic+1.1
+## terminal | Watch it live
+set {"title":"Router R1","prompt":"R1#"}
+> Do you want to see it live? Turn on debug ip routing, before you delete the cable.
+type "debug ip routing" @debug
+note 1 "every change of the table" "good" @delete
+> Then start a long ping on the PC, with minus t. It goes on until you stop it.
+type "ping -t 192.168.2.10" "C:\\>" @ping
+note 2 "never stops" @stop
+> Now delete one of the cables. A few pings are lost. In the debug lines, the old route disappears, and a new one comes in.
+light 2 @lost
+light 1 @debug
+note 1 "old route out, new one in" "good" @new
+> At the end, turn the debugging off with undebug all. Or your screen will never be quiet again.
+type "undebug all" @undebug
+note 3 "don't forget!" "warn" @never
+
+# packet_tracer_dhcp_ftp/0 terminal | A pool of addresses
+set {"title":"Router R1","prompt":"R1(config)#"}
+> First take out the addresses that you need yourself, for the router and for servers.
+type "ip dhcp excluded-address 192.168.1.1 192.168.1.9"
+> Then make a pool, and give it a name.
+type "ip dhcp pool LEFT"
+> The pool needs three things. Which network it is.
+type "network 192.168.1.0 255.255.255.0" "R1(dhcp-config)#" @network
+> Which way out the PCs should take, and which DNS server they should ask.
+type "default-router 192.168.1.1" "R1(dhcp-config)#"
+type "dns-server 192.168.2.10" "R1(dhcp-config)#" @DNS
+> Later, this command shows who got which address.
+type "show ip dhcp binding" "R1#"
+out "192.168.1.10    0060.7036.2849    Automatic" @address
+mark 7 good @address
+> And on the PC? Open IP Configuration, and click on DHCP. After a moment, everything is filled in, and you haven't typed a single number.
+light 3 @PC
+light 4 @everything
+light 5 @filled
+note 7 "a PC got it" "good" @typed
+
+# packet_tracer_dhcp_ftp/3 timeline | FTP uses two connections
+host laptop | PC
+host server | FTP server
+> First, the PC opens a connection to port 21. It is only for the commands, and it stays open.
+send "connect to port 21" {"from":0,"to":1}
+note 1 "port 21" @commands
+> Now you log in. Look at it in Wireshark: the name and the password are readable for everybody.
+send "USER sara" {"from":0,"to":1}
+send "PASS blue-camel" {"from":0,"to":1,"kind":"bad"} @password
+> You want a file. The request goes over the same connection.
+send "get notes.txt" {"from":0,"to":1}
+> But the file itself comes over a second connection. When it is finished, this one is closed.
+send "notes.txt (second connection)" {"from":1,"to":0,"kind":"ack"} @file
+> The first one is still open, for the next command.
+note 0 "ftp>"
+> FTP is one of the oldest programs of the Internet. Today, people use SFTP instead, and there, nobody can read your password.
+note 1 "very old" "warn" @oldest
+note 1 "today: SFTP" "good" @SFTP
+## board | Set it up
+box a .17 .06 480 110 | a server: 192.168.2.10 | in the right network {"kind":"accent"}
+box b .5 .06 480 110 | Services, FTP | turn it on {"hidden":true}
+box c .83 .06 480 110 | a user + password | for example sara {"hidden":true}
+grid r .1 .4 .2 0 290 90 | Write Read Delete Rename List {"hidden":true}
+box d .5 .74 900 100 | don't forget: Add {"hidden":true,"kind":"good"}
+> Let's build it. Drag a server into the right network, and write its address by hand. A server doesn't want a new one every day.
+light a @server
+note a "by hand" "good" @hand
+> Click on it, choose Services, then FTP, and turn it on.
+note a "" @Click
+show b @Services
+arrow a b "" @Services
+light b @on
+> Make a user with a password, and choose the rights: write, read, delete, rename and list. Then click on Add.
+show c @user
+arrow b c "" @user
+show r1 @write
+show r2 @read
+show r3 @delete
+show r4 @rename
+show r5 @list
+show d @Add
+light d @Add
+## terminal | From the PC on the left
+set {"title":"PC1: Command Prompt","prompt":"ftp>"}
+> Go to a PC on the left, open the Command Prompt, and write ftp and the address. Then log in with your user.
+type "ftp 192.168.2.10" "C:\\>" @ftp
+> Dir shows the files on the server. Put brings one up, and get brings one down to you.
+type "dir" @Dir
+note 2 "what's there?" @files
+type "put sampleFile.txt" @Put
+note 3 "up" "good" @up
+type "get notes.txt" @get
+note 4 "down" "good" @down
+> And quit closes everything.
+type "quit" @quit
+
+# packet_tracer_ipv6/0 board | How a long address gets short
+set {"area":[150,200,1620,560]}
+box a .5 .06 1500 95 | 2001:0db8:0001:0000:0000:0000:0000:0001
+box b .5 .36 1100 95 | 2001:db8:1:0:0:0:0:1 {"hidden":true}
+box c .5 .66 620 95 | 2001:db8:1::1 {"hidden":true,"kind":"accent"}
+box d .5 .96 620 95 | fe80::1 {"hidden":true,"kind":"warn"}
+> An IPv6 address has eight groups with four hex digits. That is long.
+light a
+note a "8 × 4 digits" "warn" @eight
+> First rule: leave out the zeros at the front of each group.
+note a ""
+arrow a b @zeros
+show b @zeros+0.4
+> Second rule: write two colons for one long row of zeros. But only once, or nobody knows how many zeros are missing.
+arrow b c @colons
+show c @colons+0.4
+light c @once
+> And every port has a second address. It begins with fe80, and it only works on this one cable.
+light
+show d @fe80
+note d "only on this cable" "warn" @cable
+> So it's normal that a port has more than one address. The global one works everywhere. For exercises, everybody uses addresses with 2001:db8 at the front.
+note d "" @normal
+light c @global
+light a b c @2001:db8
+> And the one with fe80? Every device makes it by itself. You don't have to do anything.
+light d @fe80
+note d "comes by itself" "good" @itself
+
+# packet_tracer_ipv6/2 timeline | The PC makes its own address
+host laptop | PC
+host router | R1
+> The PC has no address yet. It asks: is there a router here?
+send "is there a router?" {"from":0,"to":1} @router
+> The router answers with the first half of the address, and says how long it is.
+send "2001:db8:1::/64" {"from":1,"to":0,"kind":"ack"} @answers
+> The PC makes the second half by itself, for example from its own MAC address.
+note 0 "2001:db8:1::260:…" @itself
+> Before it uses the address, it asks: does somebody already have this one?
+send "does anybody have this?" {"from":0,"to":1,"kind":"soft"} @asks
+> Nobody answers, so the address is free. No server was needed, and its gateway is the fe80 address of the router.
+note 0 "gateway fe80::1" "good" @gateway
+## table | How does it make the second half?
+columns step | the address
+cells the MAC address of the PC | 00-60-2F-1A-0B-31
+cells FF:FE goes into the middle | 00-60-2F-FF-FE-1A-0B-31
+cells one bit is flipped | 02-60-2F-FF-FE-1A-0B-31
+cells the finished address | 2001:db8:1::260:2fff:fe1a:b31
+> In Packet Tracer, you only click on Auto Config, in the part for IPv6. But what does the PC do then? It takes its own MAC address.
+light 1 @Auto
+row 1 @takes
+> It puts FF and FE into the middle, because the second half needs 8 bytes, and a MAC address has only 6.
+cell 2 1 @puts
+cell 2 2 @middle
+mark 2 2 warn @8
+> And it flips one bit at the front, so 00 becomes 02. This whole trick is called EUI-64.
+cell 3 1 @flips
+cell 3 2 @02
+mark 3 2 warn @02
+light 3 @whole
+calc "EUI-64" "good" @trick
+> Put it behind the half from the router, and the address is finished. Nobody has to remember who got which one.
+row 4 @finished
+mark 4 2 good @Nobody
+light 4 @one
+
+# packet_tracer_vlans/0 network | One switch becomes two
+node a laptop .06 .1 | student 1
+node b laptop .06 .9 | student 2
+node s switch .5 .5 | one switch
+node c laptop .94 .1 | teacher 1
+node d laptop .94 .9 | teacher 2
+link a s
+link b s
+link s c
+link s d
+> One switch, four computers. When one of them sends a broadcast, everybody hears it.
+send a s "broadcast"
+send s b "" @everybody
+send s c "" @everybody
+send s d "" @everybody
+> Now we give every port a VLAN: 10 for the students, and 20 for the teachers.
+note a "VLAN 10" @students
+note b "VLAN 10" @students+0.2
+note c "VLAN 20" "warn" @teachers
+note d "VLAN 20" "warn" @teachers+0.2
+> The same broadcast again. This time, only the other student hears it.
+send a s "broadcast"
+send s b "" @only
+light a b @hears
+> For the computers, it looks as if there were two switches. And between them, there is no way.
+light
+note s "2 switches in 1" "good" @two
+> In our lab, ports 1 to 5 go into VLAN 10, and ports 6 to 10 go into VLAN 20.
+note s "ports 1 to 5: VLAN 10" @1
+light a b @10
+note s "ports 6 to 10: VLAN 20" "warn" @6
+light c d @20
+
+# packet_tracer_vlans/1 terminal | Three steps on the switch
+set {"title":"Switch S1","prompt":"S1(config)#"}
+> First make the VLAN, with a number and a name.
+type "vlan 10"
+type "name STUDENTS" "S1(config-vlan)#" @name
+> Then choose the ports. The word range takes five of them at once.
+type "interface range f0/1 - 5" "S1(config)#" @range
+> Access means: a normal computer is connected here. And then the number of the VLAN.
+type "switchport mode access" "S1(config-if-range)#"
+type "switchport access vlan 10" "S1(config-if-range)#" @number
+> Now check it. Every port should stand behind its VLAN.
+type "show vlan brief" "S1#"
+out "10   STUDENTS   active   Fa0/1, Fa0/2, Fa0/3, Fa0/4, Fa0/5" @port
+mark 7 good @VLAN
+> And the computers? They don't know anything about it. The secret stays inside of the switch.
+light 7 @computers
+note 5 "only the switch knows" @secret
+
+# packet_tracer_vlans/3 network | A tag on every frame
+node a laptop 0 .2 | VLAN 10
+node b laptop 0 .8 | VLAN 20
+node s1 switch .33 .5 | S1
+node s2 switch .67 .5 | S2
+node c laptop 1 .2 | VLAN 10
+node d laptop 1 .8 | VLAN 20
+link a s1
+link b s1
+link s1 s2 "trunk"
+link s2 c
+link s2 d
+> Two switches, two VLANs, and only one cable between them: the trunk.
+light s1 s2 @cable
+> A frame from VLAN 10 arrives. The first switch puts a tag into it: 10.
+light
+send a s1 "frame"
+note s1 "+ tag 10" @tag
+> With the tag, it goes over the trunk. The second switch reads it.
+send s1 s2 "10 | frame"
+note s2 "tag 10" @reads
+> It takes the tag off, and sends the frame only to VLAN 10.
+note s1 ""
+send s2 c "frame" @sends
+note d "nothing" @only
+> Without a trunk, you would need one cable for each VLAN. The tag has only 4 bytes, and the standard for it is called 802.1Q.
+note d ""
+note s2 "" @tag
+light s1-s2 @cable
+note s1 "4 bytes: 802.1Q" "accent" @bytes
+> But look out: both switches must know the VLANs. So make them on both.
+note s1 "VLAN 10, 20" "good" @both
+note s2 "VLAN 10, 20" "good" @both+0.4
+light s1 s2 @make
+## terminal | Make the trunk
+set {"title":"Switch S1","prompt":"S1(config)#"}
+> The trunk itself is one short line, at the port to the other switch.
+type "interface g0/1" @trunk
+type "switchport mode trunk" "S1(config-if)#" @line
+> And then you check it.
+type "show interfaces trunk" "S1#" @check
+
+# packet_tracer_intervlan/3 network | Up with tag 10, down with tag 20
+node a laptop 0 .95 | VLAN 10
+node s switch .5 .95 | switch
+node p printer 1 .95 | VLAN 20
+node r router .5 .08 | router
+link a s
+link s p
+link s r "trunk"
+> A student in VLAN 10 wants to print. The printer is in VLAN 20, so the switch can't send it there directly.
+note a "print!" @print
+note s "other VLAN" "warn" @directly
+> The frame goes to the gateway. The switch writes the tag 10 on it, and sends it up to the router.
+note s ""
+send a s "job"
+send s r "10 | job" @up
+> The router looks at the IP address, and sends it down the same cable. Now with the tag 20.
+note r "10 → 20" "good" @looks
+send r s "20 | job" {"kind":"second"} @down
+> The switch removes the tag, and gives the frame to the printer. That is a router on a stick.
+send s p "job" {"kind":"second"} @removes
+note p "printed" "good" @printer
+
+# packet_tracer_intervlan/1 terminal | One port, two virtual ones
+set {"title":"Router R1","prompt":"R1(config)#"}
+> The real port gets no address. But it must be turned on.
+type "interface g0/0"
+type "no shutdown" "R1(config-if)#" @turned
+> Now the first virtual port. Its name is the real one, a dot, and the number of the VLAN.
+type "interface g0/0.10" "R1(config-if)#" @virtual
+> This line connects it with the tag 10. It must stand before the address.
+type "encapsulation dot1Q 10" "R1(config-subif)#"
+mark 4 warn @before
+type "ip address 192.168.10.1 255.255.255.0" "R1(config-subif)#" @address
+> And the same again for VLAN 20.
+type "interface g0/0.20" "R1(config-subif)#"
+type "encapsulation dot1Q 20" "R1(config-subif)#" @again
+type "ip address 192.168.20.1 255.255.255.0" "R1(config-subif)#" @VLAN
+> These virtual ports are called subinterfaces. And if you write the address before the encapsulation, the router refuses it. So remember the order.
+note 3 "a subinterface" "good" @subinterfaces
+note 6 "a subinterface" "good" @subinterfaces+0.3
+note 4 "1st" "warn" @encapsulation
+note 5 "2nd" "warn" @order
+
+# packet_tracer_nat/3 network | One address for everybody
+node a laptop 0 .1 | 192.168.1.10
+node b laptop 0 .9 | 192.168.1.11
+node r router .42 .4 | 203.0.113.1
+node w server 1 .5 | web server
+link a r
+link b r
+link r w
+> Two PCs open the same web page, and by chance both use the port 1025.
+send a r "from .10:1025"
+send b r "from .11:1025" @both
+> The router replaces both addresses with its own one. So it needs something else to tell them apart: the port.
+table r "NAT table" ["outside","inside"] [["…:1025",".10:1025"]] @replaces
+row r ["…:1026",".11:1025"] @apart
+> For the first PC, it keeps 1025. For the second one, it takes 1026.
+send r w "from :1025" @1025
+send r w "from :1026" {"kind":"second"} @1026
+> An answer to port 1026 comes back. The router looks into the table, and knows that it is for the second PC.
+send w r "to :1026" {"kind":"ack"}
+mark r 1 @table
+send r b "to .11:1025" {"kind":"ack"} @second
+## terminal | Your router at home, in one line
+set {"title":"Router R1","prompt":"R1(config)#"}
+> At home, you have no pool, only one public address. It's the one at the port to your provider. So name this port, and write overload.
+type "ip nat inside source list 1 interface s0/0/0 overload" @pool
+light 1 @port
+mark 1 good @overload
+> With the ports, thousands of conversations fit behind this one address. That's PAT, and your router at home does it right now.
+note 1 "PAT" "good" @PAT
+light 1 @home
+
+# packet_tracer_nat/2 terminal | Four lines for dynamic NAT
+set {"title":"Router R1","prompt":"R1(config)#"}
+> First, where is the border? This port is inside, and that one is outside.
+type "interface g0/0"
+type "ip nat inside" "R1(config-if)#" @inside
+type "interface s0/0/0" "R1(config-if)#" @that
+type "ip nat outside" "R1(config-if)#" @outside
+> Who may use it? An access list names the addresses inside.
+type "access-list 1 permit 192.168.1.0 0.0.0.255" "R1(config)#"
+> And which public addresses are there? They stand in a pool.
+type "ip nat pool PUBLIC 203.0.113.20 203.0.113.22 netmask 255.255.255.0" "R1(config)#"
+> The last line connects both. With the word overload at the end, many PCs share one address.
+type "ip nat inside source list 1 pool PUBLIC overload" "R1(config)#"
+mark 7 good @overload
+> Without overload, every PC takes a whole address, as long as it talks. This pool has three addresses. So the fourth PC has to wait.
+mark 6 warn @whole
+note 6 ".20 .21 .22" "warn" @three
+note 7 "without it: the 4th PC waits" "bad" @fourth
+
+# packet_tracer_faults/1 table | What the answer of ping tells you
+columns you read | what it means | look here
+cells Reply from … | everything works | -
+cells Destination host unreachable | a router has no route | the router that answers
+cells Request timed out | nothing came back | the other side, the way back
+cells first one lost, then replies | ARP needed a moment | nothing is wrong
+> Read the answer of ping carefully. A reply means that everything works.
+row 1
+> Unreachable comes from a router. It says: I have no route. Its address tells you which one it was.
+row 2
+mark 2 3 warn @address
+> Timed out means that nothing came back. Often the packet has arrived, and only the way back is missing.
+row 3
+mark 3 3 warn @back#2
+> And if only the first one is lost, nothing is wrong. The router had to ask with ARP first.
+row 4
+mark 4 3 good @wrong
+
+# packet_tracer_faults/2 network | Where does it stop?
+node a laptop 0 .4 | PC1
+node r1 router .33 .4 | R1
+node r2 router .67 .4 | R2
+node b laptop 1 .4 | PC2
+link a r1
+link r1 r2
+link r2 b
+> The ping from PC1 to PC2 fails. We don't read everything, we follow the way. First the own gateway.
+send a r1 "ping"
+send r1 a "reply" {"kind":"ack"} @gateway
+> That works. Now the next router.
+note r1 "ok" "good"
+send a r2 "ping" @next
+> No answer. So the mistake is between here and there. Is it the port, the cable, or the way back?
+note r2 "?" "bad" @mistake
+> On R2, we look at the table. There is no route back to the network of PC1. That is it.
+table r2 "R2" ["network","way"] [["10.0.0.0","my port"],["192.168.2.0","my port"]] @table
+note r2 "no way back!" "bad" @back
+> One line repairs it, and then we test again.
+note r2 ""
+row r2 ["192.168.1.0","10.0.0.1"] @repairs
+mark r2 2 @repairs+0.3
+send a b "ping" @test

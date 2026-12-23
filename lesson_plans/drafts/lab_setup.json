@@ -1,0 +1,137 @@
+{
+ "topic": "Your lab: a computer inside your computer",
+ "video_title": "Your lab: a computer inside your computer",
+ "aliases": [
+  "virtual machine",
+  "virtualbox",
+  "seed labs",
+  "seed ubuntu",
+  "snapshot",
+  "docker containers for the lab",
+  "set up the lab",
+  "lab environment"
+ ],
+ "chapter": 1,
+ "course": "Information Security Lab",
+ "map_id": "lab_setup",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "Why not on your own system?",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "In this lab, you break things",
+    "A virtual machine is a computer that you may break"
+   ],
+   "narration": "In this lab, you turn off protections, and you run programs with mistakes. You don't want that on the computer with your photos. So you put a second computer into it, made only of software: a virtual machine. It has its own Linux, its own disk, and its own network. If it breaks, you delete it, and make a new one. The program for it is free, for example VirtualBox."
+  },
+  {
+   "title": "Set it up",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The exercises come from the SEED Labs",
+    "There is a finished Ubuntu for them"
+   ],
+   "narration": "The university uses the SEED Labs, by Professor Wenliang Du. On their web page, there is a finished Ubuntu Linux with all tools. Take that one, and not a fresh Linux: some exercises only work with the settings that are in there. The page also has a guide for each step. Give the machine at least 2 gigabytes of memory, better 4, and two processor cores.",
+   "steps": [
+    "Install VirtualBox on your computer.",
+    "Open seedsecuritylabs.org, go to Lab Setup, and download the virtual machine for Ubuntu.",
+    "Follow the guide on this page to make the machine.",
+    "Start it, and log in. The user name and the password are in the guide."
+   ]
+  },
+  {
+   "title": "Take a photo first",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Snapshot: a photo of the whole machine",
+    "Something breaks: go back to the photo"
+   ],
+   "narration": "Before you change anything, take a snapshot. That is a photo of the whole machine: every file, every setting. Then do the exercise. If the machine doesn't start any more, go back to the photo, and after a minute, everything is like before. Make a new one before every lab, and give it a good name."
+  },
+  {
+   "title": "Many computers in one",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Containers: small computers inside the machine",
+    "docker ps shows them, docker exec brings you in"
+   ],
+   "narration": "For some exercises, you need three or four computers: a victim, a server, and a machine in the middle. You don't need four virtual machines for that. Inside your Linux, small computers run in containers. The exercise brings a file with a description of all of them, and one command starts them. They have their own network, and nothing of it leaves your machine.",
+   "code": [
+    "$ docker-compose up -d",
+    "$ docker ps --format \"{{.ID}}  {{.Names}}\"",
+    "| 9f2c41d07a5e  server-10.9.0.5",
+    "| 1b7730aa92c4  user1-10.9.0.6",
+    "$ docker exec -it 9f2c41d07a5e /bin/bash"
+   ]
+  },
+  {
+   "title": "The most important rule",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Only on your own machines, or with written permission",
+    "Not in the Wi-Fi of the university, not at a friend's"
+   ],
+   "narration": "What you learn here also works outside. That's why this rule comes before everything else. Attack only machines that belong to you, or for which you have written permission. A port scan of a foreign network can already be a crime, even if you only wanted to try it. In the lab, everything stays inside the virtual machine. There you may break whatever you like."
+  },
+  {
+   "title": "In the lab, step by step",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Once done, it works for every week"
+   ],
+   "narration": "What you should see: whoami gives the user seed, and ip a shows an address that begins with 10. Now try the snapshot once: delete a file, go back to \"clean\", and the file is there again. If the machine is very slow, look at your own computer first. Virtualization must be turned on in its BIOS.",
+   "steps": [
+    "Install VirtualBox, and get the finished Ubuntu machine from the page of the SEED Labs.",
+    "Give it two processor cores and at least 2 gigabytes of memory.",
+    "Start it, log in, and open a terminal. Type whoami and ip a.",
+    "Make a shared folder, so you can take your files and pictures out.",
+    "Turn it off, take a snapshot with the name \"clean\", and start it again."
+   ]
+  },
+  {
+   "title": "Summary: your lab",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "A virtual machine is a computer that you may break.",
+    "The SEED Labs have a finished Ubuntu for these exercises.",
+    "A snapshot before every lab saves you hours.",
+    "Only your own machines. Always."
+   ],
+   "narration": "Set it up once, and it's good for both security labs."
+  }
+ ],
+ "pause_question": {
+  "question": "What should you do before every exercise, and why?",
+  "answer": "Take a snapshot. If the exercise breaks the machine, you go back to it, and everything is like before."
+ }
+}

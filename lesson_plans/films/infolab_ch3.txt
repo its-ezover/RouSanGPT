@@ -1,0 +1,791 @@
+# env_variables/0 board | Small notes in the pocket
+box p .5 .02 700 110 | a new program | with a pocket full of notes {"kind":"accent"}
+box h .17 .42 480 120 | HOME = /home/sara | where is your folder? {"hidden":true}
+box l .5 .42 480 120 | LANG = en_US.UTF-8 | which language? {"hidden":true}
+box a .83 .42 480 120 | PATH = …/usr/bin:/bin | where are the programs? {"hidden":true,"kind":"warn"}
+> When a program starts in Linux, it gets a pocket full of small notes. On each note stand a name and a value.
+light p @program
+show h @notes
+arrow p h "" @notes
+light h @name
+> HOME says where your folder is. LANG says which language you speak.
+light h @HOME
+show l @LANG
+arrow p l "" @LANG
+light l @language
+> And PATH says where to look for programs.
+show a @PATH
+arrow p a "" @PATH
+light a @programs
+> Nobody tells you about them. But nearly every program reads some of them, like a pupil with secret notes.
+light p @Nobody
+light h l a @reads
+light p @secret
+
+## terminal | Show me all the notes
+> The command env shows them all. There are many, so head minus 3 shows only the first three.
+type "env | head -3" @env
+out "HOME=/home/sara" @head
+out "LANG=en_US.UTF-8" @first
+out "PATH=/usr/local/bin:/usr/bin:/bin" @three
+> On the left of the equal sign is the name, and on the right the value. These notes are called environment variables.
+light 2 @left
+note 2 "name = value" "good" @value
+light 3 @notes
+light 4 @variables
+
+# env_variables/2 table | Notes that change what a program does
+columns the note | it decides | so be careful?
+cells LANG | the language | harmless
+cells PATH | which file starts for “ls” | yes
+cells LD_LIBRARY_PATH | in which folders the libraries are | yes
+cells LD_PRELOAD | which library is loaded first | yes, very
+> Some notes are harmless, and others decide a lot. LANG only changes the language.
+light 1 @Some
+row 1 @LANG
+mark 1 3 good @language
+> PATH decides which file really starts when you type ls.
+cell 2 1 @PATH
+cell 2 2 @file
+cell 2 3 @ls
+mark 2 3 warn @ls+0.4
+> LD_LIBRARY_PATH and LD_PRELOAD decide which library a program loads. So they decide whose code runs inside it!
+cell 3 1 @decide
+cell 4 1 @decide+0.4
+cell 3 2 @library
+cell 4 2 @loads
+cell 3 3 @whose
+cell 4 3 @code
+mark 4 3 bad @inside
+> For your own programs, that's useful. For example, you test a new version of a library. You're only changing your own things.
+light 4 @useful
+calc "your own program: useful" "good" @test
+light 3 @library
+light 2 @own
+
+# env_variables/4 table | Follow the notes
+columns step | do this | what you should see
+cells 1 | env: find HOME, PATH, LANG | they are all there
+cells 2 | 2 notes: 1 with export, then bash | only that one arrives
+cells 3 | change it in the child, exit | at home, nothing changed
+cells 4 | print the environment: normal | all notes
+cells 5 | the same program as Set-UID | LD_… are gone
+> Show all the notes with env, and find HOME, PATH and LANG.
+row 1 @env
+mark 1 3 good @LANG
+> Make two notes, one with export and one without. Then start bash in your terminal. Which one arrived? Only the one with export.
+cell 2 1 @two
+cell 2 2 @export
+light 2 @bash
+cell 2 3 @arrived
+mark 2 3 good @export#2
+> Change the note in the child, go back with exit, and look again. Your own note is still the old one.
+cell 3 1 @Change
+cell 3 2 @child
+light 3 @exit
+cell 3 3 @old
+> Now write a small program that prints its environment. Run it as a normal program, and then as a Set-UID program.
+row 4 @prints
+light 4 @normal
+cell 5 1 @then
+cell 5 2 @Set-UID
+> Compare both lists. The second time, LD_PRELOAD and LD_LIBRARY_PATH are missing. All the others are still there.
+light 4 @Compare
+light 5 @second
+cell 5 3 @missing
+mark 5 3 warn @others
+
+## board | The question for your report
+box q .5 .02 1000 110 | Why does Linux take away exactly these two? {"kind":"accent"}
+box l .25 .42 620 120 | LD_PRELOAD, LD_LIBRARY_PATH | foreign code inside the program {"hidden":true,"kind":"bad"}
+box p .75 .42 620 120 | PATH | many programs really need it {"hidden":true,"kind":"warn"}
+box r .75 .8 620 100 | so: always write the whole path {"hidden":true,"kind":"good"}
+> For the report, answer this: why does Linux take away exactly these two notes?
+light q @report
+> Because they would bring foreign code into a program that works for root.
+show l @foreign
+arrow q l "" @foreign
+light l @root
+> And PATH? It stays, because programs need it. So taking notes away isn't enough here. The program itself must write whole paths.
+show p @stays
+arrow q p "" @stays
+light p @enough
+show r @itself
+arrow p r "" @itself
+light r @paths
+
+# setuid_programs/0 board | A program runs for somebody
+box s .1 .1 280 120 | Sara {"kind":"accent"}
+box e .42 .1 400 120 | an editor | runs for Sara {"hidden":true}
+box o .82 .1 460 120 | the files of Sara {"hidden":true,"kind":"good"}
+box p .42 .58 400 120 | her new password {"hidden":true}
+box f .82 .58 460 120 | /etc/shadow | only root may write {"hidden":true,"kind":"bad"}
+> Every program in Linux runs for a user. Sara starts an editor. So the editor may do what Sara may do, and nothing more.
+light s @user
+show e @editor
+arrow s e "starts" @editor
+show o @may
+arrow e o "" @may
+light o @nothing
+> That's a good rule. If the editor makes a mistake, it can only break the things of Sara.
+light e @editor
+light o @break
+> But sometimes it isn't enough. Sara wants to change her password.
+light s @enough
+show p @password
+arrow s p "" @password
+light p @password+0.6
+> And the password stands in a file that only root may write. So the door is closed for Sara.
+show f @file
+arrow p f "" @file
+note f "closed!" "bad" @closed
+> Sara can change it anyway, every day. So how does that work? The answer is one small letter.
+light s @anyway
+light p f @how
+note f "how?" "warn" @answer
+
+# setuid_programs/2 board | Two ways in
+box u .1 .3 300 130 | a normal user {"kind":"warn"}
+box t .47 .08 480 120 | what is typed {"hidden":true}
+box n .47 .54 480 120 | environment variables | small settings {"hidden":true}
+box p .86 .3 380 150 | Set-UID program | works for root {"kind":"accent"}
+> Now the danger is clear. A Set-UID program works for root. But it listens to a normal user.
+light p @root
+light u @listens
+> If it makes a mistake, this user becomes root. And there are more ways in than you think.
+note p "1 mistake = root!" "bad" @mistake
+light u @becomes
+light p @ways
+> What the user types is only one of them.
+show t @types
+arrow u t "" @types
+arrow t p "" @one
+> There are also the environment variables. These are small settings that every program gets from the one who starts it.
+show n @environment
+arrow u n "" @environment
+light n @settings
+arrow n p "" @gets
+light u @starts
+
+## terminal | A setting travels along
+> Look how easy it is. First, make a setting with the name LESSON, and the mark export.
+type "export LESSON=5" @make
+note 1 "export = hand it on" "good" @mark
+> The next program is env. It didn't ask for LESSON, but it got it anyway.
+type "env | grep LESSON" @env
+out "LESSON=5" @got
+mark 3 warn @anyway
+> So everything from the user is dangerous, and not only the keyboard.
+light 1 @everything
+note 3 "input, too!" "bad" @dangerous
+
+# setuid_programs/4 table | How to do it right
+columns rule | against what?
+cells check everything from the user | false input
+cells set the environment new | dangerous notes
+cells write whole paths: /bin/ls | the wrong ls
+cells give the high rights back early | mistakes that come later
+cells have few such programs | mistakes that nobody knows
+> The rules are simple. Check everything that comes from the user.
+cell 1 1 @Check
+cell 1 2 @user
+> Set the environment new. And write whole paths, so nobody can give you a wrong ls.
+row 2 @environment
+row 3 @whole
+light 3 @wrong
+> Give the high rights back as soon as you don't need them any more. Like a key that you only borrowed.
+cell 4 1 @back
+cell 4 2 @need
+light 4 @key
+> And the best way is to have as few of these programs as possible.
+row 5 @best
+mark 5 1 good @few
+
+## terminal | Linux helps, too
+> Which programs have this power? The command find shows you all of them.
+type "find / -perm -4000 2>/dev/null" @find
+note 1 "4000 = the Set-UID mark" "accent" @shows
+> Look at the list, and ask for each one: does it really need this?
+light 1 @list
+note 1 "do you need them all?" "warn" @need
+> Linux helps, too. The modern shells drop the high rights by themselves, when somebody starts them in this way.
+light 1 @helps
+note 1 "bash drops the high rights" "good" @drop
+mark 1 good @starts
+
+# setuid_programs/5 table | Set-UID in five steps
+columns step | do this | what you should see
+cells 1 | find all, choose 3: why? | passwd, sudo, …
+cells 2 | a program that prints 2 numbers | who started it, for whom it works
+cells 3 | give it to root, set the mark | the two are different
+cells 4 | copy a Set-UID program | the copy has no power
+cells 5 | change the owner | the mark is gone
+> Look for all Set-UID programs of the system, and choose three. Why do they need this power?
+row 1 @system
+light 1 @power
+> Then write a small program that prints two numbers: who started it, and for whom it works.
+row 2 @prints
+light 2 @whom
+> Give it to root, set the mark, and start it as a normal user. Now the two numbers are different.
+cell 3 1 @root
+cell 3 2 @mark
+cell 3 3 @different
+mark 3 3 warn @different+0.5
+> Copy a Set-UID program into your own folder. The copy belongs to you, and it's a normal program. No power!
+cell 4 1 @Copy
+cell 4 2 @folder
+cell 4 3 @normal
+mark 4 3 good @power
+> And change the owner of a program that has the mark. Linux takes the mark away.
+cell 5 1 @change
+cell 5 2 @owner
+cell 5 3 @away
+mark 5 3 good @away+0.5
+
+## terminal | First the owner, and then the mark
+> Here are the commands. First find the programs in the folder usr bin.
+type "find /usr/bin -perm -4000" @find
+> Then give your program to root. And only after that, set the mark: the 4 in front of 755.
+type "sudo chown root uid; sudo chmod 4755 uid" @give
+note 2 "1. owner, 2. mark" "good" @after
+light 2 @4
+> User 1000 has started it, and it works as user 0. That's root.
+type "./uid" @User
+out "started by user 1000, works as user 0" @started
+mark 4 warn @root
+> Why does Linux take the mark away, when the owner changes? Otherwise, somebody sets the mark first, and then gives the file to root.
+light 2 @owner
+note 2 "the other way round? no mark!" "bad" @Otherwise
+light 4 @gives
+> So the order matters: first the owner, and then the mark. That is a protection, not a mistake.
+note 2 "1. owner, 2. mark" "good" @order
+light 2 @protection
+
+# buffer_overflow/0 board | A box with twelve places
+grid b .03 .16 .06 0 98 104 | · · · · · · · · · · · ·
+box n .87 .16 330 104 | something important {"kind":"good"}
+grid s .03 .16 .06 0 98 104 | f a l a f e l {"kind":"accent","hidden":true}
+grid x .03 .16 .06 0 98 104 | A A A A A A A A A A A A {"kind":"bad","hidden":true}
+box n2 .87 .16 330 104 | A A A A A A A A {"kind":"bad","hidden":true}
+box q .5 .66 900 110 | C: “20 letters? No problem!” {"kind":"warn","hidden":true}
+> In C, a program reserves some places for a text. Here, it's a box for twelve letters. This is called a buffer.
+light b1..b12 @reserves
+light b1 b12 @twelve
+light b1..b12 @buffer
+> Seven letters fit well. Seven places are full, and five are still free.
+show s1..s7 @Seven
+light b8 b9 b10 b11 b12 @free
+> Now the program copies twenty letters into it. What does C say? Nothing! It simply goes on writing.
+hide s1..s7 @copies
+show x1..x12 @twenty
+show q @C
+light q @Nothing
+> The last eight letters land in the places behind the box. And there stands something else that was important.
+light x12 @last
+hide n @land
+show n2 @land
+note n2 "8 letters too many" "bad" @important
+> It's like a parking place for twelve cars. The other eight don't go home. They park in the garden of your neighbour.
+light x1..x12 @parking
+light n2 @park
+note n2 "the neighbour's garden" "bad" @garden
+
+# buffer_overflow/2 board | A crash, or worse
+box p .14 .3 380 130 | the function ends | and reads the address {"kind":"accent"}
+box c .5 .04 480 120 | a place without sense {"hidden":true,"kind":"warn"}
+box d .86 .04 360 120 | crash {"hidden":true,"kind":"warn"}
+box a .5 .56 480 120 | an address by the attacker {"hidden":true,"kind":"bad"}
+box r .86 .56 360 120 | he is root {"hidden":true,"kind":"bad"}
+> Why is that so bad? Normally, the program just crashes. It jumps to a place that makes no sense.
+light p @program
+show c @jumps
+arrow p c "" @jumps
+show d @sense
+arrow c d "" @sense
+> But an attacker chooses the letters with care. He writes an address that suits him.
+light p @attacker
+show a @address
+arrow p a "" @address
+light a @suits
+> When the function is finished, the program jumps there. It does what he wants, with its own rights.
+light p @finished
+light a @jumps
+note a "with the rights of the program" "bad" @rights
+> So if the program runs as root, he is root. And the whole computer is his.
+show r @root
+arrow a r "" @root
+light r @whole
+> That isn't new. The first big worm of the Internet worked like this, in 1988.
+light a @worm
+note r "1988: the first big worm" "warn" @1988
+
+# buffer_overflow/3 terminal | The mistake in one line
+set {"title":"box.c","prompt":""}
+> This is the whole mistake. Here is the box, with twelve places.
+out "char box[12];" @box
+note 1 "12 places" "good" @twelve
+> And here comes the copy. strcpy copies until the text ends. It never asks if the text fits.
+out "strcpy(box, input);" @copy
+note 2 "no limit!" "bad" @never
+mark 2 bad @fits
+> The repair is just as small. Another function, and you tell it how much place there is.
+out "snprintf(box, sizeof box, “%s”, input);" @repair
+note 3 "sizeof box = 12" "good" @tell
+> If the text is too long, it stops in time. The end is missing, but nothing else is destroyed.
+mark 3 good @stops
+note 3 "stops in time" "good" @time
+light 3 @destroyed
+
+## board | Who checks the length?
+box c .24 .14 560 130 | C | you must check it yourself {"kind":"warn"}
+box n .76 .14 560 130 | Python, Java, Rust | they check it by themselves {"kind":"good","hidden":true}
+box e .5 .66 900 110 | at every single step {"hidden":true,"kind":"good"}
+> So in C, the check is your job. If you forget it only once, the door is open.
+light c @job
+note c "forgotten once = open" "bad" @once
+> Newer languages do it for you: Python, Java or Rust.
+show n @languages
+light n @Python
+> They check the length by themselves, at every single step. There, you get an error message, and no overflow.
+show e @step
+arrow n e "" @step
+note n "an error, no overflow" "good" @error
+
+# buffer_overflow/5 table | The lab, step by step
+columns step | do this | write down
+cells 1 | read the program | which function copies? how large?
+cells 2 | a short text, then a long one | both messages
+cells 3 | find the frame with gdb | draw it on paper
+cells 4 | repair it with a safe copy | the text is only cut
+cells 5 | protections on, one by one | what does each one do?
+> Read the program of the exercise first. Which function copies, and how large is the box?
+row 1 @Read
+mark 1 3 accent @large
+> Start it with a short text, and then with one that is much too long. Write down both messages.
+cell 2 1 @Start
+cell 2 2 @long
+cell 2 3 @messages
+> Find the frame with gdb, and draw it: the box, the frame pointer, and the return address. The next two topics help you with that.
+cell 3 1 @frame
+cell 3 2 @gdb
+cell 3 3 @draw
+calc "box | frame pointer | return address" "accent" @pointer
+> Then repair the program with a copy that knows the size, and start it again with the long text. Now it just cuts the text, and goes on.
+cell 4 1 @repair
+cell 4 2 @size
+calc "" @long
+cell 4 3 @cuts
+mark 4 3 good @on
+> At last, turn the protections on again, one by one. See what each one does with the old program.
+row 5 @protections
+light 5 @old
+
+## board | What brings the points
+box a .24 .1 600 120 | “it crashed” | a weak report {"kind":"bad"}
+box b .76 .1 600 120 | your drawing | box, pointer, address {"kind":"good"}
+box w .3 .66 640 120 | why did it crash? {"hidden":true,"kind":"accent"}
+box f .76 .66 600 120 | which byte did harm first? {"hidden":true,"kind":"accent"}
+> For the report, the most important part isn't that the program crashed. Everybody can see that.
+light a @crashed
+note a "everybody sees that" "warn" @Everybody
+> Explain with your drawing why it crashed. And which byte was the first one that did harm?
+light b @drawing
+show w @why
+arrow b w "" @why
+show f @byte
+arrow b f "" @byte
+light f @harm
+
+# stack_frame/0 board | A pile that grows downwards
+set {"area":[150,190,1620,560]}
+box m .3 .02 600 104 | the frame of main {"kind":"accent"}
+box f .3 .32 600 104 | the frame of a function {"hidden":true,"kind":"accent"}
+box g .3 .62 600 104 | the newest frame {"hidden":true,"kind":"good"}
+box h .82 .02 420 100 | large address
+box l .82 .82 420 100 | small address
+> Every time a program calls a function, it needs a place for it. For its variables, and for the way back.
+light m @function
+note m "variables + the way back" "good" @variables
+> That place is called a frame. And all the frames lie on a pile, the stack. The newest one is always on top.
+note m "" @frame
+show f @frames
+light f @pile
+show g @newest
+light g @top
+> But now comes something that confuses everybody at first. This pile grows downwards in memory!
+light h @confuses
+arrow h l "it grows this way" @downwards
+light l @memory
+> So on top of the pile means a smaller address. A new frame has a smaller address than the old one.
+light g @pile
+note g "newest = smallest address" "accent" @new
+light m g @old
+> Think of lamps on a ceiling. The newest one hangs at the bottom.
+light m @ceiling
+light g @newest
+
+# stack_frame/2 terminal | See it yourself with gdb
+set {"prompt":"(gdb)"}
+> You don't have to believe it. You can look! The program gdb is a debugger. It opens your program.
+type "gdb ./box" "$" @look
+note 1 "a debugger" "good" @debugger
+> Say where it should stop: in line 7, in the middle of the function. And then let it run.
+type "break 7" @stop
+note 2 "stop in line 7" "good" @7
+type "run hello" @run
+> Now everything stands still. Ask where the box is.
+type "print &box" @Ask
+note 4 "& = where is it?" "accent" @where
+out "$1 = (char (*)[12]) 0x7fffffff93f4" @box
+mark 5 good @box+0.5
+> And ask for the frame. rbp is the frame pointer, and rip is the return address.
+type "info frame" @frame
+out "rbp at 0x7fffffff9400, rip at 0x7fffffff9408" @rbp
+mark 7 good @rip
+
+## table | How far is it?
+columns what | address | from the box
+cells the box begins | …93f4 | 0
+cells frame pointer | …9400 | 12
+cells return address | …9408 | 20
+> The box begins at 93f4. The return address stands at 9408. How far is that?
+row 1 @box
+cell 3 1 @return
+cell 3 2 @9408
+light 3 @far
+> These are hex numbers. 9408 minus 93f4 is 14 in hex. And that's twenty.
+calc "9408 − 93f4 = 14 in hex" "accent" @hex
+cell 3 3 @twenty
+calc "14 in hex = 16 + 4 = 20" "good" @twenty
+> So there are twelve bytes for the box, and eight for the frame pointer. It fits!
+cell 2 1 @twelve
+cell 2 2 @twelve+0.3
+cell 2 3 @twelve+0.6
+light 2 @eight
+calc "12 + 8 = 20" "good" @fits
+
+# stack_frame/4 terminal | The numbers stand backwards
+set {"prompt":"(gdb)"}
+> In gdb, you see something strange. The box contains the word hello. Ask for two numbers from it.
+light @gdb
+type "x/2xw box" @strange
+note 1 "show 2 numbers, in hex" "accent" @two
+> The first one is 6c 6c 65 68. Where is my hello?
+out "0x7fffffff93f4:  0x6c6c6568  0x0000006f" @first
+mark 2 warn @hello
+
+## table | Read it from the back
+columns the number | 6c | 6c | 65 | 68
+cells the letter | l | l | e | h
+cells the place in memory | 4 | 3 | 2 | 1
+> Here is the number again. Read it from the back. 68 is h. 65 is e. And 6c is l, two times.
+cell 1 1 @number
+cell 1 5 @68
+cell 1 4 @65
+cell 1 3 @6c
+cell 1 2 @two
+> So the letters stand in memory in the right order: h, e, l, l. Only the number is written the other way round.
+cell 2 1 @memory
+cell 2 5 @h
+cell 2 4 @e
+cell 2 3 @l
+cell 2 2 @l#2
+light 1 @round
+> Intel processors store the smallest byte of a number first. That's called little endian.
+light 2 @Intel
+mark 2 5 good @first
+calc "little endian: the smallest byte first" "good" @little
+> And the o? It stands in the second number, 6f. Whenever you read an address in memory byte by byte, read it from the back.
+calc "6f = o, in the second number" "accent" @6f
+light 1 @byte
+calc "always from the back" "good" @back
+
+# stack_frame/5 table | Draw the frame of your own program
+columns step | do this
+cells 1 | compile it with -g: gdb knows the names
+cells 2 | break in the function, run with a short text
+cells 3 | write down: box, and 2 addresses (info frame)
+cells 4 | subtract, and draw it with all distances
+cells 5 | a larger box, compile, look again
+> Compile the program from the exercise with minus g. Then gdb knows the names of your variables.
+row 1 @Compile
+mark 1 2 accent @names
+> Stop inside the function with break, and start the program with a short text.
+row 2 @Stop
+light 2 @short
+> Write down the address of the box, and the two addresses from info frame.
+row 3 @address
+light 3 @info
+> Now subtract them. And draw the frame on paper, with all the distances.
+row 4 @subtract
+mark 4 2 good @paper
+> Then make the box larger in the source, compile again, and look at the distances once more.
+row 5 @larger
+light 5 @distances
+
+## table | What you should see
+columns program | frame pointer | return address
+cells 32 bits | 4 bytes | 4 bytes
+cells 64 bits | 8 bytes | 8 bytes
+> The distance grows with the box, but not always by the same number. The compiler likes to round up.
+calc "10 places? the compiler may take 16" "accent" @grows
+light 1 @same
+light 2 @round
+> In 32-bit programs, the frame pointer and the return address have four bytes each.
+row 1 @32-bit
+light 1 @four
+> In 64-bit programs, they have eight. So first ask which kind of program you have.
+row 2 @64-bit
+mark 2 2 good @eight
+mark 2 3 good @eight
+light 2 @kind
+> For the report, put your drawing next to the output of gdb. If both say the same, you've understood it.
+calc "my drawing = the output of gdb" "good" @drawing
+light 1 @same
+light 2 @understood
+
+# stack_protections/0 board | Why does the lab turn them off?
+box a .1 .2 300 130 | a text that is too long {"kind":"bad"}
+box w1 .4 .2 190 130 | ASLR {"kind":"good"}
+box w2 .55 .2 190 130 | canary {"kind":"good"}
+box w3 .7 .2 190 130 | NX {"kind":"good"}
+box p .91 .2 250 130 | program {"kind":"accent"}
+box v .27 .72 700 110 | only in the virtual machine {"hidden":true,"kind":"warn"}
+box e .76 .72 700 110 | at the end: all on again! {"hidden":true,"kind":"good"}
+> In the lecture, a buffer overflow looks easy. Then you try it on your own computer, and nothing happens.
+light a @overflow
+arrow a w1 "" @nothing
+light w1 @happens
+> That's a good sign! Modern systems have several protections, one behind the other.
+light w1 @several
+light w1 w2 @one
+light w1 w2 w3 @behind
+> In the lab, you turn them off. And then you turn them on again, one after the other. So you see which one stops what.
+hide w1 w2 w3 @off
+show w1 @on
+show w2 @after
+show w3 @other
+light w1 w2 w3 @stops
+> Do that only in the virtual machine. And at the end, turn everything on again.
+show v @virtual
+light v @machine
+show e @everything
+light e @again
+
+# stack_protections/3 board | NX: the stack is only for data
+box c .24 .04 620 120 | the part with commands | read, run {"kind":"accent"}
+box s .76 .04 620 120 | the stack: only data | read, write {"kind":"warn"}
+box x .76 .44 620 110 | commands of a stranger {"hidden":true,"kind":"bad"}
+box p .24 .44 620 110 | the processor {"hidden":true}
+box n .5 .8 900 100 | NX = no execute {"hidden":true,"kind":"good"}
+> A program has parts with commands, and parts with data. The stack is only for data.
+light c @commands
+light s @data
+light s @stack
+> So the processor gets a mark for it. Here, you may read and write. But nothing may run.
+show p @processor
+arrow s p "mark" @mark
+light s @write
+light p @run
+> That's called NX: no execute.
+show n @NX
+light n @execute
+> Even if somebody writes commands into the box, the processor refuses to run them. It's like a recipe on a wall: you can read it, but nobody cooks.
+show x @commands
+arrow x s "" @box
+note x "it doesn't run" "good" @refuses
+light x @recipe
+light p @nobody
+
+## terminal | Where is the mark?
+> With readelf, you see the mark. Ask for the line of the stack.
+type "readelf -lW box | grep STACK" @readelf
+light 1 @stack
+> There's an R for read, and a W for write. And there's no E, for execute.
+out "GNU_STACK 0x000000 … RW 0x10" @R
+note 2 "R, W, and no E" "good" @E
+mark 2 good @execute
+> If you see an E there, then the wall is open, and commands on the stack may run.
+note 2 "RWE = the wall is open" "bad" @E
+light 2 @commands
+
+# stack_protections/4 board | The compiler counts, too
+box s .13 .1 360 120 | your source | strcpy {"kind":"warn"}
+box c .5 .1 400 120 | the compiler | knows: the box has 12 {"kind":"accent"}
+box p .87 .1 360 120 | the program | strcpy that counts {"kind":"good","hidden":true}
+box l .13 .62 360 120 | a long text {"kind":"bad","hidden":true}
+box e .87 .62 360 120 | it stops in time {"kind":"good","hidden":true}
+> There's a fourth protection. When the compiler makes a fast program, it often knows how large the box is.
+light c @compiler
+arrow s c "" @fast
+light c @large
+> Then it secretly takes another version of strcpy: one that counts.
+show p @another
+arrow c p "" @another
+light p @counts
+> A long text comes. The program counts, and stops before anything is destroyed.
+show l @long
+arrow l p "" @long
+show e @stops
+arrow p e "" @stops
+light e @destroyed
+> But the mistake is still in your source. It only does less harm.
+light s @mistake
+note s "still wrong" "bad" @source
+light e @harm
+
+## terminal | Read the message
+> You turn it on with O2 and FORTIFY SOURCE.
+type "gcc -O2 -D_FORTIFY_SOURCE=2 -o box2 box.c" @turn
+note 1 "the compiler counts" "good" @FORTIFY
+> Give it all the letters from a to z. That's 26, and the box has only 12 places.
+type "./box2 abcdefghijklmnopqrstuvwxyz" @letters
+note 2 "26 letters" "warn" @26
+> Now read the message carefully. Here, it says: buffer overflow detected.
+out "*** buffer overflow detected ***: terminated" @message
+mark 3 good @overflow
+> With the canary, it would say: stack smashing detected. So the message tells you which wall has stopped it.
+note 3 "canary: “stack smashing detected”" "accent" @smashing
+light 3 @wall
+
+# race_conditions/2 board | The sign that points to a file
+box p .12 .2 340 130 | program | high rights {"kind":"accent"}
+box l .46 .2 340 130 | /tmp/note | a sign, not a file {"kind":"warn"}
+box m .84 .04 420 110 | a harmless file | of the user {"kind":"good"}
+box s .84 .4 420 110 | a file of the system {"kind":"bad"}
+box t .5 .8 1000 100 | 1000 tries in a minute, one is enough {"hidden":true,"kind":"bad"}
+> How can a file change so quickly? With a symbolic link. That's a sign that points to another file.
+light l @quickly
+arrow l m "" @points
+light l m @another
+> During the check, the sign points to a harmless file of the user. So the program says: that's fine.
+arrow p l "check" @check
+light m @harmless
+note p "that's fine" "good" @fine
+> A moment later, the sign is turned. Now it points to a file of the system.
+light l @turned
+arrow l s "" @points
+light s @system
+> The program sees the same name, and writes into it, with its high rights.
+light l @name
+note p "writes" "warn" @writes
+note s "changed!" "bad" @rights
+> The attacker needs luck. But he can try it a thousand times in a minute. Then luck isn't so rare any more.
+light l @luck
+show t @thousand
+light t @minute
+
+# race_conditions/3 table | Close the gap
+columns way | what it does | example
+cells one atomic step | look and do at once | a transaction in a bank
+cells special flags | new file only, follow no link | O_EXCL, O_NOFOLLOW
+cells open first, then check | you hold the real file | open, then look
+> The best repair is to have no gap at all. An atomic operation does both in one step. Nobody can get in between.
+light 1 @gap
+cell 1 1 @atomic
+cell 1 2 @both
+mark 1 2 good @between
+> A bank uses a transaction for that. Look and pay is one step, so nobody can stand at a second machine.
+cell 1 3 @transaction
+mark 1 2 good @one
+light 1 @second
+calc "look + pay = one step" "good" @nobody
+> For files, there are special flags. Create it only if it doesn't exist yet, and don't follow a link.
+cell 2 1 @flags
+cell 2 2 @Create
+cell 2 3 @follow
+> Or you open the file first, and check then. Now nobody can change what you have in your hand.
+row 3 @open
+light 3 @check
+mark 3 2 good @hand
+
+## terminal | The flags in one line
+set {"title":"safe.c","prompt":""}
+> In C, all of this stands in one line.
+out "fd = open(name, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, 0600);" @C
+light 1 @line
+> CREAT with EXCL means: make a new file, but stop if there's one already. NOFOLLOW means: stop if it's a link.
+note 1 "O_EXCL: only a new file" "good" @EXCL
+note 1 "O_NOFOLLOW: no link" "good" @NOFOLLOW
+mark 1 good @link
+> And 0600 you know already: only the owner may read and write it.
+note 1 "0600: only the owner" "accent" @0600
+light 1 @write
+
+# race_conditions/4 board | Let the system check
+box p .13 .1 380 130 | program | with high rights {"kind":"warn"}
+box q .5 .1 400 130 | program | with the rights of the user {"kind":"good","hidden":true}
+box f .87 .1 380 130 | a file of the user {"kind":"accent"}
+box k .5 .62 900 120 | Linux checks it itself: may this user do that? {"kind":"good","hidden":true}
+> There's an even better way. The program gives its high rights back before it touches a file of the user.
+light p @program
+show q @back
+arrow p q "" @back
+arrow q f "" @touches
+light f @user
+> Then it doesn't need to check anything. The system checks, at the moment when the file is opened.
+show k @system
+arrow q k "" @system
+light k @moment
+> Does the sign point to a file of the system? Then Linux says no, because this user may not write there.
+light f @sign
+note k "a file of the system? no!" "good" @no
+light k @write
+
+## terminal | A wall for the folder tmp
+> Linux also has a protection for folders like tmp, where everybody may write. It's called protected symlinks.
+type "sysctl fs.protected_symlinks" @protection
+out "fs.protected_symlinks = 1" @protected
+note 2 "1 = on" "good" @symlinks
+> When it's on, Linux doesn't follow a link that belongs to somebody else.
+light 2 @on
+mark 2 good @follow
+note 2 "follows no foreign link" "good" @else
+> In the lab, you see that the attack works only when this is turned off. So never turn it off on your own computer.
+light 1 @lab
+note 2 "0 = off, only in the lab!" "bad" @off
+light 2 @computer
+
+# race_conditions/5 table | Make the gap large, then close it
+columns step | do this | what you should see
+cells 1 | read the program | one line checks, one line opens
+cells 2 | sleep 10 seconds between them | the gap is huge
+cells 3 | second terminal: change something | it works every time
+cells 4 | take the sleep out | only sometimes, by luck
+cells 5 | give the rights back before open | it never works again
+> Read the program of the exercise. Which line checks, and which line opens the file?
+row 1 @Read
+light 1 @opens
+> Put a sleep of ten seconds between the two lines. Only for the experiment, of course.
+row 2 @sleep
+mark 2 3 warn @experiment
+> In a second terminal, change something during the ten seconds, and watch. With the long pause, it works every time.
+cell 3 1 @second
+cell 3 2 @change
+cell 3 3 @works
+mark 3 3 bad @every
+> Now take the sleep out again. Without it, it works only by luck, because the gap is so short.
+cell 4 1 @take
+cell 4 2 @sleep
+cell 4 3 @luck
+mark 4 3 warn @short
+> Then give the high rights back before the file is opened, and try again. Now the hole is closed.
+cell 5 1 @give
+cell 5 2 @back
+cell 5 3 @closed
+mark 5 3 good @closed+0.4
+
+## terminal | Don't forget the switch
+> That's typical for these mistakes. A test can pass a thousand times, and the hole is still there.
+light @typical
+type "sysctl fs.protected_symlinks" @test
+light 1 @hole
+> And look at this switch. Modern Linux has it turned on, so for the lab, you must turn it off.
+out "fs.protected_symlinks = 1" @switch
+note 2 "1 = on: the normal state" "good" @on
+note 2 "the lab turns it off" "warn" @off
+> At the end, turn it on again, and check that there's a 1.
+light 1 @turn
+mark 2 good @1
+note 2 "1 again? good!" "good" @1
+

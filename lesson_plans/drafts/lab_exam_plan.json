@@ -1,0 +1,122 @@
+{
+ "topic": "The practical exam: a plan for 30 minutes",
+ "video_title": "The practical exam: a plan for 30 minutes",
+ "aliases": [
+  "practical exam",
+  "lab exam",
+  "lab final",
+  "how to prepare for the lab exam",
+  "time plan",
+  "network lab exam",
+  "configure from a picture",
+  "checklist"
+ ],
+ "chapter": 5,
+ "course": "Computer Networks Lab",
+ "map_id": "lab_exam_plan",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "The picture, and 30 minutes",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Everybody knows the commands",
+    "Most people lose time, and with it their head"
+   ],
+   "narration": "In a practical exam, you often get a picture of a network and a list of tasks. You have learned the commands. What goes wrong is something else: you start somewhere, a ping fails, you change three things at once, and suddenly twenty minutes are gone. So you need a fixed order. You practise it at home, until you don't have to think about it any more."
+  },
+  {
+   "title": "Your order",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Five minutes: paper",
+    "Fifteen minutes: build",
+    "Ten minutes: test and save"
+   ],
+   "narration": "Always from the bottom to the top: first the cables, then the addresses, then the routes, then everything else. If you test after each step, you know that a mistake must be in the last thing you did. That is the whole secret.",
+   "steps": [
+    "Read all tasks once, and mark the ones that give the most points.",
+    "Write the table with all addresses.",
+    "Place the devices, connect them, and turn on the ports.",
+    "Addresses on the routers, and then on the PCs.",
+    "Now the routes, and then DHCP, NAT or VLANs.",
+    "Test after every step, and save."
+   ]
+  },
+  {
+   "title": "Test like this",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Your own gateway, the far side of the router, the other PC",
+    "The first one that fails shows the place"
+   ],
+   "narration": "Don't ping from one end to the other at once. Go step by step. First your own gateway. Then the other port of the same router. Then the next router. And at the end, the PC on the other side. The first ping that fails shows you the place. And remember: the way back must work, too. A route in only one direction gives the same picture as no route at all."
+  },
+  {
+   "title": "When you are stuck",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Three minutes for one mistake, then the next task",
+    "Look, don't guess"
+   ],
+   "narration": "Give yourself three minutes for a mistake, and then go to the next task. Often you find it later, when you come back. And look, don't guess. Show ip interface brief shows a port that is off, or a wrong address. Show ip route shows a missing network. Show run shows the typing mistake. These three find almost everything.",
+   "code": [
+    "| R1#show ip interface brief",
+    "| R1#show ip route",
+    "| R1#show running-config"
+   ]
+  },
+  {
+   "title": "The last three minutes",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Save on every device",
+    "Write something for every task"
+   ],
+   "narration": "At the end, save on every router and every switch. Many students have lost all their points because somebody turned the router off. Then save the file, with the name that was asked for. And if one task doesn't work, write one sentence about what you tried, and where you think the mistake is. That often brings half of the points.",
+   "code": [
+    "| R1#copy running-config startup-config"
+   ]
+  },
+  {
+   "title": "Summary: the exam",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Paper first, and then from the bottom to the top.",
+    "Test after every step.",
+    "Three minutes for one mistake.",
+    "Save everywhere, before you stand up."
+   ],
+   "narration": "Practise the order at home. Then your head is free for the tasks."
+  }
+ ],
+ "pause_question": {
+  "question": "In the exam, PC1 can ping its own gateway and also the other port of R1, but not R2. What do you look at first?",
+  "answer": "The cable between R1 and R2: are both ports up, and are both addresses in the same network?"
+ }
+}

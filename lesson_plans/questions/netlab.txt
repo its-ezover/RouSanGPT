@@ -1,0 +1,267 @@
+# lab_addressing
+? Three routers stand in a row, with a switch and PCs at the first and at the last one. How many networks do you need?
++ 4 | Two with PCs, and two cables between routers.
+- 2 | The cables between the routers are networks, too.
+- 3 | That would be the number of routers.
+- 5 | The router in the middle has no PCs.
+! Count the ports of the routers that face each other.
+? One side has 30 PCs, and the router needs an address there, too. Which prefix is the smallest that fits?
++ /26 | 31 addresses are needed, and a /27 has only 30.
+- /27 | It has 32 addresses, but the first and the last belong to nobody: 30 are left.
+- /28 | That is only 14.
+- /25 | It fits, but half of it stays empty.
+! Don't forget the address of the router.
+? The cable between two routers gets 10.0.0.8/30. Which two addresses do you type?
++ 10.0.0.9 and 10.0.0.10 | 8 is the name of the network, and 11 is the broadcast.
+- 10.0.0.8 and 10.0.0.9 | 8 is the network itself.
+- 10.0.0.10 and 10.0.0.11 | 11 is the broadcast.
+- 10.0.0.1 and 10.0.0.2 | They are in another network.
+? What is the gateway of a PC?
++ the port of the router in the PC's own network | The PC can only reach addresses in its own network directly.
+- the port of the router on the other side | The PC could not reach it.
+- the address of the switch | A switch passes frames on, without any address.
+- the first address of the whole block | Only by chance.
+
+# cisco_shortcuts
+? You want to see the routing table while you are at R1(config-if)#. What do you type?
++ do show ip route | With do, a show command works in every configuration mode.
+- show ip route | Here, the router doesn't know the word show.
+- exit show | That is not a command.
+- ip route show | The words stand in the wrong order.
+? The router says "Ambiguous command". What does it mean?
++ your short word fits several commands | Write one or two letters more.
+- the command doesn't exist | Then it says: invalid input.
+- you are not allowed to do that | It would say so in another way.
+- the port is off | This has nothing to do with ports.
+? You typed a wrong word, and the router says "Translating …". What happens?
++ it thinks the word is a name, and looks for its address | no ip domain-lookup turns that off.
+- it translates your command | It only sounds like that.
+- it saves the configuration | That would be copy.
+- it restarts | It only waits for an answer.
+? How do you take back the line "ip route 10.0.2.0 255.255.255.0 10.0.12.3"?
++ write the same line with no in front | That works for almost every command.
+- write it again with the right address | Then you have two routes.
+- delete ip route | There is no such command.
+- turn the router off and on | Only if you haven't saved it. And everything else is gone, too.
+
+# packet_tracer_stp
+? Why is a circle of switches so dangerous?
++ a frame has no TTL, so it runs forever | A broadcast is copied again and again.
+- the switches get too warm | They have more to do, but that is not the reason.
+- the IP addresses are given out twice | That has nothing to do with it.
+- the cables become slower | They become full.
+? Two switches have the priority 32768 and 4096. Which one becomes the root?
++ the one with 4096 | The smallest number wins.
+- the one with 32768 | Large numbers lose.
+- the one with more ports | Nobody counts them.
+- the one that was turned on first | Only the numbers count.
+? A light stays orange, and everything works. What do you do?
++ nothing, this port is only blocked | It opens when the other cable breaks.
+- take the cable out | Then nothing is there when the other one breaks.
+- buy a new switch | It works exactly as it should.
+- write no shutdown | The port isn't off.
+? Where may you turn on portfast?
++ at a port with a PC | There, no circle can begin.
+- between two switches | A circle would run for half a minute at least.
+- everywhere | At a switch, it is dangerous.
+- only at the root | It depends on what is at the other end.
+
+# packet_tracer_acl
+? Your list has only one line with deny, and now nobody can pass. Why?
++ at the end of every list, everything is forbidden | You need a permit for the others.
+- the list hangs in the wrong direction | Then it would do nothing, or something else.
+- the router must be restarted | A list counts at once.
+- the wildcard mask is too small | Even then, the others would fail at the last line.
+? What is the wildcard mask for 255.255.255.192?
++ 0.0.0.63 | Subtract each part from 255: 255 − 192 is 63.
+- 0.0.0.192 | You must subtract.
+- 0.0.0.64 | That is the number of addresses, one more than the wildcard.
+- 255.255.255.63 | A 0 means equal, so the first three parts are 0.
+? Where do you put an extended access list?
++ close to the sender | It knows exactly what it wants, so the packet doesn't travel for nothing.
+- close to the receiver | That is for a standard list.
+- on every router | One place is enough.
+- on the switch of the server | The list belongs on a router port.
+? The first line says permit ip any any, and the second one denies one PC. What happens?
++ the PC gets through | The first line that fits decides, and it fits always.
+- the PC is stopped | Its line is never read.
+- the router refuses the list | It takes every order.
+- both lines count together | Only the first one that fits.
+
+# wireshark_measure
+? Between which two packets do you measure one round trip?
++ from the SYN to the SYN ACK | Out and back again: one round trip.
+- from the SYN ACK to the ACK | Both are at your computer, so this shows only how fast it is.
+- from the first to the last packet | That is the whole connection.
+- from the ACK to the first data | Your program may wait in between.
+? 2,500,000 bytes arrived in 5 seconds. How fast was that?
++ 4 Mbps | Times 8 is 20,000,000 bits, divided by 5.
+- 0.5 Mbps | You forgot to turn bytes into bits.
+- 20 Mbps | That are the bits, but not divided by the time.
+- 4 megabytes per second | The number is right, but the unit is bits.
+? Which filter shows the packets that were sent again?
++ tcp.analysis.retransmission | Wireshark finds them by itself.
+- tcp.flags.reset == 1 | These are connections that were broken off.
+- tcp.port == 80 | That is all of the web traffic.
+- frame.len > 1000 | These are only large packets.
+
+# gns3_mikrotik
+? What is the difference between Packet Tracer and GNS3?
++ GNS3 runs the real software of the router | Packet Tracer only knows what its programmers have built in.
+- GNS3 can only show pictures | Everything in it works.
+- Packet Tracer needs more memory | It is the other way round.
+- GNS3 has no routers from other companies | That is its great strength.
+? You turn on safe mode on a MikroTik router, and your connection breaks. What happens?
++ all changes since then are taken back | So you can log in again.
+- the router deletes everything | Only the new changes.
+- the changes are saved | Only when you leave safe mode in the normal way.
+- the router turns itself off | Then nobody could work.
+? Which command shows the addresses on a MikroTik router?
++ /ip address print | print shows a list, in every group.
+- show ip interface brief | That is Cisco.
+- /ip address add | That makes a new one.
+- ipconfig | That is Windows.
+
+# lab_exam_plan
+? In the exam, PC1 can ping its gateway, but not the next router. Where is the mistake?
++ between the two routers, or in a route | Everything before that works.
+- at PC1 | It reaches its gateway, so it is fine.
+- at PC2 | You haven't even come that far.
+- in the switch of PC1 | The ping to the gateway went through it.
+? In which order do you build?
++ cables, addresses, routes, and then services | From the bottom to the top, and a test after every step.
+- services, routes, addresses, cables | Without cables, nothing can be tested.
+- everything at once, and test at the end | Then nobody knows where the mistake is.
+- the order doesn't matter | It decides how quickly you find a mistake.
+? Three minutes before the end, one task still doesn't work. What do you do?
++ save on every device, and write down what you tried | Everything that isn't saved is gone.
+- change the whole configuration quickly | You may break what works.
+- delete the task | A half solution brings points, too.
+- restart all routers | Then everything that wasn't saved is lost.
+
+# packet_tracer_start
+? Two PCs are on one switch: 192.168.1.10/24 and 192.168.2.10/24. Neither has a gateway. Does the ping work?
++ no, they are in different networks | The PC sees that, and has no way out.
+- yes, they are on the same switch | The PC decides by the address, before it sends anything.
+- only in one direction | It fails on both sides.
+- yes, after 30 seconds | Waiting doesn't help.
+# packet_tracer_simulation
+? A packet goes through a router. What changes?
++ both MAC addresses | The IP addresses stay the same, all the way.
+- both IP addresses | Only NAT does that.
+- nothing | The frame is made anew on every cable.
+- only the port numbers | A router doesn't look at them.
+# packet_tracer_router
+? show ip interface brief says "administratively down". What is missing?
++ no shutdown | The port was never turned on.
+- the cable | Then it says only: down.
+- the address | The port could be up without one.
+- the password | It has nothing to do with the port.
+# packet_tracer_static
+? R1 has a route to the network of PC2, but R2 has no route back. What happens to the ping?
++ it arrives, but the answer gets lost | Every ping needs two ways.
+- it works | The answer must find its way, too.
+- R1 throws it away | R1 knows the way.
+- PC2 never sees it | It gets it, and it answers.
+# packet_tracer_dynamic
+? RIP and OSPF both know the same network. Which route stands in the table?
++ the one from OSPF | The router trusts it more: 110 against 120, and smaller is better.
+- the one from RIP | 120 is worse than 110.
+- both | Only the one that it trusts more.
+- the one that came first | The number decides.
+# packet_tracer_bgp
+? In show ip bgp summary, the last column says "Active". What does that mean?
++ the connection doesn't stand yet | You want to see a number there.
+- everything is fine | It only sounds good.
+- the neighbour sends many routes | Then there would be a number.
+- BGP is turned off | Then there would be no line at all.
+# packet_tracer_dhcp_ftp
+? A PC gets the address 169.254.12.7. What has happened?
++ no DHCP server has answered | The PC made this address by itself.
+- the DHCP server uses this network | Nobody gives out these addresses.
+- the PC has a static address | It would be the one that you wrote.
+- the router uses NAT | That has nothing to do with it.
+# packet_tracer_nat
+? Your pool has 2 public addresses, and 5 PCs want to go out at the same time, without overload. How many can?
++ 2 | Each one needs an address of its own.
+- 5 | Only with PAT.
+- 1 | There are two addresses.
+- none | The first two get out.
+# packet_tracer_ipv6
+? The PC has only an address that begins with fe80. What is missing on the router?
++ ipv6 unicast-routing | Without this line, the router doesn't tell the PCs their network.
+- no shutdown on the PC | A PC doesn't have that.
+- a DNS server | It isn't needed for an address.
+- an IPv4 address | IPv6 works without it.
+# packet_tracer_vlans
+? Two PCs have 192.168.1.10 and 192.168.1.11, but they are in different VLANs. Does the ping work?
++ no | The switch keeps the VLANs apart, whatever the IP addresses say.
+- yes, it's the same network | For the switch, these are two separate networks.
+- only the first one | None at all.
+- yes, over the trunk | A trunk carries both, but it doesn't connect them.
+# packet_tracer_intervlan
+? All subinterfaces have their addresses, but none of them works. What did you probably forget?
++ no shutdown on the real port | If it is off, all subinterfaces are off.
+- an address on the real port | It doesn't need one.
+- a second cable | One is enough, that's the idea.
+- a route between the VLANs | The router is connected to both.
+# wireshark_start
+? You start a capture, and the list stays empty. What is the most likely reason?
++ you have chosen the wrong network card | Choose the one whose line is moving.
+- the network is encrypted | Then you would still see packets.
+- there is no traffic | Every computer talks all the time.
+- Wireshark is broken | Look at the card first.
+# wireshark_filters
+? The filter field turns red. Why?
++ there is a mistake in the filter | Green means: Wireshark understands it.
+- no packet fits | Then the list is just empty.
+- the capture is too large | The size doesn't matter.
+- the packets are dangerous | It says nothing about them.
+# wireshark_web
+? You load the same page again, and the server says 304. Where does the page come from now?
++ from the memory of your browser | Not modified: you have it already.
+- from another server | The same server has answered.
+- there is no page, it's an error | Errors begin with 4 or 5.
+- from the DNS server | It only knows addresses.
+# wireshark_tcp
+? A packet has the sequence number 1461 and 1460 bytes of data. Which ACK comes back?
++ 2921 | 1461 plus 1460: the next byte that is expected.
+- 1461 | That was the first byte of this packet.
+- 2920 | That is the last byte that arrived. The ACK names the next one.
+- 1460 | That is the length.
+# wireshark_udp
+? The length field of a UDP packet says 48. How many bytes of data are in it?
++ 40 | The header with 8 bytes counts, too.
+- 48 | The length counts the header, too.
+- 56 | You must subtract, not add.
+- 20 | That would be a header of TCP.
+# wireshark_lan
+? Why do all four DHCP messages have the same transaction ID?
++ so the computer knows that they belong together | It has no address yet, and several computers may ask at the same time.
+- it is the number of the DHCP server | It is made by the computer that asks.
+- it is the new address | The address stands in another field.
+- so nobody can read them | Everybody in the network can.
+# real_routers
+? You see strange signs in the terminal of a real router. What do you check first?
++ the speed: 9600 baud | If it's wrong, the letters can't be read.
+- the IP address | The console needs no address.
+- the password | You would be asked for it in readable letters.
+- the route | You are connected directly.
+# network_commands
+? In tracert, one line has only stars, and the next one is fine. What does that mean?
++ this router doesn't answer, but it passes packets on | Otherwise the next line would fail, too.
+- the way ends there | It goes on.
+- your computer is offline | Then all lines would fail.
+- the server is broken | You haven't reached it yet.
+# packet_tracer_faults
+? After your repair, the ping still doesn't work. What should you not do?
++ take the repair back at once | Maybe it was right, and there is a second mistake.
+- test again step by step | That is exactly right.
+- write down what you know now | It helps you to rule things out.
+- look at the way back | That is a good idea.
+# troubleshooting
+? You can ping 8.8.8.8, but no web page opens by its name. What is broken?
++ DNS | The network works, only the names are missing.
+- the cable | Then no ping would work.
+- the gateway | The ping has already passed it.
+- the Wi-Fi | Without it, 8.8.8.8 would not answer.

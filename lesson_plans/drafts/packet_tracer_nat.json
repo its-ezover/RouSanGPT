@@ -1,0 +1,152 @@
+{
+ "topic": "NAT and PAT",
+ "video_title": "NAT and PAT",
+ "aliases": [
+  "nat configuration",
+  "pat configuration",
+  "ip nat inside source",
+  "ip nat inside",
+  "overload",
+  "static nat",
+  "dynamic nat",
+  "nat pool",
+  "access-list",
+  "show ip nat translations",
+  "NES413 lab 9",
+  "networks lab 9"
+ ],
+ "chapter": 2,
+ "course": "Computer Networks Lab",
+ "map_id": "packet_tracer_nat",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "Which side is inside?",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "ip nat inside: the port to your network",
+    "ip nat outside: the port to the Internet"
+   ],
+   "narration": "Inside, your PCs have private addresses like 192.168.1.10. On the Internet, nobody can answer to them. So the router has to replace them at the border. First you tell it where the border is: the port to your network is inside, and the port to the provider is outside. Without these two lines, nothing happens, and there is no error message either. They are the first thing to check.",
+   "code": [
+    "$ R1(config)# interface g0/0",
+    "$ R1(config-if)# ip nat inside",
+    "$ R1(config)# interface s0/0/0",
+    "$ R1(config-if)# ip nat outside"
+   ]
+  },
+  {
+   "title": "Static NAT: one for one",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "For a server that must be reached from outside",
+    "Always the same pair"
+   ],
+   "narration": "Your web server must always have the same address, or nobody finds it. So you connect one inside address with one public address, forever. The pair stands in the table from the beginning, so somebody from outside can start the conversation. You need one public address for every server.",
+   "code": [
+    "$ R1(config)# ip nat inside source static 192.168.1.10 203.0.113.10"
+   ]
+  },
+  {
+   "title": "Dynamic NAT: a pool of addresses",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "An access list: who may use it?",
+    "A pool: which public addresses?"
+   ],
+   "narration": "Here, several PCs share a few public addresses. You need two things. An access list says which inside addresses may use it. And a pool names the public addresses. Then you connect both. But look out: every PC takes a whole address as long as it talks. With a pool of three addresses, the fourth PC has to wait.",
+   "code": [
+    "$ R1(config)# access-list 1 permit 192.168.1.0 0.0.0.255",
+    "$ R1(config)# ip nat pool PUBLIC 203.0.113.20 203.0.113.22 netmask 255.255.255.0",
+    "$ R1(config)# ip nat inside source list 1 pool PUBLIC"
+   ]
+  },
+  {
+   "title": "PAT: one address for everybody",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The word overload",
+    "The port number keeps them apart"
+   ],
+   "narration": "At home, you have only one public address for all devices. The word overload makes it possible. Now the router also writes down the port, and changes it when two PCs use the same one. So thousands of conversations fit behind one address. That is PAT, and it is what your router at home does. Here, the address of the port to the provider is used.",
+   "code": [
+    "$ R1(config)# ip nat inside source list 1 interface s0/0/0 overload"
+   ]
+  },
+  {
+   "title": "Look into the table",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "show ip nat translations",
+    "Inside local, inside global"
+   ],
+   "narration": "Ping a server outside from two PCs, and look at the table quickly, because the lines disappear after a while. \"Inside local\" is the private address, and \"inside global\" is the public one that the world sees. With PAT, both PCs have the same public address, and only the number behind the colon is different.",
+   "code": [
+    "$ R1# show ip nat translations",
+    "| Pro  Inside global      Inside local       Outside global",
+    "| tcp  203.0.113.1:1025   192.168.1.10:1025  198.51.100.7:80",
+    "| tcp  203.0.113.1:1026   192.168.1.11:1025  198.51.100.7:80",
+    "$ R1# clear ip nat translation *"
+   ]
+  },
+  {
+   "title": "In the lab, step by step",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Three kinds, one after the other"
+   ],
+   "narration": "What you should see: in step 3, the third PC gets nothing, because the pool is empty. In step 4, everybody comes out with the same address, and only the port is different. For the report, write one line of each table, and mark the inside local and the inside global address.",
+   "steps": [
+    "Mark the inside and the outside port. Without that, nothing works.",
+    "Make static NAT for the server, and ping it from outside.",
+    "Make a pool with two public addresses, and ping from three PCs at the same time.",
+    "Change to PAT, with the word overload, and try again with all three.",
+    "Look at the table after each step, with show ip nat translations."
+   ]
+  },
+  {
+   "title": "Summary: NAT and PAT",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "ip nat inside and ip nat outside mark the border.",
+    "Static NAT: one for one, for servers.",
+    "Dynamic NAT: a pool, one address for each PC at a time.",
+    "PAT: overload, one address for everybody, and the ports keep them apart."
+   ],
+   "narration": "One border, three ways: always the same pair, a pool, or one address for everybody."
+  }
+ ],
+ "pause_question": {
+  "question": "Your NAT has a pool with three public addresses, without overload. The fourth PC can't get out. Why, and what is the shortest fix?",
+  "answer": "Each PC uses one whole address, and all three are taken. Add the word overload: then many PCs share an address, and the port numbers keep them apart."
+ }
+}

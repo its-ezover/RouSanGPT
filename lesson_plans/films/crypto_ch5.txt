@@ -1,0 +1,266 @@
+# groups_rings_fields/1 board | A second operation: multiply
+box a .2 .12 520 120 | adding | an abelian group {"kind":"accent"}
+box m .8 .12 520 120 | multiplying | closed, associative {"kind":"warn","hidden":true}
+box d .5 .46 900 100 | a × (b + c) = a × b + a × c {"kind":"good","hidden":true}
+box z .24 .8 620 110 | modulo 4:  2 × 2 = 0 | a zero divisor {"kind":"bad","hidden":true}
+box i .78 .8 620 110 | integral domain | no zero divisors, and a 1 {"kind":"good","hidden":true}
+> A ring starts with something that you know: a group, with adding.
+light a @group
+> Now we add a second operation, multiplying. The result must stay inside, and the brackets don't matter.
+show m @multiplying
+light m @inside
+> And both must work together: a times the sum of b and c is a times b, plus a times c. It works from the other side, too. That's a ring.
+show d @together
+arrow a d "" @together
+arrow m d "" @together
+light d @sum
+light a d @times#2
+light m d @other
+light a m d @ring
+> In normal numbers, a product is only 0 if one of the two is 0. That isn't true everywhere: modulo 4, two times two is 0.
+light d @normal
+show z @4
+light z @two#2
+> Such numbers are called zero divisors. A ring without them, with a 1, is an integral domain. The whole numbers are one.
+show i @without
+light i @integral
+note i "for example, the whole numbers" "good" @whole
+
+# finite_fields_gf_p/2 table | The inverse of 550 in GF(1759)
+columns r1 | r2 | how often? | left over | t
+cells 1759 | 550 | 3 | 109 | -3
+cells 550 | 109 | 5 | 5 | 16
+cells 109 | 5 | 21 | 4 | -339
+cells 5 | 4 | 1 | 1 | 355
+> How do we find the partner of a number? In a small field, we could try them all. But real primes have hundreds of digits.
+light 1 @partner
+calc "7 · ? = 1: try them all" "warn" @try
+calc "with 300 digits: forever" "bad" @hundreds
+> The extended Euclid finds it quickly. Let's look for the partner of 550, modulo 1759. 550 fits three times, and 109 is left.
+calc "" @extended
+cell 1 1 @1759
+cell 1 2 @1759
+cell 1 3 @three
+cell 1 4 @109
+> The last column remembers how many times we used the 550. Here: minus 3.
+cell 1 5 @minus
+> Then everything moves one place to the left, and we go on.
+fly 1 2 2 1 @left
+fly 1 4 2 2 @left
+cell 2 3 @on
+cell 2 4 @on+0.3
+cell 2 5 @on+0.6
+> And again, until 1 is left over.
+fly 2 2 3 1 @again
+fly 2 4 3 2 @again
+cell 3 3 @again+0.6
+cell 3 4 @again+0.8
+cell 3 5 @again+1.0
+fly 3 2 4 1 @until
+fly 3 4 4 2 @until
+cell 4 3 @1
+cell 4 4 @1
+mark 4 4 good @1
+> Now the last number is the answer: 355.
+cell 4 5 @last
+mark 4 5 good @355
+> Check it: 550 times 355 is 195,250. That's 111 times 1759, and 1 is left.
+calc "550 · 355 = ?" "accent" @Check
+calc "550 · 355 = 195,250" "accent" @is
+calc "195,250 = 111 · 1759 + 1" "good" @111
+light 4 @left
+
+# polynomial_arithmetic/0 table | Three ways to calculate
+columns the way | the numbers in front | for example
+cells 1. like in school | everything | 2x + 5x = 7x
+cells 2. modulo a prime | only 0 or 1 (for 2) | x + x = 0
+cells 3. and modulo m(x) | only 0 or 1 | always shorter than m(x)
+> A polynomial is a sum of powers of x. In front of each one stands a number, the coefficient.
+calc "3x² + 2x + 1: the coefficients are 3, 2, 1" "warn" @coefficient
+> The biggest power is called the degree. Here, it's 2.
+calc "3x^2 + 2x + 1: the degree is 2" "warn" @degree
+> And normally, we don't put in a number for x. The x only marks the place.
+calc "x only marks the place" "warn" @marks
+> There are three ways to calculate with them. The first one, you know from school.
+calc "" @three
+row 1 @school
+> The second one: the numbers in front are calculated modulo a prime. With 2, there's only 0 and 1. So x plus x is nothing.
+row 2 @prime
+mark 2 3 warn @nothing
+> And the third one: we also divide the result by a fixed polynomial, and keep only the remainder.
+row 3 @fixed
+> It's just like modulo with numbers. The result never gets too long.
+mark 3 3 good @never
+> Why do we need this? Because a byte can be read as a polynomial with 0 and 1. So with the third way, we can calculate with bytes.
+light 1 @Why
+calc "1 0 1 1 = x³ + x + 1: bits are a polynomial, too" "good" @byte
+light 3 @third
+
+# polynomial_arithmetic/2 board | Prime numbers for polynomials
+box a .24 .1 640 110 | x^4 + 1 {"kind":"bad"}
+box a2 .24 .4 640 100 | (x + 1)(x + 1)(x + 1)(x + 1) {"hidden":true}
+box b .76 .1 640 110 | x^3 + x + 1 {"kind":"good"}
+box b0 .63 .4 380 100 | x = 0:  1 {"hidden":true}
+box b1 .89 .4 380 100 | x = 1:  1 {"hidden":true}
+box f .5 .76 1000 110 | modulo this one, everybody has a partner {"kind":"accent","hidden":true}
+> With numbers, dividing is only safe modulo a prime. Polynomials have their own primes. We call them irreducible.
+light a @numbers
+light b @primes
+light a b @irreducible
+note b "a prime?" "warn" @irreducible
+note a "a prime?" "warn" @irreducible
+> That means: you can't write it as a product of two smaller ones. The first one looks simple, but it isn't irreducible.
+light a @simple
+note b "" @looks
+note a "" @isn't
+show a2 @isn't
+arrow a a2 "" @isn't
+note a2 "4 factors" "bad" @irreducible
+> Now the second one. A factor would be x, or x plus 1. Put in 0: the result is 1, not 0. So x is no factor.
+light b @second
+show b0 @0
+light b b0 @factor#2
+> Put in 1: one plus one plus one is 1, too. So x plus 1 is no factor, either. It's irreducible.
+show b1 @1
+light b b1 @factor
+note b "irreducible" "good" @irreducible
+> And if you calculate modulo such a polynomial, every byte except 0 has a partner. It's a field.
+show f @partner
+light b f @field
+note b "" @partner
+## table | The first irreducible polynomials
+columns degree | how many | which ones
+cells 1 | 2 | x,   x + 1
+cells 2 | 1 | x^2 + x + 1
+cells 3 | 2 | x^3 + x + 1,   x^3 + x^2 + 1
+cells 4 | 3 | x^4 + x + 1,   x^4 + x^3 + 1,   x^4 + x^3 + x^2 + x + 1
+cells 5 | 6 | x^5 + x^2 + 1,   x^5 + x^3 + 1,   …
+> Here are the first ones. With degree 1, there are two: x, and x plus 1.
+cell 1 1 @degree
+cell 1 2 @two
+cell 1 3 @x
+> With degree 2, there's only one. x squared plus 1 looks good, but it's x plus 1, times x plus 1.
+cell 2 1 @degree
+cell 2 2 @one
+cell 2 3 @one+0.5
+calc "x^2 + 1 = (x + 1) · (x + 1)" "bad" @squared
+> With degree 3, there are two. And with degree 4, there are three.
+row 3 @3
+calc "" @3
+row 4 @4
+> With degree 5, there are already six. And AES needs one with degree 8.
+row 5 @5
+calc "AES: x^8 + x^4 + x^3 + x + 1" "good" @AES
+
+# finite_fields_gf_2n/0 table | Bytes that can be divided
+columns 2 times | modulo 8 | in GF(8)
+cells 1 | 2 | 2
+cells 2 | 4 | 4
+cells 3 | 6 | 6
+cells 4 | 0 | 3
+cells 5 | 2 | 1
+> Why can't we simply take normal numbers, modulo 8? Let's multiply everything by 2, and look for a 1.
+calc "modulo 8:  2 · ? = 1" "accent" @normal
+calc "modulo 8:  2 · ? = 1" "warn" @look
+> Modulo 8, two times something is 2, 4, 6, 0, and then 2 again. There's never a 1.
+cell 1 1 @2
+cell 1 2 @2
+cell 2 1 @4
+cell 2 2 @4
+cell 3 1 @6
+cell 3 2 @6
+cell 4 1 @0
+cell 4 2 @0
+mark 4 2 bad @0
+calc "modulo 8:  2 · ? = 1  never works" "bad" @never
+cell 5 1 @again
+cell 5 2 @again
+> Now the same in the field with 8 elements. It counts in a different way, with polynomials.
+calc "in GF(8):  2 · ? = 1" "accent" @field
+cell 1 3 @field
+cell 2 3 @elements
+cell 3 3 @counts
+cell 4 3 @different
+> And look: two times five is 1. So the 2 has a partner, and we can go back.
+cell 5 3 @five
+calc "in GF(8):  2 · 5 = 1" "good" @five
+mark 5 3 good @partner
+> This field has one value for every pattern of bits. And every value except 0 has a partner.
+calc "GF(2^8): 256 values, one for each byte" "good" @pattern
+## table | The whole field GF(2^3)
+columns times | 1 | 2 | 3 | 4 | 5 | 6 | 7
+cells 1 | 1 | 2 | 3 | 4 | 5 | 6 | 7
+cells 2 | 2 | 4 | 6 | 3 | 1 | 7 | 5
+cells 3 | 3 | 6 | 5 | 7 | 4 | 1 | 2
+cells 4 | 4 | 3 | 7 | 6 | 2 | 5 | 1
+cells 5 | 5 | 1 | 4 | 2 | 7 | 3 | 6
+cells 6 | 6 | 7 | 1 | 5 | 3 | 2 | 4
+cells 7 | 7 | 5 | 2 | 1 | 6 | 4 | 3
+> This is the whole table for multiplying with 8 elements. Each number stands for three bits. 3 is 011, so x plus 1.
+row 1 @whole
+row 2 @multiplying
+row 3 @elements
+row 4 @number
+row 5 @three
+row 6 @bits
+row 7 @011
+> Look for the 1. It's there once in every row. So the partners are 2 and 5, 3 and 6, 4 and 7.
+mark 1 2 good @1
+mark 2 6 good @5
+mark 5 3 good @5+0.2
+mark 3 7 good @6
+mark 6 4 good @6+0.2
+mark 4 8 good @7
+mark 7 5 good @7+0.2
+> And adding is only XOR. 3 plus 5 is 6, because 011 XOR 101 is 110.
+light 3 @adding
+calc "3 + 5 = 6,   because 011 XOR 101 = 110" "accent" @6
+
+## table | Why not take the next prime number?
+columns the idea | what goes wrong?
+cells modulo 256 | not a field: 2 has no partner
+cells modulo 251, a prime | the bytes 251 to 255 have no place
+cells GF(2^8) | nothing: every byte fits
+> A byte has 256 values, but 256 isn't a prime number. So modulo 256, we can't always divide.
+row 1 @modulo
+> Could we take the next smaller prime number, 251? Then everybody has a partner.
+cell 2 1 @251
+> But the bytes from 251 to 255 are too big. They have no place, and we can't just throw them away.
+cell 2 2 @big
+mark 2 2 bad @place
+> So we need a field with exactly 256 elements. And that's what the polynomials give us.
+row 3 @exactly
+mark 3 2 good @polynomials
+
+# finite_fields_gf_2n/3 table | 57 times 83, in bytes
+columns power of x | 57 times this | do we need it?
+cells 1 | 57 | yes
+cells x | AE | yes
+cells x² | 47 | –
+cells x³ to x⁶ | 8E  07  0E  1C | –
+cells x⁷ | 38 | yes
+> Let's multiply two real bytes: 57 and 83, in hex. We start with 57, and multiply it by x, again and again.
+cell 1 1 @start
+cell 1 2 @start
+cell 2 1 @x
+cell 2 2 @x
+> AE, 47, 8E, and so on, up to x to the 7. That gives 38.
+cell 3 1 @47
+cell 3 2 @47
+cell 4 1 @8E
+cell 4 2 @8E
+cell 5 1 @7
+cell 5 2 @38
+> Which rows do we need? 83 in bits is 1000 0011. So it's x to the 7, plus x, plus 1.
+calc "83 = 1000 0011 = x⁷ + x + 1" "warn" @83
+cell 5 3 @7
+cell 2 3 @plus#2
+cell 1 3 @plus#2+0.6
+> The other rows don't matter. Now XOR the three: 57, AE and 38.
+cell 3 3 @other
+cell 4 3 @other
+mark 1 2 good @57
+mark 2 2 good @AE
+mark 5 2 good @38
+> And the result is C1. It's one byte again, not longer.
+calc "57 XOR AE XOR 38 = C1" "good" @C1

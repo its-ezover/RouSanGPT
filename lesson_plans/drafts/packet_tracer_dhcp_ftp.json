@@ -1,0 +1,153 @@
+{
+ "topic": "DHCP and FTP",
+ "video_title": "DHCP and FTP",
+ "aliases": [
+  "dhcp and ftp configuration",
+  "dhcp server in packet tracer",
+  "ip dhcp pool",
+  "ftp server",
+  "ftp in packet tracer",
+  "dns server in packet tracer",
+  "web server in packet tracer",
+  "NES413 lab 5",
+  "networks lab 5"
+ ],
+ "chapter": 2,
+ "course": "Computer Networks Lab",
+ "map_id": "packet_tracer_dhcp_ftp",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "Let the router give out the addresses",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "A pool: the network, the gateway, the DNS server",
+    "Leave out the addresses you need yourself"
+   ],
+   "narration": "Until now, you wrote every address by hand. With DHCP, the router does it. You give it a pool: the network, the default router, and the DNS server. Before that, take out the first addresses, so it doesn't give away its own one. Then go to a PC, open IP Configuration, and click on DHCP. After a moment, everything is filled in.",
+   "code": [
+    "$ R1(config)# ip dhcp excluded-address 192.168.1.1 192.168.1.9",
+    "$ R1(config)# ip dhcp pool LEFT",
+    "$ R1(dhcp-config)# network 192.168.1.0 255.255.255.0",
+    "$ R1(dhcp-config)# default-router 192.168.1.1",
+    "$ R1(dhcp-config)# dns-server 192.168.2.10"
+   ]
+  },
+  {
+   "title": "Watch the four messages",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Discover, Offer, Request, ACK",
+    "The first one goes to everybody"
+   ],
+   "narration": "Change to simulation mode, and leave only DHCP in the filters. Click on DHCP at the PC again, and go step by step. The Discover goes to every device in the network. The router answers with an Offer, the PC asks for exactly this address, and the router confirms it. On the router, you can see afterwards who got which address.",
+   "code": [
+    "$ R1# show ip dhcp binding"
+   ]
+  },
+  {
+   "title": "If the DHCP server is in another network",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "A broadcast stops at the router",
+    "ip helper-address carries it on"
+   ],
+   "narration": "Often, one server gives out the addresses for a whole company. But the Discover is a broadcast, and a router never passes a broadcast on. So the PCs in the other networks would never get an address. The command ip helper-address solves that. It stands on the port at which the PCs are, and it names the server. The router takes the question and sends it directly to him.",
+   "code": [
+    "$ R1(config)# interface g0/0",
+    "$ R1(config-if)# ip helper-address 192.168.2.10"
+   ]
+  },
+  {
+   "title": "An FTP server",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Server, Services, FTP: a user and his rights",
+    "PC: ftp and the address"
+   ],
+   "narration": "FTP is one of the oldest programs of the Internet, and it uses two connections. The commands go over port 21, and that connection stays open the whole time. Every file goes over a second connection. Look at it in simulation mode: the user name and the password are in plain text. That is why today people use SFTP instead.",
+   "steps": [
+    "Drag a server into the right network, and give it the address 192.168.2.10 by hand.",
+    "Click on it, choose Services, then FTP, and turn it on.",
+    "Make a user with a password, choose his rights (Write, Read, Delete, Rename, List), and click on Add.",
+    "Go to a PC on the left, open the Command Prompt, and write ftp 192.168.2.10.",
+    "Log in, and try dir, put and get."
+   ],
+   "code": [
+    "$ C:\\> ftp 192.168.2.10",
+    "$ ftp> dir",
+    "$ ftp> put sampleFile.txt",
+    "$ ftp> get notes.txt",
+    "$ ftp> quit"
+   ]
+  },
+  {
+   "title": "A web page with a name",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Services, DNS: a name and an address",
+    "PC, Desktop, Web Browser"
+   ],
+   "narration": "The same server can do more. Under Services, HTTP is already on. Choose DNS, turn it on, write the name shop.example and the address 192.168.2.10, and click on Add. Then open the Web Browser on a PC, and write shop.example. If the page appears, a whole chain has worked: DHCP gave the address, DNS found the server, the router found the way, and HTTP brought the page. If the address works in the browser, but the name doesn't, look at DNS."
+  },
+  {
+   "title": "In the lab, step by step",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "First addresses, then files"
+   ],
+   "narration": "What you should see: if a PC gets an address that begins with 169.254, no DHCP server has answered. Look at the pool, and at the port of the router. With FTP, you see two connections: the commands go over port 21, and every file needs a second one. In the report, answer this: why does the first message come from 0.0.0.0?",
+   "steps": [
+    "Exclude the first ten addresses, and make the pool on the router.",
+    "Set all PCs to DHCP, and look which addresses they get.",
+    "Watch the four messages in the simulation mode. Which of them go to everybody?",
+    "Turn on FTP on the server, and make a user with the rights to read and write.",
+    "Log in from a PC, load a file up and down, and look at the ports."
+   ]
+  },
+  {
+   "title": "Summary: DHCP and FTP",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "A DHCP pool needs the network, the default router and the DNS server.",
+    "A broadcast stops at the router: ip helper-address carries it on.",
+    "FTP uses port 21 for the commands, and a second connection for the files.",
+    "FTP sends everything in plain text, also the password."
+   ],
+   "narration": "With DHCP, FTP, DNS and HTTP, your small network behaves like a real one."
+  }
+ ],
+ "pause_question": {
+  "question": "The DHCP server is in another network, and the PCs get an address that starts with 169.254. What is missing?",
+  "answer": "The command ip helper-address on the port of the router where the PCs are. Without it, the Discover never leaves their network."
+ }
+}

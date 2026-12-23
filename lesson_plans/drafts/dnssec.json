@@ -1,0 +1,135 @@
+{
+ "topic": "DNSSEC: signed answers",
+ "video_title": "DNSSEC: signed answers",
+ "aliases": [
+  "dnssec",
+  "RRSIG",
+  "DNSKEY",
+  "DS record",
+  "chain of trust dns",
+  "signed dns",
+  "dns over https"
+ ],
+ "chapter": 2,
+ "course": "Network Security Lab",
+ "map_id": "dnssec",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "The phone book without a stamp",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "DNS answers have no proof",
+    "A false one can stay in the cache for hours"
+   ],
+   "narration": "DNS tells you which address belongs to a name. But a normal answer has no proof. If a DNS server for a whole university believes one false answer, it keeps it in its cache, and gives it to everybody, for hours. In 2008, Dan Kaminsky showed how easy that was. Since then, servers choose a random port for every question. But that only makes guessing harder. It isn't a proof."
+  },
+  {
+   "title": "A signature on every answer",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "RRSIG: the signature",
+    "DNSKEY: the public key of the zone"
+   ],
+   "narration": "With DNSSEC, the owner of a zone signs all his entries. Together with the address comes a signature, in a record called RRSIG. The public key for it stands in the DNS as well, in the record DNSKEY. So the resolver can check that nobody has changed the answer. It doesn't matter any more who brought it.",
+   "code": [
+    "$ dig +dnssec A shop.example",
+    "| shop.example. 300 IN A 198.51.100.7",
+    "| shop.example. 300 IN RRSIG A 13 2 300 20270105000000 ..."
+   ]
+  },
+  {
+   "title": "And who guarantees for the key?",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The zone above signs the hash of the key",
+    "The chain begins at the root"
+   ],
+   "narration": "But a false server could simply bring a false key. So the zone above it guarantees for the key: example has the hash of the key of shop, in a record called DS. The root has the hash of the key of example. And the key of the root is known to every resolver, because it is built in. It is a chain, just as with certificates, but every name has only one possible chain."
+  },
+  {
+   "title": "How you see it",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The flag ad: checked and correct",
+    "SERVFAIL: something doesn't fit"
+   ],
+   "narration": "Ask with dig. If the resolver has checked the signatures, the flag ad stands in the answer. It means authentic data. If a signature is wrong, you get no address at all, but the error SERVFAIL. That's hard, but right: better no answer than a false one. In practice, the reason is often not an attack. Somebody forgot to renew his signature.",
+   "code": [
+    "$ dig +dnssec shop.example | grep flags",
+    "| ;; flags: qr rd ra ad; QUERY: 1, ANSWER: 2"
+   ]
+  },
+  {
+   "title": "What it doesn't do",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "It proves, but it doesn't hide",
+    "DNS over HTTPS hides, but doesn't prove"
+   ],
+   "narration": "DNSSEC doesn't encrypt. Everybody on the way still sees which name you ask for. For that, there is DNS over HTTPS. It hides your question on the way to the resolver, but then you have to trust the resolver. The two do different jobs, and you can use both together. And many zones still have no signatures."
+  },
+  {
+   "title": "In the lab, step by step",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Break one letter, and see what happens"
+   ],
+   "narration": "What you should see: after step 6, there is no answer, but SERVFAIL. The server prefers to say nothing than to tell you something false. On the Internet, there is a name that is broken on purpose, so that you can test it: dnssec-failed.org. If you get an address for it, your DNS server doesn't check signatures.",
+   "steps": [
+    "Ask for a signed name with dig and +dnssec. Find the RRSIG record, and the flag ad.",
+    "Make two keys for the zone of the lab: one for the records, and one for the other key.",
+    "Sign the zone, and look into the new file. For every record, there is a signature now.",
+    "Give the DS record to the zone above. Without it, nobody trusts you.",
+    "Ask a server that checks signatures. Is the flag ad there?",
+    "Change one address in the signed file by hand, and load it again. Ask once more."
+   ],
+   "code": [
+    "$ dig dnssec-failed.org | grep status"
+   ]
+  },
+  {
+   "title": "Summary: DNSSEC",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The owner signs his DNS entries (RRSIG, DNSKEY).",
+    "The zone above guarantees for the key (DS), up to the root.",
+    "It proves the answer, but it doesn't hide the question."
+   ],
+   "narration": "A phone book with a stamp on every page."
+  }
+ ],
+ "pause_question": {
+  "question": "A resolver finds a wrong signature. Why does it give no address, and not the address with a warning?",
+  "answer": "The address could be false, and programs don't read warnings. No answer is safer than a wrong one."
+ }
+}

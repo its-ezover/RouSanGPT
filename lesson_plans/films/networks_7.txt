@@ -1,0 +1,1430 @@
+Still more silent animations for the networks course. The format is explained in networks_1_2.txt.
+
+# physical_media/0 network | One bit, three media
+node p phone 0 .5 | phone
+node r router .36 .5 | your router
+node s switch .68 .5 | your street
+node c cloud 1 .5 | another city
+link p r | radio
+link r s | copper
+link s c | fiber
+> A bit leaves your phone as a radio wave. Nothing guides it: it spreads through the room.
+light p-r
+send p r "1"
+> From the router, it goes on through copper, as an electric signal.
+light r-s
+send r s "1"
+> And between the cities, it is a flash of light in a thread of glass.
+light s-c
+send s c "1"
+> It is the same bit all the time. Only the medium has changed.
+light
+
+# physical_media/1 board | Why the two wires are twisted
+box a .2 .15 400 120 | wire 1 | signal +5
+box b .2 .55 400 120 | wire 2 | signal -5
+box n .5 .35 260 130 | noise | +1 {"kind":"bad","hidden":true}
+box a2 .82 .15 400 120 | wire 1 | 5 + 1 = 6 {"hidden":true}
+box b2 .82 .55 400 120 | wire 2 | -5 + 1 = -4 {"hidden":true}
+box d .5 .92 900 110 | 6 - (-4) = 10 | the noise is gone {"kind":"good","hidden":true}
+> The sender puts the signal on one wire, and its opposite on the other one.
+light a b
+> Then a machine nearby disturbs the cable. The wires are twisted, so both get the same noise.
+light
+show n
+arrow n a2
+arrow n b2
+show a2 b2 +0.4
+> The receiver takes one minus the other. The noise cancels out, and the signal is left.
+show d
+light a2 b2 d
+
+# physical_media/2 network | Bits as flashes of light
+set {"pipe":true}
+node a laptop .04 .5 | sender
+node b server .96 .5 | receiver
+link a b
+> Inside a fiber, a flash of light is a 1, and no flash is a 0.
+send a b "1"
+send a b "0" {"kind":"second"} +0.5
+send a b "1" +1
+send a b "1" +1.5
+> The light can go on and off billions of times in a second.
+send a b "1" {"count":9,"gap":0.13,"time":0.9}
+> And electric noise cannot disturb it, because it is light, and not a current.
+note b "1 0 1 1" "good"
+
+# physical_media/3 network | The long way over a satellite
+node a server .05 .88 | ground station
+node s router .5 .02 | satellite
+node b server .95 .88 | ground station
+link a s | 36,000 km
+link s b | 36,000 km
+> A geostationary satellite stands 36,000 kilometers above the ground.
+light s
+> Every bit goes all the way up, and all the way down again.
+light
+send a b "hello" {"time":1.4}
+> Even at the speed of light, that takes about 280 milliseconds. In a phone call, you notice it.
+note b "280 ms later" "bad"
+
+# packet_delay/0 network | How a queue grows, and what loss is
+node a laptop 0 .15 | sender 1
+node b laptop 0 .85 | sender 2
+node r router .5 .5 | router {"queue":6}
+node s server 1 .5 | receiver
+link a r | fast link
+link b r | fast link
+link r s | slow link
+> Two fast links bring packets. One slow link has to take them away.
+send a r "" {"count":4,"gap":0.35}
+send b r "" {"count":4,"gap":0.35,"kind":"second"}
+send r s "" {"count":3,"gap":0.7} +0.8
+queue r 3 +1.2
+> They arrive faster than they can leave. So they wait in the queue: that is delay.
+send a r "" {"count":4,"gap":0.35}
+send b r "" {"count":4,"gap":0.35,"kind":"second"}
+send r s "" {"count":3,"gap":0.7}
+queue r 6 +1.2
+> The queue is full now. The next packet finds no place, and is thrown away: that is loss.
+send a r "" {"kind":"bad"}
+drop r "lost" +1
+
+# packet_delay/7 network | The queue explodes near 100%
+set {"chart":{"values":[0.1,0.25,0.4,0.7,1,1.5,2.3,4,9,19],"labels":["10%","20%","30%","40%","50%","60%","70%","80%","90%","95%"],"title":"packets at the router, on average (random arrivals)","unit":"","bars":true,"wide":1500}}
+> This is how many packets are at the router on average, when the link is busy 10, 20 or 30 percent of the time.
+chart 1 .6 @10
+chart 2 .6 @20
+chart 3 .6 @30
+> At 50 percent, everything is still fine.
+chart 5 0.8
+> But look at 80, 90 and 95 percent! The queue gets longer and longer.
+chart 8 1 @80
+chart 9 .8 @90
+chart 10 1.2 @95
+event 9 "19 packets!" "bad" @longer
+> At 100 percent, it would grow without end. So a link must never be completely busy.
+rule "100 %: without end" @100
+rule "never 100 %" @never
+## table | The number that tells you everything
+columns traffic intensity L · a / R | the average queue
+cells close to 0 | small
+cells close to 1 | very long
+cells more than 1 | it grows for ever
+> This number has a name: the traffic intensity. It's L times a, divided by R.
+calc "a number with a name" @name
+calc "L · a / R" "good" @divided
+light 1 @divided+1.2
+> L is the length of a packet, and a says how many packets arrive per second. So L times a is all the bits that come in. And R is how many can go out.
+calc "L · a = bits that come IN" "warn" @all
+calc "R = bits that can go OUT" "good" @out
+> Close to 0, there's almost no queue. Close to 1, it gets very long.
+row 1 @0
+row 2 @1
+mark 2 2 warn @long
+> And above 1, more work comes in than the router can do. Then the average delay is infinite. That must never happen.
+row 3 @above
+mark 3 2 bad @infinite
+
+# protocol_layers/1 board | A trip in layers
+box a .2 .08 440 96 | buy the ticket
+box b .2 .34 440 96 | check the bags
+box c .2 .6 440 96 | go through the gate
+box d .5 .92 700 96 | the flight {"kind":"accent"}
+box c2 .8 .6 440 96 | out of the gate
+box b2 .8 .34 440 96 | get the bags
+box a2 .8 .08 440 96 | ticket complaints
+> At the start of a trip, you go down through the layers.
+arrow a b
+arrow b c +0.4
+arrow c d +0.8
+> After the flight, you go up again: gate, bags, ticket.
+arrow d c2
+arrow c2 b2 +0.4
+arrow b2 a2 +0.8
+> Each layer only talks with the same layer on the other side. What is put in there comes out here.
+light b b2
+> When the airline changes its gates, nobody has to change the way they check the bags.
+light c c2
+## board | Three reasons for layers, and one against them
+box a .2 .16 520 130 | a clear picture | every part has its place {"kind":"good","hidden":true}
+box b .8 .16 520 130 | easy to repair | change one, keep the rest {"kind":"good","hidden":true}
+box c .2 .55 520 130 | one language for everybody | a reference model {"kind":"good","hidden":true}
+box d .8 .55 520 130 | but it costs something | some work is done twice {"kind":"warn","hidden":true}
+> So why layers? First: in a complex system, you see the parts, and how they belong together.
+show a @parts
+> Second: you can repair and change one layer, and the rest doesn't notice it. The slides call that transparent.
+show b @repair
+note b "transparent" "good" @transparent
+> Third: we can talk about it. Everybody knows what layer 3 means. That's a reference model.
+show c @talk
+light c @reference
+> But your slides also ask: is layering considered harmful? Some people say so. Each layer adds its own header, and sometimes, two layers do the same work twice.
+show d @harmful
+light d @header
+note d "2 checksums for 1 bit" "warn" @twice
+
+# protocol_layers/3 board | Seven layers, and five
+box t1 .22 .02 520 74 | OSI: seven layers {"kind":"accent"}
+box a .22 .16 520 78 | application
+box b .22 .29 520 78 | presentation
+box c .22 .42 520 78 | session
+box d .22 .55 520 78 | transport
+box e .22 .68 520 78 | network
+box f .22 .81 520 78 | link
+box g .22 .94 520 78 | physical
+box t2 .78 .02 520 74 | Internet: five layers {"kind":"good"}
+box a2 .78 .29 520 78 | application
+box d2 .78 .55 520 78 | transport
+box e2 .78 .68 520 78 | network
+box f2 .78 .81 520 78 | link
+box g2 .78 .94 520 78 | physical
+> Both models agree on five layers.
+light a d e f g a2 d2 e2 f2 g2
+> OSI has two more. Presentation: how data is written, encrypted and compressed.
+light b
+> Session: keeping a long talk together, for example going on after a break.
+light c
+> In the Internet, a program that needs these two has to do the work itself.
+light a b c a2
+arrow b a2
+arrow c a2
+## table | The two that are missing
+columns layer | what it does | who does it in the Internet?
+cells presentation | encryption, compression, how data is written | the application
+cells session | synchronize, checkpoints, recovery | the application
+> What would these two layers do? The presentation layer cares about the meaning of the data: encryption, compression, and how a number is written on this machine or on that one.
+cell 1 1 @presentation
+cell 1 2 @encryption
+light 1 @machine
+> The session layer keeps a long exchange together. It sets checkpoints, like in a computer game. If something breaks, you go on from the last one.
+cell 2 1 @session
+cell 2 2 @checkpoints
+light 2 @last
+> The Internet doesn't have these layers. Is that bad? No. If an application needs them, it does the work itself.
+light 1 @Internet
+calc "is that bad?" "" @bad
+cell 1 3 @application
+cell 2 3 @application+0.3
+calc "no: the app does it" "good" @itself
+mark 1 3 good @itself
+mark 2 3 good @itself+0.2
+
+# persistent_http/1 timeline | One page, one connection for each object
+host browser | your browser
+host server | web server
+set {"slope":70,"gap":36}
+> First, the browser opens a TCP connection to port 80.
+send "TCP: may I connect?"
+ack "TCP: yes" +1
+> Then it asks for the page.
+send "GET /home.index"
+> The server sends it. In the page, there are the names of 10 images.
+ack "200 OK, the page"
+note 0 "10 images to get" +1.2
+> And then the server closes the connection.
+send "TCP: good bye" {"from":1,"to":0,"kind":"bad"}
+
+# persistent_http/3 timeline | Two round trips, plus the file
+host browser | browser
+host server | server
+set {"slope":74,"gap":30}
+> Even before the first byte of the page, one round trip is gone: it opens the connection.
+send "open TCP"
+ack "OK" +1
+note 0 "1 RTT" +2
+> The second round trip: the request goes out, and the first bytes come back.
+send "GET /cat.jpg"
+ack "first bytes" +1
+note 0 "2 RTT" +2
+> And then the rest of the file has to come through the line.
+ack "the rest"
+ack "of the" +0.25
+ack "file" +0.5
+> So with 100 milliseconds for a round trip, even the smallest file takes 200.
+note 0 "2 RTT + file" "good"
+> What is an RTT, exactly? The time for a very small packet to go to the server and come back. So it's 2 times the propagation time.
+gap 30 @small
+send "tiny" @small+0.2
+ack "tiny" @back
+note 0 "1 RTT = 2 x way" "good" @propagation
+
+# persistent_http/4 timeline | Several connections at once
+host browser | browser
+host server | server
+set {"slope":66,"gap":26}
+> The page itself takes two round trips: one for TCP, and one for the request.
+send "open TCP"
+ack "OK" +0.9
+send "GET page" +1.8
+ack "the page" +2.7
+> There are three images in it. The browser opens three connections at the same moment.
+send "TCP 1"
+send "TCP 2" +0.25
+send "TCP 3" +0.5
+ack "OK 1" +1.3
+ack "OK 2" +1.55
+ack "OK 3" +1.8
+> And it asks for all three images together.
+send "GET 1"
+send "GET 2" +0.25
+send "GET 3" +0.5
+ack "image 1" +1.3
+ack "image 2" +1.55
+ack "image 3" +1.8
+> So all of them need only two more round trips, and not six.
+note 0 "4 RTT together" "good"
+> So non-persistent HTTP comes in two types: without parallel connections, and with them. With them, one group of objects takes 2 RTT, if no window stops us.
+light 0 @types
+note 0 "2 RTT per group" "good" @group
+light 1 @window
+
+# persistent_http/5 timeline | One connection for everything
+host browser | browser
+host server | server
+set {"slope":70,"gap":26}
+> With persistent HTTP, the connection is opened only once.
+send "open TCP"
+ack "OK" +0.9
+> The browser gets the page. And now the server does not hang up.
+send "GET page"
+ack "the page" +0.9
+note 1 "stays open" "good" +1.6
+> So the images can be asked for at once, without a new connection.
+send "GET 1"
+send "GET 2" +0.25
+send "GET 3" +0.5
+ack "image 1" +1.2
+ack "image 2" +1.45
+ack "image 3" +1.7
+> In the best case, all the images together take only one round trip.
+note 0 "3 RTT together" "good"
+> And it's good for the computers, too. Every TCP connection means work for the operating system, on both sides.
+light 0 @computers
+note 1 "less work" "good" @work
+light 1 @both
+
+# http_messages/1 board | A request, line by line
+box a .5 .06 1450 84 | GET /somedir/page.html HTTP/1.1 {"kind":"accent"}
+box b .5 .24 1450 84 | Host: www.someschool.edu
+box c .5 .38 1450 84 | Connection: close
+box d .5 .52 1450 84 | User-agent: Mozilla/5.0
+box e .5 .7 1450 60 | (an empty line) {"kind":"warn"}
+box f .5 .88 1450 110 | the entity body | empty in a GET, full when you send a form
+> First the request line: what to do, with which object, in which version.
+light a
+> Then the header lines. Each one has a name and a value.
+light b c d
+> The empty line says: the header ends here.
+light e
+> And below it, the body. You need it when you send something, like a form.
+light f
+
+# http_messages/5 board | Three digits say it all
+box a .5 .06 1300 96 | 200 OK | here is what you wanted {"kind":"good"}
+box b .5 .28 1300 96 | 301 Moved Permanently | it lives at another address now {"kind":"accent"}
+box c .5 .5 1300 96 | 400 Bad Request | I don't understand your request {"kind":"warn"}
+box d .5 .72 1300 96 | 404 Not Found | I don't have that {"kind":"warn"}
+box e .5 .94 1300 96 | 505 Version Not Supported | I don't speak this HTTP {"kind":"bad"}
+> The first digit already tells you a lot. A 2 means: it worked.
+light a
+> A 3 means: go somewhere else.
+light b
+> A 4 means that the client made a mistake. A 5 means that the problem is at the server.
+light c d @client
+light e @server
+> The code always stands in the first line of the answer. With a 301, there's also a line called Location, with the new address. So your browser goes there by itself.
+light a b c d e @first
+light b @301
+note b "Location: the new address" "good" @Location
+
+# web_caching/2 network | One slow link in the middle
+node a laptop 0 .1 | browser
+node b laptop 0 .9 | browser
+node r router .36 .5 | institution {"queue":7}
+node i router .7 .5 | Internet
+node s server 1 .5 | web servers
+link a r
+link b r | 1 Gbps
+link r i | 1.54 Mbps
+link i s
+> The local network is very fast, and so is the Internet. But the link between them is slow.
+light r-i
+> 15 requests in a second, and 100 kilobits for each object: that makes 1.5 Mbps.
+light
+send s r "" {"count":6,"gap":0.3,"time":0.8}
+queue r 3 +1.5
+> The link can carry 1.54. So it is busy 97 percent of the time.
+note i "97% busy" "bad"
+> And a link that is nearly always busy has a queue that grows and grows.
+queue r 7
+send s r "" {"count":4,"gap":0.4,"time":0.8}
+> And the local network, is it busy, too? No. 1.5 Mbps in a network of 1 Gbps, that's only 0.15 percent. The slide says 15 percent, but that's a small slip.
+note i "" @local
+light a-r b-r @local
+send a r "1.5 Mbps" @1.5
+send b r "?" @1
+light r @percent
+note r "only 0.15%" "good" @0.15
+note r "15 %: a small slip" "warn" @slip
+> So how long do you wait together? 2 seconds in the Internet, some minutes at the access link, and only microseconds in the local network.
+note r "" @wait
+light i-s @Internet
+light r-i @access
+note i "minutes!" "bad" @minutes
+light a-r b-r @microseconds
+
+# multiplexing/4 network | UDP looks only at the destination port
+node a laptop 0 .1 | client A
+node b laptop 0 .9 | client B
+node h server .52 .5 | DNS server
+node p database 1 .5 | socket, port 53
+link a h
+link b h
+link h p
+> Two clients ask the DNS server. They come from different addresses and ports.
+send a h "from A:9157 to :53"
+send b h "from B:5775 to :53" {"kind":"second"} +0.7
+> UDP looks at one thing only: the destination port. It is 53 both times.
+note h "port 53?"
+> So both questions go into the same socket. The program sees in each one who has sent it.
+send h p "from A:9157"
+send h p "from B:5775" {"kind":"second"} +0.7
+> A program asks for its port when it makes the socket. In Java, for example: new DatagramSocket, with the number 12534.
+note h "" @program
+note p "new DatagramSocket(12534)" "good" @Java
+> And whoever sends a datagram must write two things on it: the address and the port of the destination.
+note p "" @sends
+note a "address + port" "warn" @address
+send a h "to server, 53" @port
+
+# multiplexing/7 network | TCP looks at all four values
+node a laptop 0 .1 | host A
+node b laptop 0 .9 | host B
+node h server .5 .5 | web server
+node p database 1 .1 | socket for A
+node q database 1 .9 | socket for B
+link a h
+link b h
+link h p
+link h q
+> A and B are both talking to the web server. The destination port is 80 for both.
+send a h "A:9157 to :80"
+send b h "B:9157 to :80" {"kind":"second"} +0.7
+> TCP looks at four values: both addresses, and both ports. Here, the source address is different.
+note h "who with whom?"
+> So every client has a socket of its own, and their data never gets mixed.
+send h p "A:9157 to :80"
+send h q "B:9157 to :80" {"kind":"second"} +0.7
+> These four values have a name: the 4-tuple. Source address, source port, destination address, destination port.
+note h "the 4-tuple" "good" @4-tuple
+light a @Source
+light h @destination
+> So a busy web server has thousands of sockets at the same moment, one for each connection. With non-persistent HTTP, there's even a new one for every request.
+note h "" @busy
+light p q @sockets
+note p "one per connection" @each
+note q "one per request" "warn" @request
+
+# udp/1 board | The UDP header: four fields, 8 bytes
+header {"high":104,"y":240}
+row | source port: 16 | destination port: 16
+row | length: 16 | checksum: 16
+row | data from the application: 32
+> Two ports: which program sent it, and which program gets it.
+light "source port" "destination port"
+> The length counts everything, the header too. The smallest UDP segment has 8 bytes.
+field length "header + data, in bytes"
+> The checksum helps to find errors.
+light checksum
+> And that is all: no numbers, no ACKs, no window.
+light "data from the application"
+## board | Why is there a UDP?
+box a .26 .16 640 120 | no hello before | less delay {"kind":"good","hidden":true}
+box b .74 .16 640 120 | simple | nobody has to remember anything {"kind":"good","hidden":true}
+box c .26 .6 640 120 | a small header | only 8 bytes {"kind":"good","hidden":true}
+box d .74 .6 640 120 | no brakes | no congestion control {"kind":"warn","hidden":true}
+> Why does anybody want this, when there's TCP? First: no connection before. The data starts at once, so there's less delay.
+show a @First
+light a @delay
+> Second: it's simple. Sender and receiver keep no state, no memory of the connection. And the header is small.
+show b @simple
+light b @state
+show c @header
+light c @small
+> And third: nobody holds it back. There's no congestion control, so UDP sends as fast as the program wants.
+show d @third
+light d @fast
+note d "polite? no. Fast? yes." "warn" @wants
+
+# udp/3 board | Does the sum have only 1s?
+set {"area":[150,190,1620,600]}
+box a .5 .1 1000 100 | 0110 0110 0110 0000
+box b .5 .3 1000 100 | 0101 0101 0101 0101
+box c .5 .5 1000 100 | 0100 0100 0100 1010 | the checksum {"kind":"accent"}
+box s .5 .88 1000 110 | 1111 1111 1111 1111 | all 1s: no error found {"hidden":true,"kind":"good"}
+box x .5 .88 1000 110 | 1111 1101 1111 1111 | a 0: something was changed {"hidden":true,"kind":"bad"}
+> The receiver adds all the words, and the checksum, too.
+light a b c
+> When nothing has changed, every bit of the result is 1.
+light s
+show s +0.3
+> When even one bit is 0, something went wrong on the way.
+hide s
+show x +0.4
+light x
+> Can a mistake slip through? Yes. If one bit gets bigger and another one smaller, the sum stays the same. So it's a quick test, not a perfect one.
+hide x @mistake
+light a @bigger
+light b @smaller
+show s @same
+light s @same
+note c "quick, not perfect" "warn" @perfect
+
+# rdt_basics/2 board | A machine with states
+box a .22 .3 420 220 | wait for a call from above {"kind":"accent"}
+box b .78 .3 420 220 | wait for the ACK {"kind":"warn"}
+box e1 .5 .1 520 100 | data arrives | make a packet, send it
+box e2 .5 .85 520 100 | the ACK comes | nothing to do
+> The sender is always in one state. Here it waits until the program wants to send something.
+light a
+> Data arrives: that is the event. The sender does something, and changes its state.
+light a e1 b
+arrow a e1
+arrow e1 b +0.4
+> Now it waits for the ACK. In this state, it does not take new data.
+light b
+> The ACK comes, and it goes back.
+light b e2 a
+arrow b e2
+arrow e2 a +0.4
+> In the books, a state is a circle, and an arrow goes to the next one. Above the line stands the event, and below it, what the machine does.
+light a b @circle
+light e1 e2 @arrow
+note e1 "event / action" "warn" @Above
+> There's never any doubt: the state, together with the next event, says exactly what happens. That's why we use these machines.
+note e1 "" @doubt
+light a e1 b @exactly
+> We build the sender and the receiver step by step. The data only goes in one direction. But small messages, like ACKs, travel in both.
+light a @sender
+light e1 @data
+light e1 e2 @both
+
+# rdt_basics/4 timeline | OK, or say that again
+host laptop | sender
+host server | receiver
+> In rdt2.0, the channel can damage a packet. The checksum shows it.
+send "packet" {"kind":"bad"}
+note 1 "damaged!" "bad" +1.2
+> So the receiver says: say that again. That is a NAK.
+send "NAK" {"from":1,"to":0,"kind":"bad"}
+> The sender sends the packet once more. This time it is fine.
+send "packet"
+note 1 "correct" "good" +1.2
+> The receiver says OK. That is an ACK. Only now, the sender goes on.
+send "ACK" {"from":1,"to":0,"kind":"ack"}
+> You do the same on the phone. When you understand something, you say OK. When there's noise, you say: what? Again, please!
+note 1 "OK!" "good" @OK
+note 1 "what? again, please!" "warn" @noise
+> So rdt2.0 has two new things. It finds errors, with the checksum. And the receiver talks back, with ACK, the acknowledgement, or NAK, the negative one.
+note 0 "1. find errors" @errors
+note 1 "2. talk back" @back
+note 1 "ACK or NAK" "good" @ACK
+
+# tcp_segments/3 board | Six small switches
+box a .18 .2 460 150 | URG | there is something urgent
+box b .5 .2 460 150 | ACK | the ACK number counts {"kind":"good"}
+box c .82 .2 460 150 | PSH | give it to the program now
+box d .18 .7 460 150 | RST | stop, something is wrong {"kind":"bad"}
+box e .5 .7 460 150 | SYN | let's start {"kind":"accent"}
+box f .82 .7 460 150 | FIN | I am done {"kind":"warn"}
+> Each of them is one single bit: on or off.
+light a b c d e f
+> SYN opens a connection, and FIN closes it.
+light e f
+> ACK is on in almost every segment.
+light b
+> RST breaks the connection at once, for example when nobody listens at that port.
+light d
+> TCP has no extra messages for control, no special packets. It just switches on one of these bits in a normal header.
+light a b c d e f @extra
+light b @switches
+> URG and PSH are almost never used. PSH says: give this to the program now, don't wait for more. URG says: look at the urgent pointer.
+light a c @almost
+light c @program
+light a @URG#2
+> And with SYN, the sequence number has a special meaning: it's the very first number of the sender.
+light e @SYN
+note e "my first number" "good" @first
+
+# router_architecture/3 board | The four parts of a router
+box cp .5 .1 900 120 | routing processor | makes the table, in milliseconds {"kind":"warn"}
+box i1 .13 .45 330 100 | input port
+box i2 .13 .65 330 100 | input port
+box i3 .13 .85 330 100 | input port
+box f .5 .65 420 380 | switching fabric {"kind":"accent"}
+box o1 .87 .45 330 100 | output port
+box o2 .87 .65 330 100 | output port
+box o3 .87 .85 330 100 | output port
+> Packets come in on the left, and go out on the right.
+light i1 i2 i3 o1 o2 o3
+> The fabric in the middle brings each one to its door, in nanoseconds.
+light f
+arrow i1 f
+arrow i2 f
+arrow i3 f
+arrow f o1 +0.5
+arrow f o2 +0.5
+arrow f o3 +0.5
+> Above it, the routing processor works out the table, and gives a copy to every input port.
+light cp
+light cp i1 i2 i3 @copy
+> This upper part is software, for example RIP, and it also manages the router. Everything below is hardware, and it's a million times faster.
+light cp @software
+light i1 i2 i3 f o1 o2 o3 @hardware
+
+# router_architecture/5 board | What happens at an input port
+box a .14 .35 380 150 | the line ends here | bits come in
+box b .5 .35 380 150 | the link layer | bits become a frame
+box c .86 .35 400 150 | look up the way | and stand in the queue {"kind":"accent"}
+box t .86 .85 460 110 | a copy of the table {"kind":"warn"}
+> First, the physical layer reads the bits.
+light a
+> Then the link layer, for example Ethernet, takes the frame.
+light b
+arrow a b
+> Then comes the main job: find the output port in the table.
+light c
+arrow b c
+> The port has a copy of its own. So it doesn't have to ask anybody, and stays fast.
+light c t
+arrow t c
+> This is called match plus action. First find the line that matches, and then do what it says.
+light t @match
+light c @action
+> And it must work at line speed: as fast as the bits come in. If the fabric is slower, the datagrams have to wait here, in a queue.
+light a b c @speed
+send a b "bits" @bits
+light c @queue
+
+# longest_prefix_matching/1 board | The longest one wins
+set {"area":[130,180,1660,620]}
+box q .5 .05 1300 96 | 11001000 00010111 00011000 10101010 {"kind":"accent"}
+box a .4 .32 1120 96 | 11001000 00010111 00010***
+box b .4 .57 1120 96 | 11001000 00010111 00011000
+box c .4 .82 1120 96 | 11001000 00010111 00011***
+box a2 .88 .32 260 96 | link 0
+box b2 .88 .57 260 96 | link 1
+box c2 .88 .82 260 96 | link 2
+> A datagram comes to this address. Which line of the table fits?
+light q
+> The first one does not: it wants 00010, but here we have 00011.
+light q a a2
+> The third one fits: 21 bits are the same.
+light q c c2
+> But the second one fits, too, and it even has 24 bits. The longest prefix wins: link 1.
+light q b b2
+
+# ip_fragmentation/0 network | Cut on the way, put together at the end
+node a laptop 0 .5 | sender
+node r router .36 .5 | router
+node q router .68 .5 | router
+node b server 1 .5 | receiver
+link a r | MTU 4500
+link r q | MTU 1500
+link q b | MTU 4500
+> The sender has a datagram of 4000 bytes. The first link can carry it.
+send a r "4000 bytes"
+> The next one cannot: 1500 is the most. So the router cuts it into three.
+note r "too big!" "bad"
+send r q "1500" +0.6
+send r q "1500" {"kind":"second"} +1
+send r q "1040" {"kind":"warn"} +1.4
+> The next link could carry more. But the pieces stay pieces: no router puts them together.
+send q b "1500"
+send q b "1500" {"kind":"second"} +0.4
+send q b "1040" {"kind":"warn"} +0.8
+> Only the receiver does.
+note b "4000 again" "good"
+
+# ip_fragmentation/2 board | One datagram, three fragments
+box o .5 .06 1300 110 | length 4000 | 20 bytes header + 3980 bytes data {"kind":"accent"}
+box a .17 .5 480 130 | length 1500 | bytes 0 to 1479
+box b .5 .5 480 130 | length 1500 | bytes 1480 to 2959
+box c .83 .5 480 130 | length 1040 | bytes 2960 to 3979
+box a2 .17 .88 480 120 | offset 0 | more follow: 1
+box b2 .5 .88 480 120 | offset 185 | more follow: 1
+box c2 .83 .88 480 120 | offset 370 | more follow: 0 {"kind":"good"}
+> The data is cut into pieces of 1480 bytes, because every fragment needs its own header of 20.
+arrow o a
+arrow o b +0.2
+arrow o c +0.4
+light a b c
+> The offset says where a piece belongs. It counts in steps of 8 bytes: 1480 / 8 = 185.
+light a2 b2 c2
+light b b2 @counts
+note b "1480 / 8 = 185" "good" @1480
+> And one bit says if more pieces follow. Only the last one has a 0.
+light c2
+
+# ip_subnetting/2 network | Cut the wires, count the islands
+node r router .5 .45 | router
+node a laptop 0 .05 | 223.1.1.1
+node b laptop 0 .85 | 223.1.1.2
+node s switch .22 .45 | switch
+node c laptop 1 .05 | 223.1.2.1
+node d laptop 1 .85 | 223.1.2.2
+node t switch .78 .45 | switch
+link a s
+link b s
+link s r
+link c t
+link d t
+link t r
+> How many subnets does this network have?
+light a b c d
+> Take the router away in your mind: cut the wires where they enter it.
+light
+cut s r
+cut t r
+> Two islands are left. In each one, the addresses start with the same three numbers.
+light a b s a-s b-s
+> So there are two subnets: 223.1.1.0/24, and 223.1.2.0/24.
+light
+light a b s a-s b-s @223.1.1.0/24
+note s "223.1.1.0/24" "good" @223.1.1.0/24
+light c d t c-t d-t @223.1.2.0/24
+note t "223.1.2.0/24" "good" @223.1.2.0/24
+
+# ip_subnetting/4 board | Any length you like
+header {"high":120,"y":300}
+row | subnet part: 23 | host part: 9
+> In 200.23.16.0/23, the number 23 says how many bits belong to the subnet.
+field "subnet part" "200.23.16.0/23"
+field "subnet part" "11001000 00010111 0001000" @number
+> 9 bits are left for the hosts. That makes 512 addresses.
+field "host part" "2^9 = 512 addresses"
+> An organization with 400 hosts fits in well. A /24 has only 256, and a /16 has far too many.
+field "host part" "/23: 400 of 512 are used"
+field "host part" "/24: 256, not enough" @/24
+field "host part" "/16: 65,536, far too many" @/16
+> This way of writing has a name: CIDR, classless interdomain routing. The form is a.b.c.d/x, and x is the number of bits in the subnet part.
+field "subnet part" "CIDR: Classless InterDomain Routing" @CIDR
+field "subnet part" "a.b.c.d/x" @form
+light "subnet part" @subnet
+
+# ip_subnetting/6 network | Eight customers, one route
+node a cloud 0 0 | 200.23.16.0/23
+node b cloud 0 .5 | 200.23.18.0/23
+node c cloud 0 1 | 200.23.30.0/23
+node i cloud .52 .5 | the ISP
+node n cloud 1 .5 | Internet
+link a i
+link b i
+link c i
+link i n
+> The ISP has given a block to each of its 8 customers. Here are three of them.
+light a b c
+> Must the whole Internet know 8 routes? No.
+send a i "my addresses"
+send b i "my addresses" {"kind":"second"}
+send c i "my addresses" {"kind":"warn"}
+> All blocks begin with the same 20 bits. So the ISP says only one sentence: all of these, to me.
+send i n "send me 200.23.16.0/20"
+> One line in every table, and not eight. That is route aggregation.
+note n "1 route" "good"
+
+# ipv6/1 board | The IPv6 header
+header {"high":86,"y":176}
+row | version: 4 | priority: 8 | flow label: 20
+row | payload length: 16 | next header: 8 | hop limit: 8
+row | source address (128 bits): 32
+row | destination address (128 bits): 32
+row | data: 32
+> The header is simple: there are fewer fields than in IPv4.
+light version priority "flow label"
+> Next header says who gets the data, like the protocol field in IPv4.
+light "next header"
+> The hop limit is the old time to live, with a better name.
+light "hop limit"
+> And the addresses have 128 bits: enough for everything that we will ever build.
+light "source address (128 bits)" "destination address (128 bits)"
+> Two fields help with quality. Priority says which packets are more important. The flow label marks packets that belong together, for example one phone call. But what exactly a flow is, nobody has really defined.
+light priority "flow label" @quality
+light priority @Priority
+field "flow label" "the same flow = the same number" @marks
+light "flow label" "source address (128 bits)" @call
+field "flow label" "flow: not well defined" @defined
+> How many addresses are that? 3.4 times 10 to the 38. That's 340 trillion trillion trillion. You could give one to every grain of sand.
+field "source address (128 bits)" "2^128 = 3.4 x 10^38" @3.4
+field "destination address (128 bits)" "340 trillion trillion trillion" @340
+light "source address (128 bits)" "destination address (128 bits)" @every
+
+# generalized_forwarding/2 network | If this, then do that
+node a laptop 0 .15 | 1.2.0.1
+node s switch .4 .15 | switch
+node b server 1 .15 | 3.4.5.6
+link a s
+link s b
+> This switch has three rules. A star fits everything.
+table s "rules" ["from","to","action"] [["1.2.*.*","3.4.5.*","drop"],["*","3.4.*.*","port 2"],["10.1.2.3","*","controller"]]
+> A packet comes from 1.2.0.1, and wants to go to 3.4.5.6.
+send a s "1.2.0.1 to 3.4.5.6"
+> Rule 2 fits. But rule 1 fits, too, and it has the higher priority.
+mark s 0
+> So the packet is thrown away. This switch is a firewall now.
+drop s "dropped"
+> Look at the last rule, too. Whatever 10.1.2.3 sends goes to the controller first, and it decides. So a rule can block, forward, or ask.
+mark s 2 @last
+note s "I ask the controller" "warn" @controller
+light s @ask
+
+# distance_vector/1 network | Ask the neighbours
+node u router 0 .5 | u
+node v router .42 0 | v
+node x router .42 .5 | x
+node w router .42 1 | w
+node z router 1 .5 | z
+link u v | 2
+link u x | 1
+link u w | 5
+link v z | 5
+link x z | 3
+link w z | 3
+> u wants to go to z. It does not know the way, so it asks its neighbours: how far is it from you?
+send v u "z: 5" {"kind":"ack"}
+send x u "z: 3" {"kind":"ack"} +0.3
+send w u "z: 3" {"kind":"ack"} +0.6
+> u adds the way to each neighbour: 2 + 5 = 7, 1 + 3 = 4, and 5 + 3 = 8.
+note v "2 + 5 = 7"
+note x "1 + 3 = 4" "good" +0.3
+note w "5 + 3 = 8" +0.6
+> 4 is the smallest one. So the best way goes over x.
+light u x z u-x x-z
+> And there's a gift for free: the neighbour with the smallest sum is also the next hop. So u writes into its forwarding table: to z, go over x.
+light x @neighbour
+note x "the next hop" "good" @hop
+light u x u-x @writes
+send u z "packet" {"via":["u","x","z"]} @table
+
+# distance_vector/5 network | Three routers tell each other
+node x router .1 .9 | x
+node y router .5 .05 | y
+node z router .9 .9 | z
+link x y | 2
+link y z | 1
+link x z | 7
+> At the start, everybody knows only its own links. For x: y is 2 away, and z is 7 away.
+note x "x 0, y 2, z 7"
+note z "x 7, y 1, z 0" +0.3
+> Then y sends its vector to both neighbours.
+send y x "y: x 2, z 1" {"kind":"ack"}
+send y z "y: x 2, z 1" {"kind":"ack"} +0.3
+> x calculates: 2 to y, and 1 from there to z. That is 3, and 3 is better than 7.
+light x y z x-y y-z
+note x "x 0, y 2, z 3" "good"
+> In the same way, z learns that x is only 3 away. Now nothing changes any more.
+note z "x 3, y 1, z 0" "good"
+
+# intra_as_routing/1 network | Two levels of routing
+node a router 0 .1 | router
+node b router 0 .9 | router
+node g router .3 .5 | gateway
+node h router .7 .5 | gateway
+node c router 1 .1 | router
+node d router 1 .9 | router
+link a b
+link a g
+link b g
+link g h | between ASes: BGP
+link h c
+link h d
+link c d
+> On the left is one AS, for example a university. Inside, its routers use one protocol, like OSPF.
+light a b g a-b a-g b-g
+send a b "OSPF" @Inside
+send b g "OSPF" @routers
+send g a "OSPF" @protocol
+> On the right is another AS. It may use a different one. Nobody else has to care.
+light c d h h-c h-d c-d
+send h c "RIP" @different
+send c d "RIP" @one
+send d h "RIP" @else
+> The gateways connect the two. Between the ASes, everybody speaks BGP.
+light g h g-h
+send g h "BGP" @BGP
+> These regions are also called domains. All the routers inside one AS must speak the same protocol, or they wouldn't understand each other.
+light a b g a-b a-g b-g @domains
+note a "OSPF" "good" @same
+note b "OSPF" "good" @same+0.3
+note g "OSPF" "good" @same+0.6
+> And the gateways have two jobs. They stand at the edge, with a link to the other AS. So they speak the language of their own AS, and also BGP.
+light g h g-h @gateways
+light g h g-h a b c d @AS
+note g "OSPF + BGP" "warn" @own
+note h "RIP + BGP" "warn" @own+0.4
+send h g "BGP" {"kind":"ack"} @BGP
+
+# rip_ospf/4 network | A neighbour falls silent
+node a router 0 .5 | A
+node b router .35 .5 | B
+node c router .7 .5 | C
+node d cloud 1 .5 | network w
+link a b
+link b c
+link c d
+> RIP routers send their table to the neighbours every 30 seconds.
+send c b "my table" {"kind":"ack"}
+send b a "my table" {"kind":"ack"} +0.6
+> Then the link between B and C breaks. B hears nothing any more.
+cut b c
+> After 180 seconds of silence, B declares C dead, and all routes over C, too.
+note b "C is dead" "bad"
+> B tells its neighbours. In RIP, 16 hops means infinity: there is no way.
+send b a "w: 16" {"kind":"bad"}
+> They change their tables, and tell their own neighbours, too. So the bad news runs through the whole network.
+note a "w: 16" "bad" @tables
+light a b a-b @neighbours
+light a b c d @whole
+> And RIP uses the poisoned reverse, so that two routers don't play ping-pong with a route. Infinity is 16, because the longest way that RIP allows is 15 hops.
+send a b "w: 16" {"kind":"bad"} @poisoned
+light a b a-b @ping-pong
+note b "15 = the longest" "warn" @longest
+
+# rip_ospf/10 network | Areas around a backbone
+node b1 router .34 .2 | backbone
+node b2 router .66 .2 | backbone
+node r1 router .2 .62 | area border
+node r2 router .8 .62 | area border
+node a1 router 0 1 | area 1
+node a2 router .38 1 | area 1
+node c1 router .62 1 | area 2
+node c2 router 1 1 | area 2
+link b1 b2
+link b1 r1
+link b2 r2
+link r1 a1
+link r1 a2
+link a1 a2
+link r2 c1
+link r2 c2
+link c1 c2
+> Inside an area, the routers tell each other everything about their links.
+light a1 a2 r1 r1-a1 r1-a2 a1-a2
+> The border router sums it up in a few words, and tells the backbone.
+light r1 b1 r1-b1
+send r1 b1 "area 1, in short" {"kind":"ack"}
+> The backbone carries this to the other areas.
+light b1 b2 r2 b1-b2 b2-r2
+send b1 r2 "area 1, in short" {"kind":"ack"}
+> So a small change in area 1 does not keep all the other routers busy.
+light
+## board | Four kinds of routers
+box n .24 .06 640 110 | internal router | knows its own area {"hidden":true}
+box b .76 .06 640 110 | area border router | sums up its area {"hidden":true,"kind":"accent"}
+box k .24 .48 640 110 | backbone router | only inside the backbone {"hidden":true,"kind":"good"}
+box g .76 .48 640 110 | boundary router | the door to other ASes {"hidden":true,"kind":"warn"}
+> So there are four kinds of routers. An internal router knows only its own area in detail. An area border router stands between its area and the backbone.
+show n @internal
+light n @detail
+show b @border
+light b @between
+> A backbone router works only in the backbone. And a boundary router is the door to the outside: it's connected to other ASes.
+show k @backbone
+light k @only
+show g @boundary
+light g @door
+> It's like a company: the workers talk in their own office, the bosses meet on the top floor, and one person speaks with the world outside.
+light n @workers
+light b k @bosses
+light g @person
+
+# bgp/3 network | A hot potato
+node s laptop .05 .1 | in your AS
+node r router .3 .5 | router
+node e1 router .62 .1 | exit 1
+node e2 router .62 .9 | exit 2
+node d server 1 .5 | far away
+link s r
+link r e1 | cost 1
+link r e2 | cost 8
+link e1 d
+link e2 d
+> There are two exits out of this AS. Both lead to the destination.
+light e1 e2
+> Inside the own network, exit 1 costs 1, and exit 2 costs 8.
+light r e1 r-e1
+> So the packet leaves at the nearest door, even if the way behind it is longer.
+light
+note e1 "the nearest"
+send s d "hot potato" +0.4
+> Like a hot potato: get rid of it as fast as you can. But first of all comes policy: what the owner prefers.
+send s d "another one" +0.4
+note r "policy first" +3.4
+## table | Which way wins?
+columns | the question | why?
+cells 1 | local preference | the owner likes this one: policy
+cells 2 | shortest AS-PATH | through the fewest networks
+cells 3 | closest NEXT-HOP | the hot potato
+cells 4 | more rules | until only one is left
+> Often a router knows several ways to the same goal. Then it asks four questions, one after the other. The first is the local preference: which one does the owner like?
+light 1 @several
+row 1 @preference
+mark 1 2 good @owner
+> If two are still equal, the shortest AS-PATH wins: the way through the fewest networks.
+row 2 @shortest
+light 2 @fewest
+> Third comes the closest NEXT-HOP. That's the hot potato: out by the nearest door.
+row 3 @closest
+mark 3 3 warn @potato
+> And if it's still a draw, there are a few more rules, until exactly one way is left.
+row 4 @rules
+mark 4 3 good @one
+
+# bgp/5 network | What you don't tell, nobody uses
+node b cloud .1 .2 | provider B
+node c cloud .9 .2 | provider C
+node x cloud .5 .95 | X
+link b x
+link c x
+link b c
+> X pays two providers, so that it stays online when one of them fails.
+light b c x b-x c-x
+> There would be a way from B to C, right through X. But X would only have costs from that.
+light b x c
+send b c "traffic for C" {"kind":"bad","via":["b","x","c"]}
+> So X simply does not tell B that it knows a way to C.
+light
+note x "I say nothing" "good"
+> B never hears of this way, and uses its own link.
+send b c "traffic for C"
+> There are names for this. B and C are provider networks, and X is a customer. And because X hangs on two of them, we say: X is dual-homed.
+light b c b-c @provider
+note b "provider" @provider
+note c "provider" @provider+0.3
+note x "customer" "warn" @customer
+light x b-x c-x @two
+note x "dual-homed" "good" @dual-homed
+> So in BGP, silence is a tool. What you announce decides which traffic comes to you.
+light x @silence
+send b x "for X: welcome" {"kind":"ack"} @comes
+
+# link_layer_services/1 network | Three links, three protocols
+node a laptop 0 .5 | sender
+node r router .36 .5 | router
+node q router .7 .5 | router
+node b phone 1 .5 | receiver
+link a r | Ethernet
+link r q | frame relay
+link q b | WiFi
+> The datagram is like a tourist: taxi, plane, train.
+light a-r r-q q-b
+> On the first link, it sits in an Ethernet frame.
+light a-r
+send a r "[Eth: datagram]"
+> The router takes it out, and puts it into a new frame for the next link.
+light r-q
+send r q "[FR: datagram]" {"kind":"second"}
+> And once more. The datagram inside stays the same.
+light q-b
+send q b "[WiFi: datagram]" {"kind":"warn"}
+> Each of these protocols has its own services. WiFi sends a lost frame again, for example. Ethernet doesn't do that.
+light a-r r-q q-b @Each
+note b "sends it again" "good" @lost
+note a "doesn't" "warn" @Ethernet
+
+# link_layer_services/5 board | From one adaptor to the other
+box a .18 .12 460 110 | network layer | gives a datagram
+box b .18 .55 460 140 | sending adaptor | packs it into a frame {"kind":"accent"}
+box c .82 .55 460 140 | receiving adaptor | looks for errors {"kind":"accent"}
+box d .82 .12 460 110 | network layer | gets the datagram
+> The network layer hands a datagram to the adaptor.
+arrow a b
+light a b
+> The adaptor packs it into a frame. It adds bits for the error check, and also for reliable delivery and flow control.
+light b
+note b "+ check bits" "good" @bits
+> The frame goes over the link.
+light b c
+send b c "frame"
+arrow b c +0.8
+> The other adaptor checks it, unpacks it, and passes only the datagram up.
+light c d
+arrow c d
+note b ""
+
+# aloha/7 board | In danger for two frame times
+set {"area":[150,210,1620,520]}
+box me .5 .5 420 110 | my frame {"kind":"accent"}
+box a .3 .1 420 110 | started before mine {"hidden":true,"kind":"bad"}
+box b .7 .9 420 110 | started after mine {"hidden":true,"kind":"bad"}
+> Now we throw the slots away. This is pure ALOHA, and it's even simpler: nobody needs the same clock. A frame comes, and you send it at once.
+note me "no slots!" "warn" @throw
+note me "no common clock!" "warn" @clock
+note me "at once!" "good" @once
+> But that's more dangerous. Look: my frame starts now, at the time t0.
+note me "starts at t0" @t0
+light me
+> Somebody else began a little earlier. The end of that frame hits the start of mine.
+note me ""
+show a
+light me a
+> And somebody who begins a little later hits its end.
+show b
+light me b
+> So nobody else may start from t0 minus 1 up to t0 plus 1. Those are two frame times. With slots, it is only one.
+light @nobody
+note me "t0 - 1 … t0 + 1" "warn" @minus
+light a me b @two
+
+# mac_and_arp/0 board | 48 bits, written with 12 digits
+set {"area":[150,220,1620,520]}
+box a .1 .2 210 120 | 1A
+box b .26 .2 210 120 | 2F
+box c .42 .2 210 120 | BB
+box d .58 .2 210 120 | 76
+box e .74 .2 210 120 | 09
+box f .9 .2 210 120 | AD
+box m .26 .75 760 110 | who built the adapter {"kind":"accent"}
+box n .74 .75 760 110 | its number at that company {"kind":"good"}
+> A MAC address has six pairs. Every pair stands for 8 bits: 48 bits together.
+light a b c d e f
+> The first half belongs to the company that built the adapter.
+light a b c m
+> The second half is counted by the company itself. So no address exists twice.
+light d e f n
+> These pairs are hexadecimal digits, so base 16. Each digit stands for 4 bits. Two digits are 8 bits, and 12 digits are 48.
+light a @pairs
+light a b c d e f @12
+> The address is burned into the memory chip of the card, the ROM. Sometimes you can also change it with software.
+light m n @burned
+note m "burned into the ROM" "warn" @ROM
+note n "software can change it" @software
+## board | Two addresses, two jobs
+box i .25 .12 760 120 | IP address: 32 bits | layer 3, the network layer {"kind":"accent"}
+box m .75 .12 760 120 | MAC address: 48 bits | layer 2, the link layer {"kind":"good"}
+box i2 .25 .5 760 110 | brings it through the whole Internet {"hidden":true}
+box m2 .75 .5 760 110 | brings it to the next card, here {"hidden":true}
+box n .5 .82 1300 90 | MAC = LAN = physical = Ethernet address {"kind":"warn","hidden":true}
+> Why two addresses? The IP address has 32 bits. Layer 3 uses it to forward a datagram through the whole Internet.
+light i @32
+show i2 @forward
+light i i2 @Internet
+> The MAC address works only locally. It brings a frame from one card to another card in the same network.
+light m @MAC
+show m2 @frame
+light m m2 @same
+> And don't be confused, it has many names: MAC address, LAN address, physical address or Ethernet address.
+show n @names
+light n @physical
+
+# routing_to_another_subnet/2 network | The frame ends at the router
+node a laptop 0 .1 | A
+node r router .5 .1 | router R
+node b laptop 1 .1 | B
+link a r
+link r b
+> The frame reaches R. Its address was R's MAC address, so R opens it.
+send a r "to MAC of R"
+> The frame is thrown away. What is left is the datagram, for 222.222.222.222.
+note r "the frame is gone"
+note r "up to IP: for B" @What
+light b r-b @222.222.222.222
+> R looks into its table, and finds the interface on the right.
+light
+table r "R's table" ["to","interface"] [["111.111.111.0/24","left"],["222.222.222.0/24","right"]]
+mark r 1 +0.6
+
+# routing_to_another_subnet/3 network | A new frame for the last link
+node a laptop 0 .5 | A
+node r router .5 .5 | router R
+node b laptop 1 .5 | B
+link a r
+link r b
+> R packs the datagram into a new frame. This one is addressed to B's MAC address.
+note r "new frame"
+send r b "to MAC of B" +0.6
+> The IP addresses never changed: from A, to B.
+note b "IP: from A to B" "good"
+> So IP says where it goes in the end, and MAC says where it goes next.
+light a r b a-r r-b
+
+# ethernet/1 bus | The bus: one cable for all
+set {"stations":[["A",0],["B",0.3],["C",0.62],["D",1]],"cross":5}
+> Until the middle of the 1990s, all computers hung on one cable: the bus. What A sends goes past everybody.
+talk A 4 +0.3
+> When C sends at the same time, the two signals destroy each other. So all of them are in the same collision domain.
+talk C 4
+note C "collision!" "bad" +1.2
+## network | The star: a cable for each one
+node a laptop .05 0 | A
+node b laptop .35 0 | B
+node c laptop .65 0 | C
+node d laptop .95 0 | D
+node s switch .5 1 | switch
+link a s
+link b s
+link c s
+link d s
+> Today, everybody has a cable of its own, to a switch in the middle.
+light a-s b-s c-s d-s s
+> Each cable runs its own Ethernet, separate from the others. So A can send to B while C sends to D. Nothing collides.
+light
+send a b "to B"
+send c d "to D" {"kind":"second"}
+
+# switches/7 network | Flood once, then never again
+node s switch .5 .5 | switch
+node a laptop 0 .1 | A
+node b laptop 0 .9 | B
+node c laptop 1 .1 | A'
+node d laptop 1 .9 | B'
+link a s | 1
+link b s | 2
+link c s | 4
+link d s | 5
+> A sends a frame to A'. The switch does not know where A' is.
+send a s "to A'"
+> So it sends the frame out of all other doors. That is flooding.
+broadcast s "to A'" {"except":"a","kind":"warn"}
+> A' answers. Now the switch knows: A' is behind door 4.
+send c s "to A" {"kind":"ack"}
+note s "A': door 4" "good" +1
+> And A is behind door 1. So the answer takes only this one way.
+send s a "to A" {"kind":"ack"}
+
+# switches/9 network | Switches behind switches
+node s4 switch .5 0 | S4
+node s1 switch .15 .5 | S1
+node s2 switch .5 .5 | S2
+node s3 switch .85 .5 | S3
+node a laptop 0 1 | A
+node b laptop .3 1 | B
+node d laptop .5 1 | D
+node g laptop .7 1 | G
+node h laptop 1 1 | H
+link s4 s1
+link s4 s2
+link s4 s3
+link a s1
+link b s1
+link d s2
+link g s3
+link h s3
+> A wants to send to G. The two are on different switches.
+light a g
+> For S1, everything behind S4 is just one door. So the frame goes up,
+light
+send a s4 "to G"
+> and S4 has learned that G is behind S3.
+send s4 g "to G"
+> How did S1 know that? Nobody has told the switches anything. Each one has learned only by watching, exactly as if there were only one switch.
+light s1 @S1
+light s1 s2 s3 s4 @watching
+
+# mpls/1 board | A small label between two headers
+header {"high":110,"y":210}
+row | link header: 6 | MPLS header: 8 | IP header: 8 | data: 10
+> Why all this? Looking up an IP address is slow, because you must find the best prefix. A label has a fixed length, so you find it at once. The idea comes from virtual circuits.
+light "IP header" @address
+light "MPLS header" @label
+light "MPLS header" "IP header" @virtual
+> The MPLS header sits between the link header and the IP header. The IP packet inside keeps its IP address.
+field "MPLS header" "4 bytes" @MPLS
+light "IP header" @inside
+## board | Inside the label
+header {"high":120,"y":300}
+row | label: 20 | Exp: 3 | S: 1 | TTL: 8
+> The label has 20 bits. It is a short number that a router can look up at once.
+field label "20 bits" @20
+light label @number
+field label "20 bits: look me up!" @look
+> Then come 3 bits that were reserved for experiments. So they're called Exp.
+field Exp "3 bits, experimental" @experiments
+> S marks the last label, when there are several of them.
+light S
+> And the TTL counts the hops, as in IP.
+light TTL
+
+# mpls/5 network | IP: the destination decides
+node r6 router 0 0 | R6
+node r5 router 0 1 | R5
+node r4 router .3 .5 | R4
+node r2 router .62 .1 | R2
+node r3 router .62 .9 | R3
+node a cloud 1 .5 | A
+link r6 r4
+link r5 r4
+link r4 r2
+link r4 r3
+link r2 a
+link r3 a
+> Traffic for A comes from R5 and from R6. Both meet at R4.
+send r6 r4 "to A"
+send r5 r4 "to A" {"kind":"second"}
+> R4 looks only at the destination. So both take the same way, over R2.
+send r4 a "to A" {"via":["r4","r2","a"]}
+send r4 a "to A" {"via":["r4","r2","a"],"kind":"second"} +0.5
+> The way over R3 is free, but nobody uses it.
+light r3 r4-r3 r3-a
+> It gets worse: R2 can be completely full. All the traffic for A still takes this way.
+note r2 "full!" "bad" @full
+send r4 a "to A" {"via":["r4","r2","a"]} @still
+light r3 @way
+
+# mpls/6 network | MPLS: the way is chosen at the start
+node r6 router 0 0 | R6
+node r5 router 0 1 | R5
+node r4 router .3 .5 | R4
+node r2 router .62 .1 | R2
+node r3 router .62 .9 | R3
+node a cloud 1 .5 | A
+link r6 r4
+link r5 r4
+link r4 r2
+link r4 r3
+link r2 a
+link r3 a
+> With MPLS, R4 can give different labels: one for traffic from R6, and one for traffic from R5.
+send r6 r4 "to A"
+send r5 r4 "to A" {"kind":"second"}
+note r4 "label 8 or 10?" +0.8
+> The label decides the way. So both ways are used.
+note r4 ""
+send r4 a "8: to A" {"via":["r4","r2","a"]}
+send r4 a "10: to A" {"via":["r4","r3","a"],"kind":"second"} +0.2
+> And when a link breaks, there is already a second way ready.
+cut r4 r2
+send r4 a "to A" {"via":["r4","r3","a"]} +0.8
+
+# mpls/16 network | Push, swap, pop
+node h laptop 0 .5 | sender
+node a router .25 .5 | first LER
+node b router .5 .5 | LSR
+node c router .75 .5 | last LER
+node s server 1 .5 | receiver
+link h a
+link a b
+link b c
+link c s
+> Up to the edge of the provider's network, this is normal IP.
+send h a "IP packet"
+> The first router is the ingress LER. That means label edge router. It puts a label on the packet: push.
+note a "push 24"
+send a b "24 | IP packet" +0.6
+> The next one only looks at the label, and changes it: swap.
+note b "swap 24 to 15"
+send b c "15 | IP packet" {"kind":"second"} +0.6
+> The last one is the egress LER. It takes the label off: pop. From here on, it is normal IP again.
+note c "pop"
+send c s "IP packet" +0.6
+
+# day_in_the_life/2 network | Step 1: who am I?
+node l laptop 0 .5 | laptop
+node s switch .25 .5 | switch
+node r router .5 .5 | router + DHCP
+node d server .78 0 | DNS server
+node g server 1 .85 | google.com
+link l s
+link s r
+link r d
+link r g
+> The laptop has just been switched on. It has no address, and knows nobody.
+light l
+> So it makes a DHCP request. It goes into UDP, then into IP, and then into an Ethernet frame. And this frame is for everybody: its address has only F's.
+note l "DHCP" @request
+note l "[UDP: DHCP]" @UDP
+note l "[IP: UDP: DHCP]" @IP
+note l "[Eth: IP: UDP: DHCP]" @Ethernet
+note l "to FFFFFFFFFFFF" "warn" @everybody
+> So it shouts to all: is there a DHCP server? The router hears it, and unpacks it again: Ethernet, IP, UDP, and at last DHCP.
+note l ""
+light @shouts
+send l r "DHCP: anybody?" {"time":0.75} @shouts
+note r "[Eth: IP: UDP: DHCP]" @unpacks
+note r "DHCP" "good" @last
+> The router answers: your address, my address, and the address of the DNS server.
+note r ""
+send r l "68.80.2.101" {"kind":"ack","time":0.75}
+note l "now I have an address" "good" +1.8
+
+# day_in_the_life/4 network | Step 2: where is the door?
+node l laptop 0 .5 | laptop
+node s switch .25 .5 | switch
+node r router .5 .5 | router
+node d server .78 0 | DNS server
+node g server 1 .85 | google.com
+link l s
+link s r
+link r d
+link r g
+> Before HTTP, the laptop needs the IP address of Google. So it makes a DNS question, and packs it into UDP, IP and Ethernet.
+note l "DNS question" @DNS
+note l "[Eth: IP: UDP: DNS]" @UDP
+> But who gets this frame? It must go to the router first, and the laptop doesn't know its MAC address yet.
+note l "MAC of the router?" "warn" @router
+> It asks all: who has this IP address? That is ARP.
+note l ""
+send l r "ARP: who has 68.80.2.1?" {"time":0.75}
+> The router answers with its MAC address.
+send r l "ARP: I do" {"kind":"ack","time":0.75}
+
+# day_in_the_life/5 network | Step 3: what is the address of Google?
+node l laptop 0 .5 | laptop
+node s switch .25 .5 | switch
+node r router .5 .5 | router
+node d server .78 0 | DNS server
+node g server 1 .85 | google.com
+link l s
+link s r
+link r d
+link r g
+> Now the DNS question can go out: first through the switch to the router, and then into the network of Comcast.
+send l r "google.com?" {"time":0.9} @question
+send r d "google.com?" {"time":1.1} @Comcast
+> The routers there know the way from their tables. And who has made those tables? RIP, OSPF, IS-IS and BGP. So all of chapter 5 has helped, too.
+light r d r-d @routers
+note r "RIP, OSPF, IS-IS, BGP" "good" @RIP
+> And back comes an IP address.
+light
+note r ""
+send d l "64.233.169.105" {"kind":"ack","time":0.75}
+
+# day_in_the_life/6 network | Step 4: open a connection
+node l laptop 0 .5 | laptop
+node s switch .25 .5 | switch
+node r router .5 .5 | router
+node d server .78 0 | DNS server
+node g server 1 .85 | google.com
+link l s
+link s r
+link r d
+link r g
+> The laptop opens a socket, and wants a TCP connection to the web server. That's far away, in another network. First: SYN,
+send l g "SYN" {"time":0.75}
+> SYN ACK,
+send g l "SYN ACK" {"kind":"ack","time":0.75}
+> and ACK. Now the road is ready.
+send l g "ACK" {"time":0.75}
+
+# day_in_the_life/7 network | Step 5: the page
+node l laptop 0 .5 | laptop
+node s switch .25 .5 | switch
+node r router .5 .5 | router
+node d server .78 0 | DNS server
+node g server 1 .85 | google.com
+link l s
+link s r
+link r d
+link r g
+> And only now, the HTTP request goes into the TCP socket: please give me the page.
+note l "HTTP → TCP → IP → Eth" @HTTP
+send l g "GET /" {"time":0.75} @please
+> The server sends it. And at last, you see the page.
+note l ""
+send g l "200 OK, the page" {"kind":"ack","time":0.75}
+> You have clicked once, and DHCP, ARP, DNS, TCP and HTTP have worked for you.
+note d "DNS" +1.6
+note g "TCP, HTTP" +2.2
+note l "DHCP, ARP" +1
+light l s r d g

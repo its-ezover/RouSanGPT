@@ -1,0 +1,135 @@
+{
+ "topic": "Two cables between two switches: spanning tree",
+ "video_title": "Two cables between two switches: spanning tree",
+ "aliases": [
+  "spanning tree",
+  "stp",
+  "switching loop",
+  "broadcast storm",
+  "root bridge",
+  "blocked port",
+  "portfast",
+  "orange light packet tracer",
+  "redundant link",
+  "802.1D"
+ ],
+ "chapter": 3,
+ "course": "Computer Networks Lab",
+ "map_id": "packet_tracer_stp",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "A second cable, just to be safe",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "If one breaks, the other one is still there",
+    "But a frame has no counter"
+   ],
+   "narration": "Two switches are connected with one cable. If it breaks, half of the building is offline. So you put in a second one. That is a good idea, and a dangerous one. Because now there is a circle, and a frame of Ethernet has no TTL. An IP packet that goes round in a circle dies after some time. A frame never does."
+  },
+  {
+   "title": "The storm",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "A broadcast goes out of every port",
+    "It comes back, and goes out again"
+   ],
+   "narration": "One computer sends an ARP question, so a broadcast. The first switch sends it out of all other ports, so through both cables. The second switch gets it two times, and sends each of them back through the other cable. And so on, without an end. After a second, millions of frames are on the way, and nobody can work any more. That is a broadcast storm."
+  },
+  {
+   "title": "One cable must wait",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The switches choose one root",
+    "Everyone keeps the shortest way to it, the rest is blocked"
+   ],
+   "narration": "Switches solve this by themselves, with the spanning tree protocol. They choose one of them as the root. Every other switch keeps only its shortest way to the root. All other cables stay plugged in, but one port is blocked. In Packet Tracer, you see it: one light stays orange. If the first cable breaks, this port opens, and everything goes on."
+  },
+  {
+   "title": "Who is the root?",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The smallest number wins: priority, then MAC address",
+    "You decide it, not chance"
+   ],
+   "narration": "Each switch has a number: first a priority, normally 32768, and then its MAC address. The smallest one becomes the root. If you don't touch the priority, the MAC address decides, so probably the oldest switch in the building. That is a bad choice. So you name the root yourself, the switch in the middle. Then look with show spanning-tree.",
+   "code": [
+    "| S1(config)#spanning-tree vlan 1 root primary",
+    "| S1(config)#end",
+    "| S1#show spanning-tree"
+   ]
+  },
+  {
+   "title": "Why is it orange for so long?",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "A port listens and learns first: about 30 seconds",
+    "For PCs: portfast"
+   ],
+   "narration": "You connect a PC, and for about half a minute, the light is orange and nothing works. The switch isn't broken. It listens first if there is another switch behind this port, for 15 seconds, and then it learns addresses for another 15. For a port with a PC, that isn't necessary. With portfast, it is green at once. But never use it between two switches, because that is exactly where a circle can begin.",
+   "code": [
+    "| S1(config)#interface f0/1",
+    "| S1(config-if)#spanning-tree portfast"
+   ]
+  },
+  {
+   "title": "In the lab, step by step",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "You make a circle, and watch how it is broken"
+   ],
+   "narration": "What you should see: exactly one port is blocked, and it is never on the root. After you delete the cable, some pings are lost, and then it goes on. For the report, draw the picture two times, before and after, and write who the root is.",
+   "steps": [
+    "Connect two switches with two cables, and put one PC on each side.",
+    "Wait until the lights have changed. Which port stays orange?",
+    "Look with show spanning-tree on both switches. Which one says \"This bridge is the root\"?",
+    "Start a long ping, and delete the green cable. Count the lost pings.",
+    "Make the other switch the root, and look again which port is blocked now."
+   ]
+  },
+  {
+   "title": "Summary: spanning tree",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Two ways between switches make a circle.",
+    "Without protection, a broadcast runs forever.",
+    "The switches choose a root, and block one port.",
+    "30 seconds of orange are normal."
+   ],
+   "narration": "A blocked port is not broken. It waits for its day."
+  }
+ ],
+ "pause_question": {
+  "question": "Two switches are connected with two cables, and everything works. One light is orange. Your friend says: this cable is broken, take it out. What do you say?",
+  "answer": "Leave it in. The port is blocked by spanning tree, so that no circle comes into being. If the other cable breaks, it takes over."
+ }
+}

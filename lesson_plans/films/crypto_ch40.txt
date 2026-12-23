@@ -1,0 +1,289 @@
+# openssl_hash/0 terminal | A toolbox in your terminal
+> OpenSSL is the most used crypto toolbox in the world. Many web servers use it for https.
+type "openssl version" @toolbox
+out "OpenSSL 3.0.13 30 Jan 2024" @web
+> On Linux, it's already there. On Windows, install Git for Windows, and open the program Git Bash.
+light 2 @Linux
+note 2 "Windows: Git Bash" "warn" @Windows
+> A command always looks like this: the word openssl, then what you want, and then the file.
+type "openssl dgst -sha256 letter.txt" @word
+note 3 "openssl + what + file" "good" @file
+> First, we make a small letter. We use it in all the examples.
+type "echo “Meet me at the library at 5.” > letter.txt" @make
+type "cat letter.txt" @use
+out "Meet me at the library at 5." @examples
+mark 6 good @examples
+
+# openssl_hash/3 board | Is my download complete?
+box p .22 .1 560 110 | the web page | SHA-256: 8062a49e… {"kind":"accent"}
+box f .78 .1 560 110 | your file | SHA-256: 8062a49e… {"kind":"accent"}
+box s .5 .42 700 100 | the same: it arrived complete {"kind":"good","hidden":true}
+box a .22 .76 560 110 | attacker on the page | new file, new hash {"kind":"bad","hidden":true}
+box w .78 .76 560 110 | the same again … | and still a false file {"kind":"bad","hidden":true}
+> Many web pages show the hash of a file, next to the download. Make the hash of your file, and compare the two.
+light p @pages
+light f @your
+light p f @compare
+> If they are the same, then the file has arrived complete, and nothing was changed on the way.
+show s @same
+arrow p s "" @same
+arrow f s "" @same
+light s @complete
+> But think about this. If an attacker controls the web page, he changes the file, and also the hash.
+show a @attacker
+light a @hash
+> Then both are the same again, and you have a false file.
+show w @both
+arrow a w "" @both
+light w @false
+> So a hash alone protects you from errors, but not from him. For that, you need a signature.
+light s @errors
+light a @him
+note a "a signature helps" "good" @signature
+
+# openssl_aes/2 terminal | The way back
+> To open the file again, take the same command, and add minus d. In and out change their places.
+type "openssl enc -d -aes-256-cbc -pbkdf2 -in letter.enc -out back.txt" @same
+note 1 "-d = decrypt" "good" @d
+> Use exactly the same cipher and the same options. The file doesn't tell you how it was made.
+light 1 @exactly
+note 1 "same options" "warn" @options
+> With the right password, there's the letter again.
+type "cat back.txt" @right
+out "Meet me at the library at 5." @letter
+mark 3 good @again
+> With a wrong password, you see: bad decrypt. OpenSSL notices that the padding at the end is wrong.
+type "openssl enc -d -aes-256-cbc -pbkdf2 -in letter.enc" @wrong
+out "bad decrypt" @bad
+mark 5 bad @padding
+
+# openssl_aes/3 board | What is still missing
+box e .22 .12 560 110 | letter.enc | nobody can read it {"kind":"good"}
+box c .78 .12 560 110 | somebody changes one byte {"kind":"bad","hidden":true}
+box w .78 .46 560 110 | wrong text, and no warning {"kind":"bad","hidden":true}
+box g .22 .46 560 110 | AES-GCM, or + HMAC | notices it at once {"kind":"accent","hidden":true}
+box p .5 .8 1000 100 | for your own files: GPG does all of that {"kind":"good","hidden":true}
+> This way keeps the secret. But it has no tag. So what happens if somebody changes one byte of the file?
+light e @secret
+show c @changes
+arrow e c "" @changes
+light c @byte
+> You may get a wrong text back, and nobody warns you.
+show w @wrong
+arrow c w "" @wrong
+light w @warns
+> That's why real programs use AES-GCM, or they put an HMAC on top.
+show g @real
+light g @HMAC
+> The command enc can't do GCM. So for your files, take a tool like GPG. Here, you only see how the parts work.
+light e @command
+show p @GPG
+light p @GPG
+
+# openssl_rsa/1 terminal | All the letters from the lecture
+> Let's look into the private key. There are all the letters from the lecture.
+type "openssl pkey -in private.pem -text -noout" @look
+out "Private-Key: (2048 bit, 2 primes)" @letters
+> The modulus is n. The public exponent is e, and it's almost always 65537.
+out "modulus:         00:c4:9e:11:7b: …" @modulus
+note 3 "n" "good" @n
+out "publicExponent:  65537 (0x10001)" @exponent
+note 4 "e" "good" @65537
+> The private exponent is d. And the two primes are p and q.
+out "privateExponent: 1b:07:5a: …" @private
+note 5 "d: secret!" "bad" @d
+out "prime1:          00:f3:52: …" @primes
+note 6 "p: secret!" "bad" @p
+out "prime2:          00:ce:d8: …" @primes+0.3
+note 7 "q: secret!" "bad" @q
+> In the public key, only n and e are left.
+light 3 @n
+light 4 @e
+> Everything depends on this: nobody can find p and q from n.
+light 6 @nobody
+light 7 @q
+light 3 @n
+
+# openssl_rsa/2 terminal | Only small things fit
+> Somebody wants to send you a secret. He encrypts with your public key.
+type "openssl pkeyutl -encrypt -pubin -inkey public.pem -in letter.txt -out letter.rsa" @encrypts
+> Only your private key opens it again.
+type "openssl pkeyutl -decrypt -inkey private.pem -in letter.rsa" @private
+out "Meet me at the library at 5." @opens
+mark 3 good @again
+> The result always has 256 bytes, because that's 2048 bits.
+type "wc -c letter.rsa" @result
+out "256 letter.rsa" @256
+note 5 "2048 / 8" "good" @2048
+> Now try a file with 300 bytes. You get an error: data too large for key size.
+type "openssl pkeyutl -encrypt -pubin -inkey public.pem -in big.txt -out big.rsa" @300
+out "Error: data too large for key size" @error
+mark 7 bad @large
+> Because RSA only takes a number that's smaller than n. So in real life, it encrypts a short AES key, and AES does the rest.
+light 7 @smaller
+note 7 "RSA: the key. AES: the file" "good" @rest
+
+# openssl_rsa/4 terminal | Look at a real certificate
+> How do you know that a public key really belongs to your bank? The bank has a certificate.
+type "openssl s_client -connect bank.example:443 < /dev/null | openssl x509 -noout -subject -issuer -dates" @certificate
+> In it, there's its name. That's the subject.
+out "subject=CN = bank.example" @name
+note 2 "for whom?" "good" @subject
+> There's also who has signed it, the issuer. Your browser trusts this one.
+out "issuer=O = an authority" @signed
+note 3 "signed by whom?" "good" @trusts
+> And there are two dates. Before and after them, the certificate is worthless.
+out "notBefore= …" @dates
+out "notAfter=  …" @after
+note 5 "still valid?" "warn" @worthless
+> In a browser, click on the symbol left of the address. There, you see the same.
+light 2 @symbol
+light 3 @same
+
+# cryptool_practice/0 board | A playground for ciphers
+box c .5 .06 700 100 | CrypTool | free, made for students {"kind":"accent"}
+box o .22 .38 560 120 | CrypTool-Online | in the browser, nothing to install {"kind":"good","hidden":true}
+box t .78 .38 560 120 | CrypTool 2 | a program for Windows {"kind":"warn","hidden":true}
+grid s .59 .74 .125 0 180 90 | text cipher key result {"hidden":true}
+> CrypTool is a free collection of tools to play with ciphers. It's made for students like you.
+light c @free
+> The easiest way is CrypTool-Online. Open cryptool.org, and pick a cipher. It runs in your browser.
+show o @easiest
+arrow c o "" @easiest
+light o @browser
+> For Windows, there's also CrypTool 2. There, you connect small blocks.
+show t @Windows
+arrow c t "" @Windows
+light t @connect
+> A text, a cipher, a key, and out comes the result.
+show s1 @text
+show s2 @cipher
+arrow s1 s2 "" @cipher
+show s3 @key
+arrow s3 s2 "" @key
+show s4 @result
+light s1..s4 @result
+
+# cryptool_practice/2 table | Why Vigenere is harder
+columns the place | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10
+cells the key | a | p | p | l | e | a | p | p | l | e
+cells group | 1 | 2 | 3 | 4 | 5 | 1 | 2 | 3 | 4 | 5
+> Encrypt the same text with Vigenere, and look at the letter counts again. The high towers are gone.
+light 1 @Vigenere
+calc "E becomes a different letter each time" "warn" @gone
+> But the key repeats. Here, it has 5 letters.
+row 1 @repeats
+calc "" @5
+> So the letters 1, 6, 11 and so on are all moved by the same amount.
+row 2 @letters
+mark 2 2 warn @1
+mark 2 7 warn @6
+> First, you find the length of the key. Then you have 5 small Caesar ciphers, and you break one after the other.
+calc "1. how long is the key?" "good" @length
+calc "2. break 5 small Caesar ciphers" "good" @break
+> CrypTool shows you both steps.
+light 1 @both
+light 2 @steps
+
+# cryptool_practice/4 table | RSA on paper, and then in the tool
+columns what | the number
+cells p and q | 7 and 11
+cells n = p · q | 77
+cells φ(n) = 6 · 10 | 60
+cells e | 17
+cells d: 17 · 53 = 901 = 15 · 60 + 1 | 53
+cells lock the 8: 8^17 mod 77 | 57
+cells open it: 57^53 mod 77 | 8
+> Take RSA with small primes, first on paper. p is 7, and q is 11. So n is 77.
+row 1 @7
+row 2 @77
+> Phi of n is 6 times 10, so 60. For e, take 17.
+row 3 @60
+row 4 @17
+> Then d is 53, because 17 times 53 is 901. And that's 1 more than 15 times 60.
+cell 5 2 @53
+cell 5 1 @901
+> Now lock the number 8. You get 57.
+row 6 @8
+mark 6 2 warn @57
+> Open the 57, and the 8 is back.
+row 7 @Open
+mark 7 2 good @back
+> And only now, let CrypTool check it.
+calc "first with a pencil, then with the tool" "good" @check
+
+# gpg_practice/0 board | All the pieces together
+box g .5 .06 700 100 | GPG | the free version of PGP {"kind":"accent"}
+box a .17 .36 480 110 | RSA, elliptic curves | for the keys {"hidden":true}
+box b .5 .36 480 110 | AES | for the message {"hidden":true}
+box c .83 .36 480 110 | a hash | for the signature {"hidden":true}
+box l .17 .74 480 100 | Linux | it's there already {"hidden":true,"kind":"good"}
+box w .5 .74 480 100 | Windows | Gpg4win {"hidden":true,"kind":"good"}
+box m .83 .74 480 100 | macOS | GPG Suite {"hidden":true,"kind":"good"}
+> GPG is the free version of PGP. It puts together everything that you know from the lecture.
+light g @free
+> RSA or elliptic curves for the keys, AES for the message, and a hash for the signature.
+show a @RSA
+arrow g a "" @RSA
+show b @AES
+arrow g b "" @AES
+show c @hash
+arrow g c "" @hash
+light a b c @signature
+> On Linux, it's almost always there. For Windows, there's Gpg4win, and for macOS, GPG Suite.
+show l @Linux
+show w @Windows
+show m @macOS
+> Now Sara and Omar write to each other. Do it with a friend, or play both yourself.
+light g @friend
+
+# gpg_practice/1 terminal | Your own two keys
+> The first command makes your keys. It asks some questions, and the normal answers are good.
+type "gpg --full-generate-key" @makes
+out "What keylen do you want? (3072)" @questions
+out "Key is valid for? (0) 1y" @normal
+> Then it wants your name, and your e-mail address.
+out "Real name: Sara" @name
+out "Email address: sara@example.com" @address
+> And you choose a password. It protects your private key if somebody steals your computer.
+out "Passphrase: ••••••••" @password
+note 6 "protects the private key" "good" @protects
+> The second command shows your keys.
+type "gpg --list-keys" @second
+out "pub   rsa3072 2026-12-22 [SC] [expires: 2027-12-22]" @shows
+out "uid   Sara <sara@example.com>" @keys
+mark 9 good @keys
+
+# python_crypto/1 terminal | Compare it in the right way
+set {"title":"Python","prompt":">>>"}
+> For an HMAC, Python needs three things: the key, the message, and the hash function.
+type "import hmac, hashlib" @Python
+type "tag = hmac.new(b“falafel”, b“Pay Omar 100”, hashlib.sha256).hexdigest()" @key
+type "tag" @message
+out "'38df268e804d6f3121119dcad221f015…'" @hash
+> How do you check a tag? Not with two equal signs. They stop at the first letter that's different.
+type "tag == received" @equal
+mark 5 bad @stop
+note 5 "stops early" "bad" @different
+> An attacker can measure this time. So he finds the right tag, letter by letter.
+note 5 "0.1 µs longer: letter 1 is right!" "bad" @measure
+> The function compare digest always takes the same time.
+type "hmac.compare_digest(tag, received)" @compare
+out "True" @same
+mark 6 good @same
+
+# python_crypto/2 terminal | The wrong chance, and the right one
+set {"title":"Python","prompt":">>>"}
+> A key must be random. Python has two modules for this, and only one of them is right.
+light @two
+type "import random" @modules
+type "import secrets" @one
+> The module random is for games. Whoever has seen enough of its numbers can calculate the next ones.
+note 1 "only for games!" "bad" @games
+mark 1 bad @calculate
+> The module secrets takes its numbers from the operating system, and nobody can guess them.
+note 2 "for keys" "good" @operating
+mark 2 good @guess
+> For AES with 256 bits, take 32 bytes.
+type "key = secrets.token_bytes(32)" @AES
+note 3 "32 × 8 = 256 bits" "good" @32

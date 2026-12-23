@@ -1,0 +1,134 @@
+{
+ "topic": "Race conditions: between the look and the step",
+ "video_title": "Race conditions: between the look and the step",
+ "aliases": [
+  "race condition",
+  "TOCTOU",
+  "time of check time of use",
+  "dirty cow",
+  "symbolic link attack",
+  "atomic operation",
+  "sticky symlinks"
+ ],
+ "chapter": 3,
+ "course": "Information Security Lab",
+ "map_id": "race_conditions",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "Two at the same time",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "100 on the account",
+    "Two machines, both pay out 100"
+   ],
+   "narration": "Sara and her brother share an account with 100 on it. Both stand at a machine, in the same second. Both machines look: 100 is there. Both pay out 100. Then both write: 0. The bank has lost 100, and each step was correct. Only the order was wrong. This is a race condition: the result depends on who is faster."
+  },
+  {
+   "title": "First look, then do",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Check: may he write this file?",
+    "Use: open it and write",
+    "In between, the world can change"
+   ],
+   "narration": "In security, it often looks like this. A program with high rights checks first: may this user write this file? Then it opens the file and writes. Between these two steps is a small gap, maybe a thousandth of a second. If the file changes in this moment, the check was for one thing, and the writing happens to another one. This is called time of check to time of use."
+  },
+  {
+   "title": "A file that becomes another file",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "A link points to a file",
+    "It can be turned in a moment"
+   ],
+   "narration": "How can a file change so quickly? With a symbolic link. That is a sign that points to another file. During the check, the sign points to a harmless file of the user. A moment later, he turns it, and it points to a file of the system. The program sees the same name and writes into it, with its high rights. The attacker needs luck, but he can try it a thousand times in a minute."
+  },
+  {
+   "title": "Close the gap",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Do both in one step",
+    "Open first, then check what you opened"
+   ],
+   "narration": "The best repair is to have no gap at all. An atomic operation does both in one step, and nobody can get in between. A bank uses a transaction for that. For files, there are special flags: create it only if it doesn't exist yet, and don't follow a link. Or you open the file first, and check then what you really have in your hand.",
+   "code": [
+    "| fd = open(name, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, 0600);"
+   ]
+  },
+  {
+   "title": "Help from the system",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Give the high rights back first",
+    "Linux protects links in /tmp"
+   ],
+   "narration": "Even better, the program gives its high rights back before it touches a file of the user. Then the check isn't needed at all, because the system checks. Linux also has a protection for folders like /tmp, where everybody may write: it doesn't follow a link that belongs to somebody else. In the lab, you see that the attack works only when this is turned off.",
+   "code": [
+    "$ sysctl fs.protected_symlinks",
+    "| fs.protected_symlinks = 1"
+   ]
+  },
+  {
+   "title": "In the lab, step by step",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Make the gap large first, then repair it"
+   ],
+   "narration": "What you should see: with the long pause, it works every time. Without it, only by luck, because the gap is so short. That is typical for these mistakes: a test can pass a thousand times, and the hole is still there. And look at protected_symlinks. Modern Linux has it turned on, so the lab must turn it off. Don't forget to turn it on again.",
+   "steps": [
+    "Read the program of the exercise. Which line checks, and which line opens the file?",
+    "Put a sleep of ten seconds between the two lines, only for the experiment.",
+    "In a second terminal, change something during the ten seconds, and watch what happens.",
+    "Take the sleep out again. Why does it only work sometimes now?",
+    "Give the high rights back before the file is opened, and try again."
+   ],
+   "code": [
+    "$ sysctl fs.protected_symlinks",
+    "| fs.protected_symlinks = 1"
+   ]
+  },
+  {
+   "title": "Summary: Race conditions",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The result depends on who is faster.",
+    "Between the check and the use, something can change.",
+    "Do both in one step, and give high rights back early."
+   ],
+   "narration": "Such mistakes are hard to find, because everything looks right when you test it alone."
+  }
+ ],
+ "pause_question": {
+  "question": "A program checks a file and opens it a moment later. Why is a second check no real solution?",
+  "answer": "There is still a gap after the second check. It gets harder for the attacker, but not impossible. Check and use have to be one step."
+ }
+}

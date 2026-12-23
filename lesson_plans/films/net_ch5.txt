@@ -1,0 +1,1538 @@
+# control_plane_intro/0 network | Two jobs of the network layer
+node h laptop 0 .5 | you
+node a router .25 .5 | router 1
+node b router .5 .12 | router 2
+node c router .5 .92 | router 3
+node d router .75 .5 | router 4
+node s server 1 .5 | server
+link h a
+link a b
+link a c
+link b d
+link c d
+link d s
+> The network layer has two jobs. The first one is forwarding: a packet comes into a router, and leaves through the right door.
+light a @forwarding
+send h b "packet" {"via":["h","a","b"]} @packet
+note a "which door?" "warn" @right
+> That's the data plane. It's like one crossing on your way: left, or right?
+note a "data plane" "good" @data
+light a a-b a-c @crossing
+> The second job is routing: choose the whole way, from the source to the destination.
+note a "" @second
+light h a b d s h-a a-b b-d d-s @whole
+> That's the control plane. It's like the map on your phone, and this chapter is about it.
+note b "control plane" "good" @control
+send h s "packet" {"via":["h","a","b","d","s"],"time":0.7} @map
+> Who works out these ways? There are two answers. The traditional one: every router thinks for itself, like with OSPF and RIP.
+note b "" @Who
+light a b c d @traditional
+note a "I think" @thinks
+note b "I think" @thinks+0.2
+note c "I think" @thinks+0.4
+note d "I think" @thinks+0.6
+> The other one: a single controller thinks for all of them. We say, the control is logically centralized. That's SDN, software defined networking.
+note a "" @other
+note b "one for all" "good" @single
+note c "" @single
+note d "" @single
+light b @centralized
+light a b c d @SDN
+## board | What comes in this chapter
+box a .5 .03 1100 100 | the routing algorithms | link state, distance vector {"kind":"accent"}
+box o .24 .3 640 100 | inside one network | RIP, OSPF {"hidden":true}
+box b .76 .3 640 100 | between the networks | BGP, briefly {"hidden":true}
+box s .24 .57 640 100 | SDN | OpenFlow, ODL, ONOS, briefly {"hidden":true}
+box i .76 .57 640 100 | ICMP, SNMP | not covered in class {"kind":"warn","hidden":true}
+> First you learn the two routing algorithms: link state and distance vector.
+light a @learn
+note a "how do routers find the way?" "accent" @algorithms
+> Then you see them at work: OSPF inside a network, and BGP between the networks.
+note a "" @Then
+show o @inside
+light o @inside
+show b @between
+light b @between
+> SDN comes briefly, too. ICMP and SNMP stand last. Your slides say "not covered" there, but a short look doesn't hurt.
+show s @SDN
+light s @briefly
+show i @ICMP
+light i @covered
+
+# routing_algorithms/0 network | What is a good path?
+node a laptop 0 .5 | you
+node r1 router .3 .1 | router 1
+node r2 router .7 .1 | router 2
+node r3 router .5 .5 | router 3
+node r4 router .3 .92 | router 4
+node r5 router .7 .92 | router 5
+node s server 1 .5 | server
+link a r1
+link r1 r2
+link r2 s
+link a r3
+link r3 s
+link a r4
+link r4 r5
+link r5 s
+> Your packet wants to go to a server in another country. There are dozens of routers, and many possible ways. Who chooses?
+light a s @packet
+note r3 "this way?" "warn" @ways
+note r1 "or this way?" "warn" @ways+0.4
+note r4 "or this way?" "warn" @ways+0.8
+> A routing protocol does. Its goal: find good paths, from the sending host to the receiving host, through all these routers.
+note r3 "" @routing
+note r1 "" @routing
+note r4 "" @routing
+light a @sending
+light a s @receiving
+light r1 r2 r3 r4 r5 @routers
+> And what's a path? Simply the list of routers that the packet visits, one after the other.
+light a r1 r2 s a-r1 r1-r2 r2-s @path
+send a s "packet" {"via":["a","r1","r2","s"]} @visits
+note r1 "1st" @visits+0.8
+note r2 "2nd" @visits+1.8
+> What does good mean? The least cost, or the fastest, or the least congested. It's like your way home: cheap, quick, or without a traffic jam.
+light @good
+note r2 "" @good
+note r3 "least cost" "good" @least
+note r1 "fastest" "good" @fastest
+note r4 "least congested" "good" @congested
+light r3 a-r3 r3-s @cheap
+light r1 r2 a-r1 r1-r2 r2-s @quick
+light r4 r5 a-r4 r4-r5 r5-s @jam
+> The network is huge, and it changes all the time. That's why routing is one of the top 10 challenges of networking.
+light @huge
+cut r3 s @changes
+note r3 "oops!" "bad" @changes
+send a s "packet" {"via":["a","r4","r5","s"]} @challenges
+
+# routing_algorithms/2 board | What does a link cost?
+box c .5 .03 900 110 | c(w, z) = 5 | the cost of the link from w to z {"kind":"accent"}
+box a .17 .36 480 110 | always 1 | the fewest hops win {"hidden":true}
+box b .5 .36 480 110 | 1 / bandwidth | fast links are cheap {"hidden":true}
+box d .83 .36 480 110 | by congestion | busy links are expensive {"hidden":true}
+box k .5 .74 1100 110 | cost = k1 · bandwidth + k2 · delay | a mix of two things {"kind":"warn","hidden":true}
+> Every link has a cost. We write it with a small c: c of w and z is 5, so this link costs 5.
+light c @cost
+note c "the price of this road" "good" @5
+> But 5 what? The owner of the network decides. If every link simply costs 1, the way with the fewest routers wins.
+note c "" @owner
+show a @1
+light a @fewest
+> Or the cost depends on the bandwidth: the faster the link, the cheaper it is. Or on congestion: a busy link gets expensive.
+show b @bandwidth
+light b @cheaper
+show d @congestion
+light d @expensive
+> You can also mix two things. Your slides have an example with bandwidth and delay. k1 and k2 say how important each one is.
+show k @mix
+light k @bandwidth
+note k "k1, k2: how important?" "accent" @important
+## table | The cost of a whole path
+columns the link | its cost
+cells (u, v) | 2
+cells (v, x) | 2
+cells (x, y) | 1
+cells (y, z) | 2
+> And a whole path? Just add up its links, like the taxi, the bus and the train on one trip.
+row 1 @links
+row 2 @taxi
+row 3 @bus
+row 4 @train
+calc "2 + 2 + 1 + 2 = 7" @trip
+> So the key question is: which path from u to z has the least cost? An algorithm that finds it is called a routing algorithm.
+light 1 @question
+calc "is there a cheaper one than 7?" "warn" @least
+light 4 @algorithm
+calc "a routing algorithm finds it" "good" @routing
+
+# routing_algorithms/3 network | Who knows the map?
+node a router 0 .5 | A
+node b router .36 .12 | B
+node c router .36 .92 | C
+node d router .7 .5 | D
+node e router 1 .5 | E
+link a b | 2
+link a c | 4
+link b d | 3
+link c d | 1
+link d e | 2
+> There are two big questions about a routing algorithm. The first one: what does a router know?
+light a @router
+note a "my view?" "warn" @know
+> Global means: every router has the complete map, with every link and every cost. These are the link state algorithms, LS for short.
+note a "the whole map" "good" @complete
+light a b c d e a-b a-c b-d c-d d-e @every
+note e "the whole map" "good" @cost
+note d "link state" "good" @state
+> Decentralized means: nobody has the map. A router only knows its own neighbours, and what the links to them cost.
+note d "" @Decentralized
+note e "" @Decentralized
+note a "B: 2, C: 4" "warn" @own
+light a b c a-b a-c @neighbours
+> So they work step by step: calculate, tell the neighbours, calculate again. These are the distance vector algorithms, DV.
+send a b "my costs" @tell
+send a c "my costs" @tell
+send b a "mine" {"kind":"ack"} @again
+send c a "mine" {"kind":"ack"} @again
+note d "distance vector" "good" @distance
+## table | How fast do the ways change?
+columns the kind | how fast? | why does it change?
+cells static | slowly | often by hand
+cells dynamic | quickly | every few seconds, or a new cost
+> The second question: static or dynamic? Static routes change slowly. Often somebody types them in by hand.
+cell 1 1 @Static
+cell 1 2 @slowly
+cell 1 3 @hand
+> Dynamic routes change quickly. The routers send updates again and again, or as soon as a link gets a new cost.
+cell 2 1 @Dynamic
+cell 2 2 @quickly
+cell 2 3 @updates
+mark 2 3 good @link
+
+# dijkstra/0 network | Everybody gets the same map
+node a router .05 .5 | A
+node b router .35 .12 | B
+node c router .35 .92 | C
+node d router .68 .5 | D
+node e router 1 .5 | E
+link a b
+link a c
+link b d
+link c d
+link d e
+> How does a router get the whole map? Every router tells all the others about its own links. That's a link state broadcast.
+light a @router
+note a "my links" @own
+broadcast a "A's links" @broadcast
+send b d "A's links" @broadcast+1.3
+send d e "A's links" @broadcast+2.5
+> When everybody has done that, all of them know the same: all links, and all costs.
+note a "the map" "good" @all
+note b "the map" "good" @all+0.2
+note c "the map" "good" @all+0.4
+note d "the map" "good" @all+0.6
+note e "the map" "good" @all+0.8
+light a-b a-c b-d c-d d-e @links
+light a b c d e @costs
+> Now each router calculates alone, with Dijkstra's algorithm: the cheapest ways from itself, the source, to all the others. That gives its forwarding table.
+light a @alone
+note a "I'm the source" "good" @source
+light a b c d e a-b a-c b-d d-e @others
+note a "my table" "good" @table
+> It works in rounds. After 1 round, it knows the best way to 1 router. After 5 rounds, to 5 routers.
+light a b a-b @1
+note a "k rounds: k ways" "warn" @1#2
+light a b c d e a-b a-c b-d d-e @5
+## table | Four signs that you need
+columns sign | what it means | good to know
+cells c(x, y) | cost of the link from x to y | ∞ = no direct link
+cells D(v) | cheapest cost to v, so far | can still get smaller
+cells p(v) | the router just before v | shows the way back
+cells N' | routers that are finished | they never change again
+> You need four signs. A small c is the cost of one link. If two routers have no direct link, it is infinity.
+cell 1 1 @c
+cell 1 2 @cost
+cell 1 3 @infinity
+> A big D is the cost of the whole way to v, the best one so far. It can still get better.
+cell 2 1 @D
+cell 2 2 @whole
+cell 2 3 @better
+> p is the predecessor: the router just before v. It's like asking: which bus did you come with?
+cell 3 1 @p
+cell 3 2 @before
+cell 3 3 @bus
+> And N prime is the list of the finished routers. Their cheapest way is known for sure.
+cell 4 1 @prime
+cell 4 2 @finished
+cell 4 3 @sure
+mark 4 1 good @sure
+
+# dijkstra/3 table | Follow one column
+columns step | N' | v | w | x | y | z
+cells 0 | u | 2,u | 5,u | 1,u | ∞ | ∞
+cells 1 | ux | 2,u | 4,x |  | 2,x | ∞
+cells 2 | uxy | 2,u | 3,y |  |  | 4,y
+cells 3 | uxyv |  | 3,y |  |  | 4,y
+cells 4 | uxyvw |  |  |  |  | 4,y
+cells 5 | uxyvwz |  |  |  |  | 
+> This is the table from your slides. Look at N prime first: in every step, exactly one more router is finished.
+row 1 @slides
+row 2 @prime
+row 3 @prime+0.6
+row 4 @step
+row 5 @step+0.6
+row 6 @finished
+> After step 1, v and y both cost 2. That's a tie. The slides take y first, and we took v. Both are right, and the result is the same.
+light 2 @step
+mark 2 3 warn @v
+mark 2 6 warn @y
+light 3 @first
+calc "a tie: take the one you like" "good" @right
+> Now follow the column of w. It begins with 5, from u. Over x it's only 4. And over y, it's 3.
+calc "" @Now
+mark 1 4 bad @5
+mark 2 4 warn @4
+mark 3 4 good @3
+calc "w: 5,u → 4,x → 3,y" @3
+> z begins with infinity, because nobody knows a way. Then it gets 4, from y, and that stays.
+mark 1 7 bad @infinity
+mark 3 7 good @4
+calc "z: ∞ → 4,y" @stays
+> A finished router has no more numbers. Its cell stays empty, and so the table gets thinner from step to step.
+light 4 @finished
+light 5 @empty
+light 6 @thinner
+
+# dijkstra/5 network | The big example of your slides
+node u router .05 .55 | u
+node x router .47 .1 | x
+node w router .33 .55 | w
+node v router .47 1 | v
+node y router .66 .55 | y
+node z router 1 .55 | z
+link u w | 3
+link u x | 5
+link u v | 7
+link x w | 4
+link x y | 7
+link x z | 9
+link w v | 3
+link w y | 8
+link v y | 4
+link y z | 2
+> A new graph, and bigger numbers. We start at u again: w costs 3, x costs 5, and v costs 7.
+light u @start
+note w "3, u" @3
+note x "5, u" @5
+note v "7, u" @7
+> w is the cheapest, so it's finished. Over w, v costs only 3 + 3 = 6. And we find y: 3 + 8 = 11.
+light u w u-w @cheapest
+note v "6, w" "good" @6
+note y "11, w" @11
+> Next comes x with 5. It finds z: 5 + 9 = 14. For y, it would be 5 + 7 = 12, and that's worse than 11.
+light u w x u-w u-x @x
+note z "14, x" @14
+note y "11 stays" "warn" @worse
+> Then v with 6: now y costs 6 + 4 = 10. And y brings z down to 10 + 2 = 12.
+light u w x v u-w u-x w-v @v
+note y "10, v" "good" @10
+light u w x v y u-w u-x w-v v-y @y#2
+note z "12, y" "good" @12
+light u w x v y z u-w u-x w-v v-y y-z @12+0.8
+## table | The same as a table
+columns step | N' | v | w | x | y | z
+cells 0 | u | 7,u | 3,u | 5,u | ∞ | ∞
+cells 1 | uw | 6,w |  | 5,u | 11,w | ∞
+cells 2 | uwx | 6,w |  |  | 11,w | 14,x
+cells 3 | uwxv |  |  |  | 10,v | 14,x
+cells 4 | uwxvy |  |  |  |  | 12,y
+cells 5 | uwxvyz |  |  |  |  | 
+> On paper, it looks like this. In each line, you mark the smallest number. That router joins N prime in the next line.
+row 1 @paper
+mark 1 4 good @smallest
+row 2 @router
+mark 2 5 good @router+0.6
+row 3 @joins
+mark 3 3 good @joins+0.6
+row 4 @prime
+mark 4 6 good @prime+0.6
+row 5 @next
+mark 5 7 good @next+0.5
+row 6 @next+0.8
+> Do you want the way to z? Read the letters backwards: z came from y, y from v, v from w, and w from u.
+light 5 @z
+light 4 @v
+light 2 @w
+light 1 @u
+calc "u → w → v → y → z   costs 12" "good" @u+0.4
+
+# dijkstra/6 network | A website where you can play
+node a router .2 .1 | A
+node c router .86 .16 | C
+node b router .52 .52 | B
+node e router .3 1 | E
+node d router .86 1 | D
+link a c | 1
+link a b | 2
+link a e | 5
+link b c | 4
+link b e | 3
+link e d | 1
+link c d | 2
+> Where can you practise? Your slides show a website. You draw points and lines, you type in the costs, and you choose the start.
+light a b c d e @points
+light a-c a-b a-e b-c b-e e-d c-d @lines
+note b "start" "good" @start
+> Here it's B. So B has 0, and all the others have infinity.
+note b "0" "good" @0
+note a "∞" @infinity
+note c "∞" @infinity
+note d "∞" @infinity
+note e "∞" @infinity
+> In round 2, B looks at its neighbours: A costs 2, C costs 4, and E costs 3.
+light b a c e a-b b-c b-e @neighbours
+note a "2, B" @2#2
+note c "4, B" @4
+note e "3, B" @3
+> A is the cheapest. Over A, C costs only 2 + 1 = 3. And E keeps its 3, because 2 + 5 is too much.
+light b a a-b @cheapest
+note c "3, A" "good" @3
+light b a c a-b a-c @3
+note e "3 stays" "warn" @much
+## table | The five rounds
+columns round | A | B | C | D | E
+cells 1 | ∞ | 0 | ∞ | ∞ | ∞
+cells 2 | 2,B |  | 4,B | ∞ | 3,B
+cells 3 |  |  | 3,A | ∞ | 3,B
+cells 4 |  |  |  | 5,C | 3,B
+cells 5 |  |  |  | 4,E | 
+> The website makes the table for you. First C finds D with 3 + 2 = 5. Then E finds a cheaper way: 3 + 1 = 4.
+row 1 @table
+row 2 @table+0.4
+row 3 @table+0.8
+row 4 @finds
+mark 4 5 warn @5
+row 5 @cheaper
+mark 5 5 good @4
+> So solve one on paper first, and then let the website check you. The website of your book has more exercises like this, and two other links on the slide lead to programs in Python.
+calc "paper first, then the website" "good" @paper
+light 5 @check
+calc "the book: gaia.cs.umass.edu" "warn" @book
+calc "github.com and programiz.com: Python" @Python
+
+# dijkstra/7 table | Dijkstra as a program
+columns the line | what it means
+cells distance[V] ← infinite | nobody knows a way yet
+cells previous[V] ← NULL | nobody comes before V
+cells add V to the queue Q | everybody waits in a line
+cells distance[S] ← 0 | S is the start
+cells U ← extract MIN from Q | the cheapest one goes first
+cells temp ← distance[U] + edge(U, V) | the way to V, over U
+cells temp < distance[V] ? | cheaper: keep it, and previous[V] ← U
+> Now as a program. It isn't Python yet, it's pseudocode: half program, half English. First, every point gets infinity, and no predecessor.
+calc "pseudocode: half program, half English" "warn" @pseudocode
+calc "" @First
+row 1 @infinity
+row 2 @predecessor
+> Everybody waits in a priority queue. That's like the emergency room: it's not the first one who goes in, but the most urgent. Here, the smallest number.
+row 3 @queue
+light 3 @emergency
+mark 3 1 warn @smallest
+> The start S gets 0. Your slide leaves S out of the queue, but put it in, too. Without it, the program has nobody to begin with.
+row 4 @start
+light 3 @queue
+note 3 "S, too!" "warn" @too
+> Then comes the loop, until the queue is empty: take out the cheapest one, U, and look at each neighbour V that isn't finished.
+row 5 @take
+light 5 @neighbour
+> Is the way over U cheaper than the old one? Then write it down, and remember that V comes after U. This step is called relaxing.
+row 6 @way
+row 7 @cheaper
+mark 7 2 good @write
+note 7 "relaxing" "warn" @relaxing
+> At the end, you get two lists: the distances, and the predecessors. From these, you make the tree and the forwarding table.
+light 1 @distances
+light 2 @predecessors
+calc "return distance[], previous[]" "good" @two
+
+# dijkstra/8 board | A graph in Python
+box g .5 .03 900 100 | class Graph | the map of the network {"kind":"accent"}
+box n .17 .36 500 110 | nodes | a set: u, v, w … {"hidden":true}
+box e .5 .36 500 110 | edges | the neighbours of each node {"hidden":true}
+box d .83 .36 500 110 | distances | the cost of each link {"hidden":true}
+box v .26 .74 640 110 | visited | node → its cheapest cost {"kind":"good","hidden":true}
+box p .74 .74 640 110 | path | node → where it came from {"kind":"good","hidden":true}
+> At the end of your slides, the same algorithm stands in real Python. A class called Graph keeps the map, in three parts.
+light g @algorithm
+note g "our map" "good" @map
+show n @three
+show e @three+0.3
+show d @three+0.6
+> The nodes, the neighbours of each node, and the cost of each link.
+note g "" @nodes
+light n @nodes
+light e @neighbours
+light d @cost
+> The function keeps two dictionaries. In visited stands the cheapest cost of each node. At the start, there's only the first node, with 0.
+show v @visited
+light v @cheapest
+note v "at the start: {u: 0}" "warn" @start
+> And in path, it remembers where each node came from. So path does the same job as p of v.
+note v "" @path
+show p @path
+light p @remembers
+## terminal | Let it run
+set {"title":"Python","prompt":">>>"}
+> Let's try it with our graph from before. Careful: if you copy the slide, it stops with an error! In one line, an s is missing.
+type "dijsktra(g, “u”)" @try
+out "AttributeError: 'Graph' object has no attribute 'distance'." @error
+out "Did you mean: 'distances'?" @error+0.4
+mark 2 bad @missing
+note 3 "add the s" "warn" @missing+0.4
+> So write distances, and give it each link in both directions. Then you get the costs that you know: w is 3, and z is 4.
+type "dijsktra(g, “u”)" @both
+out "({'u': 0, 'v': 2, 'x': 1, 'w': 3, 'y': 2, 'z': 4}," @costs
+out " {'v': 'u', 'x': 'u', 'w': 'y', 'y': 'x', 'z': 'y'})" @costs+0.4
+mark 5 good @3
+> And the second dictionary is the tree: z came from y, y came from x, and x from u.
+mark 6 good @tree
+
+# dijkstra/9 table | The graph as a square of numbers
+columns  | a | b | c | d | e | f | g
+cells a | 0 | 0 | 1 | 2 | 0 | 0 | 0
+cells b | 0 | 0 | 2 | 0 | 0 | 3 | 0
+cells c | 1 | 2 | 0 | 1 | 3 | 0 | 0
+cells d | 2 | 0 | 1 | 0 | 0 | 0 | 1
+cells e | 0 | 0 | 3 | 0 | 0 | 2 | 0
+cells f | 0 | 3 | 0 | 0 | 2 | 0 | 1
+cells g | 0 | 0 | 0 | 1 | 0 | 1 | 0
+> The second program on your slides keeps the map in a different way: as a square of numbers, a matrix. Every line is one router.
+row 1 @square
+row 2 @square+0.4
+row 3 @square+0.8
+row 4 @matrix
+row 5 @matrix+0.4
+row 6 @line
+row 7 @line+0.4
+> Read the line of a: to c it costs 1, and to d it costs 2. A zero means: no link.
+light 1 @line
+mark 1 4 good @1
+mark 1 5 good @2
+mark 1 2 bad @zero
+> This one is called edges. A second matrix, vertices, only says yes or no: a 1 where there's a link, and a 0 where there's none.
+calc "edges: the cost     vertices: 1 or 0" @edges
+mark 1 5 warn @1
+light 2 @none
+## terminal | And the answer
+set {"title":"dijkstra.py","prompt":"$"}
+> A small function always looks for the next one: not visited yet, and with the smallest distance. The main loop does the rest.
+type "python3 dijkstra.py" @function
+out "Distance of  a  from source vertex:  0" @smallest
+out "Distance of  b  from source vertex:  3" @smallest+0.4
+out "Distance of  c  from source vertex:  1" @main
+out "Distance of  d  from source vertex:  2" @main+0.4
+out "Distance of  e  from source vertex:  4" @rest
+out "Distance of  f  from source vertex:  4" @rest+0.4
+out "Distance of  g  from source vertex:  3" @rest+0.8
+> Check g by hand: first 2 to d, and then 1 more to g. That's 3. It's the same idea as before, only the map is written differently.
+light 5 @d
+mark 5 warn @d
+light 8 @more
+mark 8 good @3
+light 2 @map
+
+# distance_vector/0 network | Ask the next towns
+node u person 0 .55 | you
+node a cloud .33 .2 | town A
+node b cloud .56 .55 | town B
+node c cloud .33 1 | town C
+node s cloud 1 .55 | the sea
+link u a | 20
+link u b | 50
+link u c | 70
+link a s
+link b s
+link c s
+> And what if a router has no map at all? Then it asks its neighbours. Imagine that you want to drive to the sea.
+light u @map
+note u "no map!" "warn" @neighbours
+light u s @sea
+> You ask in every town next to you: how far is the sea from here? One says 100, one says 60, and one says 80.
+note u "" @ask
+light a b c @town
+send a u "100" {"kind":"ack"} @100
+send b u "60" {"kind":"ack"} @60
+send c u "80" {"kind":"ack"} @80
+> Now add your way to each town: 20 + 100 = 120, 50 + 60 = 110, and 70 + 80 = 150. So you drive over town B.
+light u u-a u-b u-c @add
+note a "120" @120
+note b "110" "good" @110
+note c "150" @150
+light u b s u-b b-s @drive
+## board | The Bellman-Ford equation
+box d .14 .18 330 110 | dx(y) | from x to y {"kind":"accent"}
+box m .39 .18 330 110 | = min over v | the smallest one {"hidden":true}
+box c .64 .18 330 110 | c(x, v) | to the neighbour v {"hidden":true}
+box e .88 .18 330 110 | + dv(y) | from v to y {"hidden":true}
+box p .5 .64 1200 110 | dynamic programming | a big problem from the answers to small ones {"kind":"good","hidden":true}
+> That's already the whole Bellman-Ford equation. On the left stands the cheapest cost from x to y.
+light d @cheapest
+note d "what I want" "accent" @left
+> It's the minimum over all neighbours v: the link to the neighbour, plus the way of the neighbour to y.
+note d "" @minimum
+show m @minimum
+light m @neighbours
+show c @link
+light c @link
+show e @plus
+light e @plus
+> Making the answer to a big problem out of the answers to smaller ones is called dynamic programming.
+light c e @big
+show p @smaller
+light p @dynamic
+
+# distance_vector/2 network | What a router keeps in its head
+node y router .1 .12 | y
+node x router .5 .12 | x
+node z router .9 .12 | z
+link y x | 2
+link x z | 7
+> At the start, nobody knows the true costs. So what does a router keep in its memory? Look at x: it keeps three things.
+light x @memory
+note x "3 things" "warn" @three
+> First, the cost of the link to each neighbour: 2 to y, and 7 to z.
+note x "" @First
+light x y x-y @2
+light x z x-z @7
+> Second, its own estimate for every router in the network. An estimate is just a good guess. All these numbers together are its distance vector, Dx.
+light x @own
+table x "Dx: my estimates" ["to","cost"] [["x","0"],["y","2"],["z","7"]] @estimate
+light x y z @network
+note x "distance vector" "good" @numbers
+> A vector sounds like math class, but it's only a list of numbers: one for each destination.
+mark x 0 @list
+mark x 1 @list+0.7
+mark x 2 @list+1.4
+> And third, the last vector that it got from each neighbour. So x also knows what y and z think.
+note x "" @third
+send y x "Dy" {"kind":"ack"} @got
+send z x "Dz" {"kind":"ack"} @got
+table y "Dy, from y" ["to","cost"] [["x","2"],["y","0"],["z","1"]] @knows
+table z "Dz, from z" ["to","cost"] [["x","7"],["y","1"],["z","0"]] @y
+
+# distance_vector/3 timeline | Tell your neighbours, again and again
+host router | y
+host router | x
+host router | another one
+> Now the key idea. From time to time, every router sends its vector to its neighbours. In RIP, that's every 30 seconds.
+light 0 @idea
+send "Dy = 2, 0, 1" {"from":0,"to":1} @sends
+note 0 "30 s" "warn" @30
+> x gets it, and calculates its own numbers again, with the Bellman-Ford equation. Is there a cheaper way now?
+light 1 @x
+note 1 "calculate …" "warn" @calculates
+note 1 "z: 2 + 1 = 3, not 7" "good" @cheaper
+> Yes! So its vector has changed, and x tells its own neighbours.
+gap 40 @changed
+send "Dx = 0, 2, 3" {"from":1,"to":0,"kind":"ack"} @tells
+send "Dx = 0, 2, 3" {"from":1,"to":2} @tells+0.4
+> They do the same, and so the news travels from router to router, like gossip in a small village.
+note 2 "I know it, too" "good" @news
+gap 40 @gossip
+send "Dy = 2, 0, 1" {"from":0,"to":1} @village
+> The estimates get better and better. Under normal conditions, they converge: they arrive at the real cheapest costs, and stay there.
+note 1 "still 3" "good" @better
+light 1 @converge
+note 0 "3" "good" @arrive
+note 2 "done" "good" @stay
+
+# distance_vector/4 board | Wait, calculate, tell
+box w .5 .06 640 110 | wait | for a new cost, or a message {"kind":"accent"}
+box c .82 .52 520 110 | calculate | all estimates, again {"hidden":true}
+box t .18 .52 520 110 | tell the neighbours | only if something changed {"hidden":true}
+> What does a router do all day? First, it waits. Two things can wake it up: a link of its own gets a new cost, or a neighbour sends a new vector.
+light w @waits
+note w "a link has a new cost" "warn" @link
+note w "or: a message" "warn" @vector
+> Then it calculates its estimates again.
+note w "" @Then
+show c @calculates
+arrow w c "" @calculates
+light c @estimates
+> Has something changed? Then it tells the neighbours. If not, it stays quiet, and goes back to waiting.
+show t @tells
+arrow c t "changed?" @changed
+light t @neighbours
+arrow t w "" @back
+light w @waiting
+## table | Three words for the exam
+columns the word | it means
+cells iterative | again and again, step by step
+cells asynchronous | nobody waits for the others
+cells distributed | everybody does a small part
+> There are three words for this. Iterative: it repeats, step by step, until nothing changes any more.
+cell 1 1 @Iterative
+cell 1 2 @repeats
+> Asynchronous: the routers don't march together like soldiers. Each one works when it has a reason.
+cell 2 1 @Asynchronous
+cell 2 2 @march
+mark 2 2 good @reason
+> And distributed: there's no boss. Everybody calculates a small part, and tells only the neighbours.
+cell 3 1 @distributed
+cell 3 2 @Everybody
+mark 3 2 good @only
+
+# distance_vector/6 table | Round after round
+columns whose vector? | at the start | after round 1 | after round 2
+cells x | 0, 2, 7 | 0, 2, 3 | 0, 2, 3
+cells y | 2, 0, 1 | 2, 0, 1 | 2, 0, 1
+cells z | 7, 1, 0 | 3, 1, 0 | 3, 1, 0
+> Here are all three vectors, always in the order x, y, z. At the start, each router knows only its own line. For the rest it writes infinity.
+cell 1 1 @three
+cell 1 2 @three
+cell 2 1 @three+0.3
+cell 2 2 @three+0.3
+cell 3 1 @three+0.6
+cell 3 2 @three+0.6
+light 1 @own
+calc "all the others: ∞, ∞, ∞" "warn" @infinity
+> After the first exchange, x calculates two new numbers. To y: 2 + 0, or 7 + 1? The minimum is 2.
+calc "Dx(y) = min{ 2 + 0, 7 + 1 } = 2" @y
+light 1 @minimum
+> And to z: 2 + 1, or 7 + 0? The minimum is 3. So over y it's cheaper than on the direct link.
+calc "Dx(z) = min{ 2 + 1, 7 + 0 } = 3" "good" @z
+cell 1 3 @3
+mark 1 3 good @cheaper
+> y changes nothing. And z finds out the same as x: now it needs only 3 to x, over y.
+calc "" @y
+cell 2 3 @nothing
+cell 3 3 @same
+mark 3 3 good @3
+> x and z have changed, so they send again. But after this round, nothing is new. Nobody sends any more: the algorithm has converged.
+cell 1 4 @again
+cell 2 4 @again+0.3
+cell 3 4 @again+0.6
+calc "nothing new: converged" "good" @converged
+
+# distance_vector/7 timeline | The same as messages
+host router | x
+host router | y
+host router | z
+set {"slope":80,"gap":36}
+> Now watch the same three routers over time. Nobody waits for the others. First, x and z send what they know.
+light 0 @watch
+send "0, 2, 7" {"from":0,"to":1} @send
+send "7, 1, 0" {"from":2,"to":1,"kind":"warn"} @know
+> y sends its vector to both of them. This one brings the good news.
+gap 40 @sends
+send "2, 0, 1" {"from":1,"to":0,"kind":"ack"} @both
+send "2, 0, 1" {"from":1,"to":2,"kind":"ack"} @both+0.3
+> x and z both find the cheaper way over y: from 7 down to 3.
+note 0 "z: 7 → 3" "good" @cheaper
+note 2 "x: 7 → 3" "good" @cheaper+0.4
+light 1 @3
+> Their vectors have changed, so they tell y. y calculates, and keeps its old numbers. So y stays quiet, and it's over.
+gap 40 @changed
+send "0, 2, 3" {"from":0,"to":1} @tell
+send "3, 1, 0" {"from":2,"to":1,"kind":"warn"} @tell+0.4
+gap 24 @quiet
+note 1 "nothing new" "good" @quiet
+> Your slides also link to a small program on GitHub that draws these exchanges. It's fun: change a cost, and see who starts to talk.
+light 0 @program
+light 1 @draws
+light 2 @change
+light 0 @talk
+
+# dv_link_cost_changes/2 network | A useful little lie
+node x router .5 .05 | x
+node y router .1 1 | y
+node z router .9 1 | z
+link x y | 4, now 60
+link y z | 1
+link x z | 50
+> Can we stop this counting? Yes, with a trick called poisoned reverse. Look at z: its way to x goes through y.
+light z @z
+light z y x y-z x-y @through
+note z "x: 5, over y" @through
+> So z tells y a little lie: my distance to x is infinite. Don't even think of coming to me!
+light z y @tells
+send z y "x: ∞" {"kind":"warn"} @distance
+note y "z can't help me" @coming
+> Now the link from x to y gets bad: 60. This time, y doesn't ask z. It takes the direct link, and tells z.
+note y "x: 60" "warn" @60
+light y x x-y @direct
+send y z "x: 60" @tells
+> z sees: 60 + 1 is more than my own link with 50. It changes, and tells y the truth. So y gets 51. Finished, without counting.
+note z "x: 50" "good" @50
+light z x x-z @changes
+send z y "x: 50" {"kind":"ack"} @truth
+note y "x: 51" "good" @51
+## network | A circle of three
+node a router .3 .16 | A
+node b router .72 .16 | B
+node c router .5 .9 | C
+node d server 1 .9 | goal
+link a b
+link b c
+link a c
+link c d
+> Does this solve the problem completely? No! The lie works for two neighbours. But with three routers in a circle, each one hears about the way of the third, and believes it.
+light a b a-b @two
+light a b c a-b b-c a-c @three
+note a "over B" "warn" @circle
+note b "over C" "warn" @circle+0.3
+cut c d @third
+note c "over A?" "bad" @believes
+> So the costs climb again: A asks B, B asks C, and C asks A. They can still count to infinity.
+light a b a-b @climb
+light b c b-c @B#2
+light c a a-c @C#2
+note a "9, 10, 11 …" "bad" @infinity
+
+# dv_link_cost_changes/3 table | Which one is better?
+columns  | link state | distance vector
+cells messages | O(n · E): all tell all | only between neighbours
+cells speed | about n² steps | different every time
+cells trouble | the ways can swing | loops, count to infinity
+cells a broken router | a wrong link cost | a wrong path cost
+cells who suffers? | mostly itself | everybody
+> Link state, or distance vector? Let's compare. First the messages: n is the number of routers, and E the number of links. In link state, everybody tells everybody.
+cell 1 1 @messages
+cell 1 2 @everybody
+> In distance vector, the routers only talk to their neighbours. How many messages that makes is different every time.
+cell 1 3 @neighbours
+light 1 @different
+> Second, the speed. Link state needs about n squared steps, and all those messages. But if the costs follow the traffic, the ways can swing left and right.
+cell 2 1 @speed
+cell 2 2 @squared
+cell 3 1 @costs
+cell 3 2 @swing
+mark 3 2 warn @right
+> Distance vector can be quick or slow. There can be loops on the way, and you know the worst: counting to infinity.
+cell 2 3 @quick
+cell 3 3 @loops
+mark 3 3 bad @worst
+> Third: what if a router goes crazy? In link state, it can lie about the cost of its links. But every other router calculates its own table.
+cell 4 1 @crazy
+cell 4 2 @lie
+cell 5 1 @other
+cell 5 2 @own
+mark 5 2 good @table
+> In distance vector, it can lie about a whole way. The others use this number, and pass it on. So one mistake runs through the whole network.
+cell 4 3 @lie
+cell 5 3 @pass
+mark 5 3 bad @mistake
+
+# intra_as_routing/0 network | Too big for one map
+node a router 0 .15 | router
+node b router 0 .95 | router
+node r router .5 .55 | your router {"queue":8}
+node c router 1 .15 | router
+node d router 1 .95 | router
+link a r
+link b r
+link c r
+link d r
+> Until now, our world was perfect: all routers were the same, and the network was flat, one big map for everybody. In reality, that can't work.
+light a b c d r @same
+light a b c d r a-r b-r c-r d-r @flat
+light @reality
+> The first problem is the size. There are billions of destinations. No router can keep all of them in its table.
+light r @size
+queue r 4 @billions
+queue r 8 @keep
+> And if all routers sent their tables around, these messages alone would swamp the links. There'd be no room left for your film.
+send a r "my table" @sent
+send c r "my table" @sent+0.2
+send b r "my table" @tables
+send d r "my table" @tables+0.2
+send a r "my table" @swamp
+send c r "my table" @swamp+0.2
+drop r "your film" @room
+## network | Everybody is the boss at home
+node u cloud .08 .35 | a university
+node p cloud .5 .35 | a provider
+node k cloud .92 .35 | a bank
+link u p
+link p k
+> The second problem is people. The Internet is a network of networks, and each one belongs to somebody else.
+light u @people
+light u p k u-p p-k @network
+note u "mine" @belongs
+note p "mine" @belongs+0.3
+note k "mine" @belongs+0.6
+> Every owner wants to decide alone how the routing works at home. And not everybody wants to show what's inside. This is called administrative autonomy.
+note u "my rules" "good" @decide
+note p "my rules" "good" @decide+0.3
+note k "don't look inside!" "warn" @show
+light k @autonomy
+
+# intra_as_routing/3 table | Three protocols for inside
+columns name | the full name | who and how
+cells RIP | Routing Information Protocol | distance vector
+cells OSPF | Open Shortest Path First | link state
+cells IGRP | Interior Gateway Routing Protocol | belongs to Cisco
+> The protocols inside an AS have a name of their own: interior gateway protocols, or IGP. Interior simply means inside.
+calc "IGP = interior gateway protocol" @interior
+light 1 @inside
+> Three of them are common. RIP is the Routing Information Protocol. It works with distance vectors.
+row 1 @RIP
+mark 1 3 good @distance
+> OSPF means Open Shortest Path First. It works with link states, and with Dijkstra.
+row 2 @OSPF
+mark 2 3 good @link
+> And IGRP, the Interior Gateway Routing Protocol, belongs to one company: Cisco. You only get it with their routers.
+row 3 @IGRP
+mark 3 3 warn @Cisco
+> Every AS picks its own. So right now, all of them are running somewhere in the Internet, at the same time.
+light 1 @picks
+light 2 @running
+light 3 @somewhere
+calc "each AS takes the one it likes" "good" @time
+
+# rip_ospf/0 board | From here on: reading
+box e .24 .05 640 110 | slides 1 to 37 | they are in the final exam {"kind":"accent"}
+box r .76 .05 640 110 | slide 38 to the end | reading, not in the final exam {"kind":"good"}
+box a .17 .5 480 110 | RIP | distance vector {"hidden":true}
+box o .5 .5 480 110 | OSPF | link state, Dijkstra {"hidden":true}
+box b .83 .5 480 110 | BGP | between the networks {"hidden":true}
+> First, some good news. Your slides say: from slide 38 to the end, it's reading. It's not in the final exam.
+light r @reading
+note r "relax!" "good" @exam
+> So why look at it? Because now you see your algorithms at work, in the real Internet. Theory is the driving school, and this is the road.
+note r "" @algorithms
+light e @algorithms
+show a o b @Internet
+light a o b @road
+> RIP is your distance vector algorithm. OSPF is link state, with Dijkstra inside.
+light a @RIP
+note a "every 30 seconds" "warn" @distance
+light o @OSPF
+note o "the whole map" "warn" @Dijkstra
+> And BGP connects the networks of the whole world. It has its own topic after this one.
+note a "" @BGP
+note o "" @BGP
+light b @BGP
+note b "the next topic" "warn" @topic
+
+# rip_ospf/1 network | Many protocols, one company
+node p router 0 .92 | RIP
+node a router .17 .4 | area 2
+node b router .38 .4 | area border
+node c router .6 .4 | area border
+node d router .81 .4 | area 1: NSSA
+node e router 1 .92 | EIGRP
+link p a
+link a b
+link b c | area 0
+link c d
+link d e
+> A real network is like an old city: something new stands beside something old. This one is from your slides. In the middle, there's OSPF.
+light a b c d @city
+light a b c d a-b b-c c-d @OSPF
+> Area 0 is the backbone. All the other areas hang on it.
+light b c b-c @backbone
+note b "area 0" "good" @Area
+note c "area 0" "good" @Area+0.3
+> Area 1 and area 2 are connected by area border routers. They stand with one foot in each area.
+note b "ABR" "good" @border
+note c "ABR" "good" @border+0.3
+light b c a-b c-d @foot
+> Area 1 is a special one, an NSSA. That's a quiet area: it doesn't want all the news from outside, but it may bring in some routes of its own.
+light d @special
+note d "NSSA" "warn" @NSSA
+send c d "all the news" {"kind":"bad","lose":true} @news
+send d c "my own routes" {"kind":"ack"} @routes
+> And at the edges, other protocols still run: RIP on one side, EIGRP on the other. The routers at the border translate between them.
+note d "ASBR: translates" "warn" @edges
+note a "translates" "warn" @edges+0.3
+send p a "RIP" @RIP
+send e d "EIGRP" @EIGRP
+send a b "OSPF" {"kind":"ack"} @translate
+send d c "OSPF" {"kind":"ack"} @translate
+
+# rip_ospf/3 network | A small lab with three routers
+node p0 laptop 0 .9 | PC0
+node r0 router .22 .3 | Router0
+node r1 router .5 .9 | Router1
+node r2 router .78 .3 | Router2
+node p1 laptop 1 .9 | PC1
+link p0 r0 | 10.0.0.0
+link r0 r2 | 192.168.1.252
+link r0 r1 | .248
+link r1 r2 | .244
+link r2 p1 | 20.0.0.0
+> Do you want to try RIP yourself? Here are three routers, and a computer on each side. On the left is the network 10, and on the right the network 20.
+light r0 r1 r2 @routers
+light p0 r0 p0-r0 @left
+light p1 r2 r2-p1 @right
+> Between the routers, there are three small networks. They have only two usable addresses each, because a cable has only two ends.
+light r0-r2 r0-r1 r1-r2 @small
+note r0 "only 2 addresses" "warn" @two
+light r0 r2 r0-r2 @cable
+## terminal | Four lines on Router0
+set {"title":"Router0","prompt":""}
+> The command router rip turns it on. Then you name every network that hangs directly on this router.
+type "Router0(config)# router rip" @command
+type "Router0(config-router)# network 10.0.0.0" @name
+type "Router0(config-router)# network 192.168.1.252" @hangs
+type "Router0(config-router)# network 192.168.1.248" @router#2
+> Router1 and Router2 get the same, each with its own networks. You don't tell Router0 anything about the network 20: RIP learns that from the neighbours.
+light 1 @same
+note 1 "same on all three" "good" @own
+light 2 @20
+mark 2 good @learns
+## table | The four clocks of RIP
+columns the timer | seconds | what happens then
+cells update | 30 | I tell my neighbours my table
+cells invalid | 180 | no news: the route is not valid
+cells hold down | 180 | I don't believe new promises yet
+cells flush | 240 | the route is deleted
+> RIP has four timers. The update timer: every 30 seconds, it's time to send the table. And after 180 seconds without news, a route is invalid.
+row 1 @update
+row 2 @180
+mark 2 3 bad @invalid
+> During the hold down time, also 180 seconds, the router doesn't trust any news about this route that isn't clearly better. A bad route can't come back too soon.
+row 3 @hold
+mark 3 3 warn @trust
+> And after 240 seconds, the flush timer deletes the route from the table. Like milk in the fridge: first you don't trust it, then you throw it away.
+row 4 @240
+mark 4 3 bad @deletes
+light 3 @milk
+light 4 @throw
+
+# rip_ospf/5 board | A small program does the work
+box a1 .15 .03 380 84 | route-d | the program {"kind":"accent"}
+box a2 .15 .27 380 84 | UDP
+box a3 .15 .51 380 84 | IP
+box a4 .15 .75 380 84 | link, physical
+box t .5 .51 400 84 | forwarding table {"kind":"good","hidden":true}
+box b1 .85 .03 380 84 | route-d | on the next router {"kind":"accent"}
+box b2 .85 .27 380 84 | UDP
+box b3 .85 .51 380 84 | IP
+box b4 .85 .75 380 84 | link, physical
+> Where does RIP live inside a router? You'd expect it deep down, near IP. But it's a normal program, on top, just like an app.
+light a3 @deep
+light a1 @program
+light a1 b1 @app
+> It's called route-d. The d stands for daemon: a program that works quietly in the background, and nobody sees it.
+light a1 @d
+note a1 "d = daemon" "warn" @daemon
+light a1 b1 @background
+> When it wants to tell its neighbour something, the message goes down through UDP and IP, over the cable, and up again on the other side.
+note a1 "" @message
+light a1 a2 @UDP
+light a3 a4 @IP
+arrow a4 b4 "RIP advertisement in UDP" "" @cable
+light b4 b3 b2 @up
+light b1 @side
+> That happens again and again, every 30 seconds.
+send a4 b4 "again" "good" @again
+light a1 b1 @30
+> Then route-d writes the results into the forwarding table. And IP only reads that table: it never thinks about the way itself.
+show t @table
+arrow a1 t "writes" @writes
+light a1 t @writes
+arrow t a3 "" @reads
+light a3 t @reads
+
+# rip_ospf/6 terminal | What does a router know?
+set {"title":"R1","prompt":"R1#"}
+> Every router can show you its table. You only type: show ip route.
+type "show ip route" @type
+out "Gateway of last resort is not set" @route
+> The letter in front says where a route comes from. S is static: somebody typed it in. C is connected: this network hangs directly on the router.
+out "S  10.0.0.0/8 [1/0] via 192.168.10.2" @static
+out "C  10.10.10.0/30 is directly connected, Serial1/0" @connected
+light 3 @typed
+light 4 @hangs
+> And L means local: that's the address of the router itself, on this cable.
+out "L  10.10.10.1/32 is directly connected, Serial1/0" @local
+out "C  10.10.20.0/30 is directly connected, Serial2/0" @itself
+out "S  172.31.10.0 [1/0] via 10.10.10.2" @itself+0.4
+out "C  192.168.10.0/30 is directly connected, Serial3/0" @cable
+> Look at the brackets, 1 and 0. The first number says how much the router trusts this source: less is better. The second is the cost.
+mark 3 warn @brackets
+note 3 "trust" "warn" @trusts
+note 3 "trust / cost" "warn" @cost
+> Via means: send it to this neighbour. So everything for the network 10 goes to 192.168.10.2, if no other line fits better.
+light 3 @Via
+mark 3 good @everything
+> And the first line? There's no default way out. A packet for an unknown network lands in the bin.
+light 2 @first
+mark 2 bad @default
+note 2 "unknown? bin!" "bad" @bin
+## table | The letters
+columns letter | from where? | letter | from where?
+cells C | connected | R | RIP
+cells L | local | O | OSPF
+cells S | static, by hand | D | EIGRP
+cells * | default route | B | BGP
+cells i | IS-IS | M | mobile
+> There are many more letters. R is RIP, O is OSPF, and B is BGP. Only D is strange: that's EIGRP, because the E was already taken.
+row 1 @letters
+row 2 @OSPF
+row 4 @BGP
+row 3 @D
+mark 3 3 warn @EIGRP
+row 5 @taken
+
+# rip_ospf/8 network | OSPF as the common language
+node o cloud .5 .5 | OSPF
+node a router .27 .22 | A
+node b router .73 .22 | B
+node c router .27 .85 | C
+node d router .73 .85 | D
+node n1 cloud .02 .22 | IS-IS
+node n2 cloud .98 .22 | RIP-2
+node n3 cloud .02 .85 | RIP-2
+node n4 cloud .98 .85 | IS-IS
+link n1 a
+link n2 b
+link n3 c
+link n4 d
+link a o
+link b o
+link c o
+link d o
+> OSPF often stands in the middle, and other networks hang around it. Some speak IS-IS, and some speak RIP version 2.
+light o @middle
+light n1 n4 @IS-IS
+light n2 n3 @RIP
+> Four routers stand at the border, and speak both languages. So a route from one corner arrives in the other one.
+light a b c d @border
+send n1 n2 "a route" {"via":["n1","a","o","b","n2"],"time":0.8} @route
+## network | OSPF and a provider
+node k cloud .5 .1 | AS 65000
+node p1 router .14 .36 | PE1
+node p2 router .56 .55 | PE2
+node p3 router .88 .36 | PE3
+node c1 router .14 1 | CE1, site 1
+node c2 router .56 1 | CE2, site 2
+node c3 router .88 1 | CE3, site 2
+link k p1
+link k p2
+link k p3
+link p1 c1
+link p2 c2
+link p3 c3
+> Now a company with two offices, site 1 and site 2. A provider connects them over its own network, with MPLS and BGP.
+light c1 @1
+light c2 c3 @2
+light k p1 p2 p3 k-p1 k-p2 k-p3 @provider
+send p1 p3 "MPLS" @MPLS
+> The routers of the provider are called PE, for provider edge. Those of the customer are CE. Site 2 has two exits to the same provider.
+light p1 p2 p3 @edge
+light c1 c2 c3 @customer
+light c2 c3 p2-c2 p3-c3 @exits
+> Each PE keeps a separate table for this customer, called VRF A. So two customers can even use the same addresses, and nothing gets mixed up.
+light p1 p2 p3 @separate
+note p1 "VRF A" "warn" @VRF
+note p2 "VRF A" "warn" @VRF+0.3
+note p3 "VRF A" "warn" @VRF+0.6
+light p1 c1 p1-c1 @customers
+light p2 p3 c2 c3 p2-c2 p3-c3 @mixed
+> OSPF runs twice here: process 1 inside the provider, and process 2 with the customer.
+light p1 p2 p3 k-p1 k-p2 k-p3 @1
+light p1 p2 p3 c1 c2 c3 p1-c1 p2-c2 p3-c3 @2
+send c1 p1 "OSPF 2" @customer
+send c2 p2 "OSPF 2" @customer
+send c3 p3 "OSPF 2" @customer
+## terminal | A piece of the setup of PE1
+set {"title":"PE1","prompt":""}
+> On PE1, it looks like this. The first lines make the table, with its number 1:1.
+type "ip vrf A" @lines
+type " rd 1:1" @1:1
+> Then come the labels for the routes: PE1 gives out 65000:1, and also takes in the routes of PE2 and PE3.
+type " route-target both 65000:1" @labels
+type " route-target import 65000:2" @PE2
+type " route-target import 65000:3" @PE3
+note 3 "mine" "good" @PE3+0.3
+> And below, the two processes of OSPF. The second one also gets the routes that BGP has brought from the other offices.
+type "router ospf 1" @processes
+type "router ospf 2 vrf A" @second
+type " redistribute bgp 65000 subnets" @BGP
+mark 8 good @brought
+
+# rip_ospf/9 table | What OSPF can do, and RIP can't
+columns  | RIP | OSPF
+cells safe messages | – | all are authenticated
+cells equal ways | only one | several at once
+cells costs per link | always 1 | one for each kind of traffic
+cells multicast | – | MOSPF, with the same map
+cells large networks | up to 15 hops | areas
+> OSPF can do some things that RIP can't. First, security: all its messages are authenticated. So nobody can sneak in a false route.
+cell 1 1 @security
+cell 1 3 @authenticated
+mark 1 3 good @false
+> If two ways cost the same, OSPF may use both, like two open lanes on a road. RIP keeps only one.
+cell 2 1 @same
+cell 2 3 @both
+mark 2 3 good @lanes
+cell 2 2 @one
+> It also works for multicast, one packet to many receivers. This part is called MOSPF, and it uses the same map.
+cell 4 1 @multicast
+cell 4 3 @MOSPF
+mark 4 3 good @map
+> And big networks can be cut into areas. More about that in a moment.
+cell 5 1 @big
+cell 5 2 @cut
+cell 5 3 @areas
+light 3 @moment
+## network | One link, two prices
+node a router 0 .92 | router A
+node s cloud .5 .18 | satellite
+node b router 1 .92 | router B
+link a s
+link s b
+link a b | cable
+> One thing is still missing: a link can have several costs, one for each type of service. Take a satellite. It carries a lot, but the way up and down takes long.
+light s a-s s-b @satellite
+send a b "hello" {"via":["a","s","b"],"time":1.2} @up
+> For normal traffic, best effort, its cost is set low. Your e-mail doesn't mind waiting half a second.
+note a "best effort: low cost" "good" @low
+send a b "e-mail" {"via":["a","s","b"],"kind":"ack"} @e-mail
+> For real time traffic, like a phone call, the same link gets a high cost. So the call takes the cable.
+note a "real time: high cost" "bad" @high
+light a b a-b @call#2
+send a b "phone call" {"via":["a","b"],"kind":"warn"} @cable
+
+# bgp/0 network | One language between all networks
+node u cloud .08 .5 | AS 1
+node p cloud .5 .5 | AS 2
+node k cloud .92 .5 | AS 3
+link u p
+link p k
+> Inside a network, OSPF or RIP finds the way. But between the networks, everybody has another owner, and other rules. Who connects them?
+light u p k @Inside
+note u "OSPF" @OSPF
+note p "RIP" @RIP
+note k "OSPF" @RIP+0.4
+light u-p p-k @between
+> BGP does: the Border Gateway Protocol. All of them speak it. People call it the glue that holds the Internet together.
+note u "BGP" "good" @BGP
+note p "BGP" "good" @BGP+0.3
+note k "BGP" "good" @BGP+0.6
+light u p k u-p p-k @glue
+> With BGP, a network can also say to the whole world: I am here! Without that, nobody would find it.
+note u "I am here!" "warn" @here
+send u p "AS 1 is here" @here+0.4
+send p k "AS 1 is here" @find
+## board | Three jobs
+box e .5 .06 1200 100 | eBGP: from one AS to the next | which networks can you reach? {"kind":"accent","hidden":true}
+box i .5 .36 1200 100 | iBGP: inside one AS | tell it to all my routers {"kind":"good","hidden":true}
+box c .5 .66 1200 100 | choose good routes | who can reach it, and what are my rules? {"kind":"warn","hidden":true}
+> BGP does three things for an AS. External BGP, or eBGP, asks the neighbours: which networks can you reach?
+show e @External
+light e @neighbours
+> Internal BGP, or iBGP, tells the answer to all the routers inside.
+show i @Internal
+arrow e i "" @answer
+light i @inside
+> And then the AS chooses the good routes. Here, two things count: who can reach the goal, and policy, the rules of the owner.
+show c @chooses
+arrow i c "" @chooses
+light c @policy
+
+# bgp/1 timeline | A promise between two routers
+host router | router in AS3
+host router | router in AS1
+> Two routers that speak BGP are called peers. First, they open a TCP connection, and keep it open for a long time. That's a BGP session.
+send "TCP connection" @TCP
+ack "ok" @keep
+note 1 "a BGP session" "good" @session
+> Over this connection, they tell each other the ways to networks. AS3 says: I know a way to these addresses.
+gap 40 @connection
+send "10.1.0.0/24, path: AS3" @AS3
+note 1 "over AS3" @addresses
+> BGP doesn't only send a cost. It sends the whole path, a list of all the networks on the way. So it's called a path vector protocol.
+note 0 "path vector" "warn" @path
+light 0 @list
+light 1 @vector
+> And an advertisement is a promise! If AS3 says it knows a way, it must also carry the packets there.
+gap 60 @advertisement
+note 0 "I promise!" "good" @promise
+ack "packet to 10.1.0.5" @carry
+> AS3 can also put several networks together in one line, if they lie side by side. That's called aggregation, and it keeps the tables short.
+gap 40 @several
+note 0 "4 networks" "warn" @networks
+send "10.1.0.0/22: 4 networks in 1" @line
+note 1 "only 1 line" "good" @short
+
+# bgp/4 timeline | Four kinds of messages
+host router | peer A
+host router | peer B
+set {"slope":70,"gap":36}
+> There are only four kinds of BGP messages. It begins with OPEN. It opens the connection, and it also proves who's talking.
+light 0 @four
+send "OPEN: I'm peer A" @OPEN
+note 1 "really A?" "warn" @proves
+> The answer is a KEEPALIVE. Here it means: fine, I've got your OPEN.
+note 1 "yes, it's A" "good" @answer
+ack "KEEPALIVE" @KEEPALIVE
+> Now comes the real work: UPDATE. It announces a new path, or takes back an old one.
+gap 36 @Now
+send "UPDATE: new path to X" @new
+send "UPDATE: path to Y is gone" {"kind":"warn"} @old
+> And if there's nothing new for hours? Then the peers send a KEEPALIVE from time to time. It's like a small "are you still there?" on the phone. Otherwise, you couldn't tell a quiet peer from a dead one.
+gap 36 @nothing
+send "KEEPALIVE" @KEEPALIVE
+ack "KEEPALIVE" @phone
+note 0 "B is alive" "good" @quiet
+> The last one is the NOTIFICATION. It reports a mistake in a message, and it also closes the connection.
+gap 36 @last
+send "NOTIFICATION: error" {"kind":"bad"} @NOTIFICATION
+note 1 "closed" "bad" @closes
+
+# bgp/6 network | Who pays, and who doesn't?
+node w laptop 0 .5 | W, customer
+node a cloud .28 .5 | provider A
+node b cloud .62 .16 | provider B
+node c cloud .62 .92 | provider C
+node x laptop 1 .54 | X, customer
+link w a
+link a b
+link a c
+link b c
+link b x
+link c x
+> The providers think in the same way: about money. W is a customer of A. So A tells B: you can reach W over me.
+light w a w-a @customer
+send a b "path: A W" @tells
+> B tells it to X, because X is B's customer, and pays for it.
+light b x b-x @X
+send b x "path: B A W" @X+0.4
+note x "I pay B" "good" @pays
+> Should B tell it to C, too? No way! Then C could send its traffic for W right through B.
+note x "" @Should
+send b c "path: B A W" {"kind":"bad","lose":true} @too
+note b "no way!" "bad" @No
+light c b a w b-c a-b w-a @traffic
+> And B would get nothing for it. Neither W nor C is a customer of B. It would be a free taxi.
+note b "0 revenue" "bad" @nothing
+light w c @Neither
+light b @free
+> So B says nothing, and C has to go to W over A. B only carries traffic from and to its own customers.
+note b "I say nothing" "good" @nothing
+light c a w a-c w-a @over
+send c w "traffic for W" {"via":["c","a","w"]} @over
+light b x b-x @own
+
+# sdn_control_plane/0 network | One small wish, a lot of work
+node a router .05 .5 | router 1
+node b router .35 .16 | router 2
+node c router .35 .92 | router 3
+node d router .68 .5 | router 4
+node e router 1 .5 | router 5
+link a b
+link a c
+link b d
+link c d
+link d e
+> A router has two jobs: move the packets, and work out the table for that. In the traditional network, every router does both alone.
+light a b c d e @router
+light a @move
+light a a-b a-c @table
+note a "move + think" @both
+note d "move + think" @both+0.3
+> Now you have a small wish: the video traffic should take the lower way, and everything else the upper one.
+note a "" @wish
+note d "" @wish
+light a c d a-c c-d @lower
+send a d "video" {"via":["a","c","d"],"kind":"warn"} @lower
+light a b d a-b b-d @upper
+send a d "the rest" {"via":["a","b","d"]} @upper
+> So you go from router to router, and change the settings of each one. One wrong number, and the whole network can stop.
+light a @router
+note a "changed" "good" @router
+light b @router#2
+note b "changed" "good" @router#2
+light c @settings
+note c "typo!" "bad" @wrong
+cut c d @stop
+## network | One place that decides
+node k server .5 .12 | controller
+node a switch .05 .9 | s1
+node b switch .35 .98 | s2
+node c switch .65 .98 | s3
+node d switch .95 .9 | s4
+link k a
+link k b
+link k c
+link k d
+link a b
+link b c
+link c d
+> SDN takes the thinking out of the routers. A controller sees the whole network, and works out all the tables. The switches only follow.
+light k @thinking
+note k "I see everything" "good" @sees
+send k a "table" {"kind":"ack"} @tables
+send k b "table" {"kind":"ack"} @tables
+send k c "table" {"kind":"ack"} @tables
+send k d "table" {"kind":"ack"} @tables
+light a b c d @follow
+> A new wish? You change a program in one place, and you don't need new routers.
+light k @program
+note k "new program" "warn" @program
+send k a "new table" {"kind":"ack"} @place
+send k d "new table" {"kind":"ack"} @place
+
+# sdn_control_plane/1 board | Four ideas
+box a .24 .05 700 110 | 1. flows | look at many header fields {"kind":"accent","hidden":true}
+box b .76 .05 700 110 | 2. two planes | moving and thinking are separate {"kind":"accent","hidden":true}
+box c .24 .48 700 110 | 3. control from outside | on normal servers {"kind":"accent","hidden":true}
+box d .76 .48 700 110 | 4. programmable | write an app for your network {"kind":"good","hidden":true}
+> Four ideas make SDN. The first one: a switch may look at many fields of the header, and not only at the address of the destination.
+show a @first
+light a @fields
+note a "web here, video there" "warn" @destination
+> The second one: moving packets and thinking about ways are separate jobs. The switches move, and somebody else thinks.
+note a "" @second
+show b @second
+light b @separate
+note b "switch: I only move" "warn" @move
+> The third one says who that is: a controller outside the switches, with its applications, on normal servers.
+note b "" @third
+show c @third
+light c @outside
+note c "controller + apps" "warn" @applications
+> And so comes the fourth: you can program your network. Do you want to share the load between two servers? Write an app for it, like for a phone.
+note c "" @fourth
+show d @fourth
+light d @program
+note d "app: share the load" "warn" @load
+> Compare that with a classic router. There, the box, the system and the protocols all come from one company, and you take what you get.
+note d "" @Compare
+light a b c d @classic
+light b @box
+light c @system
+light d @protocols
+light a b c d @company
+
+# sdn_control_plane/2 board | Three floors inside the controller
+box p .5 .03 1300 84 | applications: routing, load balancing {"kind":"warn"}
+box n .5 .27 1300 90 | northbound API | the desk where applications ask {"hidden":true}
+box s .5 .5 1300 90 | the state of the whole network | links, switches, hosts {"kind":"good","hidden":true}
+box c .5 .73 1300 90 | communication | OpenFlow, down to the switches {"kind":"accent","hidden":true}
+> The controller stands between the switches and the applications. Inside, it has three floors.
+light p @applications
+show c @floors
+show s @floors+0.3
+show n @floors+0.6
+> The lowest one talks with the switches. The language for that is OpenFlow.
+light c @lowest
+light c @OpenFlow
+> The middle one remembers everything: which links, switches and hosts are there right now? It's the map of the whole network.
+light s @middle
+arrow c s "" @remembers
+light s c @now
+> On top is the northbound API. An API is an interface for programs. An application asks here: give me the map, or set this way.
+light n @top
+arrow s n "" @API
+arrow n p "" @interface
+light n p @application
+> For the applications, it looks like one computer. In reality, there are several servers, because without a controller, the network has no brain.
+light p @applications
+light n s c @several
+light s @brain
+## table | Two controllers with a name
+columns name | short for
+cells ODL | OpenDaylight
+cells ONOS | Open Network Operating System
+> Two names stand on your slides: ODL and ONOS. Both are real controllers. They are open source, so you can look inside.
+row 1 @ODL
+row 2 @ONOS
+mark 1 1 good @real
+mark 2 1 good @real+0.3
+calc "open source" "good" @open
+
+# icmp/1 table | Two numbers say it all
+columns type | code | what it means
+cells 8 | 0 | ping: are you there?
+cells 0 | 0 | the answer to a ping
+cells 3 | 0 | the network can't be reached
+cells 3 | 1 | the host can't be reached
+cells 3 | 3 | the port can't be reached
+cells 11 | 0 | the TTL has run out
+> How do you know what an ICMP message wants to say? It begins with two numbers: the type, and the code. The type is the kind of message, and the code gives the detail.
+light 1 @message
+calc "type = the kind, code = the detail" @type#2
+> You already know two of them: type 8 is the question of ping, and type 0 is the answer.
+calc "" @know
+row 1 @8
+row 2 @0
+> Type 3 means: I can't get there. The code says what's missing. 0 is the network, 1 is the host, and 3 is the port.
+row 3 @0
+row 4 @1
+row 5 @3#2
+mark 5 2 warn @port
+> And type 11: the TTL is used up. Every router takes 1 away from this number. At 0, the packet is thrown away.
+row 6 @11
+mark 6 3 bad @thrown
+## board | Which packet is it about?
+header {"high":84}
+row type:8 | code:8 | checksum:16
+row the rest of the ICMP header:32
+row the IP header of the lost packet:32
+row the first 8 bytes of its data:32
+> But you've sent a thousand packets. Which one is in trouble? For that, the report carries a piece of the packet itself.
+field type "what kind of trouble?" @trouble
+field "the IP header of the lost packet" "who sent it, and where to?" @piece
+> It has the IP header, and the first 8 bytes behind it. In these 8 bytes stand the ports. So your computer finds the right program.
+field "the IP header of the lost packet" "from whom, to whom" @IP
+field "the first 8 bytes of its data" "the port numbers are in here" @8
+field "the first 8 bytes of its data" "so it finds the right program" @program
+
+# network_management/0 network | Somebody has to look after it
+node m person .5 .08 | you
+node a switch .08 .5 | library
+node b switch .5 .6 | main building
+node c switch .92 .5 | lab
+node d person .08 1.02 | student
+node e person .92 1.02 | student
+link m b
+link a b
+link b c
+link d a
+link e c
+> Imagine that you look after the network of a university: hundreds of switches and routers, and thousands of users.
+light m @you
+light a b c a-b b-c @switches
+light d e @users
+> One evening, a link gets slower and slower. How do you want to hear about it? From a hundred angry students?
+light a b a-b @link
+note d "my video!!" "bad" @angry
+note e "hello?!" "bad" @angry+0.4
+> No, you want to see it before they do. That's network management: tools and people that watch a network, set it up, and control it.
+note d "" @No
+note e "" @No
+note m "I saw it first" "good" @see
+light m a b c m-b a-b b-c @watch
+> To set something up means: change it from your chair. You don't have to run to every box with a cable in your hand.
+light m b m-b @up
+send m a "new setting" {"via":["m","b","a"]} @change
+send m c "new setting" {"via":["m","b","c"]} @run
+## network | Watch the numbers
+set {"chart":{"values":[30,35,42,55,71,90],"title":"How busy is this link? (in %)","labels":["Sun","Mon","Tue","Wed","Thu","Fri"],"unit":"","top":100}}
+> And to watch means: collect numbers. For example, how busy is this link? 30 percent on Sunday, and 42 on Tuesday.
+chart 1 @busy
+chart 2 @Sunday
+chart 3 @Tuesday
+> On Friday, it's 90. If you only wait, it will be full next week. But you've seen it, so you can do something: good service, for a fair price.
+chart 6 1.4 @Friday
+event 6 "nearly full!" "bad" @full
+
+# network_management/1 network | One asks, many answer
+node m server .5 .06 | manager
+node a router .1 .92 | router
+node b switch .5 .98 | switch
+node c server .9 .92 | host
+link m a
+link m b
+link m c
+> How can one person look into hundreds of boxes? With one computer that asks all of them: the managing server.
+light m @one
+note m "I ask the questions" "good" @asks
+light m a b c m-a m-b m-c @managing
+> Below are the managed devices: routers, switches, and computers. In each one lives a small program, the agent. It answers for its device.
+note m "" @Below
+light a b c @devices
+note a "agent" "warn" @agent
+note b "agent" "warn" @agent+0.3
+note c "agent" "warn" @agent+0.6
+> But what can you ask? Every fact about a device is called a managed object. For example: how many broken packets came in?
+send m a "broken packets?" @ask
+note a "object: 17 broken" "good" @object
+light a @broken
+send a m "17" {"kind":"ack"} @came
+> All the objects of one device together are its MIB, the Management Information Base. It's like the health card at the doctor.
+light a b c @objects
+note a "my MIB" "good" @MIB
+note b "my MIB" "good" @MIB+0.3
+note c "my MIB" "good" @MIB+0.6
+light a @card
+> One thing is still missing: a common language for the questions and answers, a management protocol. That comes next.
+note m "which language?" "warn" @language
+light m a b c m-a m-b m-c @protocol

@@ -1,0 +1,145 @@
+{
+ "topic": "Programs that run with foreign rights: Set-UID",
+ "video_title": "Programs that run with foreign rights: Set-UID",
+ "aliases": [
+  "set-uid",
+  "setuid",
+  "environment variables",
+  "PATH attack",
+  "privileged program",
+  "root program",
+  "LD_PRELOAD",
+  "privilege escalation",
+  "system() vulnerability"
+ ],
+ "chapter": 3,
+ "course": "Information Security Lab",
+ "map_id": "setuid_programs",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "A program runs for somebody",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Usually with the rights of the one who starts it",
+    "sara starts it: it may do what sara may do"
+   ],
+   "narration": "Every program in Linux runs for a user. If Sara starts an editor, it may do what Sara may do, and nothing more. That is a good rule. But sometimes it isn't enough. Sara wants to change her password. It stands in a file that only root may write. So how does it work?"
+  },
+  {
+   "title": "The letter s",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "passwd runs with the rights of its owner, root",
+    "It may do only this one job"
+   ],
+   "narration": "The program passwd has a special mark. Where others have an x, it has an s. It means Set-UID: whoever starts this program, it runs with the rights of its owner. The owner is root. So for a moment, Sara has the power of root, but only inside this one program. It checks her old password first, and changes only her own line.",
+   "code": [
+    "$ ls -l /usr/bin/passwd",
+    "| -rwsr-xr-x 1 root root 64152 May 30 2024 /usr/bin/passwd",
+    "$ find / -perm -4000 2>/dev/null"
+   ]
+  },
+  {
+   "title": "Everything from the user is dangerous",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "What he types",
+    "His environment variables",
+    "His files and folders"
+   ],
+   "narration": "Now the danger is clear. A Set-UID program works for root, but it listens to a normal user. If it makes a mistake, the user becomes root. And he can influence it in more ways than you think. What he types is only one of them. There are also the environment variables. These are small settings that every program gets from the one who starts it.",
+   "code": [
+    "$ export LESSON=5",
+    "$ env | grep LESSON",
+    "| LESSON=5"
+   ]
+  },
+  {
+   "title": "The wrong ls",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "PATH says where Linux looks for commands",
+    "The user can change it"
+   ],
+   "narration": "Here is the classic mistake. A program for root calls another one, but only with its short name: ls. Linux looks through the folders in the variable PATH, from left to right. The user can change PATH, and put a folder of his own at the beginning. Then the program starts his ls, not the real one, and with the rights of root. So such a program must always write the whole path, /bin/ls, and throw the old variables away.",
+   "code": [
+    "$ echo $PATH",
+    "| /usr/local/bin:/usr/bin:/bin"
+   ]
+  },
+  {
+   "title": "How to do it right",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Give the rights back as soon as possible",
+    "As few Set-UID programs as possible"
+   ],
+   "narration": "The rules are simple. Check everything that comes from the user. Set the environment new. Write whole paths. And give the high rights back as soon as you don't need them any more. Linux helps, too: the modern shells drop these rights by themselves. The best way is to have as few such programs as possible. The find command shows you all of them."
+  },
+  {
+   "title": "In the lab, step by step",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "You watch how the rights change"
+   ],
+   "narration": "What you should see: in step 3, the two numbers are different. In step 4, the copy belongs to you, and it is a normal program. In step 5, Linux takes the mark away, and that is a protection: nobody can set it first, and then give the file to root. So the order matters: first the owner, and then the mark.",
+   "steps": [
+    "Look for all Set-UID programs of the system, and choose three. Why do they need it?",
+    "Write a small program that prints two numbers: who started it, and for whom it works.",
+    "Give it to root, set the mark, and start it as a normal user.",
+    "Copy a Set-UID program into your own folder. Does the copy still have its power?",
+    "Change the owner of a program that has the mark. What happens to the mark?"
+   ],
+   "code": [
+    "$ find /usr/bin -perm -4000",
+    "$ sudo chown root uid; sudo chmod 4755 uid",
+    "$ ./uid",
+    "| started by user 1000, works as user 0"
+   ]
+  },
+  {
+   "title": "Summary: Set-UID",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "A Set-UID program runs with the rights of its owner.",
+    "The user still controls a lot: input, variables, files.",
+    "Whole paths, a clean environment, few rights."
+   ],
+   "narration": "Power for one job only, and never for longer than needed."
+  }
+ ],
+ "pause_question": {
+  "question": "Why is it dangerous when a Set-UID program of root calls \"ls\" without a path?",
+  "answer": "Linux finds ls with the variable PATH, and the user can change it. So his own program could run with the rights of root."
+ }
+}

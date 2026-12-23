@@ -1,0 +1,134 @@
+{
+ "topic": "Port scans: which doors are open?",
+ "video_title": "Port scans: which doors are open?",
+ "aliases": [
+  "port scan",
+  "port scanning",
+  "nmap",
+  "syn scan",
+  "open closed filtered port",
+  "ss -tln",
+  "reconnaissance"
+ ],
+ "chapter": 3,
+ "course": "Network Security Lab",
+ "map_id": "port_scanning",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "Knock at every door",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "65,535 ports for TCP, the same for UDP",
+    "Behind an open one, a program listens"
+   ],
+   "narration": "A computer has 65,535 ports for TCP, and just as many for UDP. Behind an open port, a program listens. A port scan knocks at one after the other, and writes down who answers. It is like walking along a street and trying every door. An administrator does it to find forgotten doors in his own house. An attacker does the same before he begins."
+  },
+  {
+   "title": "Three answers",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "SYN, ACK: open",
+    "RST: closed",
+    "Nothing: a firewall"
+   ],
+   "narration": "For TCP, the scan sends a SYN. If a SYN ACK comes back, the port is open. If a reset comes back, nobody is there: closed. And if nothing comes at all, a firewall has thrown it away. That is called filtered. So even silence says something: there is a firewall here."
+  },
+  {
+   "title": "Only half a handshake",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "No last ACK: the program notices nothing",
+    "But the firewall does"
+   ],
+   "narration": "Many scans never send the last ACK. So the connection is never finished, and the program behind the port writes nothing into its log. But on the network, it looks strange: one address, hundreds of ports, and only SYNs. In Wireshark or Snort, you see it at first sight.",
+   "code": [
+    "$ tcp.flags.syn == 1 && tcp.flags.ack == 0"
+   ]
+  },
+  {
+   "title": "With UDP, it's harder",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "No answer: open, or lost, or filtered",
+    "ICMP port unreachable: closed"
+   ],
+   "narration": "UDP has no handshake. If the port is closed, an ICMP message comes back: port unreachable. If it is open, the program often says nothing, because it didn't understand the question. So for UDP, silence can mean open, filtered or simply lost. That's why such a scan is slow and not exact."
+  },
+  {
+   "title": "Look at your own doors",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "ss shows who listens on your computer",
+    "Close what you don't need"
+   ],
+   "narration": "You don't need a scan for your own computer. The command ss shows every open port, and which program is behind it. Go through the list, and ask for each line: do I need that? If it says 127.0.0.1, only your own computer can reach it. Scan other computers only when they are yours, or when you have a permission in writing. In many countries, everything else is a crime.",
+   "code": [
+    "$ ss -tln",
+    "| State   Local Address:Port",
+    "| LISTEN  127.0.0.1:631",
+    "| LISTEN  0.0.0.0:22"
+   ]
+  },
+  {
+   "title": "In the lab, step by step",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Your list and the scanner's list"
+   ],
+   "narration": "What you should see: an open port answers with SYN and ACK, a closed one with RST, and a filtered one not at all. A service on 127.0.0.1 is on your list, but not on the scanner's list. Never scan a network that isn't yours: at the university, that can cost you your account.",
+   "steps": [
+    "On the target, make a list of its open ports with ss. Write down which ones listen only for the machine itself.",
+    "From the second machine, scan the target with nmap. Both machines are in your lab.",
+    "Compare both lists. Which port did the scanner not see, and why?",
+    "Look at three ports in Wireshark: one that is open, one that is closed, and one behind the firewall.",
+    "Turn on your firewall from week 1, and scan again.",
+    "Turn off one service that you don't need. That is the best firewall rule of all."
+   ]
+  },
+  {
+   "title": "Summary: Port scans",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "SYN ACK is open, RST is closed, silence is filtered.",
+    "A scan looks strange on the network: many ports, only SYNs.",
+    "ss shows your own open ports.",
+    "Scan only what is yours."
+   ],
+   "narration": "Every closed door is one worry less."
+  }
+ ],
+ "pause_question": {
+  "question": "A SYN goes to port 23, and nothing comes back. What do you know?",
+  "answer": "Probably a firewall throws the packet away. A closed port would have answered with a reset."
+ }
+}

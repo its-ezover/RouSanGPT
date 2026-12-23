@@ -1,0 +1,158 @@
+{
+ "topic": "Linux: the commands you need",
+ "video_title": "Linux: the commands you need",
+ "aliases": [
+  "introduction to unix",
+  "linux commands",
+  "unix shell",
+  "adduser",
+  "usermod",
+  "NES553 lab 1",
+  "security lab 1"
+ ],
+ "chapter": 1,
+ "course": "Information Security Lab",
+ "map_id": "linux_basics",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "Where am I?",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "pwd, ls -l, cd",
+    "/ is the top, ~ is your home, .. is one up"
+   ],
+   "narration": "The security lab runs on Linux, and you work in the terminal. Three commands bring you everywhere. pwd shows in which folder you are. ls shows what is in it, and with -l you also see the owner, the size and the rights. cd takes you to another folder. A path that begins with a slash starts at the very top. Two dots mean one folder up, and the sign ~ is your home folder. If you don't know a command, ask it: man ls.",
+   "code": [
+    "$ pwd",
+    "| /home/sara",
+    "$ ls -l",
+    "$ cd /etc",
+    "$ man ls"
+   ]
+  },
+  {
+   "title": "Make, copy, move, delete",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "mkdir, cp, mv, rm",
+    "There is no recycle bin"
+   ],
+   "narration": "mkdir makes a folder, and rmdir removes an empty one. cp copies, and with -r it copies a whole folder. mv moves a file, and it is also the way to give it a new name. rm deletes it, at once and forever: there is no recycle bin here. So read the line again before you press Enter, above all when a star is in it. For a small change in a file, use the editor nano.",
+   "code": [
+    "$ mkdir lab1",
+    "$ cp notes.txt lab1/",
+    "$ mv notes.txt old_notes.txt",
+    "$ rm old_notes.txt",
+    "$ nano lab1/notes.txt"
+   ]
+  },
+  {
+   "title": "Find it, and pack it",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "find: by name. grep: by its text",
+    "tar: many files into one"
+   ],
+   "narration": "find looks for files by their name, in a folder and everything below it. grep looks inside the files, for a word. The sign | sends the result of one command into the next one. And tar packs a folder into one file. The letters mean: c create, x extract, z compress, v show me what you do, and f the name of the file.",
+   "code": [
+    "$ find /home -name \"*.txt\"",
+    "$ grep \"error\" /var/log/syslog | tail -5",
+    "$ tar czvf lab1.tar.gz lab1",
+    "$ tar xzvf lab1.tar.gz"
+   ]
+  },
+  {
+   "title": "Who may do what?",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Three groups: owner, group, others",
+    "r = 4, w = 2, x = 1"
+   ],
+   "narration": "In front of every file, ls -l shows nine letters, for example rw-r-----. The first three are for the owner, the next three for the group, and the last three for everybody else. r means read, w means write, and x means execute. With numbers, it is shorter: r is 4, w is 2, x is 1, and you add them. So 640 means: the owner may read and write, the group may read, and nobody else gets in. With chown, you change the owner, and with chgrp the group.",
+   "code": [
+    "$ chmod 640 secret.txt",
+    "$ ls -l secret.txt",
+    "| -rw-r----- 1 sara staff 29 Dec 22 13:40 secret.txt",
+    "$ sudo chown omar secret.txt"
+   ]
+  },
+  {
+   "title": "Users and groups",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "sudo: one command with all rights",
+    "adduser, groupadd, usermod"
+   ],
+   "narration": "The user root may do everything. You don't log in as root. You write sudo in front of one command, and only this one runs with all rights. With adduser you make a new user, with groupadd a new group, and usermod -aG puts a user into a group. Don't forget the a, it means add. Without it, the user loses all his other groups. The command id shows who you are, and in which groups.",
+   "code": [
+    "$ sudo adduser omar",
+    "$ sudo groupadd lab",
+    "$ sudo usermod -aG lab omar",
+    "$ id omar"
+   ]
+  },
+  {
+   "title": "In the lab, step by step",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Fifteen minutes that help you all semester"
+   ],
+   "narration": "What you should see: find also prints some lines with permission denied. These are folders that a normal user may not open, and that is not a mistake. For counting, send the result into wc -l. And use the key Tab: it writes long names for you, and it never makes a typing mistake.",
+   "steps": [
+    "Make a folder for the week, go into it, and check with pwd.",
+    "Make a file with one line of text, copy it, and give the copy a new name.",
+    "Look at both with ls -l. Who owns them, and how large are they?",
+    "Find every file in /etc whose name ends in .conf, and count them.",
+    "Pack the folder with tar, delete it, and unpack it again."
+   ],
+   "code": [
+    "$ find /etc -name \"*.conf\" 2>/dev/null | wc -l"
+   ]
+  },
+  {
+   "title": "Summary: Linux basics",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "pwd, ls, cd: where am I, what is here, go there.",
+    "cp, mv, rm: copy, move, delete forever.",
+    "chmod 640: read and write, only read, nothing.",
+    "sudo runs one command with all rights."
+   ],
+   "narration": "With about fifteen commands, you can do every exercise of the security lab."
+  }
+ ],
+ "pause_question": {
+  "question": "A file has the rights 640. May a user read it who is in the group of the file, but is not its owner?",
+  "answer": "Yes. The second digit is 4, and that is read. He may not change it, because for that, the digit would have to be 6."
+ }
+}
