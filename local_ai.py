@@ -251,6 +251,28 @@ INKLING_EFFORT = "Thinking effort level: 0.2"
 _thinking_cache = {}
 
 
+ROOMS = (8192, 12288, 16384, 24576, 32768, 49152, 65536)
+_room = {}
+
+
+def room(model, messages, tools=()):
+    """How many tokens (num_ctx) Ollama has to keep free for this request and its answer. Without this number it takes its
+    own, often only 4,096: older versions then forget the start (the tutor's rules), and newer ones refuse the request.
+    It never gets smaller for a model: with another number, Ollama loads the model again."""
+    from ollama._utils import convert_function_to_tool
+    text = "".join(str(m["content"] if isinstance(m, dict) else m.content or "") for m in messages)
+    for f in tools:
+        try:
+            text += json.dumps(convert_function_to_tool(f).model_dump(exclude_none=True))
+        except Exception:
+            text += "x" * 900                   # Ollama's own reading of it fails too, and says so
+    other = sum(ord(c) > 127 for c in text)      # Arabic letters: more tokens for the same length
+    need = int((len(text) - other) / 3.1 + other / 1.3) + 2500
+    size = next((r for r in ROOMS if r >= need), ROOMS[-1])
+    _room[model] = max(size, _room.get(model, 0))
+    return _room[model]
+
+
 def fast_thinking(model):
     """How to ask `model` for low thinking effort: (extra ollama.chat arguments, system lines)."""
     if model in _thinking_cache:

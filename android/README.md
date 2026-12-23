@@ -48,6 +48,7 @@ Python's built-in `sqlite3`: no extra packages and no internet needed for the se
 
 ```bash
 python build_materials.py              # everything except the answer keys (~14 MB)
+python build_materials.py --only-notes # only RouSanGPT's own notes, for an app you give away
 python build_materials.py --no-books   # only slides and homework (much smaller)
 ```
 
@@ -62,8 +63,8 @@ for Arabic questions the tutor searches again with English keywords
 (`search_course_materials` tool).
 
 **Sharing the APK:** the default pack includes the full text of the textbooks. That
-is fine on your own phone, but if you give the APK to others, build it with
-`--no-books`, since the textbooks are copyrighted.
+is fine on your own phone, but slides and textbooks are copyrighted. If you give the APK to
+others, build it with `bash build_apk.sh --only-notes`: then it holds only RouSanGPT's own notes.
 
 ## Step 1: try it on your PC first
 

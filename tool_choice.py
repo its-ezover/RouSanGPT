@@ -95,6 +95,12 @@ def needed(question, before=""):
     return set()
 
 
+def plain_drawing(question):
+    """"Draw the TCP three-way handshake": a drawing of a topic, without the student's own values. A ready
+    picture of the lesson is right for it, too ("draw a network with 5 routers" needs a new one)."""
+    return bool(needed(question) & _DRAWINGS) and len(question.split()) <= 10 and not re.search(r"\d", question)
+
+
 _DECLINED = re.compile(
     r"\b(?:blank|empty|nothing to (?:draw|animate|show)|does(?: not|n['’]t) (?:exist|contain|have|show)"
     r"|no (?:content|diagram|graph|figure|process|links?)|(?:can(?:not|['’]t)|could not|couldn['’]t|unable to) "

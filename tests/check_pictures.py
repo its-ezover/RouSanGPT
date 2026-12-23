@@ -8,6 +8,7 @@ A picture is wrong when an action names a thing that is not there, when a word i
 on top of another one, or when nothing moves for a long time in a live lesson. ROUSANGPT_CHROME: the
 browser to use instead of Playwright's own. Exit code 0 means that everything is fine.
 """
+import base64
 import contextlib
 import io
 import os
@@ -65,6 +66,9 @@ def check(what, ok, got=""):
 def drawings(browser, only):
     page = browser.new_page(viewport={"width": 1000, "height": 700})
     page.set_content("<body></body>")
+    font = base64.b64encode((ROOT / "web" / "fonts" / "Inter.woff2").read_bytes()).decode()      # the app's own letters: every computer measures the same
+    page.add_style_tag(content=f"@font-face {{ font-family: Inter; src: url(data:font/woff2;base64,{font}) format('woff2'); font-weight: 100 900 }}")
+    page.evaluate("Promise.all([400, 500, 600, 700, 800, 900].map(w => document.fonts.load(w + ' 40px Inter')))")
     for name in PLAYER:
         page.add_script_tag(path=str(ROOT / "web" / "player" / f"{name}.js"))
     films = {f"{t}/{k}": (guide_films.of(t, int(k)), False) for t, x in guide_films.written().items() for k in x}

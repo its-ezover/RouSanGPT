@@ -643,6 +643,16 @@ def wants_practice(text):
     return bool(_PRACTICE.search(text or "")) and not _AI_QUIZ.search(text)
 
 
+def how_many(text):
+    """The number of questions a student asks for ("quiz me on NAT with 3 questions"), 1 to 20, or 5."""
+    words = {w: n for n, w in enumerate("one two three four five six seven eight nine ten".split(), 1)}
+    m = re.search(r"\b(\d{1,2}|" + "|".join(words) + r")\s+(?:\w+\s+)?questions?\b|(\d{1,2})\s*(?:أسئلة|اسئلة|سؤال)", text or "", re.I)
+    if not m:
+        return 5
+    n = m.group(1) or m.group(2)
+    return min(max(int(n) if n.isdigit() else words[n.lower()], 1), 20)
+
+
 def video_request(text):
     """(topic, detail or "") when a message only asks for a video of a topic whose lesson plan is
     written (plan_router.scripted), else None: no AI is needed to understand it."""
@@ -1006,29 +1016,35 @@ class Session:
             messages.append({"role": "user" if m["role"] == "user" else "assistant",
                              "content": m["text"]})
         messages.append({"role": "user", "content": prompt})
-        tools = {f.__name__: f for f in HINT_TOOLS} if self.hint else TOOL_MAP
+        if self.hint:
+            tools = {f.__name__: f for f in HINT_TOOLS}
+        elif self.subject in ("networks", "crypto"):           # fewer tools: half the reading for a small computer
+            tools = {f.__name__: f for f in subject_tools(self.subject, list(TOOL_MAP.values()))}
+        else:
+            tools = TOOL_MAP
         names, paths = [], []
         label = f"LM Studio: {model}" if studio else f"local: {model}"
         self.gemini_stale = True                 # Gemini's memory misses this turn
         for _ in range(LOCAL_ROUNDS):
             cancel.check()
+            room = {} if studio else {"num_ctx": local_ai.room(model, messages, tools.values())}
             try:
                 if studio:
                     response = lmstudio.chat(model, messages, list(tools.values()))
                 elif self.on_text and not self.hint:
                     response = self._local_live(ollama.chat(model=model, messages=messages, tools=list(tools.values()),
-                                                            keep_alive=LOCAL_KEEP_ALIVE, stream=True, **think_args))
+                                                            keep_alive=LOCAL_KEEP_ALIVE, options=room, stream=True, **think_args))
                 else:
                     response = ollama.chat(model=model, messages=messages,
                                            tools=list(tools.values()),
-                                           keep_alive=LOCAL_KEEP_ALIVE, **think_args)
+                                           keep_alive=LOCAL_KEEP_ALIVE, options=room, **think_args)
             except ollama.ResponseError as e:
                 if not think_args or "think" not in str(e).lower():
                     raise
                 think_args = {}                  # this model does not take a thinking setting
                 response = ollama.chat(model=model, messages=messages,
                                        tools=list(tools.values()),
-                                       keep_alive=LOCAL_KEEP_ALIVE)
+                                       keep_alive=LOCAL_KEEP_ALIVE, options=room)
             message = response.message
             if not message.tool_calls:
                 return message.content or "", list(dict.fromkeys(names)), paths, label
@@ -1515,11 +1531,13 @@ class Session:
     def _direct_practice(self, question, entry, language):
         """"Quiz me on NAT": the course's own questions (practice.py). They are exact, know the typical
         mistakes and need no AI."""
-        text = {"english": "📝 Here are 5 questions about **{t}**. Press **Start**. If something is wrong, I tell you which mistake it was, and "
+        text = {"english": "📝 Here {are} about **{t}**. Press **Start**. If something is wrong, I tell you which mistake it was, and "
                            "you get the same idea again with new numbers.",
-                "arabic": "📝 هاي 5 أسئلة عن **{t}**. اكبس **Start**. إذا غلطت بحكيلك شو الغلط بالزبط، وبرجعلك نفس الفكرة بأرقام جديدة."}
-        answer = self._direct(question, text.get(language, text["english"]).format(t=entry["title"]), "RouSanGPT app")
-        return {**answer, "practice": {"topic": entry["id"], "title": entry["title"], "count": 5}}
+                "arabic": "📝 هاي {n} أسئلة عن **{t}**. اكبس **Start**. إذا غلطت بحكيلك شو الغلط بالزبط، وبرجعلك نفس الفكرة بأرقام جديدة."}
+        n = how_many(question)
+        answer = self._direct(question, text.get(language, text["english"]).format(t=entry["title"], n=n, are=f"are {n} questions" if n > 1 else "is a question"),
+                              "RouSanGPT app")
+        return {**answer, "practice": {"topic": entry["id"], "title": entry["title"], "count": n}}
 
     def _answers_check(self, question, turn):
         """The check question that this message may answer, or None."""
@@ -1723,7 +1741,9 @@ class Session:
             if must and not must & {name for name, _ in _ran.get()} and not must & set(names) \
                     and (reply_check.false_claim(text) or not tool_choice.declined(text)):
                 print("  (no tool was called: asking once more)", flush=True)
-                self.subject = "both"
+                if not (model_used.startswith(ON_THIS_COMPUTER) and self.subject != "both"
+                        and must & {f.__name__ for f in subject_tools(self.subject, list(TOOL_MAP.values()))}):
+                    self.subject = "both"        # (a local model keeps its smaller request: all tools need twice the memory)
                 text, more, more_paths, model_used = again(tool_choice.retry_text(must))
                 names, paths = names + more, paths + more_paths
             if step:                                 # is everything from the slide in it?
@@ -1766,7 +1786,8 @@ class Session:
             if turn.kind == "slide" and turn.slides and turn.slides[1]:
                 text = reply_check.right_slide(text, turn.slides[1])
             text = reply_check.clean(text)
-            text, pictures = topic_pack.place(text, lesson, "" if unique_files or plans or films or checking else shape)
+            text, pictures = topic_pack.place(text, lesson, "" if unique_files or plans or films or checking
+                                               else "draw" if not hint and tool_choice.plain_drawing(question) else shape)
             text, pictures = topic_pack.place_films(text, pictures, films, lesson.best if step and lesson and not unique_files else None)
             if checking and verdict:
                 graded = verdict[1].lower()

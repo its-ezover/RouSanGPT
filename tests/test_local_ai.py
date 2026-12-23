@@ -73,5 +73,37 @@ check("lm studio: a model that is loaded already answers at once, so it comes fi
 lmstudio.details = lambda timeout=0: {}
 check("lm studio: an older version only has names", lmstudio.model(["x-7b@q8_0", "x-7b@q4_k_m"]) == "x-7b@q4_k_m" and lmstudio.model(["only-one"]) == "only-one" and lmstudio.model([]) == "")
 
+# ---- Ollama gets enough room for the question, the rules and the tools ----
+import agent  # noqa: E402
+import ollama  # noqa: E402
+
+asked = []
+
+
+def pretend(model=None, messages=None, tools=(), options=None, stream=False, **rest):
+    import json
+    from ollama._utils import convert_function_to_tool as as_tool
+    size = sum(len(str(m["content"])) for m in messages) + sum(len(json.dumps(as_tool(f).model_dump(exclude_none=True))) for f in tools)
+    asked.append((size, (options or {}).get("num_ctx", 0), {f.__name__ for f in tools}))
+    answer = type("R", (), {"message": ollama.Message(role="assistant", content="Fine.")})()
+    return iter([answer]) if stream else answer
+
+
+ollama.chat = pretend
+tutor = agent.Session.__new__(agent.Session)
+tutor.transcript, tutor.hint, tutor.on_text, tutor.subject = [], False, None, "networks"
+tutor._ask_local("Split 192.168.1.0/24 into 4 subnets")
+size, room, names = asked[-1]
+check(f"ollama: a networks question of {size:,} letters gets {room:,} tokens", size / 3.4 + 1500 < room <= 24576)
+check("ollama: only the tools of the subject", "split_into_subnets" in names and "modular_inverse" not in names and len(names) < 40)
+tutor.subject = "both"
+tutor._ask_local("Hello")
+size, big, names = asked[-1]
+check(f"ollama: with every tool ({size:,} letters) it gets more, {big:,}", size / 3.4 + 1500 < big and "modular_inverse" in names)
+tutor.subject = "networks"
+tutor._ask_local("And with 8 subnets?")
+check("ollama: the number never gets smaller, so the model isn't loaded again", asked[-1][1] == big)
+check("ollama: Arabic needs more room", L.room("other", [{"role": "user", "content": "شبكة " * 4000}]) > L.room("third", [{"role": "user", "content": "abcd " * 4000}]))
+
 print(f"\n{failed} failed" if failed else "\nall passed")
 sys.exit(1 if failed else 0)

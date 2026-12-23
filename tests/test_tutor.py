@@ -18,6 +18,7 @@ import gemini_models  # noqa: E402
 import plan_router  # noqa: E402
 import progress  # noqa: E402
 import settings  # noqa: E402
+import tool_choice  # noqa: E402
 import topic_pack  # noqa: E402
 import tutor_rules  # noqa: E402
 
@@ -196,6 +197,11 @@ s, fake = session()
 r = s.ask("quiz me on subnetting")
 check("quiz: the course's own questions, without an AI", r["practice"]["topic"] == "ip_subnetting" and not fake.asked)
 check("quiz: a special one is still written by the AI", not agent.wants_practice("give me a packet analysis quiz on DHCP") and not agent.wants_practice("what is a quiz"))
+asked = "Draw the TCP three-way handshake"
+check("drawing: when no tool made one, the lesson's own picture stands there", tool_choice.plain_drawing(asked)
+      and len(topic_pack.place("SYN, SYN-ACK, ACK.", topic_pack.for_question(asked), "draw")[1]) == 1)
+check("drawing: never a ready picture for the student's own values", not any(tool_choice.plain_drawing(q) for q in ("Draw a network with 5 routers", "What is NAT?", "draw 10.0.0.0/8 split")))
+check("quiz: as many questions as the student asks for", [agent.how_many(t) for t in ("Quiz me on subnetting with 3 questions", "give me ten hard questions about CRC", "امتحني 4 أسئلة عن NAT", "quiz me on 802.11", "give me 50 practice questions")] == [3, 10, 4, 5, 20])
 state = agent.Session(state={"check": {"topic": "nat", "question": "Q?", "answer": "A"}}).state()
 check("state: an open check question survives a restart", state["check"]["topic"] == "nat")
 

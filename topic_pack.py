@@ -408,7 +408,8 @@ _MARK = re.compile(r"[ \t]*\[\[\s*picture\s*(\d+)\s*\]\][ \t]*", re.I)
 def place(text, found, kind="", most=2):
     """(text, pictures): the markers of the answer renumbered from 1, each alone on its line, at most
     `most`; markers of pictures that do not exist go. When the AI placed none in an explanation of how
-    something works, the first animation of the lesson goes after the first part."""
+    something works, the first animation of the lesson goes after the first part. kind "draw": the student
+    has asked for a drawing and no tool made one, so a ready picture of the lesson stands there."""
     pictures = found.pictures if found else []
     used = []
 
@@ -419,8 +420,8 @@ def place(text, found, kind="", most=2):
         used.append(pictures[k - 1])
         return f"\n\n[[picture {len(used)}]]\n\n"
     text = _MARK.sub(swap, text)
-    if not used and kind in ("how", "what", "more") and len(text) > 350:
-        film = next((p for p in pictures if p["kind"] == "film"), None)
+    if not used and (kind == "draw" or kind in ("how", "what", "more") and len(text) > 350):
+        film = next((p for p in pictures if p["kind"] == "film"), pictures[0] if pictures and kind == "draw" else None)
         if film:
             at = _after_first_part(text)
             text = f"{text[:at].rstrip()}\n\n[[picture 1]]\n\n{text[at:].lstrip()}".rstrip()

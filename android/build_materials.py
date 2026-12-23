@@ -8,6 +8,7 @@ Python's built-in sqlite3: no extra packages, no model, works offline.
 Run it on the PC (build_apk.sh does it for you):
     python build_materials.py                 # everything except the answer keys
     python build_materials.py --no-books      # no textbooks (slides, homework, study notes)
+    python build_materials.py --only-notes    # nothing that others wrote: for an app that you give away
     python build_materials.py --no-notes      # leave out RouSanGPT's study notes
     python build_materials.py --db PATH       # a different data folder (or course_db folder)
     python build_materials.py --out ../course_materials.db   # for the PC installer
@@ -125,20 +126,24 @@ def main():
     parser.add_argument("--no-notes", action="store_true", help="leave out the study notes")
     parser.add_argument("--no-books", action="store_true",
                         help="leave out the textbooks and other big files (keep slides and homework)")
+    parser.add_argument("--only-notes", action="store_true",
+                        help="only RouSanGPT's own study notes: no slides, homework or books, so the app is free of other people's copyright")
     args = parser.parse_args()
 
     OUT = args.out.resolve()
     course_db = args.db or find_course_db()
     if course_db is not None and course_db.is_dir() and (course_db / "course_materials.db").is_file():
         course_db = course_db / "course_materials.db"
-    if course_db is None or not (course_db.is_file() or (course_db / "chroma.sqlite3").is_file()):
+    if args.only_notes:
+        course_db = None
+    elif course_db is None or not (course_db.is_file() or (course_db / "chroma.sqlite3").is_file()):
         sys.exit("Could not find the course materials (course_materials.db or course_db). "
                  "Add materials in the PC app first, or pass --db PATH.")
-    print("Reading", course_db)
+    print("Reading", course_db or NOTES)
 
     skip = {"answers"} | ({"other"} if args.no_books else set())
     kept, counts = [], {}
-    for source, location, text in read_pieces(course_db):
+    for source, location, text in read_pieces(course_db) if course_db else ():
         group = classify(source)
         if group in skip or source.endswith(".md"):   # (notes are packed fresh below)
             continue
