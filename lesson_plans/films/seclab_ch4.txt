@@ -63,7 +63,7 @@ light 1 @says
 node a phone 0 .12 | Sara
 node b phone .2 .52 | Omar
 node c phone 0 1 | Lina
-node p router .55 .5 | the Wi-Fi
+node p wifi .55 .5 | the Wi-Fi
 node n cloud 1 .5 | the network
 link a p
 link b p
@@ -151,7 +151,7 @@ calc "wrong secret word: everybody is out" "bad" @nobody
 # pfsense_vpn/1 network | What the firewall does here
 node i cloud 0 .5 | Internet
 node f firewall .5 .5 | pfSense
-node o server 1 .5 | the office
+node o building 1 .5 | the office
 node h laptop .12 .92 | you, at home
 link i f | WAN
 link f o | LAN
@@ -220,7 +220,9 @@ light 1 @address
 row 2 @connected
 mark 2 2 warn @missing
 > Or both networks have the same numbers. At home 192.168.1, and in the office 192.168.1, too: your computer never sends it into the tunnel.
-row 3 @same
+row 3 @networks
+mark 3 1 warn @home
+light 3 @office
 mark 3 2 warn @never
 > Or the firewall of the Windows machine throws the ping away.
 row 4 @Windows
@@ -232,8 +234,8 @@ calc "valid from tomorrow: not valid today" "warn" @tomorrow
 # security_policy/0 network | The best firewall, and an open door
 node i cloud 0 .5 | Internet
 node f firewall .36 .5 | your firewall
-node o server .72 .5 | the office
-node w router .98 .05 | his own Wi-Fi
+node o building .72 .5 | the office
+node w wifi .98 .05 | his own Wi-Fi
 node s person .98 .95 | a stranger
 link i f
 link f o

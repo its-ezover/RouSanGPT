@@ -140,6 +140,13 @@ odd = [(t, b["say"]) for t, x in short.items() for s in x["scenes"] for b in s["
 check("lessons: every sentence ends like one", not odd, odd[:3])
 import needs  # noqa: E402
 
+drawn = set(re.findall(r'kind === "([a-z]+)"', (ROOT / "web" / "player" / "engine.js").read_text(encoding="utf-8")))
+drawn |= set(re.findall(r"^  ([a-z]+)\(i\) \{", (ROOT / "web" / "player" / "engine.js").read_text(encoding="utf-8"), re.M))        # MORE_ICONS
+used = {(n.get("icon"), t) for t, x in lessons.items() for sc in x["scenes"] for n in sc.get("setup", {}).get("nodes", [])} | {(h[0], t) for t, x in lessons.items() for sc in x["scenes"] for h in sc.get("setup", {}).get("hosts", [])}
+check("lessons: every device has a picture, not only an empty box", all(i in drawn or i in ("none", "", None) for i, _ in used), sorted((str(i), t) for i, t in used if i not in drawn)[:5])
+import own_lessons  # noqa: E402
+
+check("lessons of the AI: it may only ask for devices that can be drawn", set(own_lessons.ICONS) <= drawn, set(own_lessons.ICONS) - drawn)
 known = {t["id"] for t in course_guide.topics()}
 lost = [(t, n) for t, first in needs.FIRST.items() for n in (t, *first) if n not in known]
 check("read this first: every link leads to a topic, and never in a circle", not lost and all(t not in needs.first(n) for t, first in needs.FIRST.items() for n in first), lost)

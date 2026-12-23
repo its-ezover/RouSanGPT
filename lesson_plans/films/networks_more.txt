@@ -334,11 +334,11 @@ show m8 @turn
 light m8 @nobody
 
 # switching_fabrics/1 network | Switching over the memory
-node a switch 0 .15 | input 1
-node b switch 0 .85 | input 2
+node a port 0 .15 | input 1
+node b port 0 .85 | input 2
 node m database .5 .5 | memory
-node x switch 1 .15 | output 1
-node y switch 1 .85 | output 2
+node x port 1 .15 | output 1
+node y port 1 .85 | output 2
 link a m
 link b m
 link m x
@@ -356,13 +356,13 @@ note m "the CPU copies" "warn" @copy
 light m @memory
 
 # switching_fabrics/3 network | Several packets at the same time
-node a switch 0 0 | input 1
-node b switch 0 .5 | input 2
-node c switch 0 1 | input 3
+node a port 0 0 | input 1
+node b port 0 .5 | input 2
+node c port 0 1 | input 3
 node g router .5 .5 | crossbar
-node x switch 1 0 | output 1
-node y switch 1 .5 | output 2
-node z switch 1 1 | output 3
+node x port 1 0 | output 1
+node y port 1 .5 | output 2
+node z port 1 1 | output 3
 link a g
 link b g
 link c g

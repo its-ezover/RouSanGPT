@@ -249,7 +249,7 @@ calc "nslookup shop.example" "good" @nslookup
 
 # wireshark_web/3 timeline | What HTTPS still shows
 host laptop | you
-host server | your bank
+host bank | your bank
 > Now the same with HTTPS. The first message of TLS is the Client Hello. It lists all ciphers that your browser knows.
 send "Client Hello" @Hello
 note 0 "I can do AES, …" "" @lists

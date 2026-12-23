@@ -35,18 +35,21 @@ light p p2 @hide
 light p @secret
 light p2 @combine
 light p p2 @ways
-> The first way: make the tag of the text, and then encrypt the text together with its tag.
+> The first way: make the tag of the text, and then encrypt the text together with its tag. So the authentication is tied to the plaintext.
 show t @tag
 arrow p t "" @tag
 show e @encrypt
 arrow t e "" @encrypt
 light p t e @together
-> The other way: encrypt first, and then make the tag of the ciphertext.
+note p "tied to the plaintext" "accent" @tied
+> The other way: encrypt first, and then make the tag of the ciphertext. Now it's tied to the ciphertext, and he can throw away a fake without decrypting it.
 show e2 @encrypt
 arrow p2 e2 "" @encrypt
 show t2 @tag
 arrow e2 t2 "" @tag
 light p2 e2 t2 @ciphertext
+note e2 "tied to the ciphertext" "accent" @tied
+light t2 @fake
 > In both cases, take two different keys: one for the encryption, and one for the MAC.
 show k @two
 light k @MAC
@@ -76,7 +79,7 @@ calc "cheaper than encryption" "good" @cheaper
 # mac_security/0 board | The shorter one counts
 box k .24 .12 620 120 | guess the key | 2^k possibilities {"kind":"accent"}
 box t .76 .12 620 120 | guess the tag | 2^n possibilities {"kind":"warn"}
-box m .5 .5 900 110 | his work: the smaller one of the two {"kind":"bad","hidden":true}
+box m .5 .5 900 110 | his work: min(2^k, 2^n), the smaller one {"kind":"bad","hidden":true}
 box g .5 .82 900 96 | take 128 bits for both {"kind":"good","hidden":true}
 > An attacker who just guesses has two ways. He can look for the key. With k bits, there are 2 to the k keys.
 light k @key
@@ -85,7 +88,7 @@ note k "try every key" "bad" @keys
 note k "" @care
 light t @tag
 note t "send it, and hope" "bad" @tags
-> Of course, he takes the easier way. So only the shorter one counts.
+> Of course, he takes the easier way. So only the shorter one counts. As a formula: the minimum of the two.
 note t "" @course
 show m @easier
 arrow k m "" @easier
@@ -143,7 +146,7 @@ light 1 @standard+1
 calc "FIPS 198: IPsec, TLS, web services" "good" @TLS
 
 # hmac/4 timeline | He can't work in silence
-host person | attacker
+host attacker | attacker
 host server | has the key
 > How safe is HMAC? There's a proof: whoever breaks it has also broken the hash function inside.
 note 1 "HMAC" "good" @proof

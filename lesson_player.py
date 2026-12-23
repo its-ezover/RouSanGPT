@@ -33,6 +33,7 @@ from app_paths import CODE_DIR, DATA_DIR
 LIVE = CODE_DIR / "lesson_plans" / "live"
 VOICE = LIVE / "voice"                  # recorded once, part of the app
 MADE = DATA_DIR / "lesson_voice"        # made on this computer, for a lesson without a recording
+AT_ONCE = 6                             # sentences that the online voice says at the same time
 PAUSE = 0.45                            # the quiet moment after a beat
 LEAD, TAIL = 0.5, 0.7                   # and before and after a scene: the same as in web/player/engine.js (a test checks it)
 STAGES = ("network", "timeline", "packet", "wire", "bus", "board", "table", "hello", "talk", "terminal")
@@ -183,7 +184,8 @@ def seconds():
     """{topic: seconds} of all lessons that come with the app: of their recording, or of their captions if they have no voice."""
     listed = VOICE / "to_record.txt"
     changed = listed.stat().st_mtime_ns if listed.is_file() else 0
-    return {**{t: _reading_time(t, changed) for t in waiting()}, **{p.stem: _seconds(str(p), p.stat().st_mtime_ns) for p in VOICE.glob("*.json")}}
+    made = {t: MADE / f"{t}.json" for t in waiting()}          # (the voice may have been made on this computer since)
+    return {**{t: _seconds(str(p), p.stat().st_mtime_ns) if p.is_file() else _reading_time(t, changed) for t, p in made.items()}, **{p.stem: _seconds(str(p), p.stat().st_mtime_ns) for p in VOICE.glob("*.json")}}
 
 
 def minutes():
@@ -210,7 +212,7 @@ def caption_words(text, times):
     return out
 
 
-def _online(text, rate):
+def _online(text, rate, known=()):
     """A sentence from the online voice: (sound, None, [(written word, start, end)])."""
     import subprocess
     import tempfile
@@ -224,16 +226,41 @@ def _online(text, rate):
     words = []
     with tempfile.TemporaryDirectory(prefix="rousangpt_voice_") as folder:
         path = Path(folder) / "voice.mp3"
-        tts.synthesize(text, str(path), video_tools.VOICES, words=words)
+        tts.synthesize(text, str(path), video_tools.VOICES, rate=video_tools.VOICE_RATE, words=words, who="online", known=known, bare=False)
         raw = subprocess.run([binaries.require_tool("ffmpeg"), "-loglevel", "error", "-i", str(path), "-f", "f32le", "-ac", "1", "-ar", str(rate), "-"],
                              capture_output=True, timeout=120, check=True, **binaries.NO_WINDOW).stdout
-    return np.frombuffer(raw, dtype="<f4").astype(np.float32), None, [(SimpleNamespace(written=w), s, e) for w, s, e in words]
+    sound = np.frombuffer(raw, dtype="<f4").astype(np.float32)
+    if words:                                                  # it leaves almost a second of silence behind every sentence
+        sound = sound[:int((words[-1][2] + .2) * rate)]
+    return sound, None, [(SimpleNamespace(written=w), s, e) for w, s, e in words]
+
+
+def _all_online(lesson, rate, progress=None):
+    """Every sentence of a lesson from the online voice, some at the same time: {(scene, beat): _online(...)}."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    import spoken
+    known, jobs, out = set(), {}, {}
+    pool = ThreadPoolExecutor(max_workers=AT_ONCE)
+    try:
+        for k, scene in enumerate(lesson["scenes"]):
+            for i, beat in enumerate(scene["beats"]):
+                if beat.get("say"):
+                    jobs[k, i] = pool.submit(_online, beat["say"], rate, frozenset(known))
+                    known |= {a for a in spoken.FIRST if re.search(rf"\b{a}\b", beat["say"])}
+        for at, job in jobs.items():
+            out[at] = job.result()
+            if progress:
+                progress(len(out), len(jobs))
+    finally:                                                   # stopped, or no internet: don't ask for the rest
+        pool.shutdown(wait=True, cancel_futures=True)
+    return out
 
 
 def record(topic, folder=VOICE, voice=None, progress=None, online=False):
     """Say a lesson with the natural voice. One sound file, as long as the lesson itself: when it plays, its
     clock is the lesson's clock. With it the time of every word and mouth shape. online: with Microsoft's voice
-    instead, for a computer without the natural one (then the mouth moves with the words)."""
+    instead, for a computer without the natural one (then the mouth moves with the words, and progress counts sentences)."""
     import subprocess
 
     import numpy as np
@@ -244,6 +271,7 @@ def record(topic, folder=VOICE, voice=None, progress=None, online=False):
     lesson, rate = load(topic), natural_voice.RATE
     folder.mkdir(parents=True, exist_ok=True)
     known, scenes, sounds, now = set(), [], [], 0.0            # now: where the sound file has come to
+    ahead = _all_online(lesson, rate, progress) if online else {}
 
     def quiet(seconds):
         nonlocal now
@@ -254,11 +282,11 @@ def record(topic, folder=VOICE, voice=None, progress=None, online=False):
         beats, lips, begin = [], [], now
         quiet(LEAD)
         speech = now                                           # the times in a scene count from its first word
-        for beat in scene["beats"]:
+        for i, beat in enumerate(scene["beats"]):
             text, at = beat.get("say", ""), now - speech
             if text:
                 mouth = []
-                sound, _, times = _online(text, rate) if online else natural_voice.speak(text, voice, known=known, mouth=mouth)
+                sound, _, times = ahead.pop((k, i)) if online else natural_voice.speak(text, voice, known=known, mouth=mouth)
                 known |= {a for a in spoken.FIRST if re.search(rf"\b{a}\b", text)}
                 words = caption_words(text, [(w.written, round(s + at, 3), round(e + at, 3)) for w, s, e in times])
                 lips += [(c, t + at) for c, t in mouth]
@@ -271,7 +299,7 @@ def record(topic, folder=VOICE, voice=None, progress=None, online=False):
             quiet(beat.get("pause", PAUSE))
         scenes.append({"at": round(begin, 3), "seconds": round(now - speech, 3), "beats": beats, "mouth": natural_voice.mouth_track(lips) if lips else None})
         quiet(scene.get("tail", TAIL))
-        if progress:
+        if progress and not online:
             progress(k + 1, len(lesson["scenes"]))
     whole = np.concatenate(sounds)
     run = subprocess.run([binaries.require_tool("ffmpeg"), "-y", "-loglevel", "error", "-f", "f32le", "-ar", str(rate), "-ac", "1",
@@ -280,7 +308,9 @@ def record(topic, folder=VOICE, voice=None, progress=None, online=False):
     if run.returncode:
         raise RuntimeError(run.stderr.decode(errors="replace")[-300:])
     out = {"key": _key(lesson), "voice": "online" if online else voice or natural_voice.VOICE, "file": f"{topic}.ogg", "seconds": round(len(whole) / rate, 3), "scenes": scenes}
-    (folder / f"{topic}.json").write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    part = folder / f"{topic}.part"                            # last, and in one step: a lesson is only "recorded" with a complete list
+    part.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    part.replace(folder / f"{topic}.json")
     return out
 
 

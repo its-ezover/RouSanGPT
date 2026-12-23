@@ -146,6 +146,7 @@ def minutes(plan):
 def overview():
     """[{course, title, chapters: [{chapter, title, about, topics: [...], known, count}]}] and what to review."""
     import chapter_lessons
+    import new_slides
     rows, lessons, courses = progress.everything(), lesson_player.minutes(), {}
     for t in topics():
         plan = _plan(t["id"])
@@ -160,6 +161,9 @@ def overview():
         for c in course["chapters"]:
             c["count"], c["known"], c["practical"] = len(c["topics"]), sum(t["status"] == "know" for t in c["topics"]), int(c["chapter"]) >= course_map.HANDS_ON
             c["number"] = str(c["chapter"]) if int(c["chapter"]) < course_map.HANDS_ON else ""
+            for own in reversed(new_slides.placed(course["course"], c["chapter"])):      # the lessons from the student's own slides
+                k = 0 if own["after"] == "" else next((k for k, t in enumerate(c["topics"], 1) if t["id"] == own["after"]), len(c["topics"]))
+                c["topics"].insert(k, {"id": own["id"], "title": own["title"], "section": "", "minutes": own["minutes"], "lesson": (lesson_player.card(own["id"]) or {}).get("minutes"), "status": progress.status(own["id"], rows), "own": True})
             c["lesson"], c["name"] = chapter_lessons.minutes([t["id"] for t in c["topics"]]), course_map.chapter_name({"chapter": c["chapter"], "chapter_title": c["title"]})
         if course["course"] in course_map.LABS:                    # a lab is short enough to play it as a whole
             course["whole"] = chapter_lessons.minutes([t["id"] for c in course["chapters"] for t in c["topics"]])

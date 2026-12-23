@@ -255,7 +255,7 @@ note 4 "not used" "bad" @wins
 > A static route has 1, so it wins against both. And the cost? RIP counts the hops, and OSPF looks at the speed of the links.
 note 3 "static: 1, OSPF: 110, RIP: 120" "good" @static
 note 4 "1 = hops" "warn" @hops
-note 3 "65 = from the speed" "good" @speed
+note 3 "65 = the speed" "good" @speed
 > Two more commands help you. The first one shows which protocols are running, and the second one shows the neighbours of OSPF.
 type "show ip protocols" @first
 type "show ip ospf neighbor" @second

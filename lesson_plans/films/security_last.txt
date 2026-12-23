@@ -251,7 +251,7 @@ cell 4 3 @notice
 node a laptop .04 .5 | you, at home
 node i cloud .36 .5 | Internet
 node g firewall .68 .5 | the gate
-node l server .97 .18 | the library
+node l building .97 .18 | the library
 node n browser .36 1 | a video page
 link a i
 link i g

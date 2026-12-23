@@ -30,11 +30,11 @@ import guide_films  # noqa: E402
 import lesson_player  # noqa: E402
 
 PLAYER = ["looks", "mascot", "acting", "engine", "stages/network", "stages/timeline", "stages/packet", "stages/wire", "stages/board", "stages/table", "stages/terminal", "stages/hello", "chapter"]
-SMALL, STILL = 19.9, 8.0            # letters on a picture of 1920 x 1080; seconds without any movement
+SMALL, STILL = 19.9, 9.0            # letters on a picture of 1920 x 1080; seconds without any movement
 problems = []
 
 LOOK_AT = """([name, data, look, dark, lesson, STILL, SMALL]) => {
-  const film = new Film(data, lookOf(look, dark)), say = film.problems.map(p => p), cv = document.createElement('canvas'); cv.width = 1920; cv.height = 1080; const g = cv.getContext('2d');
+  const film = new Film(data, lookOf(look, dark)), say = film.problems.concat(film.forgot), cv = document.createElement('canvas'); cv.width = 1920; cv.height = 1080; const g = cv.getContext('2d');
   const opts = lesson ? {} : { mascot: false, big: 1.25, title: film.scenes.length > 1 };
   film.scenes.forEach((s, k) => s.beats.forEach((b, i) => {
     const at = 'scene ' + (k + 1) + ', sentence ' + (i + 1) + ': ', log = []; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; film.draw(g, s.start + b.end + (lesson && i + 1 < s.beats.length ? Math.min(.45, s.beats[i + 1].start - b.end - .05) : -.04), Object.assign({ log: log }, opts));

@@ -61,7 +61,7 @@ row 5 @switch
 mark 5 2 good @two
 
 # what_is_the_internet/2 network | A network of networks
-node h laptop 0 .5 | your home
+node h house 0 .5 | your home
 node a cloud .27 .5 | your ISP
 node b cloud .55 .2 | another ISP
 node c cloud .55 .82 | a third ISP
@@ -82,9 +82,9 @@ send h s "hello" {"time":0.9}
 cut b u
 send h s "hello" {"via":["h","a","c","u","s"],"time":0.9} +0.6
 ## network | Whose networks are they?
-node h laptop 0 .1 | home
+node h house 0 .1 | home
 node m phone 0 .55 | mobile
-node u server 0 1 | a university
+node u building 0 1 | a university
 node r router .5 .5 | regional ISP
 node g cloud 1 .5 | global ISP
 link h r
@@ -183,10 +183,10 @@ show p @Keep
 light f o a @three
 
 # access_networks/2 network | DSL: your own line to the central office
-node a laptop .02 .1 | home 1
-node b laptop .02 .5 | home 2
-node c laptop .02 .9 | home 3
-node d switch .5 .5 | central office
+node a house .02 .1 | home 1
+node b house .02 .5 | home 2
+node c house .02 .9 | home 3
+node d building .5 .5 | central office
 node i cloud .95 .5 | Internet
 link a d | own line
 link b d | own line
@@ -201,9 +201,9 @@ send c i "data" {"time":1} +0.2
 > At the central office, the DSLAM puts the data of all lines together.
 light d
 ## network | Two things on one wire
-node a phone 0 .2 | telephone
+node a telephone 0 .2 | telephone
 node b laptop 0 .8 | laptop
-node s switch .3 .5 | splitter
+node s splitter .3 .5 | splitter
 node d switch .65 .5 | DSLAM
 node i cloud 1 .15 | Internet
 node t cloud 1 .85 | phone network
@@ -227,11 +227,11 @@ note b "up: < 2.5 Mbps" "warn" @2.5
 note b "down: < 24 Mbps" "good" @24
 
 # access_networks/3 network | Cable: a street shares one cable
-node a laptop .02 .1 | home 1
-node b laptop .02 .5 | home 2
-node c laptop .02 .9 | home 3
+node a house .02 .1 | home 1
+node b house .02 .5 | home 2
+node c house .02 .9 | home 3
 node j switch .33 .5 | shared cable
-node d server .66 .5 | headend
+node d building .66 .5 | headend
 node i cloud .98 .5 | Internet
 link a j
 link b j
@@ -252,8 +252,8 @@ send c d "" {"count":4,"gap":0.2,"kind":"warn"}
 # access_networks/6 network | A home network
 node p phone 0 .15 | phone
 node l laptop 0 .85 | laptop
-node w router .36 .5 | WiFi router
-node m switch .66 .5 | modem
+node w wifi .36 .5 | WiFi router
+node m modem .66 .5 | modem
 node i cloud 1 .5 | your ISP
 link p w | WiFi
 link l w | cable
@@ -1133,13 +1133,13 @@ send "If-None-Match: 201b944755..." @second
 note 1 "same fingerprint?" "warn" @fingerprint
 
 # networks_under_attack/2 network | A DDoS attack
-node m person 0 .5 | attacker
-node a laptop .36 .02 | hacked
-node b laptop .36 .35 | hacked
-node c laptop .36 .68 | hacked
-node d laptop .36 1 | hacked
+node m attacker 0 .5 | attacker
+node a bot .36 .02 | hacked
+node b bot .36 .35 | hacked
+node c bot .36 .68 | hacked
+node d bot .36 1 | hacked
 node s server .78 .5 | server {"queue":6}
-node g phone 1 .95 | you
+node g laptop 1 .95 | you
 link m a
 link m b
 link m c
@@ -1165,9 +1165,9 @@ drop s "no room" +0.9
 
 # networks_under_attack/3 network | Reading along, and a false sender
 node a laptop 0 .3 | Alice
-node w router .45 .3 | WiFi
+node w wifi .45 .3 | WiFi
 node b server 1 .3 | Bob
-node t person .45 1 | Trudy
+node t attacker .45 1 | Trudy
 link a w
 link w b
 link t w

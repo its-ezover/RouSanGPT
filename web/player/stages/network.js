@@ -66,7 +66,7 @@ class NetworkStage {
     const g = this.chart.grow; g.push({ t: t, len: length || .5, from: g.length ? g[g.length - 1].to : 0, to: upto });
   }
   on_threshold(t, v) { this.chart.line.set(t, v); }
-  on_event(t, round, text, kind, length) { this.chart.marks.push({ t: t, round: round, text: text, kind: kind || "bad", end: length ? t + length : 1e9 }); }
+  on_event(t, round, text, kind, length) { this.chart.marks.forEach(function (m) { if (m.round === round && m.end > t + .25) m.end = t + .25; }); if (text) this.chart.marks.push({ t: t, round: round, text: text, kind: kind || "bad", end: length ? t + length : 1e9 }); }
   // phase from to name: a coloured part of the chart.    slots n: empty places for segments in the pipe
   on_phase(t, from, to, text, color) { this.chart.phases.push({ t: t, from: from, to: to, text: text, color: color || (this.chart.phases.length % 2 ? "violet" : "good") }); }
   on_slots(t, n) { this.slots.set(t, n); }
@@ -78,7 +78,7 @@ class NetworkStage {
     if (this.nodes[name]) { const n = this.nodes[name], s = n.size, named = n.label && n.icon !== "cloud", w = named ? Math.max(s, Math.min(270, String(n.label).length * 16.5) + 8) : s; return [n.x - w / 2, n.y - s / 2, w, named ? s * (n.icon === "router" || n.icon === "switch" ? 1 : 1.12) + 30 : s]; }      // with its name
     if (name === "slot" && this.pipe) { const e = this.ends(this.nodes[this.pipe.a], this.nodes[this.pipe.b]); return [e[0][0] + 70, e[0][1] - 25, 108, 50]; }
     if (name === "window" && this.win) return [130, 176, 330, 84];
-    if (name === "chart" && this.chart) { const g = this.plot(); return [g.x - 40, g.y(g.top) - 10, g.w + 60, g.h + 40]; }
+    if (name === "chart" && this.chart) { const g = this.plot(); return [g.x - 40, g.y(g.top) - 62, g.w + 60, g.h + 96]; }
     if (name === "threshold" && this.chart) { const g = this.plot(); return [g.x, g.y(this.chart.line.at(t)) - 14, g.w, 28]; }
     if (/^round \d+$/.test(name) && this.chart) { const g = this.plot(), r = +name.slice(6); return [g.px(r) - 30, g.y(this.chart.v.values[r - 1]) - 30, 60, 60]; }
     if (this.tables[name.replace(/^table /, "")]) { const b = this.tableBox(name.replace(/^table /, "")); return b; }
@@ -98,8 +98,8 @@ class NetworkStage {
       const e = self.ends(a, b), on = l.on.at(t), cut = l.cut.at(t);
       p.line(e, { color: cut > .5 ? "bad" : on > .5 ? "accent" : "line", width: l.wide + on * 3, alpha: v * (1 - cut * .4), dash: cut > .5 ? [14, 14] : null });
       const mx = (e[0][0] + e[1][0]) / 2, my = (e[0][1] + e[1][1]) / 2;
-      if (l.label) { const flat = Math.abs(e[1][1] - e[0][1]) < 60; p.text(l.label, mx + (flat ? 0 : 16), my - (flat ? 26 : 0), { size: 28, color: "muted", align: flat ? "center" : "left", alpha: v }); }
-      if (cut > 0) p.cross(mx, my, 24, cut);
+      if (l.label) { const flat = Math.abs(e[1][1] - e[0][1]) < 60; if (flat) p.text(l.label, mx, my - 26, { size: 28, color: "muted", alpha: v }); else { const w = p.width(l.label, 28, 550) + 18; p.box(mx - w / 2, my - 19 * p.big, w, 38 * p.big, { fill: "bg0", line: null, radius: 8, alpha: v, plain: true }); p.text(l.label, mx, my, { size: 28, color: "muted", alpha: v }); } }      // on a sloping line, the words get a place of their own
+      const c0 = l.label ? .24 : Math.abs(e[1][0] - e[0][0]) < 40 ? .8 : .5; if (cut > 0) p.cross(between(e[0][0], e[1][0], c0), between(e[0][1], e[1][1], c0), 24, cut);      // beside the words of the link
     });
     this.flights.forEach(function (f) { self.drawFlight(p, t, f); });
     this.order.forEach(function (id) { self.drawNode(p, t, self.nodes[id]); });
@@ -113,14 +113,50 @@ class NetworkStage {
     if (this.chart) this.drawChart(p, t);
     this.rules.forEach(function (r, i) {
       const next = self.rules[i + 1], q = easeOut(since(t, r[0], .4)) * (next ? 1 - since(t, next[0], .25) : 1); if (q <= 0) return;
-      const w = p.width(r[1], 36, 650) + 60; p.box(1770 - w, 176 - (1 - q) * 14, w, 76, { alpha: q, lift: true }); p.text(r[1], 1770 - w / 2, 215 - (1 - q) * 14, { size: 36, weight: 650, alpha: q, max: w - 40 });
+      const w = p.width(r[1], 36, 650) + 60, at = self.corner(w, self.words(p)), x = at[0], y = at[1] - (1 - q) * 14; p.box(x, y, w, 76, { alpha: q, lift: true }); p.text(r[1], x + w / 2, y + 39, { size: 36, weight: 650, alpha: q, max: w - 40 });
     });
+  }
+  // The place that a device needs, with its name and its queue: [x, y, w, h]
+  room(n) { const r = this.where(n.id), up = n.room ? 118 : 0; return [r[0], r[1] - up, r[2], r[3] + up]; }
+  hits(x, y, w, h, but) { const self = this; return this.order.reduce(function (sum, id) { if (id === but) return sum; const r = self.room(self.nodes[id]), a = Math.min(x + w, r[0] + r[2]) - Math.max(x, r[0]), b = Math.min(y + h, r[1] + r[3]) - Math.max(y, r[1]); return a > 4 && b > 4 ? sum + a * b : sum; }, 0); }
+  // Where the rule stands: in the corner, or, when a device is there, where it covers nothing
+  corner(w, others) {
+    const self = this; let best = [1770 - w, 176], low = this.chart ? 0 : 1e9;
+    if (low) [[1770 - w, 176], [1770 - w, 112], [960 - w / 2, 176], [960 - w / 2, 112], [150, 176], [1770 - w, 790], [960 - w / 2, 790], [150, 790]].forEach(function (c, i) { const h = self.hits(c[0] - 8, c[1] - 8, w + 16, 92) + self.covers(c[0] - 8, c[1] - 8, w + 16, 92, others) + i; if (h < low) { low = h; best = c; } });
+    return best;
+  }
+  // The places of the words on the links: [x, y, w, h]
+  words(p) {
+    const self = this;
+    return this.links.filter(function (l) { return l.label; }).map(function (l) { const e = self.ends(self.nodes[l.a], self.nodes[l.b]), w = p.width(l.label, 28, 550) + 18, flat = Math.abs(e[1][1] - e[0][1]) < 60; return [(e[0][0] + e[1][0]) / 2 - w / 2, (e[0][1] + e[1][1]) / 2 - (flat ? 45 : 19), w, 38]; });
+  }
+  // How much of a box lies on others
+  covers(x, y, w, h, others) { return others.reduce(function (sum, o) { const a = Math.min(x + w, o[0] + o[2]) - Math.max(x, o[0]), b = Math.min(y + h, o[1] + o[3]) - Math.max(y, o[1]); return a > 4 && b > 4 ? sum + a * b : sum; }, 0); }
+  // The place of every note, worked out once: it also keeps away from the tables, and from the notes that stand there at the same time
+  places(p) {
+    if (this.placed && this.placed.big === p.big) return;
+    const self = this, notes = this.notes.slice().sort(function (a, b) { return a.t - b.t; }); this.placed = { big: p.big };
+    notes.forEach(function (n, i) { const next = notes.slice(i + 1).find(function (m) { return m.id === n.id; }); n.end = next ? next.t : 1e9; n.at = null; });
+    notes.forEach(function (n) {
+      if (!n.text || !self.nodes[n.id]) return;
+      n.w = Math.min(430, p.width(n.text, 30, 600) + 48);
+      const others = notes.filter(function (m) { return m !== n && m.at && m.t < n.end && n.t < m.end; }).map(function (m) { return [m.at[0] - m.w / 2 - 6, m.at[1] - 34, m.w + 12, 68]; });
+      Object.keys(self.tables).forEach(function (id) { others.push(self.tableBox(id)); });
+      n.at = self.beside(self.nodes[n.id], n.w, others.concat(self.words(p)));
+    });
+  }
+  // The middle of a note: above its device, or, when it would cover another one, below or beside it
+  beside(n, w, others) {
+    const x = Math.max(74 + w / 2, Math.min(W - 74 - w / 2, n.x)), above = n.y - n.size * .5 - (n.room ? 150 : 34) - 29, r = this.where(n.id), self = this;
+    let best = [x, above], low = 1e9;
+    [[x, above], [x, r[1] + r[3] + 38], [r[0] + r[2] + w / 2 + 14, n.y], [r[0] - w / 2 - 14, n.y]].forEach(function (c, i) { const out = c[0] - w / 2 < 60 || c[0] + w / 2 > W - 60 || c[1] > 850 || c[1] < 176 ? 1e6 : 0, h = self.hits(c[0] - w / 2, c[1] - 30, w, 60, i ? "" : n.id) + self.covers(c[0] - w / 2, c[1] - 30, w, 60, others) + out + i; if (h < low) { low = h; best = c; } });
+    return best;
   }
   drawNode(p, t, n) {
     const v = n.show.at(t); if (v <= .01) return;
     const on = n.on.at(t), z = .8 + .2 * easeOut(v) + on * .04;
-    p.icon(n.icon, n.x, n.y, n.size, { on: on > .5, scale: z, alpha: v });
-    if (n.label) p.text(n.label, n.x, n.y + (n.icon === "cloud" ? 0 : n.size * (n.icon === "router" || n.icon === "switch" ? .5 : .62)) + (n.icon === "cloud" ? 4 : 14), { size: 30, weight: 650, alpha: v, max: 270, halo: n.icon === "cloud" ? null : p.look.bg[0] });
+    if (n.icon !== "none") p.icon(n.icon, n.x, n.y, n.size, { on: on > .5, scale: z, alpha: v });      // "none": only its name
+    const inside = n.icon === "cloud" || n.icon === "none"; if (n.label) p.text(n.label, n.x, n.y + (inside ? 0 : n.size * (n.icon === "router" || n.icon === "switch" ? .5 : .62)) + (inside ? 4 : 14), { size: 30, weight: 650, alpha: v, max: 270, halo: n.icon === "cloud" ? null : p.look.bg[0] });
     if (n.room) {                                           // its queue: boxes above it
       const k = n.queue.at(t), w = 34, x0 = n.x - n.room * (w + 5) / 2, y0 = n.y - n.size * .5 - 66;
       p.box(x0 - 9, y0 - 9, n.room * (w + 5) + 13, 56, { radius: 8, alpha: v, plain: true });
@@ -129,8 +165,8 @@ class NetworkStage {
     }
     let note = null; this.notes.forEach(function (x) { if (x.id === n.id && t >= x.t) note = x; });
     if (note && note.text) {
-      const q = spring(since(t, note.t, .5)), w = Math.min(430, p.width(note.text, 30, 600) + 48), up = n.room ? 150 : 34, y = n.y - n.size * .5 - up - 58;
-      p.c.save(); p.c.translate(Math.max(74 + w / 2, Math.min(W - 74 - w / 2, n.x)), y + 29); p.c.scale(q, q);
+      this.places(p); const q = spring(since(t, note.t, .5)), w = note.w, at = note.at;
+      p.c.save(); p.c.translate(at[0], at[1]); p.c.scale(q, q);
       p.box(-w / 2, -30, w, 60, { fill: NOTE[note.kind] || "panel", line: NOTE[note.kind] ? null : "accent", lift: true }); p.text(note.text, 0, 1, { size: 30, max: w - 30, color: NOTE[note.kind] ? "on" : "text" }); p.c.restore();
     }
   }

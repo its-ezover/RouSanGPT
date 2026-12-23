@@ -292,9 +292,9 @@ send "close" @closes
 # socket_programming/4 timeline | One door to knock at, one socket for each client
 host laptop | Client 1
 host laptop | Client 2
-host server | Welcoming socket
-host server | Socket for client 1
-host server | Socket for client 2
+host port | Welcoming socket
+host port | Socket for client 1
+host port | Socket for client 2
 set {"slope":62,"gap":26}
 > A TCP server has one socket that only says welcome. The first client knocks there.
 send "connect" {"from":0,"to":2} @knocks
@@ -483,7 +483,7 @@ note 0 "Google is open" "good" @less
 # network_security_model/0 timeline | A secret for two
 host server | Trusted third party
 host person | Alice
-host person | Opponent
+host attacker | Opponent
 host person | Bob
 set {"slope":60,"gap":22}
 > Somebody whom both trust gives the same secret key to Alice and to Bob.

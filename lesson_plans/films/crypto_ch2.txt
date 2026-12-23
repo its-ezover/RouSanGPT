@@ -18,6 +18,31 @@ light b t8..t11 @remainder
 > This always works. And the remainder is always smaller than the number of children, because otherwise, everybody would get one more.
 light t8..t11 @smaller
 note b "0 to 6, never 7" "good" @otherwise
+## table | The formula, and numbers below zero
+columns a | = q | × n | + r
+cells 70 | 4 | 15 | 10
+cells -255 | -23 | 11 | -2
+cells -255 | -24 | 11 | 9
+> As a formula: a is q times n, plus r. Take 70 and 15. 15 fits 4 times, that's 60, and 10 is left. r is also called the residue.
+cell 1 1 @70
+cell 1 2 @4
+cell 1 3 @times#2
+cell 1 4 @left
+mark 1 4 good @residue
+> Now a number below zero: minus 255, divided by 11. Minus 23 times 11 is minus 253, so minus 2 would be left. But a remainder is never negative!
+cell 2 1 @255
+cell 2 2 @23
+cell 2 3 @times
+cell 2 4 @2
+mark 2 4 bad @never
+> So go one step further down: minus 24 times 11 is minus 264. From there, 9 steps up bring you to minus 255. The remainder is 9.
+cell 3 1 @further
+cell 3 2 @24
+cell 3 3 @times
+cell 3 4 @9
+mark 3 4 good @remainder
+> The rule: r is at least 0, and always smaller than n. That's why there is only one right answer.
+calc "0 ≤ r < n, and q = a / n, rounded down" "good" @smaller
 
 # divisibility_gcd/1 board | What do they share?
 box a .15 .06 260 90 | 60 {"kind":"accent"}
@@ -99,6 +124,8 @@ cell 2 3 @4
 cell 2 4 @4
 cell 3 3 @6
 cell 3 4 @6
+cell 4 1 @0
+cell 4 2 @0
 cell 4 3 @0
 cell 4 4 @0
 mark 4 4 bad @never

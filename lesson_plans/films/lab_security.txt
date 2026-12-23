@@ -77,9 +77,9 @@ note 5 "a small editor" "good" @nano
 
 # firewall_iptables/1 network | A firewall without a memory
 node a laptop .04 .4 | your PC
-node f router .4 .4 | firewall
+node f firewall .4 .4 | firewall
 node w server .96 .1 | web server
-node t person .96 .95 | attacker
+node t attacker .96 .95 | attacker
 link a f
 link f w
 link f t
@@ -95,9 +95,9 @@ note a "?!" "bad" @lets+1
 
 # firewall_iptables/2 network | A firewall that remembers
 node a laptop .04 .4 | your PC
-node f router .4 .4 | firewall
+node f firewall .4 .4 | firewall
 node w server .96 .1 | web server
-node t person .96 .95 | attacker
+node t attacker .96 .95 | attacker
 link a f
 link f w
 link f t
@@ -170,36 +170,51 @@ light 1 @installed
 
 # openssl_modes/2 board | One broken byte
 set {"area":[150,170,1620,630]}
-grid e .24 .0 .062 0 90 78 | ▮ ▮ ▮ ▮ ▮ ▮ ▮ ▮ ▮ ▮ ▮ ▮ {"kind":"soft"}
-grid c .24 .33 .062 0 90 78 | ▮ ▮ ▮ ▮ ▮ ▮ ▮ ▮ ▮ ▮ ▮ ▮ {"kind":"soft"}
-grid f .24 .66 .062 0 90 78 | ▮ ▮ ▮ ▮ ▮ ▮ ▮ ▮ ▮ ▮ ▮ ▮ {"kind":"soft"}
-grid o .24 .99 .062 0 90 78 | ▮ ▮ ▮ ▮ ▮ ▮ ▮ ▮ ▮ ▮ ▮ ▮ {"kind":"soft"}
+grid e .24 0.0 .0545 0 80 78 | ok ok ok ok _ ok ok ok ok _ ok ok ok ok {"kind":""}
+grid c .24 0.33 .0545 0 80 78 | ok ok ok ok _ ok ok ok ok _ ok ok ok ok {"kind":""}
+grid f .24 0.66 .0545 0 80 78 | ok ok ok ok _ ok ok ok ok _ ok ok ok ok {"kind":""}
+grid o .24 0.99 .0545 0 80 78 | ok ok ok ok _ ok ok ok ok _ ok ok ok ok {"kind":""}
+grid ex .24 0.0 .0545 0 80 78 | _ _ _ _ _ ? ? ? ? _ _ _ _ _ {"kind":"bad","hidden":true}
+grid cx .24 0.33 .0545 0 80 78 | _ _ _ _ _ ? ? ? ? _ _ ? _ _ {"kind":"bad","hidden":true}
+grid fx .24 0.66 .0545 0 80 78 | _ _ _ _ _ _ ? _ _ _ ? ? ? ? {"kind":"bad","hidden":true}
+grid ox .24 0.99 .0545 0 80 78 | _ _ _ _ _ _ ? _ _ _ _ _ _ _ {"kind":"bad","hidden":true}
 box le .07 .0 200 80 | ECB
 box lc .07 .33 200 80 | CBC
 box lf .07 .66 200 80 | CFB
 box lo .07 .99 200 80 | OFB, CTR
 > Here are three blocks with four bytes each. In every line, the sixth byte broke on the way. We decrypt.
-note e6 "broken" "bad" @sixth
+light e7 c7 f7 o7 @sixth
+note e7 "broken" "bad" @broke
 > In ECB, the whole block is destroyed. The others are fine.
-note e6 ""
-light e5 e6 e7 e8 @whole
+note e7 "" @ECB
+light le @ECB
+show ex6..ex9 @whole
+hide e6..e9 @whole
 > In CBC, it is the whole block, and one byte in the next one, at the same place.
-light c5 c6 c7 c8 @whole
-light c5 c6 c7 c8 c10 @one
-light c6 c10 @place
+light lc @CBC
+show cx6..cx9 @whole
+hide c6..c9 @whole
+show cx12 @one
+hide c12 @one
+light lc cx7 cx12 @place
 > In CFB, it is the other way round: first the one byte, and then the whole next block.
-light f6 @byte
-light f6 f9 f10 f11 f12 @whole
+light lf @CFB
+show fx7 @one
+hide f7 @one
+show fx11..fx14 @whole
+hide f11..f14 @whole
 > In OFB and CTR, only this one byte is wrong. For a real block of 16 bytes, that makes 16, 17, 17 and 1.
-light o6 @one
-light e5 e6 e7 e8 c5 c6 c7 c8 c10 f6 f9 f10 f11 f12 o6 @makes
+light lo @OFB
+show ox7 @one
+hide o7 @one
+light ex6..ex9 cx6..cx9 cx12 fx7 fx11..fx14 ox7 @makes
 > Why so few? In OFB and CTR, the ciphertext never goes back into the cipher. So an error can't travel.
-light o6 @OFB
-light o5 o6 o7 o8 @never
-light o6 @error
+light lo ox7 @OFB
+light o11..o14 @never
+light ox7 @error
 > Try it yourself: change one byte with a hex editor, and decrypt. Then count the wrong bytes.
-light e6 c6 f6 o6 @change
-light e5 e6 e7 e8 c5 c6 c7 c8 c10 f6 f9 f10 f11 f12 o6 @count
+light e7 c7 f7 o7 ex7 cx7 fx7 ox7 @change
+light ex6..ex9 cx6..cx9 cx12 fx7 fx11..fx14 ox7 @count
 
 # openssl_modes/3 table | Filling up the last block
 columns text | missing | what is added
@@ -236,7 +251,7 @@ light 2 @out
 set {"area":[150,220,1620,520]}
 box b .1 .2 280 130 | a visitor | writes a header
 box w .4 .2 280 130 | web server | starts a script
-box e .4 .85 330 130 | environment variable | copy of the header {"hidden":true,"kind":"warn"}
+box e .4 .85 410 130 | environment variable | copy of the header {"hidden":true,"kind":"warn"}
 box s .72 .85 260 130 | old Bash | reads it {"kind":"accent"}
 box x .93 .3 250 130 | runs it! {"hidden":true,"kind":"bad"}
 > A visitor sends a request. One of its headers is the name of the browser, and he can write there what he likes.
@@ -277,7 +292,7 @@ calc "keep data and commands apart" "good" @data
 
 # honeypot_scapy/0 timeline | How a scan reads the answers
 host laptop | scanner
-host server | a computer
+host laptop | a computer
 > A scanner sends a SYN to port 80. A SYN-ACK comes back: a service listens there, so the port is open.
 send "SYN to port 80" {"from":0,"to":1}
 send "SYN, ACK" {"from":1,"to":0,"kind":"ack"} @SYN-ACK
@@ -304,7 +319,7 @@ note 0 "all open?!" "bad" @open
 note 1 "scan from 10.0.2.77" "warn" @learned
 
 # tcp_attacks/0 network | A waiting room full of nobody
-node a person 0 .3 | attacker
+node a attacker 0 .3 | attacker
 node s server .55 .4 | server
 node b laptop 0 1 | real visitor
 link a s
@@ -346,7 +361,7 @@ note 1 "full? cookies on" "good" @Linux
 
 # tcp_attacks/2 timeline | One packet ends the connection
 host laptop | Sara
-host person | attacker
+host attacker | attacker
 host server | server
 > Sara is connected to a server. Everything works, and the numbers go up.
 send "Seq = 700, 100 bytes" {"from":0,"to":2}
@@ -370,7 +385,7 @@ send "really?" {"from":2,"to":0,"kind":"ack"} @ask
 # spoofing_arp_dns/1 network | The man in the middle
 node a laptop .04 .25 | Sara
 node r router .96 .25 | router
-node t person .5 .95 | Trudy
+node t attacker .5 .95 | Trudy
 link a r
 link a t
 link t r
@@ -403,7 +418,7 @@ mark 5 warn @claim
 
 # spoofing_arp_dns/3 timeline | Who answers first, wins
 host laptop | Sara
-host person | attacker
+host attacker | attacker
 host server | DNS server
 > Sara asks the DNS server for the address of her bank.
 send "bank?  ID 4711" {"from":0,"to":2}
@@ -417,7 +432,7 @@ gap 40
 send "203.0.113.80  ID 4711" {"from":2,"to":0,"kind":"ack"} @real
 note 2 "too late" "warn" @late
 > Now the browser goes to a wrong computer. But that one has no certificate for the bank, so HTTPS warns her.
-note 0 "HTTPS warns" "good" @warns
+note 0 "warning!" "good" @warns
 > It's even worse when he deceives the DNS server of a whole company. Then one false answer is enough for everybody.
 gap 70 @worse
 send "bank = 6.6.6.6" {"from":1,"to":2,"kind":"bad"} @server

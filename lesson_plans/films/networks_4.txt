@@ -106,11 +106,11 @@ mark 2 3 good @wins
 row 4 @both
 
 # router_queueing/0 network | Blocked by the one in front
-node a switch 0 .15 | input 1 {"queue":3}
-node b switch 0 .85 | input 2 {"queue":3}
-node f router .45 .5 | fabric
-node x server 1 .15 | output red
-node y server 1 .85 | output green
+node a port 0 .15 | input 1 {"queue":3}
+node b port 0 .85 | input 2 {"queue":3}
+node f gear .45 .5 | fabric
+node x port 1 .15 | output red
+node y port 1 .85 | output green
 link a f
 link b f
 link f x
@@ -126,10 +126,10 @@ note b "red, then green"
 light y
 
 # router_queueing/3 network | A queue at the output
-node a switch 0 0 | input 1
-node b switch 0 .5 | input 2
-node c switch 0 1 | input 3
-node o router .55 .5 | output port {"queue":7}
+node a port 0 0 | input 1
+node b port 0 .5 | input 2
+node c port 0 1 | input 3
+node o port .55 .5 | output port {"queue":7}
 node n cloud 1 .5 | next network
 link a o
 link b o
@@ -217,9 +217,9 @@ light s1 s2 s3 @switch
 light a a-s1 s1 b-s1 b @matter
 
 # address_allocation/1 network | One line instead of eight
-node a laptop 0 0 | 200.23.16.0/23
-node b laptop 0 .5 | 200.23.18.0/23
-node c laptop 0 1 | 200.23.30.0/23
+node a building 0 0 | 200.23.16.0/23
+node b building 0 .5 | 200.23.18.0/23
+node c building 0 1 | 200.23.30.0/23
 node i cloud .48 .5 | ISP
 node n cloud 1 .5 | Internet
 link a i
@@ -241,9 +241,9 @@ light n @small
 send i n "1 route" "good" @messages
 
 # address_allocation/2 network | A customer moves to another ISP
-node b laptop 0 .5 | 200.23.18.0/23
-node i cloud .45 .22 | old ISP
-node j cloud .45 .92 | new ISP
+node b building 0 .5 | 200.23.18.0/23
+node i cloud .45 .3 | old ISP
+node j cloud .45 .97 | new ISP
 node n cloud 1 .5 | Internet
 link b j
 link i n

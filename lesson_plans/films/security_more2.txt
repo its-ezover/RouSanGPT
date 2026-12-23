@@ -76,7 +76,7 @@ note 0 "complete" "good" @own
 mood thinking @missing
 
 # tls_record/3 timeline | Heartbleed: say a word with 500 letters
-host person | attacker
+host attacker | attacker
 host server | server
 > In 2014, a small mistake shook the Internet. There is a harmless question: are you still there? Then send my word back.
 send "say BIRD, 4 letters" {"from":0,"to":1} @question
@@ -90,8 +90,8 @@ note 1 "one missing check" "bad" @check
 
 # tls_record/4 timeline | The first visit is the gap
 host browser | browser
-host person | attacker
-host server | shop
+host attacker | attacker
+host shop | shop
 > You type only shop.example. An old browser first asked without TLS.
 send "http://shop.example" {"from":0,"to":1,"kind":"bad"} @without
 note 1 "I'll stay here" "bad" @TLS
@@ -106,7 +106,7 @@ send "https://" {"from":0,"to":2,"kind":"ack"} @never
 # ssh_protocol/0 network | The same work, with and without a lock
 node a laptop .08 .3 | administrator
 node s server .92 .3 | server
-node m person .5 .85 | listener
+node m attacker .5 .85 | listener
 link a s
 > In the past, people managed their servers with Telnet. Everything went over the line as plain text.
 send a s "password: tiger" {"kind":"bad"} @Telnet
@@ -135,8 +135,8 @@ note 2 "ask first!" "warn" @Ask
 
 # web_sessions/0 timeline | A number that is worth your password
 host browser | Sara
-host server | shop
-host person | thief
+host shop | shop
+host attacker | thief
 > HTTP forgets you after every page. So after the login, the server gives you a number.
 send "login" {"from":0,"to":1} @login
 send "cookie: 8f3a" {"from":1,"to":0,"kind":"ack"} @number
@@ -354,7 +354,7 @@ send a b "open the file" {"kind":"ack"} @opens
 
 # vpn_ike/4 network | You only move the trust
 node a laptop .06 .4 | you
-node c router .3 .4 | café Wi-Fi
+node c wifi .3 .4 | café Wi-Fi
 node v server .62 .4 | VPN provider
 node w server .94 .4 | website
 link a c
@@ -412,7 +412,7 @@ note 3 "decided" "warn" @reading
 light 3 @order
 
 # firewall_types/4 network | Three ways around the wall
-node a person .06 .2 | attacker
+node a attacker .06 .2 | attacker
 node f firewall .36 .2 | port 443 is open
 node w server .68 .2 | website
 node b laptop .36 .85 | Lina
@@ -437,7 +437,7 @@ node f firewall .3 .3 | the door
 node s switch .54 .3 | switch
 node d database .54 .9 | IDS: the alarm
 node a laptop .9 .1 | Lina
-node b server .9 .6 | files
+node b file .9 .6 | files
 link i f
 link f s
 link s d
@@ -475,7 +475,7 @@ row 3 @night
 mark 3 3 warn @false
 
 # intrusion_detection/4 network | Nobody has a reason to come here
-node a person .06 .5 | attacker
+node a attacker .06 .5 | attacker
 node s switch .36 .5 | switch
 node r server .7 .15 | real server
 node h server .7 .85 | honeypot
@@ -515,11 +515,11 @@ show c2 @thousands
 light c c2 @botnet
 
 # malware_ddos/2 network | A flood from everywhere
-node b1 laptop .06 .1 | bot
-node b2 laptop .06 .5 | bot
-node b3 laptop .06 .9 | bot
+node b1 bot .06 .1 | bot
+node b2 bot .06 .5 | bot
+node b3 bot .06 .9 | bot
 node r router .45 .5 | the line
-node s server .75 .5 | shop
+node s shop .75 .5 | shop
 node v laptop .45 .95 | a real visitor
 link b1 r
 link b2 r
@@ -544,7 +544,7 @@ node a cloud .06 .5 | the flood
 node c1 server .42 .08 | Amman
 node c2 server .42 .5 | Paris
 node c3 server .42 .92 | Tokyo
-node s server .78 .5 | your shop
+node s shop .78 .5 | your shop
 node v laptop .96 .9 | visitor
 link a c1
 link a c2

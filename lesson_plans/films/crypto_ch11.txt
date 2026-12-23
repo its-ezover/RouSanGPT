@@ -43,7 +43,7 @@ light w @long
 
 # hash_functions/4 timeline | What a hash can't do
 host laptop | Alice
-host person | Trudy
+host attacker | Trudy
 host laptop | Bob
 > You meet hashes everywhere: next to a download, and inside every digital signature. But they can't do one thing.
 note 0 "hash everywhere" "good" @everywhere
@@ -58,6 +58,7 @@ send "pay 900 + new hash" {"from":1,"to":2,"kind":"bad"} @new
 > Bob checks it, and everything fits. He doesn't notice anything.
 note 2 "the hash fits" "warn" @fits
 > Everybody can calculate a hash, because there is no key. What we do against that is the next topic.
+gap 90 @Everybody
 note 1 "no key needed!" "bad" @key
 
 # hash_uses/3 table | Three more jobs
@@ -70,16 +71,17 @@ cell 1 1 @passwords
 cell 1 2 @hash
 > When you log in, it hashes what you type, and compares the two.
 cell 1 3 @compares
-> Second, viruses. You keep the hash of every file in a safe place, for example on a CD.
+> Second, viruses and intruders. You keep the hash of every file in a safe place, for example on a CD.
 cell 2 1 @viruses
 cell 2 2 @every
 > Later, you calculate them again. If one is different, somebody has changed this file.
 cell 2 3 @again
 mark 2 3 bad @different
-> And third, a hash can make bits that look random. Many protocols make their keys in this way.
+> And third, a hash can make bits that look random. That's a pseudorandom function, or PRF. Many protocols make their symmetric keys in this way.
 cell 3 1 @third
 cell 3 2 @bits
 cell 3 3 @random
+calc "PRF: pseudorandom function" "accent" @PRF
 mark 3 3 good @keys
 
 # hash_requirements/0 board | Two words that you need
@@ -276,3 +278,24 @@ light b3 r1..r8 @on+0.3
 > What stands in the registers after the last block, that's your hash.
 light r1..r8 @registers
 note r4 "the hash" "good" @hash
+## table | The eight numbers at the start
+columns register | in hex | register | in hex
+cells a | 6A09E667F3BCC908 | e | 510E527FADE682D1
+cells b | BB67AE8584CAA73B | f | 9B05688C2B3E6C1F
+cells c | 3C6EF372FE94F82B | g | 1F83D9ABFB41BD6B
+cells d | A54FF53A5F1D36F1 | h | 5BE0CD19137E2179
+> These are the eight numbers from your slide. Each one has 16 hex digits, that's 64 bits.
+row 1 @eight
+row 2 @slide
+row 3 @16
+row 4 @64
+> Where does the first one come from? The square root of 2 is 1.414 and so on. Take only the part behind the point, and write its first 64 bits in hex. That's a.
+mark 1 2 accent @first
+mark 1 1 accent @point
+mark 1 2 good @hex
+> The next prime is 3, so its square root gives you b. The last one, h, comes from 19.
+mark 2 2 accent @3
+mark 4 4 accent @19
+> And they are stored big-endian: the most important byte comes first, just as you read it here.
+calc "big-endian: the most important byte first" "accent" @stored
+

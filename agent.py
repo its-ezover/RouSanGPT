@@ -23,6 +23,7 @@ import knowledge
 import lesson_player
 import marked
 import native_animations
+import new_slides
 import own_lessons
 import past_exams
 import practice
@@ -586,7 +587,7 @@ ONGOING_NOTE = ("This chat is ongoing: if the message can be about what was just
                 "The excerpts were found by their words and can be off topic.")
 
 
-_MARKS = re.compile(r"[ \t]*\[\[[^\]\n]{0,24}(?:\]\]|\]?$)[ \t]*")            # [[picture 1]], [[right]], also half written
+_MARKS = re.compile(r"\s*\[\[\s*seen\s*:[^\]]*(?:\]\]\s*|\]?$)|[ \t]*\[\[[^\]\n]{0,24}(?:\]\]|\]?$)[ \t]*")            # [[seen: ...]], [[picture 1]], [[right]], also half written
 
 
 def _joined(history):
@@ -1725,6 +1726,12 @@ class Session:
                 self.subject = "both"
                 text, more, more_paths, model_used = again(tool_choice.retry_text(must))
                 names, paths = names + more, paths + more_paths
+            if step:                                 # is everything from the slide in it?
+                shows, self.on_text = self.on_text, None       # (the page keeps the explanation while the rest is written)
+                try:
+                    text = slide_tour.nothing_lost(text, step, None if model_used.startswith(ON_THIS_COMPUTER) else lambda request: again(request)[0], language)
+                finally:
+                    self.on_text = shows
             names = [n for n in names if n != "more_tools_needed"]
             self._remember(_ran.get())
             names = list(dict.fromkeys([*names, *(name for name, _ in _ran.get())]))
@@ -1802,7 +1809,7 @@ class Session:
             "sources": sources,
             "media": media_from_paths(unique_files),
             "plans": newest_plans(plans),        # a storyboard card for each
-            "lesson": lesson_player.card(lesson.topic) if lesson and teaches and not plans else self._whole_as_video(step).get("lesson") if step else None,
+            "lesson": lesson_player.card(own) if step and self.tour["file"] and (own := new_slides.made_for(self.tour["file"], step["same"])) else lesson_player.card(lesson.topic) if lesson and teaches and not plans else self._whole_as_video(step).get("lesson") if step else None,
             "pictures": pictures,                # [[picture 1]] in the text: animations and figures of the lesson
             "topic": {"id": lesson.topic, "title": lesson.title, "practice": lesson.topic in practice.topics()}
             if lesson and (teaches or checking) else None,

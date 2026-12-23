@@ -264,7 +264,7 @@ cell 4 3 @size
 
 # csrf_lab/1 network | Your browser is sent by a stranger
 node you laptop .1 .5 | you {"sub":"logged in at the bank"}
-node bank server .9 .2 | your bank
+node bank bank .9 .2 | your bank
 node fun server .9 .85 | funny pictures
 link you bank
 link you fun

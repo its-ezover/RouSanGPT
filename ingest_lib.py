@@ -105,6 +105,38 @@ def read_md(path, progress=None):
 READERS = {".pdf": read_pdf, ".pptx": read_pptx, ".ppt": read_ppt, ".txt": read_txt, ".md": read_md}
 
 
+class Unreadable(ValueError):
+    """Why a file could not be added, in words for the student."""
+
+
+def _why(error, path):
+    """The reader's error in words that help."""
+    kind = type(error).__name__
+    if "Decrypt" in kind or "encrypt" in str(error).lower() or "password" in str(error).lower():
+        return Unreadable("this file is locked with a password. Open it, save a copy without the password, and add that one")
+    if not path.stat().st_size:
+        return Unreadable("this file is empty. Download it again")
+    if kind.startswith("Pdf") or kind in ("BadZipFile", "PackageNotFoundError", "EmptyFileError", "KeyError", "XMLSyntaxError"):
+        return Unreadable("this file is damaged, or it isn't really a " + path.suffix[1:].upper() + ". Download it again")
+    return error
+
+
+SCAN = 150                      # a scan with more pages is a book: its pages one by one would help nobody
+
+
+def _looks(path):
+    """(number of pages, are they wider than high) of a PDF."""
+    try:
+        import pypdfium2
+        pdf = pypdfium2.PdfDocument(str(path))
+        sizes = [pdf.get_page_size(i) for i in range(len(pdf))]
+        pdf.close()                                            # (Windows can't replace or delete an open file)
+        return len(sizes), sum(w > h * 1.15 for w, h in sizes) > .7 * len(sizes)
+    except Exception as e:
+        print(f"  (can't measure the pages of {path.name}: {str(e)[:100]})", flush=True)
+        return 0, False
+
+
 def remove_source(name):
     import knowledge
     knowledge.remove_source(name)
@@ -118,14 +150,22 @@ def add_file(path, progress=None):
     reader = READERS.get(path.suffix.lower())
     if reader is None:
         raise ValueError(f"{path.suffix} files are not supported")
-    pieces = []
-    for location, text in reader(path, progress):
-        for i, piece in enumerate(split_text(text)):
-            if piece.strip():
-                pieces.append((f"{path.name}|{location}|{i}", location, piece))
-        if progress and len(pieces) and len(pieces) % 200 < 20:
-            progress(f"{len(pieces)} pieces read")
+    pieces, letters = [], 0
+    try:
+        for location, text in reader(path, progress):
+            letters += len(text.strip())
+            for i, piece in enumerate(split_text(text)):
+                if piece.strip():
+                    pieces.append((f"{path.name}|{location}|{i}", location, piece))
+            if progress and len(pieces) and len(pieces) % 200 < 20:
+                progress(f"{len(pieces)} pieces read")
+    except Exception as e:
+        raise _why(e, path) from e
+    pages, wide = _looks(path) if path.suffix.lower() == ".pdf" else (0, False)
+    if pages and letters < 8 * pages and pages <= SCAN:        # a scan: the tutor can still look at every page
+        pieces = [(f"{path.name}|page {n}|0", f"page {n}", f"(Page {n} of {path.stem} is only a picture. Its text can't be read.)") for n in range(1, pages + 1)]
     knowledge.remove_source(path.name)            # replace an older copy of the same file
     if progress:
         progress(f"storing {len(pieces)} pieces")
+    knowledge.mark_deck(path.name, wide and pages >= 5 and letters < 1500 * pages)       # slides, whatever the name says
     return knowledge.add_pieces(path.name, pieces)

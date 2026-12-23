@@ -23,6 +23,24 @@ show x @gate
 arrow b y @enter
 show y @cockpit
 light b @authorization
+## network | The oldest password test
+node g person .3 .4 | river guard
+node a person .75 .12 | "Shibboleth"
+node b person .75 .72 | "Sibboleth"
+link a g
+link b g
+> Your slide has a very old story, from the Bible. After a war, guards stood at the river Jordan. Everybody who wanted to cross had to say one word: Shibboleth.
+note g "say: Shibboleth" "accent" @say
+> Their own people could say it. But their enemies had no "sh" in their language.
+send a g "Shibboleth" @own
+note g "you may pass" "good" @could
+> They said "Sibboleth", and that gave them away.
+send b g "Sibboleth" {"kind":"bad"} @said
+note g "not one of us!" "bad" @gave
+> So it was not a secret word. Everybody knew it. It tested something that you are, not something that you know. Even today, a word like this is called a shibboleth.
+light a @secret
+light b @are
+note g "something you are" "accent" @are
 
 # authentication_factors/1 table | Know, have, are
 columns proof | example | what can go wrong
@@ -94,7 +112,7 @@ mark 2 3 good @strong
 mark 2 4 good @easy
 
 # user_authentication/0 network | Locked out by a stranger
-node t person .06 .3 | attacker
+node t attacker .06 .3 | attacker
 node s server .5 .3 | login server
 node a person .94 .3 | Sara
 link t s
@@ -229,6 +247,19 @@ mark 3 2 good @years
 cell 4 1 @100
 cell 4 2 @universe
 mark 4 2 good @young
+## board | 128 bits
+box a .5 .16 1100 120 | 128 random bits, 170 billion guesses in a second {"kind":"accent"}
+box b .5 .46 1100 120 | 31 billion billion years {"kind":"good","hidden":true}
+box c .5 .76 1100 120 | the universe: about 14 billion years {"hidden":true}
+> The last line on your slide is 128 bits. That's the length of a normal AES key.
+light a @128
+note a "like an AES key" "accent" @AES
+> This computer would need 31 billion billion years. The universe is only about 14 billion years old.
+show b @31
+show c @universe
+> But that's only true for really random bits. A word that you can remember never has 128 bits.
+light a @random
+note a "only if it's random" "warn" @remember
 
 # biometrics/3 board | One to one, or one to many
 set {"area":[150,190,1620,590]}
@@ -252,8 +283,24 @@ arrow g d4 @compared
 light d1..d9 @everybody
 > That's one to many, and it is much harder. With millions of people, some will fit by chance.
 light d2 d3 d7 @some
-arrow d6 z @chance
-show z @chance+0.3
+arrow d6 z @millions
+show z @people
+## table | Enough points, but how many?
+columns the comparison | what it says
+cells all points the same | never happens
+cells enough points the same | probably the same person
+cells too few | probably somebody else
+> Two pictures of the same finger are never exactly the same. So the answer is never a sure yes.
+cell 1 1 @same
+cell 1 2 @never
+> It's a statistical match. You decide before how sure you want to be, and that gives you the number of points that must fit.
+cell 2 1 @statistical
+cell 2 2 @sure
+cell 3 1 @number
+cell 3 2 @points
+> For a court, this number isn't the same in every country. And one more surprise: even twins have different fingerprints.
+mark 2 1 warn @court
+calc "even twins have different fingerprints" "good" @twins
 
 # biometrics/4 table | If one goes down, the other one goes up
 columns how strict? | fraud: Trudy gets in | insult: Alice stays out
@@ -305,6 +352,22 @@ light x4 y4 x5 y5 r @third
 > A real iris code has 2048 bits. The same eye gives about 0.08, and a stranger gives about 0.5.
 note r "same eye: 0.08" "good" @same
 note r "stranger: 0.5" "bad" @stranger
+## board | Found again after 17 years
+box a .22 .22 480 140 | 1984 | a girl in a famous photo {"kind":"accent"}
+box b .78 .22 480 140 | 2002 | is this woman the same person? {"kind":"warn","hidden":true}
+box c .5 .6 900 130 | the iris code of both photos | the distance is very small: yes {"kind":"good","hidden":true}
+> Your slide tells a true story. In 1984, a photo of a girl from Afghanistan became famous all over the world. Nobody knew her name.
+light a @photo
+note a "all over the world" "accent" @famous
+note a "but who is she?" "warn" @Nobody
+> In 2002, they looked for her, and found a woman. But was it really her? She had changed a lot.
+show b @found
+light b @changed
+> Then they compared the iris codes, only from the photos. The iris doesn't change with the years. So the answer was yes.
+show c @compared
+arrow a c "" @compared
+arrow b c "" @photos
+light c @yes
 
 # biometric_examples/4 table | Where we draw the line
 columns distance d | who is it? | door
@@ -325,12 +388,40 @@ mark 4 3 bad @closed
 > Somewhere in between, we draw the line: at 0.32. Then one stranger in 26 million gets in.
 cell 3 1 @0.32
 cell 3 2 @line
+cell 3 3 @line
 note 3 "1 in 26 million" "good" @million
 > If the picture is bad, but the distance is still below the line, the door opens, too.
 cell 2 2 @bad
 cell 2 1 @distance
 cell 2 3 @opens
 mark 2 3 good @opens
+## table | The numbers from your slide
+columns the line | a stranger gets in
+cells 0.29 | 1 in 13,000,000,000
+cells 0.30 | 1 in 1,500,000,000
+cells 0.31 | 1 in 180,000,000
+cells 0.32 | 1 in 26,000,000
+cells 0.33 | 1 in 4,000,000
+cells 0.34 | 1 in 690,000
+cells 0.35 | 1 in 130,000
+> Where exactly do we draw the line? Your slide has a table. At 0.29, only one stranger in 13 billion gets in.
+row 1 @0.29
+mark 1 2 good @billion
+> Every small step to the right makes it about ten times worse.
+row 2 @small
+row 3 @step
+row 4 @right
+row 5 @about
+row 6 @ten
+row 7 @worse
+> At 0.34, there's a star. That's the equal error rate: as many strangers get in as right people stay outside.
+mark 6 1 warn @star
+mark 6 2 warn @equal
+mark 7 2 bad @strangers
+> The picture next to it comes from 2.3 million comparisons. The same eye: about 0.11 on average. Different eyes: about 0.46. The two hills almost never touch.
+mark 4 2 accent @million
+calc "same eye: 0.11    different eyes: 0.46" "accent" @average
+calc "same eye: 0.11    different eyes: 0.46" "good" @touch
 
 # second_factor/0 timeline | Challenge and response
 host phone | device with key K
@@ -354,7 +445,7 @@ note 2 "next: R = 8203" @another
 node a person .04 .5 | Sara
 node i server .45 .5 | university login
 node m server .94 .1 | Moodle
-node l server .94 .9 | library
+node l building .94 .9 | library
 link a i
 link i m
 link i l
@@ -371,10 +462,29 @@ send i l "it's Sara" {"kind":"ack"} @same
 note l "hello Sara" "good" @notice
 > That's single sign-on. But be careful: who steals this one password has everything.
 note i "one key for all" "warn" @steals
+## table | Who wanted to build it?
+columns who | what they made
+cells Microsoft | Passport: one account for many pages
+cells many others | the Liberty Alliance: open rules
+cells both sides need | SAML: a common language
+> Log in once, that's called single sign-on. Who should keep the account? Microsoft tried it alone, with a service called Passport.
+cell 1 1 @Microsoft
+cell 1 2 @Passport
+> Many other companies didn't want that. They founded the Liberty Alliance, and wrote open rules together.
+cell 2 1 @companies
+cell 2 2 @open
+> And one page must tell the other: this person has already logged in. For this, there's a language, the Security Assertion Markup Language, in short SAML.
+cell 3 1 @tell
+cell 3 2 @language
+mark 3 2 good @SAML
+> Many universities still use it. You log in once, and then you can open your mail, your courses and the library.
+light 3 @universities
+mark 1 2 accent @once
+mark 2 2 good @library
 
 # second_factor/3 network | A cookie remembers you
 node b browser .08 .4 | your browser
-node s server .92 .4 | web shop
+node s shop .92 .4 | web shop
 link b s
 > You log in, and the shop sends a cookie. It's only a number.
 send b s "login" @log

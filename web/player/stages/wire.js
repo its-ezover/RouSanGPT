@@ -67,11 +67,14 @@ class BusStage {
   draw(p, t) {
     const self = this, y = this.y, colors = ["accent", "second", "good", "warn"];
     p.line([[230, y], [1670, y]], { width: 14, plain: true });
+    this.setup.stations.forEach(function (s) { const x = self.at(s[0]); p.line([[x, y - 8], [x, y - 110]], { width: 6, plain: true }); });
     const all = this.talks.map(function (k) { return self.parts(k, t); });
     all.forEach(function (parts, i) { parts.forEach(function (z) { p.box(z[0], y - 26 - 0 * i, z[1] - z[0], 52, { fill: colors[i % 4], line: null, radius: 8, plain: true, alpha: .82 }); }); });
-    all.forEach(function (A, i) { all.slice(i + 1).forEach(function (B) { A.forEach(function (a) { B.forEach(function (b) { const lo = Math.max(a[0], b[0]), hi = Math.min(a[1], b[1]); if (hi - lo > 4) { p.box(lo, y - 32, hi - lo, 64, { fill: "bad", line: null, radius: 8, plain: true }); if (hi - lo > 150) p.text("collision", (lo + hi) / 2, y + 1, { size: 30, weight: 800, color: "on" }); } }); }); }); });
+    let clash = []; all.forEach(function (A, i) { all.slice(i + 1).forEach(function (B) { A.forEach(function (a) { B.forEach(function (b) { const lo = Math.max(a[0], b[0]), hi = Math.min(a[1], b[1]); if (hi - lo > 4) clash.push([lo, hi]); }); }); }); });
+    clash = clash.sort(function (a, b) { return a[0] - b[0]; }).reduce(function (sum, z) { const last = sum[sum.length - 1]; if (last && z[0] - last[1] < 12) last[1] = Math.max(last[1], z[1]); else sum.push(z); return sum; }, []);
+    clash.forEach(function (z) { p.box(z[0], y - 32, z[1] - z[0], 64, { fill: "bad", line: null, radius: 8, plain: true }); if (z[1] - z[0] > 170) p.text("collision", (z[0] + z[1]) / 2, y + 1, { size: 30, weight: 800, color: "on" }); });
     this.setup.stations.forEach(function (s) {
-      const x = self.at(s[0]), on = self.talks.some(function (k) { return k.name === s[0] && t >= k.t && t < k.end; }); p.line([[x, y - 8], [x, y - 110]], { width: 6, plain: true }); p.icon(s[2] || "laptop", x, y - 165, 112, { on: on }); p.text(s[0], x, y - 245, { size: 32, weight: 750 });
+      const x = self.at(s[0]), on = self.talks.some(function (k) { return k.name === s[0] && t >= k.t && t < k.end; }); p.icon(s[2] || "laptop", x, y - 165, 112, { on: on }); p.text(s[0], x, y - 245, { size: 32, weight: 750 });
       const n = self.notes.filter(function (k) { return k[1] === s[0] && t >= k[0]; }).pop(); if (n && n[2]) { const q = spring(since(t, n[0], .5)), w = Math.min(420, p.width(n[2], 28, 650) + 40), xx = Math.max(110 + w / 2, Math.min(1810 - w / 2, x)); p.c.save(); p.c.translate(xx, y + 90); p.c.scale(q, q); p.box(-w / 2, -28, w, 56, { fill: NOTE[n[3]] || "panel", line: NOTE[n[3]] ? null : "accent", lift: true }); p.text(n[2], 0, 1, { size: 28, weight: 650, max: w - 24, color: NOTE[n[3]] ? "on" : "text" }); p.c.restore(); }
     });
   }

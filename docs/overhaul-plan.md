@@ -8,7 +8,7 @@ Updated on 2026-12-23. The overhaul is release **3.0.0**, on `main`. The tag `be
 
 | You asked for | Now | Still to do |
 |---|---|---|
-| Better videos | **All 246 topics have a spoken lesson**, 16 hours in all, most of them two to six minutes. They follow the chapters and your slides, idea by idea. A lesson starts at once, things move on the exact word, and it stops to ask you something. Only one plays at a time, *Full screen* shows nothing but the lesson, and "Save as MP4" makes a video file. For some chapters I also compared every picture on your slides | The pictures of the other chapters (step 3) |
+| Better videos | **All 246 topics have a spoken lesson**, 16 hours in all, most of them two to six minutes. They follow the chapters and your slides, idea by idea. A lesson starts at once, things move on the exact word, and it stops to ask you something. Only one plays at a time, *Full screen* shows nothing but the lesson, and "Save as MP4" makes a video file. Text and pictures of all your crypto and networks slides were compared with them | Watch a few with your slides next to you |
 | A video with the whole chapter | Write "make a video about chapter 3", or press the button in the course guide. You get all topics in detail as one lesson, from 4 minutes to an hour and a half. A whole lab works, too (one to two hours). It remembers where you stopped | |
 | Chapter 12 of cryptography | 7 topics: hash functions, MAC, HMAC, CMAC, GCM, and the attacks on them. With lessons, animations and questions | |
 | **New: the course Network Security** (NES 453) | 23 topics in nine chapters: security models, Diffie-Hellman and elliptic curves, digital signatures, certificates, Kerberos, TLS and SSH, e-mail, IPsec, firewalls and intrusion detection. It fills the gap between the crypto course and the security lab | Compare it with the slides of your own semester |
@@ -29,7 +29,7 @@ Updated on 2026-12-23. The overhaul is release **3.0.0**, on `main`. The tag `be
 | Packo in the chat, like a Bitmoji | He looks over the edge of the message box and reacts to what you write. Now and then he sends a sticker that fits: 16 poses, in all five looks, in English and Arabic. Never beside something serious. You can turn it off in **Settings → Look** | |
 | The Cybercore mascot looked cheap | New: dark glass, a glowing edge, light that runs along it, and a face like a screen | |
 | Animations and diagrams for every scenario | 1,411 animations, one for practically every section, and 69 pictures. They also show what goes wrong: losses, collisions, loops, attacks. The worked examples fill in tables line by line | More for the topics you find thin |
-| A natural voice, and how it reads | Kokoro, a small model on your own computer: free, offline, no graphics card. 172 of the 246 lessons are recorded with it; 74 of the networks course and its lab still play with text only. New reading rules: "RTT = 30 ms" is said "the round trip time is thirty milliseconds" | An Arabic one (today it is Microsoft's online voice) |
+| A natural voice, and how it reads | Kokoro, a small model on your own computer: free, offline, no graphics card. 172 of the 246 lessons are recorded with it; the 74 others (networks and its lab) get the online voice of release 2.1 when they are opened. New reading rules: "RTT = 30 ms" is said "the round trip time is thirty milliseconds" | An Arabic one (today it is Microsoft's online voice) |
 | Smart questions | 117 kinds of number questions with new numbers every time, and 605 about ideas. In the exam practice you pick the course and the chapters. Every wrong choice is a typical mistake, and the app says which one you made. Wrong topics come back after some days | |
 | Better UI | New home screen, one font, one quiet line under an answer, a friendlier first start, phone width, keyboard | |
 | Clear explanation and guide for the courses | **The course guide:** all 246 topics in order, each with a short explanation, moving pictures, its lesson, its slides, the common mistake and a question | |
@@ -107,13 +107,15 @@ Rules for every step: free tools only, the app works after every step, one step 
 - Do: build the Windows setup and run `install.sh`. On both, ask one question, play one lesson, save one MP4, download the natural voice, and start the local model.
 - Done when: all of it works on a computer that never had the app before.
 
-### Step 3: Compare the lessons with your slides, picture by picture (medium, one chapter at a time)
+### Step 3: Compare the lessons with your slides, picture by picture (done for crypto and networks)
 
-Every section has its animation now. I compared the text of all your slides with the lessons. But many slides are pictures, and there the small details hide. I looked at every picture of the crypto chapters 5, 6, 7 and 8, and of TCP in networks chapter 3 (slides 66 to 85).
+All 18 slide files are compared now, their text and the pictures on them. In the crypto course, 37 scenes were added for what stood only in pictures (for example X.800's kinds of confidentiality, the one-time pad with two stories, the table of iris distances). In the networks course, almost everything was there already.
 
-- Do, for one chapter: open the slides next to the chapter's lesson. For each slide, ask: is every number, label and arrow of this picture in the lesson? If not, add it to the animation in `lesson_plans/films/` ([lessons.md](lessons.md), section 2). Record the lesson (`python lesson_player.py record <topic>`), run `python tests/check_pictures.py <topic>`, and watch it to the end.
-- The order: networks 4, 5, 3 (first half), 6, 2 and 1, then the crypto chapters 9, 11, 12, 13, 2, 3, 4 and 1.
-- Done when: you find nothing on a slide that the lesson doesn't show.
+Not compared, because I had no files: your lab sheets, and slides of Network Security. When you have them:
+
+- Do: `python add_course.py compare security <the folder with the slides>` (or `netlab`, `infolab`, `seclab`). It lists every line that no lesson talks about, and every slide with a picture. Look at those pictures yourself.
+- Put what is missing into the animations in `lesson_plans/films/` ([lessons.md](lessons.md), section 2), and record the lesson again.
+- Done when: the list is empty, or you know for every line why it isn't needed.
 
 ### Step 4: Delete the old video maker (medium, after the demo)
 
@@ -169,7 +171,7 @@ Every section has its animation now. I compared the text of all your slides with
 ## 9. What to send your local agent
 
 ```text
-Read docs/overhaul-plan.md and docs/lessons.md completely. Do ONLY step 3, for chapter 4 of the networks course. My slides are in the folder <...>.
+Read docs/overhaul-plan.md and docs/lessons.md completely. Do ONLY step 3, for the network security lab. My lab sheets are in the folder <...>.
 First give me a list of what is on the slides but not in the lessons, and wait for my OK.
 Then add it, record the lessons, run tests/check_pictures.py for it, look at the pictures yourself,
 show me the result, and commit.

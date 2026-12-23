@@ -43,6 +43,32 @@ row 3 @21
 mark 3 3 bad @store
 > So Horst Feistel had a practical idea: a product cipher. Several simple steps, one after the other, come very close to the best one.
 calc "many simple steps, one after the other" "good" @product
+## board | 4 bits in, 4 bits out
+box i .1 .13 300 90 | 4 bits in {"kind":"accent"}
+box d .5 .13 760 90 | decoder: makes one of 16 lines active {"hidden":true}
+box p .5 .4 760 110 | 16 wires, mixed in any order {"kind":"warn","hidden":true}
+box e .5 .67 760 90 | encoder: makes 4 bits again {"hidden":true}
+box o .9 .67 300 90 | 4 bits out {"kind":"good","hidden":true}
+box n .5 .9 1100 90 | 16! orders, and the key has 4 × 16 = 64 bits {"hidden":true}
+> This is the picture from your slide. 4 bits can make 16 different numbers. A decoder has a line for each of them. For 0011, it's line 3.
+show d @decoder
+arrow i d "0011" @line
+note d "line 3" "accent" @0011
+> Then the wires are mixed. Line 3 comes out at some other place, for example at 1.
+show p @wires
+arrow d p "" @mixed
+note p "3 → 1" "warn" @example
+> An encoder turns this place into 4 bits again: 0001.
+show e @encoder
+arrow p e "" @place
+show o @bits
+arrow e o "0001" @0001
+> How many ways are there to mix 16 wires? 16 factorial. That's about 20 million million. Every way is a key.
+show n @factorial
+light p @key
+> And to write the key down, you need 4 bits for each of the 16 numbers. With n bits, that's n times 2 to the n.
+light n @write
+note n "n × 2^n" "warn" @times
 
 # feistel_structure/0 board | Shannon's two medicines
 box p .1 .12 260 100 | the text
@@ -127,6 +153,36 @@ calc "fast in software" "good" @fast
 calc "fast in software, and easy to analyze" "good" @analyze
 > Why easy? Because if nobody understands a cipher, then nobody can show that it's safe.
 light 4 @understands
+## board | A product cipher with two rounds
+box p .42 .06 560 70 | 8-bit plaintext {"kind":"accent"}
+box m1 .42 .2 560 70 | key mixer (whitener): XOR {"hidden":true}
+box s1 .42 .34 560 70 | 4 small S-boxes, 2 bits each {"kind":"warn","hidden":true}
+box p1 .42 .48 560 70 | P-box: the bits change places {"kind":"good","hidden":true}
+box t .42 .62 560 70 | 8-bit middle text {"kind":"accent","hidden":true}
+box r2 .42 .78 560 84 | round 2: the same three steps {"hidden":true}
+box c .42 .94 560 70 | 8-bit ciphertext {"kind":"accent","hidden":true}
+box k .88 .49 400 130 | round-key generator | makes K1 and K2 from K {"hidden":true}
+> Your slide draws a small product cipher. 8 bits come in. First, they are mixed with a round key, by XOR. This part is called the key mixer, or whitener.
+light p @bits
+show m1 @mixed
+arrow p m1 "" @XOR
+show k @key
+arrow k m1 "K1" @mixer
+> Then four small S-boxes replace the bits, two at a time. And the P-box sends every bit to another place.
+show s1 @four
+arrow m1 s1 "" @replace
+show p1 @sends
+arrow s1 p1 "" @place
+> What comes out is the middle text. The first round is over. The second round does the same three things, with another round key.
+show t @middle
+arrow p1 t "" @over
+show r2 @second
+arrow t r2 "" @same
+arrow k r2 "K2" @another
+> And then you have the ciphertext. A generator has made both round keys from the one key K.
+show c @ciphertext
+arrow r2 c "" @ciphertext
+light k @generator
 
 # feistel_structure/3 board | The same steps, backwards
 box l .1 .1 240 100 | L
@@ -158,6 +214,34 @@ light x g z @back
 > So nobody ever has to undo F. It can be as complicated as you like.
 light f g @undo
 note g "never undone" "good" @complicated
+## table | Mixer and swapper
+columns encrypting | what happens | decrypting
+cells L1, R1 | the start | L4, R4
+cells mixer | the left half XOR f(right half, key) | mixer
+cells swapper | the halves change places | swapper
+cells round keys | the order is turned around | K2, K1
+cells L3, R3 | the end | L6, R6 = the plaintext
+> On your slide, every round has two parts with names of their own.
+> The mixer changes the left half: XOR with the function f of the right half and the round key.
+cell 2 1 @mixer
+cell 2 2 @XOR
+cell 2 3 @key
+> And the swapper lets the two halves change places.
+cell 3 1 @swapper
+cell 3 2 @places
+cell 3 3 @places+0.5
+> You begin with L1 and R1. After two rounds, you have L3 and R3, the ciphertext.
+cell 1 1 @begin
+cell 1 2 @begin+0.4
+cell 5 1 @L3
+cell 5 2 @ciphertext
+> Decrypting begins there, and uses the same two parts. Only the round keys come the other way round: K2 first, then K1. And the plaintext is back.
+cell 1 3 @begins
+cell 4 1 @round
+cell 4 2 @other
+cell 4 3 @K2
+cell 5 3 @plaintext
+mark 5 3 good @back
 
 # avalanche_and_strength/3 board | Two other ways to attack
 box s .24 .1 600 120 | the S-boxes | is there a hidden weakness? {"kind":"warn"}

@@ -27,10 +27,12 @@ import ingest_lib
 import recipes
 import knowledge
 import lesson_player
+import lesson_sound
 import lesson_video
 import local_ai
 import natural_voice
 import own_lessons
+import new_slides
 import past_exams
 import progress
 import providers
@@ -579,7 +581,7 @@ def topic_of(req: TopicRequest):
 
 @app.post("/api/progress")
 def note_progress(req: ProgressRequest):
-    if course_guide.course_map.by_id(req.topic) is None or req.event not in ("read", "lesson", "right", "wrong"):
+    if course_guide.course_map.by_id(req.topic) is None and not (own_lessons.page(req.topic) or {}).get("place") or req.event not in ("read", "lesson", "right", "wrong"):
         raise HTTPException(400, "Unknown topic or event")
     progress.note(req.topic, req.event)
     return {"status": progress.status(req.topic)}
@@ -658,6 +660,17 @@ def lesson_voice(name: str):
     if path is None:
         raise HTTPException(404, "There is no such sound")
     return FileResponse(path, media_type="audio/ogg", headers={"Cache-Control": "no-cache"})
+
+
+@app.post("/api/lesson-sound/{name}")
+def make_lesson_sound(name: str):
+    """A lesson or a chapter without a recording: begin to make its voice (lesson_sound.py)."""
+    return lesson_sound.start(name)
+
+
+@app.get("/api/lesson-sound/{name}")
+def lesson_sound_state(name: str):
+    return lesson_sound.state(name)
 
 
 @app.post("/api/lesson-video/start")
@@ -762,16 +775,26 @@ def _run_ingest(job_id, path, progress):
             progress("waiting for the file before it")
         with ingest_lock:
             progress("reading")
-            knowledge.warm_up()                 # load the meaning model safely, once
+            try:
+                knowledge.warm_up()             # load the meaning model safely, once
+            except Exception as e:              # no internet for its first download: the search by words works without it
+                print(f"  (the meaning model is not there yet, it comes later: {str(e)[:120]})", flush=True)
             pieces = ingest_lib.add_file(path, progress)
             agent.refresh_sources()
             agent.prepare_slides()
         if pieces == 0:
             raise ValueError("no text could be read from this file")
+        (MATERIALS / (path.name + ".before")).unlink(missing_ok=True)
         finish_job(job_id, "done", result={
             "name": path.name, "pieces": pieces, "group": agent.classify(path.name)})
     except Exception as e:
-        traceback.print_exc()
+        if not isinstance(e, ingest_lib.Unreadable):
+            traceback.print_exc()
+        before = MATERIALS / (path.name + ".before")
+        if before.is_file():
+            before.replace(path)
+        elif INSTALLED and path.name not in knowledge.PIECES:
+            path.unlink(missing_ok=True)
         finish_job(job_id, "error", error=f"Could not add {path.name}: {str(e)[:200]}")
 
 
@@ -782,6 +805,8 @@ def upload_material(file: UploadFile = File(...)):
         raise HTTPException(400, "Supported files: " + ", ".join(ingest_lib.SUPPORTED))
     MATERIALS.mkdir(exist_ok=True)
     path = MATERIALS / name
+    if path.is_file():                          # a newer copy: if it can't be read, the old one comes back
+        shutil.copy2(path, MATERIALS / (name + ".before"))
     with open(path, "wb") as out:               # copied in pieces, not all in memory
         shutil.copyfileobj(file.file, out, 1024 * 1024)
     job_id = new_job("reading")
@@ -803,6 +828,57 @@ def delete_material(name: str):
             (MATERIALS / name).unlink(missing_ok=True)
         slide_images.forget(name)
     return {"ok": True}
+
+
+# ---------- New slides for a course that is there already (new_slides.py) ----------
+
+class NewSlides(BaseModel):
+    file: str
+    groups: list[int] = Field(min_length=1, max_length=40)
+    course: str | None = None
+    chapter: int | None = None
+    backend: str = "auto"
+
+
+@app.get("/api/new-slides")
+def list_new_slides():
+    """What is new in each slide file, and the chapters that it can go into."""
+    return {"files": new_slides.every(), "chapters": new_slides.chapters()}
+
+
+def run_new_slides(job_id, req):
+    token = start_work(job_id)
+
+    def show(message):
+        token.check()
+        with jobs_lock:
+            if job_id in jobs:
+                jobs[job_id]["message"] = message
+    try:
+        done = new_slides.add(req.file, req.groups, req.course, req.chapter, show, req.backend)
+        if not done["made"] and done["failed"]:
+            finish_job(job_id, "error", error=done["failed"][0]["why"] + " Try it again later, or choose another AI at the top of the window.")
+        else:
+            finish_job(job_id, "done", result=done)
+    except cancel.Cancelled:
+        print("  (new slides: stopped by the student)", flush=True)
+    except own_lessons.LessonError as e:
+        finish_job(job_id, "error", error=str(e))
+    except Exception as e:
+        if token.cancelled:
+            return
+        traceback.print_exc()
+        finish_job(job_id, "error", error=f"The lesson could not be made: {str(e)[:200]}")
+
+
+@app.post("/api/new-slides")
+def add_new_slides(req: NewSlides):
+    """The AI writes lessons for these slides. Answers at once with a job id, like the chat."""
+    if req.file not in knowledge.PIECES:
+        raise HTTPException(404, "There is no such file")
+    job_id = new_job("Looking at the slides...")
+    threading.Thread(target=run_new_slides, args=(job_id, req), daemon=True).start()
+    return {"job_id": job_id}
 
 
 # ---------- Formula tools ----------

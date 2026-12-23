@@ -14,6 +14,11 @@ class TableStage {
   spot(r, c) { if (!this.setup.rows[r - 1] || this.setup.rows[r - 1][c - 1] === undefined) throw new Error("the table has no line " + r + " with a column " + c); }
   appear(t, r, c) { this.spot(r, c); this.seen[r - 1][c - 1] = Math.min(this.seen[r - 1][c - 1], t); }
   on_row(t, r) { this.spot(r, 1); const self = this; this.setup.rows[r - 1].forEach(function (v, c) { self.appear(t + c * .16, r, c + 1); }); this.now.push([t, r - 1]); }
+  // Values that no action has shown: they appear now, so that nothing of a table is lost. Gives back what they are
+  forgotten(t) {
+    const self = this, out = [];
+    this.setup.rows.forEach(function (r, i) { r.forEach(function (v, c) { if (v === "" || v === null || self.seen[i][c] !== Infinity) return; self.seen[i][c] = t; out.push(v); }); }); return out;
+  }
   on_cell(t, r, c) { this.appear(t, r, c); this.now.push([t, r - 1]); }
   on_fly(t, r, c, r2, c2) { this.spot(r, c); this.appear(t + .7, r2, c2); this.flights.push([t, r - 1, c - 1, r2 - 1, c2 - 1]); this.now.push([t + .35, r2 - 1]); }
   on_mark(t, r, c, kind) { this.spot(r, c); this.marks.push([t, r - 1, c - 1, kind || "accent"]); }
@@ -66,7 +71,7 @@ class TableStage {
     });
     this.marks.forEach(function (m) { const z = spring(since(t, m[0], .5)); if (z <= 0) return; const b = self.cell(m[1], m[2]), c = p.c; c.save(); c.translate(b[0] + b[2] / 2, b[1] + b[3] / 2); c.scale(z, z); p.box(-b[2] / 2, -b[3] / 2, b[2], b[3], { fill: null, line: m[3], width: 5, radius: 14 }); c.restore(); });
     this.flights.forEach(function (f) { const w = (t - f[0]) / .7; if (w < 0 || w > 1) return; const e = ease(w), x = between(L.mid[f[2]], L.mid[f[4]], e), y = L.y0 + 62 + (between(f[1], f[3], e) + .5) * L.high - Math.sin(Math.PI * e) * 16; p.chip(S.rows[f[1]][f[2]], x, y, { h: Math.min(60, L.high - 8), size: Math.min(34, L.size) }); });
-    this.notes.forEach(function (n) { const z = easeOut(since(t, n[0], .4)); if (z <= 0) return; const w = p.width(n[2], 28, 650) + 40, x = L.x0 + L.total + 24 + (1 - z) * 20, y = L.y0 + 62 + (n[1] + .5) * L.high; p.box(x, y - 26, w, 52, { fill: n[3] || "panel", line: n[3] ? null : "accent", alpha: z }); p.text(n[2], x + w / 2, y + 1, { size: 28, weight: 650, color: n[3] ? "on" : "text", alpha: z, max: w - 20 }); });
+    this.notes.forEach(function (n) { const z = easeOut(since(t, n[0], .4)); if (z <= 0 || !n[2] || self.notes.some(function (m) { return m[1] === n[1] && m[0] > n[0] && t >= m[0]; })) return; const w = p.width(n[2], 28, 650) + 40, x = L.x0 + L.total + 24 + (1 - z) * 20, y = L.y0 + 62 + (n[1] + .5) * L.high; p.box(x, y - 26, w, 52, { fill: n[3] || "panel", line: n[3] ? null : "accent", alpha: z }); p.text(n[2], x + w / 2, y + 1, { size: 28, weight: 650, color: n[3] ? "on" : "text", alpha: z, max: w - 20 }); });
     const said = this.calcs.filter(function (c) { return t >= c[0]; }).pop(); if (!said || !said[1]) return;
     const z = easeOut(since(t, said[0], .4)), w = Math.min(1500, p.width(said[1], 40, 700) + 80); p.box(960 - w / 2, L.under - 42 + (1 - z) * 14, w, 84, { fill: said[2] || "soft", line: said[2] ? null : "accent", alpha: z }); p.text(said[1], 960, L.under + 1 + (1 - z) * 14, { size: 40, weight: 700, alpha: z, max: w - 40, color: said[2] ? "on" : "text" });
   }

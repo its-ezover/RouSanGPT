@@ -65,7 +65,7 @@ light s @lines
 
 # sniffing_spoofing/4 network | Against listening: encryption
 node a laptop .06 .8 | you
-node t person .5 .1 | listener
+node t attacker .5 .1 | listener
 node r switch .5 .8 | network
 node s server .94 .8 | server
 link a r
@@ -79,8 +79,8 @@ send a t "4b e1 08" @every
 note t "? ? ?" "good" @noise
 ## network | Against false senders: the network helps
 node a laptop .05 .15 | 198.51.100.20
-node t person .05 .95 | attacker
-node p router .52 .55 | your provider
+node t attacker .05 .95 | attacker
+node p cloud .52 .55 | your provider
 node i cloud .92 .55 | Internet
 link a p
 link t p
@@ -141,7 +141,7 @@ light 6 @addition
 node a laptop .05 .8 | Sara
 node s switch .5 .8 | switch
 node r router .95 .8 | 192.168.1.1
-node t person .5 .08 | Trudy
+node t attacker .5 .08 | Trudy
 link a s
 link s r
 link s t
@@ -168,7 +168,7 @@ send a t "for the router" {"kind":"warn"} @packets
 node a laptop .05 .85 | Sara
 node s switch .5 .85 | switch
 node r router .95 .85 | router
-node t person .05 .1 | Trudy
+node t attacker .05 .1 | Trudy
 link a s
 link s r
 link s t
@@ -330,6 +330,9 @@ row 3 @Wireshark
 > Now do the exercise of the lab sheet, and ask for the way again. It goes over another router!
 row 4 @exercise
 mark 4 3 bad @another
+row 5 @another
+row 6 @another+0.4
+light 4 @another+0.9
 ## terminal | The cache tells you the truth
 > Look into the cache of the routes. There stands the new way, and the word redirected.
 type "ip route show cache" @cache
@@ -348,7 +351,7 @@ light 4 @believing
 
 # tcp_attacks/3 timeline | Speaking with a foreign voice
 host laptop | Sara
-host person | attacker
+host attacker | attacker
 host server | server
 > Sara works on a server, over Telnet. TCP doesn't check who is speaking. It only looks at the addresses, the ports and the sequence number.
 send "Seq = 700, 10 bytes" {"from":0,"to":2} @works
@@ -370,7 +373,7 @@ send "his line, no key" {"from":1,"to":2,"kind":"bad"} @Without
 note 2 "wrong tag: away!" "good" @check
 
 # tcp_attacks/4 network | The call comes from inside
-node t person .05 .5 | attacker
+node t attacker .05 .5 | attacker
 node f firewall .5 .5 | firewall
 node s server .95 .5 | web server
 link t f
@@ -437,7 +440,7 @@ row 2 @write
 mark 2 3 good @command
 
 # dns_attack/0 network | The target is not you
-node t person .04 .1 | attacker
+node t attacker .04 .1 | attacker
 node d server .5 .1 | DNS of the uni
 node r server .96 .1 | the real one
 node a laptop .2 .9 | student 1
@@ -487,7 +490,7 @@ note 4 "different: not a proof" "warn" @difference
 type "sudo rndc dumpdb -cache" @cache
 note 5 "cache → a file" "good" @file
 ## timeline | What it looks like in Wireshark
-host person | attacker
+host attacker | attacker
 host server | DNS server
 > In Wireshark, an attack looks strange: a flood of DNS answers, and nobody has asked so many questions.
 send "answer, ID 17" {"kind":"bad"} @strange

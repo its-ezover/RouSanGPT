@@ -3,7 +3,7 @@ node a browser 0 .5 | your browser
 node h laptop .24 .5 | your laptop
 node r router .5 .5 | router
 node s server .76 .5 | server
-node p database 1 .5 | web program
+node p gear 1 .5 | web program
 link a h
 link h r
 link r s
@@ -92,16 +92,16 @@ mark 7 2 bad @speed+0.2
 calc "only the routers could promise that" "bad" @routers
 
 # multiplexing/0 network | Four programs, one cable
-node a phone 0 0 | SMTP
+node a mail 0 0 | SMTP
 node b browser 0 .33 | HTTP
 node c database 0 .67 | DNS
-node d router 0 1 | DHCP
+node d server 0 1 | DHCP
 node h laptop .3 .5 | client
 node s server .7 .5 | server
-node e phone 1 0 | port 25
-node f browser 1 .33 | port 80
-node g database 1 .67 | port 53
-node i router 1 1 | port 67
+node e port 1 0 | port 25
+node f port 1 .33 | port 80
+node g port 1 .67 | port 53
+node i port 1 1 | port 67
 link a h
 link b h
 link c h
@@ -166,8 +166,9 @@ calc "" @Zoom
 row 3 @Sound
 > With 3478 and 3479, it finds a way through firewalls and routers. And over TCP 443, you join the meeting.
 row 4 @3478
-light 4 @firewalls
+mark 4 2 accent @firewalls
 row 5 @TCP
+mark 5 3 good @meeting
 > And if your network blocks UDP? Then Zoom takes TCP, on 8801 and 8802. Slower, but better than silence.
 mark 3 2 bad @blocks
 row 6 @TCP
@@ -642,6 +643,7 @@ mark 3 2 warn @states
 mark 3 3 warn @states+0.3
 > One thing stays dark. The receiver never knows if its last answer has arrived. It can only wait for the next packet, and see.
 cell 4 1 @dark
+cell 4 2 @dark+0.4
 cell 4 3 @last
 mark 4 3 bad @arrived
 calc "no ACK for an ACK!" "warn" @wait

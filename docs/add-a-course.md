@@ -1,8 +1,10 @@
 # Add a course
 
+> **Only a new edition of slides for a course that the app has already?** Then you don't need this page. Add the file under *Materials* and press **Add to the course**: the app puts lessons for the new slides into the right chapter on your computer. To put them into the app for everybody, use `python add_course.py compare networks <folder>`: it lists what is new.
+
 You can add any course to RouSanGPT, for example Wireless Networks or Digital Forensics. You write **four text files**. You don't touch the code.
 
-A student can do it alone. An AI agent (Claude Code, Codex, Cursor and others) can do most of it: the [README](../README.md#add-a-course) has the text to give it. **If you are that agent, this page is your plan. Follow it from step 1 to step 8, in this order.**
+A student can do it alone. An AI agent (Claude Code, Codex, Cursor and others) can do most of it: the [README](../README.md#add-a-course) has the text to give it. **If you are that agent, this page is your plan. Follow it from step 1 to step 9, in this order.**
 
 What your course gets by itself, only from these files:
 
@@ -79,7 +81,27 @@ It draws every animation in a real browser and finds words that are too small, c
 
 Now show the first topic to the student. Is this the right level? Then write the others the same way, one after the other, and check after each one.
 
-### Step 7. Record the voice
+### Step 7. Compare the course with the slides, so that no detail gets lost
+
+```bash
+python add_course.py compare wireless_networks ~/slides
+```
+
+First it names the slides that are **NEW** (no topic explains them) and **CHANGED** (the lessons were made from an older edition). Then it takes every slide, and names each line whose numbers, names and special words stand nowhere in the course. It also lists all slides with a picture, because it can't read what is inside a picture. For every slide on the list:
+
+1. Open the slide **and look at it as a picture**: every label, number, arrow, table row and formula. Small details hide there.
+2. Is something missing? Put it into the course: a sentence, a line in a table, or a new scene in `animations.txt`.
+3. Does the course say it in other words, or is it not needed (a calendar, a photo, a joke)? Write one line in `looked_at.txt` in your folder, with the reason:
+
+```text
+// file, the slides, and why nothing is missing
+Chapter_1.pdf 2-3 | the university's calendar, and the authors of the book
+Chapter_1.pdf 14 | says it in other words in wn_hidden_terminal/2
+```
+
+Run it again until it says **"Everything on the slides is in the course."** Agent: never write a slide into `looked_at.txt` without having looked at its picture, and show the student the finished list. The slides themselves stay out of the project: they belong to your lecturer.
+
+### Step 8. Record the voice
 
 ```bash
 python lesson_player.py record
@@ -87,7 +109,7 @@ python lesson_player.py record
 
 It records only what is new. It needs the natural voice (in the app: **Settings → Voice**, about 190 MB, once). A normal laptop needs about as long as the lessons are. Record at the very end: if you change a sentence later, its lesson must be recorded again.
 
-### Step 8. The last checks
+### Step 9. The last checks
 
 ```bash
 python add_course.py check wireless_networks
@@ -97,6 +119,7 @@ python tests/test_course_map.py
 
 Start the app again and try it like a student:
 
+- [ ] `add_course.py compare` says that everything on the slides is in the course.
 - [ ] Your course is in the Course guide, and every topic opens.
 - [ ] One lesson and one whole chapter play from start to end.
 - [ ] A practice round works, and every wrong answer says why it is wrong.

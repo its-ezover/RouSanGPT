@@ -26,6 +26,7 @@ cells -iv | the start value, in hex | 32 digits = 128 bits
 row 1 @cipher
 cell 2 1 @e
 cell 2 2 @encrypt
+cell 2 3 @decrypt
 > The big K is the key, and iv is the start value. One hex digit is 4 bits, so 32 digits make 128 bits.
 cell 3 1 @K
 cell 3 2 @key
@@ -360,6 +361,8 @@ cell 4 1 @add
 cell 4 2 @text
 cell 4 3 @surprises
 mark 4 3 bad @equal
+row 5 @equal
+light 4 @equal+0.6
 
 ## board | Why are they still equal?
 box a .12 .02 380 110 | file 1 {"kind":"accent"}

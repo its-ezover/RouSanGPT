@@ -119,7 +119,7 @@ class LessonPlayer {
     if (this.closed || this.playing) return;
     if (this.t >= this.film.length - .8) { this.t = 0; this.answered = {}; }
     if (this.startBox.style.display !== "none") this.film.scenes[0].stage.greeted = true;      // it stands there already
-    this.startBox.hidden = true; this.startBox.style.display = "none"; this.closeCard(); this.playing = true; if (!this.lesson.voice && !this.quiet) { this.quiet = true; this.message("This lesson has no sound yet. Read the captions.", 6000); if (!this.captions) this.capBtn.click(); } this.playBtn.innerHTML = LP_ICON.pause; this.playBtn.setAttribute("aria-label", "Pause"); this.last = performance.now(); this.sync();
+    this.startBox.hidden = true; this.startBox.style.display = "none"; this.closeCard(); this.playing = true; if (!this.lesson.voice && !this.quiet) { this.quiet = true; this.message("Without the voice: read the captions.", 6000); if (!this.captions) this.capBtn.click(); } this.playBtn.innerHTML = LP_ICON.pause; this.playBtn.setAttribute("aria-label", "Pause"); this.last = performance.now(); this.sync();
     if (this.parts && this.parts.length > 1 && !this.allowed) { this.allowed = true; const n = this.parts.find(function (p) { return p.file !== this.audio.file; }, this), b = n && this.holder(n.file); if (b) { const q = b.play(); if (q) q.catch(function () {}); b.pause(); } }      // phones allow a sound only after a tap: this tap counts for both players
     this.cinema.awake(); awakeScreen.set(true); const self = this, mine = this.loop = {}, run = function (now) { if (!self.playing || self.loop !== mine) return; self.tick(now); requestAnimationFrame(run); }; requestAnimationFrame(run);
   }
@@ -212,6 +212,19 @@ class LessonPlayer {
     } catch (e) { this.message("The video could not be saved: " + e.message, 7000); }
     hello.greeted = was; this.saving = false; this.save.textContent = "Save as MP4"; this.draw();
   }
+  // ---- a lesson without a recording: the app lets the online voice read it while the first picture waits (lesson_sound.py) ----
+  async getVoice(name) {
+    const self = this, big = [].filter.call(this.startBox.querySelectorAll("button"), function (b) { return b.classList.contains("big"); }), line = this.make("span", "lp-voice", "", null), url = "/api/lesson-sound/" + encodeURIComponent(name), waits = function () { return !self.closed && self.startBox.style.display !== "none"; };
+    this.startBox.insertBefore(line, this.startBox.querySelector(".lp-turn")); line.setAttribute("role", "status"); this.startBox.classList.add("waits");
+    const say = function (percent) { line.textContent = "Getting the voice" + (percent ? ": " + percent + "%" : "...") + ((self.lesson.topics || []).length > 1 ? " (some minutes, only once)" : " (only once)"); }; say(0); this.startBox.querySelectorAll("button").forEach(function (b) { b.dataset.was = b.innerHTML; }); if (big[0]) big[0].innerHTML = "▶&nbsp; Start<span class=\"lp-long\"> without the voice</span>";
+    let now = { state: "working" };
+    try {
+      const r = await fetch(url, { method: "POST" }); if (!r.ok) throw new Error(); now = await r.json();
+      while (now.state === "working" && !this.closed) { if (waits()) say(now.percent); await new Promise(function (go) { setTimeout(go, 700); }); now = await (await fetch(url)).json(); }
+    } catch (e) { now = { state: "failed" }; }
+    if (this.closed) return; if (now.state === "ready") { if (waits()) { this.close(); openLesson(name, this.o); } else this.message("The voice is ready. Open the lesson again to hear it.", 6000); return; }
+    this.startBox.classList.remove("waits"); this.startBox.querySelectorAll("button").forEach(function (b) { b.innerHTML = b.dataset.was; }); line.textContent = "No voice right now: it needs the internet, once. The lesson plays with text.";
+  }
   close() { if (this.closed) return; this.pause(); this.closed = true; this.sounds.forEach(function (a) { a.pause(); a.removeAttribute("src"); a.load(); }); document.removeEventListener("keydown", this.onKey, true); window.removeEventListener("resize", this.onSize); this.themes.disconnect(); this.cinema.leave(); this.root.remove(); if (this.o.onClose) this.o.onClose(); }
 }
 
@@ -225,5 +238,5 @@ async function openLesson(topic, opts) {
   }
   if (lessonAsked !== mine) return lessonNow;             // something else was asked for in the meantime
   if (lessonNow && !lessonNow.closed) lessonNow.close();
-  lessonNow = new LessonPlayer(lesson, Object.assign({ canExport: true }, opts)); lessonNow.name4 = topic; return lessonNow;
+  lessonNow = new LessonPlayer(lesson, Object.assign({ canExport: true }, opts)); lessonNow.name4 = topic; if (!lesson.voice && !(opts && opts.lesson)) lessonNow.getVoice(topic); return lessonNow;
 }

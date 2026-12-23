@@ -96,6 +96,40 @@ import practice  # noqa: E402
 import topic_pack  # noqa: E402
 import tutor_rules  # noqa: E402
 
+# ---------- the slides against the course: nothing gets lost ----------
+import detail_check  # noqa: E402
+
+lines = ["Rail fence with depth 4", "The ports 67 and 68 belong to DHCP", "Example", "https://example.com/very/long", "A sender adds padding: one 1 bit and 353 zeros"]
+check("coverage: only what is really missing", detail_check.missed(lines, "We write the letters on 4 rails, the depth of the rail fence.") == [lines[1], lines[4]], detail_check.missed(lines, "We write the letters on 4 rails, the depth of the rail fence."))
+check("coverage: other forms of a word count", detail_check.missed(["Encrypting blocks repeatedly", "SubBytes transformation"], "Every block is encrypted. The step sub bytes transforms it, repeated ten times.") == [], detail_check.missed(["Encrypting blocks repeatedly", "SubBytes transformation"], "Every block is encrypted. The step sub bytes transforms it, repeated ten times."))
+import matplotlib  # noqa: E402
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
+from matplotlib.backends.backend_pdf import PdfPages  # noqa: E402
+
+deck = DATA / "slides"
+deck.mkdir()
+with PdfPages(deck / "Wifi.pdf") as pdf:
+    for n, text in enumerate((["CSMA/CA", "Stations wait a DIFS, then random backoff slots"], ["The 802.11 frame", "has four address fields and a duration field"], ["A photo"]), 1):
+        fig = plt.figure(figsize=(8, 5))
+        for k, line in enumerate(text):
+            fig.text(.07, .85 - .12 * k, line, size=20)
+        if n == 3:
+            fig.add_axes([.1, .1, .8, .6]).imshow([[0, 1], [1, 0]])
+        pdf.savefig(fig)
+        plt.close(fig)
+code, said = run("compare", "_example", str(deck))
+check("compare: names the slide with something new, and the slide with a picture", code == 1 and "slide 2: " in said and "four address fields" in said and "slide 1:" not in said and re.search(r"pictures, look at them yourself: slides 3\b", said) and "2 slides are open" in said, said)
+mine = DATA / "mine"
+shutil.copytree(ROOT / "courses" / "_example", mine)
+(mine / "looked_at.txt").write_text("// my notes\nWifi.pdf 2 | comes in another chapter\nWifi.pdf 3 | only a photo\n", encoding="utf-8")
+code, said = run("compare", str(mine), str(deck / "Wifi.pdf"))
+check("compare: a slide that somebody has looked at is settled", code == 0 and "Everything on the slides is in the course" in said, said)
+code, said = run("compare", "crypto", str(deck))
+check("compare: works for the courses of the app, too", code == 1 and "Wifi.pdf: 3 slides" in said, said)
+
+
 guide = course_guide.overview()["courses"]
 mine = next((c for c in guide if c["course"] == "wireless_networks"), None)
 check("the guide shows it after the other courses", mine is guide[-1] and mine["code"] == "EX 101" and [t["id"] for t in mine["chapters"][0]["topics"]] == ["wn_hidden_terminal", "wn_csma_ca"], mine)

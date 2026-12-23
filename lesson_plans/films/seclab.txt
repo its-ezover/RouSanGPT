@@ -1,6 +1,6 @@
 # wifi_security/0 network | Radio goes to everybody
 node a laptop .12 .3 | your laptop
-node ap router .5 .5 | access point
+node ap wifi .5 .5 | access point
 node c laptop .88 .3 | a stranger
 link a ap
 > On a cable, a packet goes to one plug. With Wi-Fi, it goes through the air in all directions.
@@ -16,7 +16,7 @@ note c "means nothing" @nothing
 
 # wifi_security/3 timeline | The four messages of WPA2
 host laptop | laptop
-host router | access point
+host wifi | access point
 > Both know the password. So both have the same master key already.
 note 0 "master key" @master
 note 1 "master key" @master+0.3

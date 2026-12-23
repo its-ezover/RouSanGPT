@@ -2,9 +2,9 @@ Silent animations for chapter 12 of the cryptography course (message authenticat
 
 # message_authentication/1 network | Listening, changing, lying
 node a person .04 .5 | Sara
-node n router .5 .5 | network
-node b server .96 .5 | the bank
-node t person .5 1 | Trudy
+node n cloud .5 .5 | network
+node b bank .96 .5 | the bank
+node t attacker .5 1 | Trudy
 link a n
 link n b
 link t n
@@ -103,6 +103,27 @@ arrow c c2 @secret
 show c2 @secret+0.4
 > The short tag travels with the message, and it only fits if nothing was changed.
 light c2
+## board | Two levels
+box h .5 .14 1100 130 | higher level: a protocol | the receiver checks if the message is authentic {"kind":"accent","hidden":true}
+box l .5 .44 1100 130 | lower level: a function | it makes a value that proves something, the authenticator {"kind":"good","hidden":true}
+box e .18 .8 460 120 | message encryption | the ciphertext itself {"hidden":true}
+box f .5 .8 460 120 | hash function | a short value {"hidden":true}
+box m .82 .8 460 120 | MAC | a short value, with a key {"hidden":true}
+> Your slide draws two levels. At the lower level, there's a function. It makes a value that proves something. This value is called the authenticator.
+show l @function
+note l "the authenticator" "good" @authenticator
+> The higher level is a protocol that uses it. With it, the receiver can check whether the message is really authentic.
+note l "" @higher
+show h @protocol
+arrow l h "" @uses
+light h @check
+> And for the lower level, you can choose between the three ways: encrypting the message, a hash function, or a MAC.
+show e @encrypting
+arrow e l "" @encrypting
+show f @hash
+arrow f l "" @hash
+show m @MAC
+arrow m l "" @MAC
 
 # message_authentication/4 table | Which key proves something?
 columns encrypted with | who has this key? | secret? | proof?
@@ -147,9 +168,9 @@ note b "accepted" "good" @equal
 
 # mac_basics/1 network | Trudy has no key
 node a laptop .04 .3 | Sara
-node n router .5 .3 | network
+node n cloud .5 .3 | network
 node b laptop .96 .3 | Omar
-node t person .5 1 | Trudy
+node t attacker .5 1 | Trudy
 link a n
 link n b
 link t n
@@ -191,11 +212,12 @@ cells 2 | 2^48 / 2^32 | 2^16
 cells 3 | 2^16 / 2^32 | the right one
 > The key has 80 bits, and the tag only 32. At first, every key is possible.
 row 1
-> The attacker knows one message with its tag, and tries all keys. Many of them fit by chance.
+> The attacker knows one message with its tag, and tries all keys. Many of them fit by chance, because a MAC is a many-to-one function: many inputs give the same tag.
 cell 2 1
 cell 2 2 @tries
 cell 2 3 @Many
 mark 2 3 warn @chance
+mark 2 2 accent @function
 > With a second message, he tests only those. About 2^16 are left.
 cell 3 1
 cell 3 2 @tests
@@ -294,6 +316,35 @@ arrow h2 t @That
 show t @That+0.3
 > Nobody ever sees where the inner hash stopped, so nobody can go on from there.
 light r h1
+## table | The formula, letter by letter
+columns the letter | what it means
+cells H | any hash function, for example SHA-256
+cells b | the bits in one block
+cells n | the bits of the hash
+cells K+ | the key, filled up with zeros to b bits
+cells ipad | 00110110, or 36 in hex, b/8 times
+cells opad | 01011100, or 5C in hex, b/8 times
+> Your slide has a formula with many letters. H is any hash function. It works with blocks of b bits, and its result has n bits.
+cell 1 1 @H
+cell 1 2 @hash
+cell 2 1 @b
+cell 2 2 @bits
+cell 3 1 @n
+cell 3 2 @bits#2
+> K plus is the key, filled up with zeros, until it's as long as one block. Your slide says that the zeros stand on the left. In the real standard, they come at the end.
+cell 4 1 @K
+cell 4 2 @zeros
+mark 4 1 accent @left
+mark 4 2 warn @standard
+> ipad is one byte, 36 in hex, repeated until the block is full. That's b divided by 8 times. And opad is the same, with 5C.
+cell 5 1 @ipad
+cell 5 2 @36
+cell 6 1 @opad
+cell 6 2 @5C
+> The inner hash has only n bits. The outer hash fills it up to a whole block again.
+mark 3 2 accent @inner
+mark 2 2 accent @outer
+calc "H( (K+ xor opad) || H( (K+ xor ipad) || M ) )" "good" @whole
 
 # hmac/3 table | The key "Jefe" from the standard
 columns | byte 1 | byte 2 | byte 3 | byte 4 | bytes 5 to 64
@@ -376,7 +427,7 @@ set {"area":[150,230,1620,470]}
 box m1 .2 .08 210 110 | block 1
 box m2 .5 .08 210 110 | block 2
 box m3 .8 .08 210 110 | last block
-box k .965 .42 150 110 | K1 {"hidden":true,"kind":"warn"}
+box k .965 .3 150 110 | K1 {"hidden":true,"kind":"warn"}
 box e1 .2 .82 210 120 | AES | key K {"kind":"accent"}
 box e2 .5 .82 210 120 | AES | key K {"kind":"accent"}
 box e3 .8 .82 210 120 | AES | key K {"kind":"accent"}

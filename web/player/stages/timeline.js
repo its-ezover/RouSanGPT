@@ -27,14 +27,18 @@ class TimelineStage {
   on_window(t, base) { if (this.win) { this.win.base.set(t, base - this.win.first); for (let k = this.win.first; k < base; k++) this.win.state[k - this.win.first].push([t, "done"]); } }
   on_got(t, label) { this.got.list.push([t, String(label)]); }
   on_throw(t, label) { this.got.drops.push([t, String(label)]); }
-  on_timer(t, host, label) { this.timers.push({ t: t, host: host, y: this.cur[host], label: label, end: 0 }); }
+  on_timer(t, host, label) { const last = this.notes.filter(function (n) { return n.host === host; }).pop(); if (last && last.y > this.cur[host] - 62) this.cur[host] = last.y + 62; this.timers.push({ t: t, host: host, y: this.cur[host], label: label, end: 0 }); }
   on_timeout(t, text) { const m = this.timers.filter(function (x) { return !x.end; })[0]; if (!m) throw new Error("no timer is running"); m.end = t; m.text = text || "timeout"; const low = this.msgs.filter(function (x) { return x.lose; }).map(function (x) { return x.ya + (x.yb - x.ya) * x.lose + 26; }); m.y2 = Math.max(m.y + 70, Math.max.apply(null, this.cur.concat(low)) - 20); this.cur[m.host] = m.y2 + 8; this.follow(t, m.y2 + 40); }
   on_stop(t) { const m = this.timers.filter(function (x) { return !x.end; })[0]; if (m) { m.end = t; m.text = ""; m.y2 = this.cur[m.host]; } }
   on_note(t, host, text, kind) { const y = this.cur[host]; if (y === undefined) throw new Error("the computers have numbers here, 0 is the first: " + host); this.notes.push({ t: t, host: host, text: text, kind: kind || "", y: y }); this.follow(t, y + 22); }
   on_gap(t, px) { this.cur = this.cur.map(function (c) { return Math.max.apply(null, this) + (px || 40); }, this.cur); }
   on_light(t, k) { this.lights.push([t, k]); }
   on_flash(t, from, to, gap) { for (let k = from; k <= to; k++) this.flashes.push([t + (k - from) * (gap || .22), k]); }      // numbers of the window, one by one
-  finish() {                                              // messages sent close together: their boxes stand side by side, not on top of each other
+  finish() {
+    const all = this; this.notes.forEach(function (n) { all.timers.forEach(function (m) { if (m.host === n.host && n.t >= m.t && (!m.end || n.t < m.end) && Math.abs(n.y - m.y) < 62) n.y = m.y + 62; }); });      // a note never covers the clock
+    this.bundle();
+  }
+  bundle() {                                              // messages sent close together: their boxes stand side by side, not on top of each other
     let run = []; const self = this, place = function () { const n = run.length; run.forEach(function (m, i) { m.at = n === 1 ? .5 : .5 + (i - (n - 1) / 2) * Math.min(.16, .62 / n); if (m.lose && n > 1) m.lose = m.at; }); run = []; };
     [0, 1, 2, 3].forEach(function (from) { self.msgs.filter(function (m) { return m.from === from; }).forEach(function (m) { if (run.length && m.ya - run[run.length - 1].ya > 48) place(); run.push(m); }); place(); });
   }
@@ -52,7 +56,7 @@ class TimelineStage {
   free() { return [1560, 620]; }
   where(name, t) {
     const s = this.scrolled(t), host = this.setup.hosts.findIndex(function (h) { return h[1] === name; });
-    if (host >= 0) { const w = this.setup.hosts.length > 2 ? 0 : Math.min(270, name.length * 17.5 + 22); return [this.x[host] - 60 - (host ? 0 : w), this.top - 142, 120 + w, 100]; }      // with its name beside it
+    if (host >= 0) { if (this.setup.hosts.length > 2) { const wide = Math.max(130, name.length * 15 + 20); return [this.x[host] - wide / 2, this.top - 152, wide, 136]; } const w = Math.min(270, name.length * 17.5 + 22); return [this.x[host] - 60 - (host ? 0 : w), this.top - 142, 120 + w, 100]; }      // with its name beside it
     if (name === "window" && this.win) return [this.cell(this.win.base.at(t)) - 4, 186, this.win.size * 74 - 2, 66];
     if (/^number \d+$/.test(name) && this.win) return [this.cell(+name.slice(7) - this.win.first), 190, 66, 58];
     const m = this.msgs.filter(function (x) { return x.label === name && t >= x.t - .1; }).pop();
@@ -70,7 +74,7 @@ class TimelineStage {
       if (t < m.t) return;
       const side = m.host ? 1 : -1, x = self.x[m.host] + side * 92, y = top + m.y - s, done = m.end && t >= m.end, stopped = done && !m.text, q = done ? 1 : m.end ? (t - m.t) / (m.end - m.t) : (t - m.t) / 12 % 1;
       if (stopped) { const a = 1 - since(t, m.end, .4); if (a <= 0) return; c.save(); c.globalAlpha *= a; }
-      if (done && m.text) { const y2 = top + m.y2 - s; p.line([[x, y + 32], [x, between(y + 32, y2, ease(since(t, m.end, .4)))]], { color: "warn", width: 5, dash: [12, 10] }); const z = spring(since(t, m.end + .2, .5)); if (z > 0) { c.save(); c.translate(x - side * -10, y2 + 2); c.scale(z, z); const w = p.width(m.text, 28, 750) + 36; p.box(side < 0 ? -w + 60 : -60, -26, w, 52, { fill: "warn", line: null }); p.text(m.text, side < 0 ? -w / 2 + 60 : w / 2 - 60, 1, { size: 28, weight: 750, color: "on" }); c.restore(); } }
+      if (done && m.text) { const y2 = top + m.y2 - s; if (y2 < top + 14) { return; } p.line([[x, y + 32], [x, between(y + 32, y2, ease(since(t, m.end, .4)))]], { color: "warn", width: 5, dash: [12, 10] }); const z = spring(since(t, m.end + .2, .5)); if (z > 0) { c.save(); c.translate(x - side * -10, y2 + 2); c.scale(z, z); const w = p.width(m.text, 28, 750) + 36; p.box(side < 0 ? -w + 60 : -60, -26, w, 52, { fill: "warn", line: null }); p.text(m.text, side < 0 ? -w / 2 + 60 : w / 2 - 60, 1, { size: 28, weight: 750, color: "on" }); c.restore(); } }
       p.clock(x, y, 32, clamp(q), done ? "bad" : "warn");
       if (m.label && y > top) p.text(m.label, x + side * 46, y, { size: 27, color: "muted", align: side < 0 ? "right" : "left", max: 200 });
       if (stopped) c.restore();
@@ -81,15 +85,15 @@ class TimelineStage {
       if (yb < top - 40) return;
       const old = 1 - .4 * since(t, m.t + 3.2, 1), chip = 1 - .12 * since(t, m.t + 3.2, 1);
       if (f > .02) p.line([[xa, ya], [x, y]], { color: col, width: 5, arrow: !m.lose && q >= 1 ? 20 : false, alpha: old });
-      const stop = m.at || .5, lx = m.lose ? x : between(xa, xb, Math.min(f, stop)), ly = m.lose ? y : between(ya, yb, Math.min(f, stop));
-      if (chip < 1) p.chip(m.label, lx, ly, { fill: "bg0", h: 46, size: 26, max: Math.abs(xb - xa) - 50, quiet: true });      // nothing shines through an old message
-      const wide = p.chip(m.label, lx, ly, { kind: m.lose && q > end ? "bad" : m.kind, h: 46, size: 26, alpha: chip, max: Math.abs(xb - xa) - 50 });
+      const stop = m.at || .5, lx = m.lose ? x : between(xa, xb, Math.min(f, stop)), ly = m.lose ? y : between(ya, yb, Math.min(f, stop)), seen = clamp((ly - top - 4) / 16); if (seen <= 0) return;      // (scrolled away: no half words at the top)
+      if (chip < 1) p.chip(m.label, lx, ly, { fill: "bg0", h: 46, size: 26, max: Math.abs(xb - xa) - 50, quiet: true, alpha: seen });      // nothing shines through an old message
+      const wide = p.chip(m.label, lx, ly, { kind: m.lose && q > end ? "bad" : m.kind, h: 46, size: 26, alpha: chip * seen, max: Math.abs(xb - xa) - 50 });
       if (m.lose && q > end) p.cross(x + (xb > xa ? 1 : -1) * (wide / 2 + 30), y + 6, 20, (q - end) * m.time / .35);
       if (m.below && q > .4) p.text(m.below, between(xa, xb, .5), between(ya, yb, .5) + 40, { size: 24, color: "muted", alpha: since(q, .4, .3) * old, max: Math.abs(xb - xa) - 60, halo: p.look.bg[0] });
     });
     this.notes.forEach(function (n) {
-      const q = easeOut(since(t, n.t, .4)); if (q <= 0 || self.notes.some(function (m) { return m.host === n.host && m.t > n.t && t > m.t + .3 && Math.abs(m.y - n.y) < 46; })) return;      // a newer one took its place
-      const side = n.host ? 1 : -1, x = self.x[n.host] + side * (36 + (1 - q) * 20), y = top + n.y - s; if (y < top - 30) return;
+      const q = easeOut(since(t, n.t, .4)); if (q <= 0 || top + n.y - s < top + 14 || self.notes.some(function (m) { return m.host === n.host && m.t > n.t && t > m.t + .3 && Math.abs(m.y - n.y) < 46; })) return;      // a newer one took its place
+      const side = n.host ? 1 : -1, x = self.x[n.host] + side * (36 + (1 - q) * 20), y = top + n.y - s;
       const w = Math.min(330, p.width(n.text, 28, 650) + 40), old = 1 - .12 * since(t, n.t + 5, 1);
       p.box(side > 0 ? x : x - w, y - 26, w, 52, { alpha: q * old, fill: NOTE[n.kind] || "panel", line: NOTE[n.kind] ? null : "panelLine" }); p.text(n.text, side > 0 ? x + w / 2 : x - w / 2, y + 1, { size: 28, weight: 650, max: w - 24, alpha: q * old, color: NOTE[n.kind] ? "on" : "text" });
     });

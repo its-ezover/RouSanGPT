@@ -9,7 +9,7 @@ class TerminalStage {
   constructor(setup, look) { this.setup = setup; this.look = look; this.pages = [{ from: 0, lines: [] }]; this.now = []; this.marks = []; this.notes = []; }
   page() { return this.pages[this.pages.length - 1]; }
   add(t, text, prompt, long) { const line = { t: t, text: String(text).replace(/[“”]/g, '"'), prompt: prompt, long: long }; this.page().lines.push(line); this.now.push([t, line]); }
-  on_type(t, text, prompt) { this.add(t, text, prompt === undefined ? this.setup.prompt === undefined ? "$" : this.setup.prompt : prompt, Math.min(1.7, .2 + String(text).length / 32)); }
+  on_type(t, text, prompt) { this.add(t, text, prompt === undefined ? this.setup.prompt === undefined ? "$" : this.setup.prompt : prompt, typingTime(text)); }
   on_out(t, text) { this.add(t, text, null, .3); }
   on_clear(t) { this.pages.push({ from: t, lines: [] }); }
   line(n) { const l = this.page().lines[n - 1]; if (!l) throw new Error("the terminal has no line " + n); return l; }

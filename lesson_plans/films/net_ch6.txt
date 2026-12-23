@@ -189,8 +189,8 @@ light 2 @almost
 # channel_partitioning/0 network | Two on a line, or everybody together
 node a laptop 0 .2 | your PC
 node s switch 1 .2 | switch
-node p laptop 0 .85 | old modem
-node i router 1 .85 | the provider
+node p modem 0 .85 | old modem
+node i cloud 1 .85 | the provider
 link a s | Ethernet
 link p i | PPP, dial-up
 > There are two types of links. A point-to-point link joins exactly two devices. For example, a PC and its Ethernet switch.
@@ -222,7 +222,7 @@ note e "who, and when?" "good" @rules
 # channel_partitioning/1 network | Rules without a boss
 node a laptop 0 .1 | A
 node b laptop 0 .9 | B
-node x router .5 .5 | the shared air
+node x wifi .5 .5 | the shared air
 node c laptop 1 .1 | C
 node d laptop 1 .9 | D
 link a x
@@ -308,7 +308,7 @@ light a a1 @first
 # aloha/0 network | Just send!
 node a laptop 0 .1 | A
 node b laptop 0 .9 | B
-node x router .5 .5 | the shared air
+node x wifi .5 .5 | the shared air
 node c laptop 1 .5 | C
 link a x
 link b x
@@ -655,12 +655,12 @@ light 3 @simple
 calc "simple, cheap, decentralized" "good" @cheap
 
 # taking_turns/0 network | The cable of your street
-node h server 0 .5 | headend
+node h building 0 .5 | headend
 node f router .34 .5 | hub
-node m router .64 .5 | amplifier
-node a laptop 1 0 | home 1
-node b laptop 1 .5 | home 2
-node c laptop 1 1 | home 3
+node m amplifier .64 .5 | amplifier
+node a house 1 0 | home 1
+node b house 1 .5 | home 2
+node c house 1 1 | home 3
 link h f | fiber
 link f m | coax
 link m a
@@ -1029,7 +1029,7 @@ node s switch .5 .5 | switch
 node a laptop 0 .14 | PC
 node b laptop 1 .14 | PC
 node c phone 0 .95 | IP phone
-node d server 1 .95 | camera
+node d camera 1 .95 | camera
 link a s
 link b s | 1000 Mb/s
 link c s
@@ -2065,7 +2065,7 @@ note w "DHCP, … ?" "warn" @which
 
 # day_in_the_life/1 network | The four places
 node l laptop 0 .8 | student
-node s switch .22 .5 | the school
+node s building .22 .5 | the school
 node c cloud .55 .5 | Comcast
 node d server .55 .02 | DNS server
 node g cloud .82 .5 | Google

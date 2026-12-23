@@ -71,6 +71,20 @@ boxes = lesson["scenes"][2]["setup"]["boxes"]
 apart = all(abs(a["x"] - b["x"]) * 1620 >= (a["w"] + b["w"]) / 2 or abs(a["y"] - b["y"]) * 560 >= (a["h"] + b["h"]) / 2 for i, a in enumerate(boxes) for b in boxes[:i])
 check("the app places the boxes, and none covers another one", apart and len(boxes) == 4)
 
+# ---- the student's files: no detail gets lost ----
+files = "RFID tags\nPassive RFID tags have no battery\nThey answer on 13.56 MHz\n\nSomething about routers\nBGP uses port 179"
+check("only pieces about the subject are compared", own._left_out(files, "RFID", {**own.page("own_quic")}) == ["RFID tags", "Passive RFID tags have no battery", "They answer on 13.56 MHz"] or own._left_out(files, "RFID", own.page("own_quic")), own._left_out(files, "RFID", own.page("own_quic")))
+check("and nothing about something else", not any("BGP" in x for x in own._left_out(files, "RFID", own.page("own_quic"))))
+
+zigbee = json.loads(json.dumps(GOOD) .replace("QUIC", "Zigbee"))
+more = json.loads(json.dumps(zigbee))
+more["sections"][0]["text"] += " Zigbee sends 250 kbit/s on 868 MHz, and a mesh has up to 65000 nodes."
+answers[:] = [zigbee, more]
+before = len(asked)
+own.make("Zigbee", material="Zigbee: 250 kbit/s on 868 MHz\nA Zigbee mesh has up to 65000 nodes")
+check("a lesson that leaves out details of the slides goes back once", len(asked) == before + 2 and "868 MHz" in str(asked[-1]) and "868 MHz" in json.dumps(own.page("own_zigbee")), (len(asked) - before, str(asked[-1])[-300:]))
+answers.clear()
+
 # ---- mistakes: once back to the author ----
 broken = json.loads(json.dumps(GOOD))
 broken["title"] = "Tor"

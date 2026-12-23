@@ -46,9 +46,9 @@ def _bare(written):
     return re.sub(r"^[(\[{\"“'‘*_`]+|[)\]}\"”’*_`.,!?;:…]+$", "", written) or written
 
 
-def align(found, words):
+def align(found, words, bare=True):
     """The time of every written word. found: [(word as the voice said it, start_s, end_s)];
-    words: spoken.read of the text. Returns [(written word, start_s, end_s)]."""
+    words: spoken.read of the text. Returns [(written word, start_s, end_s)]; bare: without the marks around it."""
     mine = [(k, t) for k, w in enumerate(words) for t in re.findall(r"[0-9a-z]+", w.spoken.lower().replace("'", ""))]
     theirs = [(t, s, e) for w, s, e in found for t in re.findall(r"[0-9a-z]+", str(w).lower().replace("'", "")) or [""]]
     times = {}
@@ -64,7 +64,7 @@ def align(found, words):
             start = times[said[i - 1]][1] if i and said[i - 1] in times else 0.0
             end = next((times[j][0] for j in said[i + 1:] if j in times), start + 0.3)
             times[k] = (start, max(start, end))
-    return [(_bare(words[k].written), round(times[k][0], 3), round(times[k][1], 3)) for k in said]
+    return [(_bare(words[k].written) if bare else words[k].written, round(times[k][0], 3), round(times[k][1], 3)) for k in said]
 
 
 async def _save(text, voice, rate, out_path, words=None):
@@ -91,17 +91,18 @@ def _speed(rate):
     return 1.0 if not m or int(m.group(1)) <= 0 else 1 + int(m.group(1)) / 100
 
 
-def synthesize(text, out_path, voices, rate="+0%", words=None):
+def synthesize(text, out_path, voices, rate="+0%", words=None, who=None, known=(), bare=True):
     """Write `text`, read aloud, as an MP3 to out_path. voices: the online voices, tried in
-    order. Returns the voice used. words: an optional list, filled with (written word,
+    order. who: "online" for Microsoft's voice, whatever the settings say. known: the short forms whose
+    full name was already said. Returns the voice used. words: an optional list, filled with (written word,
     start_s, end_s). Raises RuntimeError when no voice works."""
-    if engine(text) == "natural":
+    if (who or engine(text)) == "natural":
         import natural_voice
         try:
             return natural_voice.synthesize(text, out_path, words=words, voice=settings.voice_name(), speed=_speed(rate))
         except Exception as e:
             print(f"  (the natural voice failed, using the online one: {str(e)[:120]})", flush=True)
-    read = spoken.read(text) if not arabic(text) else None
+    read = spoken.read(text, known=known) if not arabic(text) else None
     said = spoken.joined(read) if read else text
     last_error = ""
     limit = SPEAK_TIMEOUT + len(said) / 20         # a stalled connection must not hang a video for hours
@@ -110,7 +111,7 @@ def synthesize(text, out_path, voices, rate="+0%", words=None):
             asyncio.run(asyncio.wait_for(_save(said, voice, rate, out_path, words), limit))
             if Path(out_path).exists() and Path(out_path).stat().st_size > 0:
                 if words and read:
-                    words[:] = align(words, read)
+                    words[:] = align(words, read, bare)
                 return voice
         except asyncio.TimeoutError:
             last_error = f"no answer from the speech service in {limit:.0f} s"

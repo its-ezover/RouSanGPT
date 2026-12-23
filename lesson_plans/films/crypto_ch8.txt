@@ -98,9 +98,9 @@ note p "/dev/urandom" "good" @file
 
 # prng_algorithms/0 network | Forwards and backwards
 node s database .08 .35 | the seed
-node g router .38 .35 | the generator
+node g gear .38 .35 | the generator
 node o laptop .7 .35 | the stream
-node e person .93 .78 | attacker
+node e attacker .93 .78 | attacker
 link s g
 link g o
 link o e
@@ -132,6 +132,7 @@ cells 23 | 7 × 17 = 119, minus 96
 cells 1 | 7 × 23 = 161, minus 160
 > This simple kind has a name: linear congruential generator, in short LCG. The rule: times a, plus c, modulo m.
 cell 1 1 @linear
+cell 1 2 @congruential
 light 1 @LCG
 calc "next = a × last + c, modulo m" "warn" @rule
 cell 2 1 @times
@@ -261,7 +262,7 @@ note u1 "0 to 255: all equally often" "good" @equally
 
 # stream_ciphers/8 timeline | The keys arrive first
 host laptop | sender
-host person | attacker
+host attacker | attacker
 host server | receiver
 > Look at the one-time pad once more. A generator makes real random bits. They go to the receiver on a safe way, for example with a courier.
 send "the key, in a suitcase" {"from":0,"to":2,"kind":"ack"} @safe

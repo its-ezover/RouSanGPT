@@ -43,6 +43,7 @@ ANSWER_KEY_WORDS = {"solution", "solutions", "answer", "answers"}   # hidden fro
 HOMEWORK_WORDS = {"hw", "homework", "homeworks", "assignment", "assignments",
                   "question", "questions"}                          # labelled as homework
 GROUPS = ("slides", "homework", "other", "answers")
+DECKS = set()                    # PDF files with wide pages and little text on each
 
 
 def classify(name):
@@ -56,6 +57,8 @@ def classify(name):
         return "homework"
     if n.endswith(".pdf") and re.match(r"ch(apter)?[\s_-]*\d", n):
         return "slides"                  # lecture slides saved as PDF, e.g. 'Ch02-Number Theory.pdf'
+    if name in DECKS and not words & {"exam", "exams", "midterm", "mid", "final", "quiz", "test", "book"}:
+        return "slides"                  # a PDF that looks like slides, whatever its name is (ingest_lib._looks)
     return "other"
 
 
@@ -67,6 +70,7 @@ _db.executescript("""
     CREATE TABLE IF NOT EXISTS pieces (id INTEGER PRIMARY KEY, pid TEXT UNIQUE, source TEXT,
                                        location TEXT, grp TEXT, text TEXT);
     CREATE INDEX IF NOT EXISTS pieces_source ON pieces(source);
+    CREATE TABLE IF NOT EXISTS decks (source TEXT PRIMARY KEY);
     CREATE VIRTUAL TABLE IF NOT EXISTS pieces_fts USING fts5(
         text, content='pieces', content_rowid='id', tokenize='unicode61 remove_diacritics 2');
     CREATE TRIGGER IF NOT EXISTS pieces_ai AFTER INSERT ON pieces BEGIN
@@ -76,6 +80,14 @@ _db.executescript("""
 """)
 _db.commit()
 _idf_cache = {}
+
+
+def mark_deck(name, yes):
+    """Remember that a PDF is a set of slides, or that it isn't."""
+    with _db_lock:
+        _db.execute("INSERT OR IGNORE INTO decks (source) VALUES (?)" if yes else "DELETE FROM decks WHERE source = ?", (name,))
+        _db.commit()
+    (DECKS.add if yes else DECKS.discard)(name)
 
 
 def count():
@@ -193,6 +205,8 @@ def refresh_sources():
     """Re-read which files are in the materials (after adding or removing one)."""
     with _db_lock:
         counts = dict(_db.execute("SELECT source, COUNT(*) FROM pieces GROUP BY source").fetchall())
+        DECKS.clear()
+        DECKS.update(r[0] for r in _db.execute("SELECT source FROM decks"))
     groups = {g: [] for g in GROUPS}
     for name in sorted(counts):
         groups[classify(name)].append(name)

@@ -11,6 +11,7 @@ import re
 import chapter_lessons
 import course_guide
 import course_map
+import detail_check
 import knowledge
 import slide_images
 import slide_prints
@@ -18,7 +19,11 @@ import topic_pack
 
 # how one slide is explained: the pattern of a good tutor
 NOTE = """You take the student through the lecture slides, ONE slide at a time. Explain only this slide now: {place}, "{title}". Take your time. This is
-a full explanation, not a summary. Use this pattern, and leave out a part that does not fit this slide (a title slide needs three sentences):
+a full explanation, not a summary.
+First look at the slide and at every picture on it, and write one line that the app takes away again:
+[[seen: every point; every label, number, name and formula, also the small ones inside the pictures; separated by semicolons]]
+Then explain ALL of them. The app compares this list with your explanation, so that no detail gets lost.
+Use this pattern, and leave out a part that does not fit this slide (a title slide needs three sentences):
 1. "# <the name of the slide> ({where})"
 2. The main idea in one or two short sentences, with the key words in bold.
 3. How it works: everything on the slide, in its order, each term, each row, each arrow of a figure.
@@ -31,6 +36,12 @@ a full explanation, not a summary. Use this pattern, and leave out a part that d
 8. "**Your turn:** " and one small question with new numbers, as the last line. Never give its answer.
 Picture: if the slide shows a process, an exchange, a path or a structure, put one ready picture that shows exactly this, or call an animation tool.
 Never draw with letters and dashes. Say nothing about the next slide: the app does that. {before}"""
+# when something of the slide is not in the explanation
+LEFT = """(The app: your explanation of this slide leaves these out:
+{left}
+Explain each of them now, as a bullet with one to three short sentences: what it is, and why it stands on the slide. Use the language of your explanation.
+Only these bullets: no heading, no greeting, no picture, no question at the end, and nothing that you have explained already. If one of them is only
+a page number, a name of a person or a part of the design, leave it out.)"""
 SAYS_EXAM = " Past exams asked about this. Say exactly what they asked, and how to answer it. The questions:\n{questions}\n  "
 
 
@@ -69,7 +80,7 @@ def slides(file):
             continue
         step = {"n": n, "title": _title(lines.get(n, [])) or _section_title(file, n) or "a picture", "text": text, "same": [n]}
         old, new = set(knowledge.words(out[-1]["text"])) if out else set(), set(knowledge.words(text))
-        if out and len(old) >= 4 and out[-1]["title"] == step["title"] and len(old & new) >= .9 * len(old):
+        if out and not text.startswith("(Page ") and len(old) >= 4 and out[-1]["title"] == step["title"] and len(old & new) >= .9 * len(old):
             step["same"] = [*out.pop()["same"], n]
         out.append(step)
     return out
@@ -91,17 +102,52 @@ def deck(course, chapter):
         return None
     having = {t["course"] for t in course_map.topics() if t["chapter"] == chapter and t["course"] not in course_map.LABS}
     about = {c: set(knowledge.words(" ".join(t["title"] + " " + t["chapter_title"] for t in course_map.chapter_topics(c, chapter)))) for c in having}
+    found = []
     for file in sorted(knowledge.SOURCES.get("slides", [])):
         if knowledge.chapter_reference(file) == chapter:
             said = set(knowledge.words(file + " " + " ".join(knowledge._headings(file))))
             points = {c: len(said & words) / max(1, len(words)) for c, words in about.items()}
             if points.get(course, 0) >= max(points.values(), default=0):
-                return file
-    return None
+                found.append(file)
+    # last year's slides and the new ones: the file that was added last, but not a small extra file with a few pages
+    long = max((knowledge.PIECES.get(f, 0) for f in found), default=0)
+    return max((f for f in found if knowledge.PIECES.get(f, 0) * 2 >= long), key=_added, default=None)
+
+
+def _added(file):
+    try:
+        return (slide_images.MATERIALS / file).stat().st_mtime
+    except OSError:
+        return 0
 
 
 def steps(tour):
     return slides(tour["file"]) if tour.get("file") else parts(tour["course"], tour["chapter"])
+
+
+def nothing_lost(text, step, again, language="english"):
+    """The explanation of a slide, with everything that stands on the slide. The app compares the words of the slide, and what the
+    AI has read in its pictures, with the explanation. What is missing is explained in a second answer, and if that doesn't work, it is
+    shown as it stands on the slide. again(request): one more answer of the AI; None: a model on this computer, too slow for that."""
+    text, seen = detail_check.split_seen(text)
+    if len(knowledge.words(text)) < 15 or len(knowledge.words(step["text"])) < 8 and not seen:          # a title slide, or no explanation at all
+        return text
+    lines = slide_prints.clean({1: step["text"]})[1]
+    left = detail_check.missed([*lines, *seen], text)[:12]
+    if not left:
+        return text
+    print(f"  (slide {step['n']}: {len(left)} details are missing)", flush=True)
+    try:
+        more = detail_check.split_seen(again(LEFT.format(left="\n".join(f"- {x}" for x in left))) or "")[0].strip() if again else ""
+    except Exception as e:                                # too many requests just now: the explanation is still good
+        print(f"  (no second answer: {str(e)[:120]})", flush=True)
+        more = ""
+    points = [x for x in more.splitlines() if re.match(r"\s*[-*\u2022] ", x)]
+    if not points or re.search(r"^#|\*\*(?:Your turn|For the exam)", more, re.M):       # (an excuse, or a new explanation of everything)
+        more = "\n".join(f"- {x}" for x in left)
+    title = "**كمان على هاد السلايد**" if language == "arabic" else "**Also on this slide**"
+    at = min((k for k in (text.rfind("**For the exam"), text.rfind("**Your turn")) if k > 0), default=len(text))
+    return "\n\n".join(x for x in (text[:at].rstrip(), f"{title}\n\n{more}", text[at:].strip()) if x)
 
 
 # ---------- what does the message want? ----------

@@ -148,25 +148,25 @@ mark 6 bad +0.5
 
 # cryptool_practice/1 board | The highest tower gives the key away
 set {"area":[150,190,1620,600]}
-box a .1 .42 90 60 | A {"kind":"soft"}
-box b .1 .9 90 60 | D {"kind":"soft"}
-box e1 .3 .27 110 250 | 13 %
+box a .1 .42 90 60 | A
+box b .1 .9 90 60 | D
+box e1 .3 .235 110 250 | 13%
 box le .3 .5 110 60 | E {"kind":"accent"}
-box t1 .42 .32 110 190 | 9 %
+box t1 .42 .285 110 190 | 9%
 box lt .42 .5 110 60 | T
-box a1 .54 .33 110 170 | 8 %
+box a1 .54 .302 110 170 | 8%
 box la .54 .5 110 60 | A
-box o1 .66 .34 110 160 | 7 %
+box o1 .66 .31 110 160 | 7%
 box lo .66 .5 110 60 | O
-box z1 .78 .4 110 30 | {"kind":""}
+box z1 .78 .418 110 30 | {"kind":""}
 box lz .78 .5 110 60 | Z
-box e2 .3 .74 110 210 | 13 % {"hidden":true,"kind":"warn"}
+box e2 .3 .737 110 200 | 13% {"hidden":true,"kind":"warn"}
 box me .3 .96 110 60 | H {"hidden":true,"kind":"accent"}
-box t2 .42 .78 110 160 | 9 % {"hidden":true,"kind":"warn"}
+box t2 .42 .77 110 160 | 9% {"hidden":true,"kind":"warn"}
 box mt .42 .96 110 60 | W {"hidden":true}
-box a2 .54 .79 110 145 | 8 % {"hidden":true,"kind":"warn"}
+box a2 .54 .783 110 145 | 8% {"hidden":true,"kind":"warn"}
 box ma .54 .96 110 60 | D {"hidden":true}
-box o2 .66 .8 110 135 | 7 % {"hidden":true,"kind":"warn"}
+box o2 .66 .791 110 135 | 7% {"hidden":true,"kind":"warn"}
 box mo .66 .96 110 60 | R {"hidden":true}
 > In English texts, some letters come much more often than others. 13 of 100 letters are an E.
 light e1 le @13
@@ -180,7 +180,6 @@ show o2 mo @towers+0.6
 > In the ciphertext, the highest tower is H. So H is probably the E, and the key is 3.
 light e2 me @highest
 light le me @probably
-arrow le e2 "" @key
 note me "E + 3 = H" "good" @key
 > Always check it. If the text makes no sense, try the next letter.
 light t2 mt @next
@@ -208,7 +207,7 @@ light a1 @diffusion
 # gpg_practice/2 network | Is this really her key?
 node a laptop .06 .45 | Sara
 node b laptop .94 .45 | Omar
-node t person .5 1 | Trudy
+node t attacker .5 1 | Trudy
 link a b
 > Sara sends her public key to Omar. It isn't secret, so a normal e-mail is fine.
 send a b "public key"

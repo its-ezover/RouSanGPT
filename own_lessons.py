@@ -20,13 +20,17 @@ from pydantic import BaseModel, Field
 
 import cancel
 import courses
+import detail_check
+import progress
 from app_paths import CODE_DIR, DATA_DIR
 
 FOLDER = DATA_DIR / "own_lessons"
 PREFIX = "own_"
-ICONS = ("laptop", "phone", "server", "router", "switch", "cloud", "person", "database", "browser", "printer")
+ICONS = ("laptop", "phone", "server", "router", "switch", "cloud", "person", "database", "browser", "printer", "firewall", "attacker", "wifi", "tower", "satellite", "house",
+         "building", "bank", "shop", "camera", "modem", "lock", "key", "gear", "telephone", "mail", "file", "bot")
 MOST = 60                       # saved lessons; the oldest one goes when there are more
 _lock = threading.Lock()
+_kept = {}
 
 
 class LessonError(Exception):
@@ -77,6 +81,18 @@ class Written(BaseModel):
     remember: list[str] = Field(description="four short facts")
     mistake: str = Field(description="a typical mistake of students, in one sentence")
 
+
+class FromSlides(Written):
+    seen: list[str] = Field(default=[], description="first of all: everything that stands on the slides and in their pictures, piece by piece: every number, name, label and step")
+
+
+SLIDES = """
+
+THIS LESSON IS ABOUT THESE SLIDES OF THE STUDENT'S LECTURE. They are new, and the course has no lesson about them yet.
+Explain everything that stands on them, also what is only in a picture, with the slides' own numbers, names and examples. Leave nothing out.
+Between 3 and 6 sections. Don't explain things that the slides don't mention, except when they are needed to understand them.
+The lesson is spoken: never name a slide or its number ("as seen on slide 12"), only teach what is on it.
+{text}"""
 
 MATERIAL = """
 
@@ -131,6 +147,7 @@ AN EXAMPLE of one animation:
 THE QUESTION has 1 right and 3 wrong answers. A wrong answer is a mistake that students really make, and its "why" explains it.
 Never ask about something the lesson does not say."""
 
+LEFT_OUT = "The student's own files say more about this subject. Put it in, where it belongs to it, and leave out what doesn't: "
 REPAIR = """{prompt}
 
 You wrote this lesson:
@@ -143,12 +160,16 @@ Write the whole lesson again, with these mistakes repaired. Change nothing else.
 
 
 # ---------- asking ----------
-def _ask(prompt, backend):
+def _ask(prompt, backend, pictures=()):
     """The AI's lesson, or None. backend as in the chat: local and lmstudio stay on this computer."""
     if backend in ("local", "lmstudio"):
         return _ask_here(prompt, backend == "lmstudio")
     import video_tools
-    got = video_tools._ask_json(prompt, Written, "own lesson")
+    if pictures:
+        from google.genai import types
+        got = video_tools._ask_json([prompt, *(types.Part.from_bytes(data=x, mime_type="image/png") for x in pictures)], FromSlides, "own lesson")
+    else:
+        got = video_tools._ask_json(prompt, Written, "own lesson")
     if got is None and backend == "auto":
         try:
             return _ask_here(prompt, False)
@@ -351,6 +372,24 @@ def _film(animation, errors, where):
     return {"title": "", "scenes": [{"title": animation.title.strip()[:60], "stage": animation.stage.strip().lower(), "setup": setup, "beats": beats, "tail": 2.4}]}
 
 
+def _said(page):
+    return "\n".join(detail_check._strings([page["title"], page["intro"], page["remember"], page["mistake"], page["question"], page["sections"]]))
+
+
+def _left_out(material, subject, page):
+    """The lines of the student's files that the lesson doesn't talk about: only from pieces about this subject."""
+    names = {w for w in re.findall(r"[a-z0-9]{3,}", subject.lower())}
+    pieces = [p for p in re.split(r"\n\s*\n", material[:4000]) if names and names <= set(re.findall(r"[a-z0-9]{3,}", p.lower()))]
+    return detail_check.missed([line.strip() for p in pieces for line in p.splitlines() if line.strip()], _said(page))[:12]
+
+
+def _not_told(material, got, page):
+    """The lines of the slides, and what the AI has read in their pictures, that the lesson doesn't talk about."""
+    number = re.compile(r"(?:slide|page)?\s*\d+(?:\s*(?:/|of)\s*\d+)?", re.I)      # "SLIDE 119", "Slide 12 of 40": the slide's number, no detail
+    lines = [x.strip() for x in [*material.splitlines(), *getattr(got, "seen", [])] if x.strip() and not number.fullmatch(x.strip())]
+    return detail_check.missed(lines, _said(page))[:25]
+
+
 def _build(got, topic):
     """(the page, what is wrong with it) from the AI's lesson."""
     errors, sections = [], []
@@ -378,14 +417,27 @@ def _file(topic):
 
 def page(topic):
     path = _file(topic)
-    return json.loads(path.read_text(encoding="utf-8")) if path and path.is_file() else None
+    try:
+        return json.loads(path.read_text(encoding="utf-8")) if path and path.is_file() else None
+    except (OSError, ValueError) as e:                         # a damaged file: as if it weren't there
+        print(f"  (own lesson {topic} not used: {str(e)[:80]})", flush=True)
+        return None
+
+
+def pages():
+    """All lessons made on this computer, as they are saved. The guide asks for them many times, so they are kept until a file changes."""
+    paths = sorted(FOLDER.glob(PREFIX + "*.json")) if FOLDER.is_dir() else []
+    now = tuple((p.name, p.stat().st_mtime_ns, p.stat().st_size) for p in paths)
+    if _kept.get("files") != now:
+        _kept.update(files=now, pages=[p for path in paths if (p := page(path.stem)) and p.get("sections")])
+    return _kept["pages"]
 
 
 def guide_page(topic):
     """The same with what the course guide shows around it, or None."""
     import lesson_player
     found = page(topic)
-    return found and {**found, "lesson": lesson_player.card(topic), "full": None, "status": "seen", "practice": False, "before": None, "next": None}
+    return found and {**found, "place": "", "from": found.get("place"), "lesson": lesson_player.card(topic), "full": None, "status": progress.status(topic) if found.get("place") else "seen", "practice": False, "before": None, "next": None}
 
 
 def load(topic):
@@ -405,12 +457,15 @@ def load(topic):
 
 
 def every():
-    """The lessons made on this computer, the newest first: [{"id", "title", "minutes", "made", "by"}]"""
+    """The lessons made on request, the newest first: [{"id", "title", "minutes", "made", "by"}]. The ones from the student's
+    slides stand in their chapters (new_slides.py)."""
     import lesson_player
     out = []
     for path in sorted(FOLDER.glob(PREFIX + "*.json"), key=lambda p: p.stat().st_mtime, reverse=True) if FOLDER.is_dir() else []:
         try:
             p = json.loads(path.read_text(encoding="utf-8"))
+            if p.get("place"):
+                continue
             out.append({"id": path.stem, "title": p["title"], "minutes": (lesson_player.card(path.stem) or {}).get("minutes", 1), "made": p.get("made", ""), "by": p.get("by", "")})
         except (ValueError, KeyError) as e:
             print(f"  (own lesson {path.name} not used: {str(e)[:80]})", flush=True)
@@ -433,53 +488,67 @@ def _words(text):
 def known(subject):
     """A lesson that was already made about this, or None."""
     wanted = _words(subject)
-    for path in FOLDER.glob(PREFIX + "*.json") if FOLDER.is_dir() else []:
-        p = json.loads(path.read_text(encoding="utf-8"))
+    for p in pages():
         if wanted and (wanted == _words(p.get("asked", "")) or wanted == _words(p["title"])):
-            return path.stem
+            return p["id"]
     return None
 
 
 # ---------- making one ----------
-def make(subject, status=None, backend="auto", material=""):
+def make(subject, status=None, backend="auto", material="", place=None, pictures=()):
     """A lesson about the subject: written, checked, recorded and saved. Returns its card for the chat
     (lesson_player.card). Raises LessonError, with a sentence for the student. material: what the search found in
-    the student's own files."""
+    the student's own files. place: the lesson is about new slides (material: their text, pictures: PNGs), and this is where it
+    stands in the course (new_slides.py). Then nothing of the slides may be missing: what the AI leaves out twice, the app adds."""
     import lesson_player
     import providers
     say = status or (lambda text: None)
     old = known(subject)
-    if old:
+    if old and not place:
         return lesson_player.card(old)
     with _lock:
         say(f"Writing a lesson about {subject}...")
         providers.start_record()
-        prompt = PROMPT.format(subject=subject[:200], more=courses.subjects(), icons=", ".join(ICONS)) + (MATERIAL.format(text=material[:4000]) if material.strip() else "")
-        got = _ask(prompt, backend)
+        prompt = PROMPT.format(subject=subject[:200], more=courses.subjects(), icons=", ".join(ICONS))
+        prompt += SLIDES.format(text=material[:12000]) if place else MATERIAL.format(text=material[:4000]) if material.strip() else ""
+        see = (pictures,) if pictures else ()
+        got = _ask(prompt, backend, *see)
         cancel.check()
         if got is None:
             raise LessonError("The AI could not write the lesson right now.")
         if not got.fits:
             raise NotOurSubject("This is not about networks or security.")
-        topic = PREFIX + (re.sub(r"[^a-z0-9]+", "_", got.title.lower()).strip("_")[:40] or "lesson")
+        topic = _free(PREFIX + (re.sub(r"[^a-z0-9]+", "_", got.title.lower()).strip("_")[:40] or "lesson"), place)
         built, errors = _build(got, topic)
-        if errors:                                             # once back to the author, with the list of its mistakes
+        def left(got, built):
+            return _not_told(material, got, built) if place else _left_out(material, subject, built)
+        lost = left(got, built)
+        if errors or lost:                                     # once back to the author, with the list of its mistakes
             say("Checking the animations...")
-            print(f"  (own lesson: {len(errors)} mistakes, asking once more: {errors[:3]})", flush=True)
-            again = _ask(REPAIR.format(prompt=prompt, draft=got.model_dump_json(), problems="\n".join(f"- {e}" for e in errors[:25])), backend)
+            print(f"  (own lesson: {len(errors)} mistakes, {len(lost)} details left out, asking once more: {[*errors, *lost][:3]})", flush=True)
+            problems = [*errors[:25], *([LEFT_OUT + "; ".join(f'"{x}"' for x in lost)] if lost else [])]
+            again = _ask(REPAIR.format(prompt=prompt, draft=got.model_dump_json(), problems="\n".join(f"- {e}" for e in problems)), backend, *see)
             cancel.check()
             if again and again.fits and again.sections:
-                better, left = _build(again, topic)
-                if len(left) <= len(errors):
-                    built, errors = better, left
+                better, wrong = _build(again, topic)
+                if getattr(got, "seen", None) and not again.seen:
+                    again.seen = got.seen
+                if len(wrong) <= len(errors) and len(left(again, better)) <= len(lost):
+                    built, errors, lost = better, wrong, left(again, better)
         if sum(bool(s["film"]) for s in built["sections"]) < 2 or len(built["choices"]["wrong"]) < 2:
             raise LessonError("The animations did not work out this time.")
+        if place:
+            if lost:                                           # word by word from the slide: better plain than missing
+                built["sections"].append({"index": len(built["sections"]), "title": "Also on the slides", "text": lost, "picture": None, "slide": None, "film": None, "steps": [], "code": [], "slides": []})
+            built |= {**{k: place[k] for k in ("course", "course_title", "chapter", "chapter_title", "chapter_name")}, "place": place}
         by = providers.recorded()
         built |= {"asked": subject, "made": time.strftime("%Y-%m-%d"), "by": ", ".join(dict.fromkeys(str(x) for x in by)) if isinstance(by, (list, tuple)) else str(by or backend)}
         FOLDER.mkdir(parents=True, exist_ok=True)
         path = _file(topic)
-        path.write_text(json.dumps(built, ensure_ascii=False, indent=1), encoding="utf-8")
-        for p in sorted(FOLDER.glob(PREFIX + "*.json"), key=lambda p: p.stat().st_mtime)[:-MOST]:
+        half = path.with_suffix(".tmp")                        # never half a file, also when the app is closed right now
+        half.write_text(json.dumps(built, ensure_ascii=False, indent=1), encoding="utf-8")
+        half.replace(path)
+        for p in sorted((p for p in FOLDER.glob(PREFIX + "*.json") if not (page(p.stem) or {}).get("place")), key=lambda p: p.stat().st_mtime)[:-MOST]:
             forget(p.stem)
         try:
             speak(topic, say)
@@ -488,6 +557,14 @@ def make(subject, status=None, backend="auto", material=""):
         except Exception as e:                                 # it still plays, with captions at reading speed
             print(f"  (own lesson: no voice: {str(e)[:150]})", flush=True)
         return lesson_player.card(topic)
+
+
+def _free(topic, place):
+    """A name that no other lesson has. A lesson on request takes the place of an older one with its title, a lesson from slides never."""
+    name, k = topic, 2
+    while (old := page(name)) and (place or old.get("place")):
+        name, k = f"{topic}_{k}", k + 1
+    return name
 
 
 def speak(topic, say=lambda text: None):

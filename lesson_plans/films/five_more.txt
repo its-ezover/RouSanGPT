@@ -231,7 +231,7 @@ grid h .43 .02 .105 0 150 90 | 3 4 5 6 7
 grid x8 .325 .24 .105 0 150 100 | 8 EC 5F 97 44 17
 grid x9 .325 .46 .105 0 150 100 | 9 DC 22 2A 90 88
 grid xa .325 .68 .105 0 150 100 | A 0A 49 06 24 5C
-box out .95 .46 170 120 | 2A {"kind":"good","hidden":true}
+box out .978 .46 170 120 | 2A {"kind":"good","hidden":true}
 > SubBytes swaps every byte for another one. Let's swap the byte 95.
 light in
 > Its first digit is the row, and its second digit is the column.

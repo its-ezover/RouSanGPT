@@ -119,8 +119,17 @@ jobs:
       - name: Whole chapters as one lesson
         run: python tests/test_chapters.py
 
+      - name: The voice of lessons without a recording (the online voice is faked)
+        if: always()
+        run: python tests/test_lesson_sound.py
+
       - name: Lessons that the AI makes about something new (the AI is faked)
         run: python tests/test_own_lessons.py
+
+      - name: New slides for a course, and odd files
+        env:
+          PYTHONUTF8: "1"
+        run: python tests/test_new_slides.py
 
       - name: The student's own slides next to every topic
         run: python tests/test_your_slides.py

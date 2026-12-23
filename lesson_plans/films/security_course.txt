@@ -131,8 +131,8 @@ note p "second factor" "good" @close
 node l laptop .04 .2 | laptop, inside
 node x phone .04 .9 | phone, outside
 node g router .5 .55 | guard
-node s server .96 .2 | files
-node d database .96 .9 | salaries
+node s file .96 .2 | files
+node d file .96 .9 | salaries
 link l g
 link x g
 link g s
@@ -151,7 +151,7 @@ send g s "files" {"kind":"ack"} @files
 note d "closed" "warn" @only
 
 # blind_trust/1 network | A letter with a false sender
-node a person .04 .5 | attacker
+node a attacker .04 .5 | attacker
 node r router .4 .5 | router
 node v laptop .96 .08 | Sara
 node s server .96 .92 | server
@@ -172,7 +172,7 @@ note v "??" "warn" @never
 
 # blind_trust/3 network | On the way, or far away
 node a laptop .04 .3 | Sara
-node r router .5 .3 | café
+node r shop .5 .3 | café
 node s server .96 .3 | server
 node n person .27 1 | in the café
 node f person .8 1 | far away
@@ -238,7 +238,7 @@ calc "easy forward, hopeless backward" "good" @no
 
 # dh_man_in_the_middle/1 timeline | Trudy plays both roles
 host laptop | Sara
-host person | Trudy
+host attacker | Trudy
 host server | Omar
 > Sara sends her number, 8. But Trudy stops it, and sends her own number to Omar: 21.
 send "8" {"from":0,"to":1}
@@ -256,7 +256,7 @@ send "message, key 7" {"from":1,"to":2,"kind":"bad"} @again
 
 # dh_man_in_the_middle/2 timeline | A signature stops her
 host laptop | Sara
-host person | Trudy
+host attacker | Trudy
 host server | server
 > This time, the server signs its number. And it sends a certificate, so Sara knows its real public key.
 send "19 + signature + certificate" {"from":2,"to":0,"kind":"ack"} @signs
@@ -467,7 +467,7 @@ calc "warning!" "bad" @warning
 
 # replay_nonces/1 timeline | Yesterday's message, played again
 host laptop | Sara
-host person | Trudy
+host attacker | Trudy
 host server | Omar
 > Sara sends her password, well encrypted. Trudy can't read it, but she records it.
 send "x8#q2!k" {"from":0,"to":2}
@@ -634,7 +634,7 @@ light c b @cookie
 
 # web_sessions/3 network | Two ways around the wall
 node v laptop .04 .5 | Sara
-node b server .96 .1 | bank
+node b bank .96 .1 | bank
 node e server .96 .95 | evil.example
 link v b
 link v e
@@ -678,7 +678,7 @@ light c @then
 
 # email_senders/1 network | Is this server on the list?
 node s server .04 .2 | company's server
-node x person .04 .9 | attacker
+node x attacker .04 .9 | attacker
 node r server .6 .42 | your mail server
 node d database .96 .1 | DNS
 link s r
@@ -698,7 +698,7 @@ note r "not on the list" "bad" @list
 note r "refused" "bad" @refused
 
 # email_senders/2 timeline | A signature on every mail
-host server | company
+host building | company
 host server | your mail server
 host database | DNS
 > With DKIM, the server of the company signs every mail.
@@ -796,9 +796,9 @@ note 1 "keys for ESP" "good" @keys+0.2
 
 # firewall_types/3 network | A room between two doors
 node i cloud .02 .5 | Internet
-node f router .3 .5 | firewall 1
+node f firewall .3 .5 | firewall 1
 node w server .52 .5 | web server | DMZ
-node g router .74 .5 | firewall 2
+node g firewall .74 .5 | firewall 2
 node p laptop .99 .5 | inner network
 link i f
 link f w
@@ -856,7 +856,7 @@ mark 2 3 bad @ten
 calc "10 real alarms, 10,000 false ones" "bad" @real
 
 # intrusion_detection/3 network | Look on, or stand in the way
-node a person .02 .5 | attacker
+node a attacker .02 .5 | attacker
 node f router .4 .5 | line
 node s server .98 .5 | server
 node d laptop .4 1.02 | IDS
@@ -879,7 +879,7 @@ drop f "IPS" @throws
 note a "visitor?" "warn" @visitor
 
 # malware_ddos/3 network | A small question, a big answer
-node a person .04 .5 | attacker
+node a attacker .04 .5 | attacker
 node d server .5 .1 | DNS server
 node e server .5 .95 | DNS server
 node v server .96 .5 | victim

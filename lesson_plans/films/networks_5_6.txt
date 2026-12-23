@@ -453,7 +453,7 @@ note r "no port numbers" "warn" @TCP
 
 # link_layer_services/0 network | A new frame on every link
 node a laptop 0 .5 | laptop
-node w router .33 .5 | WiFi router
+node w wifi .33 .5 | WiFi router
 node r router .67 .5 | router
 node s server 1 .5 | server
 link a w | WiFi
@@ -685,9 +685,9 @@ note a "forgotten" "bad" @disappears
 
 # vlans/1 network | One switch, two networks
 node s switch .5 .5 | switch
-node a laptop 0 0 | sales
-node b laptop 0 .5 | sales
-node c laptop 0 1 | sales
+node a building 0 0 | sales
+node b building 0 .5 | sales
+node c building 0 1 | sales
 node d server 1 0 | lab
 node e server 1 .5 | lab
 node f server 1 1 | lab
@@ -806,7 +806,7 @@ light d @LSR
 
 # data_center_networks/1 network | A request in a data center
 node i cloud .5 -.08 | Internet
-node l router .5 .3 | load balancer
+node l balancer .5 .3 | load balancer
 node a switch .22 .62 | switch
 node b switch .78 .62 | switch
 node r1 server .06 1 | rack 1

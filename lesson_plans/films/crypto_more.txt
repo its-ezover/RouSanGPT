@@ -101,6 +101,27 @@ arrow b b1
 > There are 25 primes below 100, and they never end.
 show p
 light p
+## board | One divisor, two, or more
+box a .5 .14 520 110 | all positive numbers {"kind":"accent"}
+box o .17 .52 440 150 | the number 1 | exactly one divisor {"hidden":true}
+box p .5 .52 440 150 | primes | exactly two divisors {"kind":"good","hidden":true}
+box c .83 .52 440 150 | composites | more than two {"kind":"warn","hidden":true}
+box n .5 .86 900 90 | below 2000, there are 303 primes {"hidden":true}
+> All positive numbers belong to one of three groups. You only have to count the divisors.
+light a @positive
+note a "how many divisors?" "accent" @count
+> The number 1 is alone. It has exactly one divisor, itself. So 1 is not a prime!
+show o @alone
+arrow a o "" @one
+light o @prime
+> A prime has exactly two: 1, and itself. All the others have more, and they are called composites.
+show p @prime
+arrow a p "" @two
+show c @more
+arrow a c "" @composites
+> Your slide has a table with all the primes below 2000. There are 303 of them.
+show n @table
+light p n @303
 
 # prime_numbers/1 board | Split until nothing can be split
 set {"area":[150,190,1620,600]}
@@ -243,6 +264,33 @@ light a
 light a t
 > So everything depends on the key. And a key can be changed in a second, but an algorithm cannot.
 light k u
+## network | Where does the key come from?
+node s laptop .08 .3 | message source
+node e lock .36 .3 | encryption
+node d lock .66 .3 | decryption
+node t laptop .93 .3 | destination
+node k key .36 .82 | key source
+node c attacker .51 .06 | cryptanalyst
+link s e
+link e d
+link d t
+link k e
+link k d
+> This is the whole picture from your slide. The message X goes into the encryption. Out comes Y, and it travels over the open network.
+send s e "X" @message
+send e d "Y = E(K, X)" @travels
+> The key K comes from a key source. The sender can use it directly. But the other side needs it, too. So it goes through a secure channel, or a third party brings it to both.
+light k @source
+send k e "K" @sender
+send k d "K, secure channel" @secure
+note k "or a third party" "accent" @third
+> At the end, the decryption gives X back.
+send d t "X" @decryption
+> The cryptanalyst sees Y, and he knows both algorithms. He tries to guess X. But what he really wants is K, because with K, he can read everything that comes later, too.
+light c @cryptanalyst
+note c "I see Y" "" @Y
+note c "guess X?" "warn" @guess
+note c "guess K!" "bad" @really
 
 # symmetric_cipher_model/2 board | Try every key
 set {"area":[150,190,1620,600]}
@@ -263,6 +311,8 @@ light c d g
 show g
 > With 25 keys, that is a game. With 2^128 keys, the sun would burn out first.
 light
+light a b d @25
+light c @sun
 
 # monoalphabetic_cipher/0 board | Any order you like
 set {"area":[150,190,1620,600]}
@@ -294,6 +344,25 @@ row 3 @24
 > Multiply all of them, and you get 26 factorial. That's more than 4 with 26 zeros.
 row 4 @Multiply
 calc "26! = more than 400,000,000,000,000,000,000,000,000" "good" @factorial
+## board | The word "permutation"
+box p .5 .13 1000 110 | permutation: all the elements in some order, each of them once {"kind":"accent"}
+grid o .32 .38 .18 .18 300 120 | abc acb bac | bca cab cba {"hidden":true}
+box a .2 .88 420 90 | additive: Caesar {"hidden":true}
+box m .5 .88 420 90 | multiplicative {"hidden":true}
+box r .8 .88 420 90 | random order {"kind":"good","hidden":true}
+> The slide calls such an order a permutation. All the letters are there, and each of them exactly once.
+light p @permutation
+note p "each of them once" "accent" @exactly
+> Three letters can stand in 6 different orders. That's 3 factorial: 3 times 2 times 1. And n letters have n factorial.
+show o1 @Three
+show o2 o3 @letters
+show o4 o5 o6 @different
+note p "3! = 6" "accent" @factorial
+note p "n!" "accent" @factorial#2
+> The cipher alphabet is always a permutation. Caesar only adds a number. Another way is to multiply. The strongest one takes a random order.
+show a @Caesar
+show m @multiply
+show r @random
 
 # monoalphabetic_cipher/1 network | Count the letters
 set {"chart":{"values":[12.7,9.1,8.2,7.5,7,6.7,6.3,6.1,6,4.3],"labels":["e","t","a","o","i","n","s","h","r","d"],"title":"percent of all letters in English texts","unit":"","bars":true,"wide":1500,"top":17}}
@@ -633,8 +702,8 @@ note f "AES, elliptic curves" "good" @elliptic
 set {"area":[150,190,1620,600]}
 grid a .06 .16 .126 0 180 105 | x^7 _ x^5 x^4 x^3 _ x 1
 grid b .06 .45 .126 0 180 105 | _ _ _ _ x^3 _ x 1 {"kind":"warn"}
-grid c .06 .8 .126 0 180 105 | x^7 _ x^5 x^4 _ _ _ _ {"kind":"good","hidden":true}
-grid z .06 .95 .126 0 180 60 | 1 0 1 1 0 0 0 0 {"hidden":true}
+grid c .06 .75 .126 0 180 105 | x^7 _ x^5 x^4 _ _ _ _ {"kind":"good","hidden":true}
+grid z .06 .97 .126 0 180 60 | 1 0 1 1 0 0 0 0 {"hidden":true}
 > Two polynomials. Each power is either there, or not.
 light a1 a3 a4 a5 a7 a8 b5 b7 b8
 > 1 + 1 is 0 here. So whatever is in both of them disappears.
@@ -1278,7 +1347,7 @@ light i
 # public_key_principles/8 network | Secret: with B's public key
 node a person 0 .5 | A
 node b person 1 .5 | B
-node e person .5 1 | an eavesdropper
+node e attacker .5 1 | an eavesdropper
 link a b
 > B has two keys. Everybody knows the public one, PUb. Only B knows the private one, PRb.
 note b "PUb and PRb"
@@ -1303,6 +1372,29 @@ note b "PUa opens it: it is A!" "good"
 > But this is no secret: everybody has A's public key.
 send a e "Y" {"kind":"warn","via":["a","e"]}
 note e "PUa opens it here, too" "bad" +1.2
+## table | What it gives you, and what it costs
+columns encrypted with A's private key | the result
+cells it comes from A | yes
+cells nobody has changed it | yes
+cells nobody else can read it | no
+cells work and storage | for the whole message: a lot
+> What do you get, if A encrypts the whole message with the private key? It must come from A.
+cell 1 1 @What
+cell 1 2 @must
+mark 1 2 good @A#2
+> And nobody has changed it, because nobody else could encrypt it again. So you have authentication and integrity.
+cell 2 1 @changed
+cell 2 2 @again
+mark 2 2 good @integrity
+> But there's no confidentiality. Everybody has the public key, so everybody can read it.
+cell 3 1 @confidentiality
+cell 3 2 @Everybody
+mark 3 2 bad @read
+> And it's expensive. The entire message is encrypted, and you must store it twice: the text, and its encrypted form. That's why we later sign only a short hash.
+cell 4 1 @expensive
+cell 4 2 @entire
+mark 4 2 warn @twice
+calc "better: sign only the hash" "good" @hash
 
 # public_key_principles/10 board | Both, one after the other
 box x .1 .3 260 110 | message X
@@ -1348,6 +1440,30 @@ arrow b2 c2
 > A 1: square, that is 12, and times a makes 13. We needed 5 multiplications, and not 12.
 light d d2
 arrow c2 d2
+## table | Why does it work?
+columns the power of 11 | modulo 187
+cells 11^1 | 11
+cells 11^2 | 121
+cells 11^4 | 55
+cells 11^8 | 33
+> Every number is a sum of powers of 2. 23 is 16 and 4 and 2 and 1. So 11 to the 23 is a product of only a few powers.
+calc "23 = 16 + 4 + 2 + 1, in binary 10111" "accent" @16
+> And these powers are easy. Each one is the square of the one before, and you make it small again at once.
+cell 1 1 @powers
+cell 1 2 @easy
+cell 2 1 @square
+cell 2 2 @square+0.4
+cell 3 1 @before
+cell 3 2 @before+0.4
+cell 4 1 @small
+cell 4 2 @small+0.4
+> Your slide stops at 8, and uses it twice, because 8 and 8 is 16. Now multiply: 11, 121, 55, 33, and 33 again. Modulo 187, that's 88.
+mark 4 1 warn @twice
+mark 1 2 accent @11
+mark 2 2 accent @121
+mark 3 2 accent @55
+mark 4 2 accent @33
+calc "11 × 121 × 55 × 33 × 33 mod 187 = 88" "good" @187
 
 # rsa_security/1 board | What an attacker would have to do
 box n .12 .2 330 120 | n | everybody knows it {"kind":"accent"}
@@ -1374,6 +1490,26 @@ chart 1 0.8
 chart 6 2.4
 > A 2048-bit key has 617 digits. So it is still far away from these records.
 rule "RSA-2048: 617 digits" +0.4
+## table | The table from your slide
+columns decimal digits | bits | when it was split
+cells 100 | 332 | April 1991
+cells 129 | 428 | April 1994
+cells 155 | 512 | August 1999
+cells 200 | 663 | May 2005
+cells 232 | 768 | December 2009
+> Your slide has the list of the old records. It begins in 1991, with 100 digits. That's 332 bits.
+row 1 @begins
+mark 1 2 accent @332
+> In 1994, 129 digits. In 1999, the first key with 512 bits fell. Many shops on the Internet used exactly that size.
+row 2 @1994
+row 3 @1999
+mark 3 2 warn @512
+> 2005: 663 bits. And the last line is 768 bits, in December 2009.
+row 4 @663
+row 5 @768
+mark 5 2 bad @December
+> So 1024 bits are not far away any more. That's why people take 2048 bits, or more.
+calc "today: at least 2048 bits" "good" @2048
 
 # rsa_security/3 board | The time tells the key
 set {"area":[150,190,1620,600]}

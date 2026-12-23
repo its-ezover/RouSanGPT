@@ -158,9 +158,9 @@ cell 3 3 @data
 calc "check the length!" "good" @check
 
 # race_conditions/0 timeline | Two machines, one account
-host phone | machine 1
+host laptop | machine 1
 host server | account: 100
-host phone | machine 2
+host laptop | machine 2
 > Sara and her brother stand at two machines, in the same second. Both machines ask: how much is there?
 send "how much?" {"from":0,"to":1} @ask
 send "how much?" {"from":2,"to":1} @ask
@@ -353,8 +353,8 @@ light r @virtual
 # icmp_redirect/1 network | A false signpost
 node a laptop .04 .5 | Sara
 node r router .6 .1 | router
-node t person .6 .95 | Trudy
-node s server .98 .1 | bank
+node t attacker .6 .95 | Trudy
+node s bank .98 .1 | bank
 link a r
 link r s
 link a t
@@ -430,7 +430,7 @@ note 6 "no answer is better" "good" @better
 note 6 "or an old signature?" "warn" @forgot
 
 # log4shell/2 network | One line in a diary
-node a person .04 .5 | attacker
+node a attacker .04 .5 | attacker
 node s server .5 .3 | web server
 node l database .5 .86 | log
 node x server .96 .5 | attacker's server
@@ -469,7 +469,7 @@ calc "text stays text" "good" @only
 
 # port_scanning/1 timeline | Three answers, and what they mean
 host laptop | scanner
-host server | computer
+host laptop | computer
 > A SYN goes to port 22. A SYN ACK comes back: here, a program listens. The port is open.
 send "SYN → port 22"
 send "SYN, ACK" {"from":1,"to":0,"kind":"ack"} @back

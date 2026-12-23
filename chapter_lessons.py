@@ -181,11 +181,17 @@ def chapter(course, number):
     topics = _in(course, number)
     if not topics:
         return None
-    made = _together(f"chapter-{course}-{number}", _title(course, number), [t["id"] for t in topics])
+    made = _together(f"chapter-{course}-{number}", _title(course, number), _with_own(topics, course, number))
     first, last = lesson_player.ready(f"{FIRST}{course}_{number}"), lesson_player.ready(LAST)
     heard = all(i["lesson"]["voice"] for i in made["items"])
     made["first"], made["last"] = (x if x and (x["voice"] or not heard) else None for x in (first, last))
     return made
+
+
+def _with_own(topics, course, number):
+    """Their ids, with the lessons from the student's own slides between them (new_slides.py)."""
+    import new_slides
+    return new_slides.with_placed([t["id"] for t in topics], course, number)
 
 
 def _together(name, title, topics):
@@ -211,7 +217,7 @@ def card(course, number):
     topics = _in(course, number)
     if not topics:
         return None
-    return {"topic": f"chapter-{course}-{number}", "title": _title(course, number), "source": f"{len(topics)} topics", "minutes": minutes([t["id"] for t in topics]), "short": False, "chapter": True, "lab": number == 0}
+    return {"topic": f"chapter-{course}-{number}", "title": _title(course, number), "source": f"{len(topics)} topics", "minutes": minutes(_with_own(topics, course, number)), "short": False, "chapter": True, "lab": number == 0}
 
 
 _CHAPTER = re.compile(r"\b(?:chapter|chap|ch)\.?\s*(\d{1,2})\b|(?:شابتر|تشابتر|الفصل|فصل|الوحدة|وحدة)\s*(\d{1,2})", re.I)

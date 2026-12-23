@@ -115,7 +115,7 @@ prompt, slides = asked[-1]
 check("with slides, the first slide goes to the AI, with its picture", one["tour"]["file"] == "Ch06-AES.pdf" and one["tour"]["n"] == 1 and [m["location"] for m in slides] == ["page 1"] and "Advanced Encryption Standard" in prompt and "ONE slide at a time" in prompt)
 session.ask("next")
 three = session.ask("next")
-prompt, slides = asked[-1]
+prompt, slides = next(x for x in reversed(asked) if "ONE slide at a time" in x[0])        # (the last one asks for forgotten details)
 check("next is the next slide", three["tour"]["n"] == 3 and [m["location"] for m in slides] == ["page 3"] and "column by column" in prompt, three["tour"])
 check("the AI knows what the exams asked about this slide, and the slides before", "Midterm 2023 (question 1)" in prompt and "own inverse" in prompt and "2 AES Structure" in prompt)
 check("the answer says how often it came, and names the next slide", "came in 2 of 3 exams" in three["reply"] and three["reply"].endswith("Say **\"next\"** for slide 5: ShiftRows Transformation."), three["reply"][-300:])
@@ -126,6 +126,35 @@ check("the question under \"Your turn\" can be answered", session.check["questio
 ANSWER = "[[right]] Exactly: 88 XOR 28 = a0."
 answer = session.ask("a0")
 check("a right answer is graded, and the way goes on", answer["graded"] == "right" and "a0" in answer["reply"] and "Say **\"next\"** for slide 5" in answer["reply"] and answer["tour"]["n"] == 3 and not answer["tour"]["show"], answer["reply"])
+
+# ---------- is everything in it? ----------
+step = {"n": 3, "text": "AddRoundKey Transformation\nthe 128 bits of State are XORed with the round key\nPadding: one 1 bit and 353 zeros\nDHCP uses the ports 67 and 68"}
+good = "# AddRoundKey (slide 3)\n\nThe State has **128 bits**, and every bit is XORed with one bit of the round key. That is the whole transformation, and it is done column by column.\n\n**For the exam**\n- XOR\n\n**Your turn:** what is 88 XOR 28?"
+requests = []
+
+
+def more(answer):
+    def again(request):
+        requests.append(request)
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+    return again
+
+
+full = slide_tour.nothing_lost(good, step, more("- **Padding**: a 1, then 353 zeros.\n- **Ports**: DHCP listens on 67 and 68."))
+check("a detail that the explanation forgot is asked for", len(requests) == 1 and "353 zeros" in requests[0] and "67 and 68" in requests[0] and "128 bits" not in requests[0], requests)
+check("and stands before the exam part", full.index("Also on this slide") < full.index("353 zeros") < full.index("**For the exam**") < full.index("**Your turn:**"), full)
+check("nothing is missing: nothing is asked", slide_tour.nothing_lost(full.replace("**Also on this slide**", ""), step, more("- no")).count("Also on") == 0 and len(requests) == 1)
+check("no second answer, or a useless one: the line is shown as it stands on the slide", all("- DHCP uses the ports 67 and 68" in slide_tour.nothing_lost(good, step, a) for a in (more(RuntimeError("429")), more("Sorry."), None)))
+seen = "[[seen: State 4x4; Kc = 0x1F; Rijndael; the key]]\n" + good + " It is part of Rijndael."
+requests.clear()
+kept = slide_tour.nothing_lost(seen, {**step, "text": "AddRoundKey"}, more("- **Kc**: the constant 0x1F."))
+check("what the AI reads in the picture counts, too, and its list is never shown", "[[seen" not in kept and "0x1F" in requests[0] and "Rijndael" not in requests[0] and "the constant 0x1F" in kept, (kept, requests))
+check("the list isn't shown while the answer is written", agent._MARKS.sub("", "[[seen: a; b") == "" and agent._MARKS.sub("", "[[seen: a; b]]\n# Title") == "# Title" and agent._MARKS.sub("", "x [[picture 1]] y") == "xy", agent._MARKS.sub("", "[[seen: a; b]]\n# Title"))
+arabic = "السلايد بحكي عن AddRoundKey: كل 128 bits من الـ State بنعمل إلهم XOR مع مفتاح الجولة، عمود عمود، وهاي هي كل الخطوة. بعدها بنكمل على الجولة اللي بعدها بنفس الطريقة، وما في أصعب من هيك."
+check("an Arabic explanation is compared by its numbers and names", "353" in slide_tour.nothing_lost(arabic, step, None, "arabic") and "كمان على هاد السلايد" in slide_tour.nothing_lost(arabic, step, None, "arabic"))
+
 ANSWER = "Because XOR undoes itself."
 between = session.ask("why is it its own inverse?")
 check("a question in between is about this slide, and keeps the place", [m["location"] for m in asked[-1][1]] == ["page 3"] and between["tour"]["n"] == 3 and "Say **" not in between["reply"], asked[-1][1])

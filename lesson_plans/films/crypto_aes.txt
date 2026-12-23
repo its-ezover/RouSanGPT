@@ -53,7 +53,7 @@ box cl .13 .74 200 100 | 31 {"kind":"good","hidden":true}
 > A byte in AES has 8 bits, and every result must fit into 8 bits again. Let's take 95, and multiply it by 2.
 light al a1..a8 @95
 > Times 2 means: everything moves one place to the left.
-show b1..b8 @left
+show b1..b8 bl @left
 show out @left
 > But now a 1 has fallen off at the front. Nine bits are too many.
 light out @fallen

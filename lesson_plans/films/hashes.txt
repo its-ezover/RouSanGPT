@@ -52,13 +52,14 @@ show v @short
 
 # hash_uses/0 network | A naked hash doesn't stop Trudy
 node a person .05 .3 | Alice
-node t person .5 .3 | Trudy
+node t attacker .5 .3 | Trudy
 node b person .95 .3 | Bob
 link a t
 link t b
 > Alice sends a message, and its hash next to it.
 send a t "M + H(M)" @message
-> But Trudy sits in the middle. She writes her own message, and calculates a new hash for it.
+> But Trudy sits in the middle. That's a man-in-the-middle attack. She writes her own message, and calculates a new hash for it.
+light t @attack
 note t "new message" "bad" @writes
 note t "new hash: easy!" "bad" @calculates
 > She sends both on to Bob.
@@ -283,6 +284,29 @@ cell 3 4 @two
 cell 3 2 @all
 cell 3 3 @all+0.3
 mark 3 4 warn @three
+## table | The whole table, with its two stars
+columns used for | preimage | second preimage | collision
+cells hash and signature | yes | yes | yes*
+cells virus and intrusion detection |  | yes | 
+cells hash and encryption |  |  | 
+cells password file | yes |  | 
+cells MAC | yes | yes | yes*
+> This is the whole table from your slide. A signature needs all three promises.
+row 1 @signature
+> To find viruses and intruders, the second preimage is enough.
+cell 2 1 @viruses
+cell 2 3 @second
+> When the hash is encrypted together with the message, nobody sees it. So this use needs none of the three.
+row 3 @encrypted
+mark 3 1 good @none
+> The password file needs only the first one. And a MAC needs all three, like a signature.
+cell 4 1 @password
+cell 4 2 @first
+row 5 @MAC
+> What do the stars mean? It's only needed if the attacker can choose the message himself, and gets it signed. That's a chosen message attack.
+mark 1 4 warn @stars
+mark 5 4 warn @choose
+calc "* only against a chosen message attack" "warn" @attack
 
 # hash_attacks/2 table | How many people until two share a birthday?
 columns people in the room | chance that two share a birthday
@@ -333,9 +357,10 @@ arrow q f @fits
 show f @fits+0.3
 light y f @letter
 note f "stolen!" "bad" @never
-> How do you make a million versions of one letter? Put a space here, and two spaces there. Or say the same thing with other words.
+> How do you make a million versions of one letter? Put a space here, and two spaces there. Or a space, a space and a backspace, and nobody sees it. Or say the same thing with other words.
 light x @versions
 note x "32 places, 2 choices: 2^32" "good" @spaces
+note y "or with other words" "" @other
 
 # hash_attacks/4 table | Only half of the bits count
 columns hash | bits | a given hash | any collision
@@ -429,6 +454,31 @@ mark 2 2 good @name
 mark 3 2 good @name+0.2
 mark 4 2 good @name+0.4
 mark 1 2 warn @different
+## table | All seven in one table
+columns all numbers in bits | message | block | word | hash
+cells SHA-1 | < 2^64 | 512 | 32 | 160
+cells SHA-224 | < 2^64 | 512 | 32 | 224
+cells SHA-256 | < 2^64 | 512 | 32 | 256
+cells SHA-384 | < 2^128 | 1024 | 64 | 384
+cells SHA-512 | < 2^128 | 1024 | 64 | 512
+cells SHA-512/224 | < 2^128 | 1024 | 64 | 224
+cells SHA-512/256 | < 2^128 | 1024 | 64 | 256
+> Here is the complete table. The first three belong to the small family. The message must be shorter than 2 to the 64 bits.
+row 1 @first
+row 2 @three
+row 3 @small
+mark 3 2 accent @64
+> The other four belong to the big family. Their blocks have 1024 bits, and a message may have almost 2 to the 128 bits.
+row 4 @four
+row 5 @big
+mark 5 3 accent @1024
+mark 5 2 accent @128
+> The last two look strange. SHA-512/256 calculates like SHA-512, but at the end, it keeps only 256 bits. SHA-512/224 keeps 224.
+row 6 @two
+row 7 @strange
+light 5 @calculates
+mark 7 5 warn @only
+mark 6 5 warn @keeps#2
 
 # sha512_blocks/1 board | 2590 bits need 354 bits of padding
 set {"area":[150,200,1620,560]}

@@ -2,9 +2,9 @@ Silent animations for the cryptography course. The format is explained in networ
 
 # security_attacks/0 network | Reading, and changing
 node a laptop 0 .3 | Alice
-node n router .5 .3 | network
+node n cloud .5 .3 | network
 node b laptop 1 .3 | Bob
-node t person .5 1 | Trudy
+node t attacker .5 1 | Trudy
 link a n
 link n b
 link t n
@@ -32,6 +32,24 @@ arrow t o "" @window
 light a @attack
 show i @climbs
 arrow a i "" @climbs
+## table | The words of the standard
+columns the word | what RFC 4949 means | in short
+cells vulnerability | a weak point of the system | the window is open
+cells threat | a possible danger that could use it | a thief lives nearby
+cells attack | somebody really does it, on purpose | he climbs in
+> The two standards X.800 and RFC 4949 use these words very exactly. A vulnerability is a weak point.
+cell 1 1 @vulnerability
+cell 1 2 @weak
+cell 1 3 @point
+> A threat is a possible danger. It might use a weak point one day, but nothing has happened yet.
+cell 2 1 @threat
+cell 2 2 @danger
+cell 2 3 @nothing
+> An attack comes from somebody intelligent, who does it on purpose. He looks for a way around your protection.
+cell 3 1 @attack
+cell 3 2 @purpose
+cell 3 3 @way
+mark 3 1 bad @protection
 
 # symmetric_cipher_model/0 board | One key for both
 box p .1 .3 240 110 | plaintext | hello
@@ -51,6 +69,31 @@ arrow k d
 arrow d q
 > So only one thing must stay secret: the key. Both need it, and nobody else may have it.
 light k
+## table | The words that you need
+columns the word | what it means
+cells enciphering, deciphering | encrypting, decrypting
+cells cryptography | making ciphers
+cells cryptanalysis | reading without the key
+cells cryptology | both together
+cells to break a cipher | to succeed, without knowing the key
+cells hybrid encryption | symmetric and asymmetric together
+> A few words come again and again. Enciphering is encrypting, and deciphering is decrypting.
+cell 1 1 @Enciphering
+cell 1 2 @encrypting
+> Cryptography is the art of making ciphers. Cryptanalysis is the art of reading without the key. And both together are called cryptology.
+cell 2 1 @Cryptography
+cell 2 2 @making
+cell 3 1 @Cryptanalysis
+cell 3 2 @reading
+cell 4 1 @both
+cell 4 2 @cryptology
+> To break a cipher means: you succeed, although nobody has given you the key.
+cell 5 1 @break
+cell 5 2 @succeed
+> And hybrid encryption uses both kinds: a symmetric cipher for the data, and an asymmetric one for the key.
+cell 6 1 @hybrid
+cell 6 2 @kinds
+mark 6 2 good @asymmetric
 
 # caesar_cipher/0 board | Three places further
 set {"area":[150,220,1620,520]}
@@ -125,6 +168,23 @@ light b e x2 x5
 light x2 @I
 light x5 @other
 light b e x2 x5 @Counting
+## board | One alphabet, or many
+box m .27 .14 640 110 | monoalphabetic: one alphabet for the whole text {"kind":"warn","hidden":true}
+box p .75 .14 640 110 | polyalphabetic: a new one for every letter {"kind":"good","hidden":true}
+box a .5 .5 1000 110 | 1. there is a set of related substitution rules {"hidden":true}
+box b .5 .74 1000 110 | 2. the key says which rule comes next {"hidden":true}
+> A mixed alphabet uses one alphabet for the whole message. So it's called monoalphabetic.
+show m @one
+light m @monoalphabetic
+> Vigenère changes the alphabet with every letter. That's a polyalphabetic cipher. All ciphers of this kind have two things in common.
+show p @Vigenère
+light p @polyalphabetic
+> First: there's a set of rules that are related to each other. Here, they are the 26 shifts of Caesar.
+show a @set
+note a "26 shifts" "accent" @26
+> And second: the key decides which rule is used for the next letter.
+show b @key
+light b @next
 
 # one_time_pad/1 board | XOR with a random key
 set {"area":[150,200,1620,560]}
@@ -479,6 +539,32 @@ light c
 > When the remainder is 0, we are done. The last number we divided by, 12, is the answer.
 light
 show d
+## table | The big example of your slide
+columns divide | by | fits | left over
+cells 1160718174 | 316258250 | 3 | 211943424
+cells 316258250 | 211943424 | 1 | 104314826
+cells 211943424 | 104314826 | 2 | 3313772
+cells … | … | … | …
+cells 67914 | 2156 | 31 | 1078
+cells 2156 | 1078 | 2 | 0
+> It also works with very big numbers. Always divide the bigger one by the smaller one. If they stand the wrong way round, swap them first.
+cell 1 1 @bigger
+cell 1 2 @smaller
+fly 1 2 1 1 @swap
+> It fits 3 times, and a rest is left.
+cell 1 3 @3
+cell 1 4 @rest
+> In the next line, everything moves one place to the left. The same again, and again.
+cell 2 1 @moves
+cell 2 2 @moves
+cell 2 3 @same
+cell 2 4 @same
+row 3 @again
+> After only ten divisions, nothing is left over. The last divisor is the answer: 1078.
+row 4 @ten
+row 5 @divisions
+row 6 @nothing
+mark 6 2 good @1078
 
 # modular_arithmetic/0 board | Like a clock
 set {"area":[150,190,1620,600]}

@@ -158,7 +158,7 @@ node c2 router .43 .78 | core
 node c3 router .62 .1 | core
 node c4 router .62 .78 | core
 node e2 router .79 .43 | edge router
-node s server 1 .43 | data center
+node s building 1 .43 | data center
 link p e1
 link l e1
 link e1 c1
@@ -189,8 +189,8 @@ light l l-e1 @laptop
 light e1 l l-e1 @first
 
 # access_networks/1 network | Three ways to the edge router
-node h laptop .02 .05 | home
-node o server .02 .45 | company, school
+node h house .02 .05 | home
+node o building .02 .45 | company, school
 node m phone .02 .85 | on the move
 node r router .5 .45 | edge router
 node i cloud .92 .45 | the Internet
@@ -221,12 +221,12 @@ send o r "" {"count":4,"gap":0.3,"time":2.4,"kind":"second"} @everybody
 send m r "" {"count":4,"gap":0.3,"time":2.4,"kind":"warn"} @everybody
 
 # access_networks/4 network | One fiber for many homes
-node c server .04 .47 | central office
-node s switch .42 .47 | splitter
-node h1 laptop .92 0 | home 1
-node h2 laptop .92 .32 | home 2
-node b server .92 .64 | building
-node h3 laptop .92 .96 | home 3
+node c building .04 .47 | central office
+node s splitter .42 .47 | splitter
+node h1 house .92 0 | home 1
+node h2 house .92 .32 | home 2
+node b building .92 .64 | building
+node h3 house .92 .96 | home 3
 link c s | one fiber
 link s h1
 link s h2
@@ -302,7 +302,7 @@ cell 4 3 @156
 mark 4 3 good @movies
 
 # access_networks/7 network | A university goes online
-node a laptop .02 .05 | office
+node a building .02 .05 | office
 node b laptop .02 .75 | lab
 node s switch .3 .45 | Ethernet switch
 node m server .4 .06 | mail, web
@@ -337,9 +337,9 @@ send i r "" {"count":6,"gap":0.2} @Orange
 
 # access_networks/8 network | Short and fast, or far away
 node l laptop .02 .12 | laptop
-node w router .34 .12 | access point
+node w wifi .34 .12 | access point
 node p phone .02 .84 | phone
-node c router .6 .84 | cell tower
+node c tower .6 .84 | cell tower
 node i cloud .94 .45 | the Internet
 link l w
 link p c
@@ -488,9 +488,9 @@ send a b "" {"count":3,"gap":0.4,"time":0.7} @best
 ## network | One turn at one crossing
 node s laptop .02 .08 | sender
 node r router .36 .08 | router
-node d1 router .82 0 | output 1
-node d2 router .82 .37 | output 2
-node d3 router .82 .74 | output 3
+node d1 port .82 0 | output 1
+node d2 port .82 .37 | output 2
+node d3 port .82 .74 | output 3
 link s r
 link r d1
 link r d2
@@ -515,13 +515,13 @@ light r r-d1 r-d2 r-d3 @whole
 send s d2 "0111" @quick
 
 # circuit_switching/1 network | One phone call through America
-node p phone .02 .3 | 214-403-2211
-node e1 switch .22 .3 | end office
+node p telephone .02 .3 | 214-403-2211
+node e1 building .22 .3 | end office
 node l1 switch .42 .3 | long distance
 node l2 switch .66 .3 | long distance
-node e2 switch .88 .3 | end office
+node e2 building .88 .3 | end office
 node x switch .88 .9 | PBX
-node q phone .6 .9 | 707-663-2211
+node q telephone .6 .9 | 707-663-2211
 link p e1
 link e1 l1
 link l1 l2
@@ -1269,11 +1269,11 @@ calc "[ M ]" "good" @nothing
 light 1 @nothing
 
 # networks_under_attack/0 network | A village without locks
-node a laptop .06 .1 | university
-node b laptop .06 .85 | university
+node a building .06 .1 | university
+node b building .06 .85 | university
 node r router .5 .47 | router
-node c laptop .94 .1 | research lab
-node d laptop .94 .85 | research lab {"hidden":true}
+node c building .94 .1 | research lab
+node d building .94 .85 | research lab {"hidden":true}
 link a r
 link b r
 link c r
@@ -1304,11 +1304,11 @@ light d @attacks
 note d "what are you doing?" warn @understand
 
 # networks_under_attack/1 network | The virus and the worm
-node t person .04 .45 | attacker
+node t attacker .04 .45 | attacker
 node a laptop .36 .1 | Omar
 node b laptop .36 .85 | Lina
 node c laptop .68 .1 | friend
-node d laptop .68 .85 | company
+node d building .68 .85 | company
 node s server 1 .45 | web server
 link t a
 link t b

@@ -3,6 +3,8 @@
     python add_course.py new "Wireless Networks"      makes the folder courses/wireless_networks, ready to be filled
     python add_course.py check wireless_networks      says what is missing or wrong, with the file and the line
     python add_course.py check                        checks every added course
+    python add_course.py compare wireless_networks ~/slides
+                                                      what is on the slides, but not in the course? (a folder, or files)
 
 docs/add-a-course.md is the plan, step by step. courses/_example is a small course that is complete.
 """
@@ -245,14 +247,77 @@ def check(folder):
     print(f"  All {len(ids)} topics are complete. Two steps are left:\n"
           f"  1. Look at every drawing in a browser:   python tests/check_pictures.py {' '.join(ids[:3])}{' ...' if len(ids) > 3 else ''}\n"
           f"  2. Record the voice (it can take a while): python lesson_player.py record\n"
-          f"  Then start the app again. The course is in the Course guide.")
+          f"  Then start the app again. The course is in the Course guide.\n"
+          f"  Do you have the slides?  python add_course.py compare {folder.name} <the folder with the slides>  finds what is missing.")
     return 0
+
+
+# ---------- compare with the slides ----------
+SETTLED = "looked_at.txt"
+
+
+def _settled(folder):
+    """{(file, slide)} that somebody has looked at: lines like  Chapter_1.pdf 12 | only the calendar"""
+    out, path = set(), folder / SETTLED
+    for line in path.read_text(encoding="utf-8-sig").splitlines() if path.is_file() else []:
+        m = re.match(r"(.+\.\w+)\s+([\d,\s-]+)\|\s*\S", line)
+        for a, b in re.findall(r"(\d+)(?:\s*-\s*(\d+))?", m[2]) if m and not line.startswith("//") else []:
+            out |= {(m[1].strip(), n) for n in range(int(a), int(b or a) + 1)}
+    return out
+
+
+def compare(name, places):
+    """Every slide against everything that the course says. 0 when nothing is open."""
+    import detail_check
+    import course_map
+    import ingest_lib
+    folder = _folder(name)
+    course = courses.read(folder) if folder else None
+    topics = [t["id"] for t in course["topics"]] if course else [t["id"] for t in course_map.topics() if t["course"] == name]
+    if not topics:
+        sys.exit(f"There is no course {name!r}.")
+    files = [f for p in map(Path, places) for f in (sorted(p.iterdir()) if p.is_dir() else [p]) if f.suffix.lower() in ingest_lib.SUPPORTED[:3]]
+    if not files:
+        sys.exit("There are no slides (.pdf, .pptx, .ppt) in that place.")
+    out = 0
+    for found in detail_check.compare(topics, files, _settled(folder) if folder else ()):
+        print(f"\n{found['file']}: {found['slides']} slides" + ("" if found["slides"] else ". It has no text that can be read slide by slide: look at all of it yourself."))
+        for n, title in sorted(found["new"].items()):
+            print(f"  slide {n}: NEW, no topic explains this one: {title}")
+        for n, title in sorted(found["changed"].items()):
+            print(f"  slide {n}: CHANGED since the lessons were made, look at what is different: {title}")
+        for n, lines in sorted(found["missed"].items()):
+            print(f"  slide {n}: " + "\n           ".join(line[:150] for line in lines[:8]))
+        if found["pictures"]:
+            print("  pictures, look at them yourself: slides " + ", ".join(map(str, found["pictures"])))
+        out += len(set(found["missed"]) | set(found["pictures"]) | set(found["new"]) | set(found["changed"])) + (not found["slides"])
+    if not out:
+        print("\nEverything on the slides is in the course.")
+        return 0
+    print(f"\n{out} slides are open. For each one: put what is missing into the course. If the course says it in other words already, or if it\n"
+          f"isn't needed, write it down in {(folder.name if folder else name)}/{SETTLED}, with a reason:   Chapter_1.pdf 12 | says it in other words in wn_first/2")
+    return 1
+
+
+def _folder(name):
+    return next((f for f in (Path(name), *(base / name for base in courses.FOLDERS)) if (f / "course.txt").is_file()), None)
+
+
+def _use(folder):
+    """A course that the app doesn't show, like the example: this program shall see it, too."""
+    if os.environ.get("ROUSANGPT_COURSE") != str(folder.resolve()) and folder.resolve() not in [f.resolve() for f in courses.places()]:
+        os.environ["ROUSANGPT_COURSE"] = str(folder.resolve())
+        courses.added.cache_clear()
 
 
 def main(args):
     what, rest = (args[0] if args else ""), args[1:]
     if what == "new" and rest:
         return new(" ".join(rest))
+    if what == "compare" and len(rest) > 1:
+        if _folder(rest[0]):
+            _use(_folder(rest[0]))
+        return compare(rest[0], rest[1:])
     if what != "check":
         return print(__doc__)
     if not rest:
@@ -263,9 +328,7 @@ def main(args):
     folder = next((f for f in (Path(rest[0]), *(base / rest[0] for base in courses.FOLDERS)) if f.is_dir()), None)
     if folder is None:
         sys.exit(f"There is no folder {rest[0]!r} in " + " or ".join(str(b) for b in dict.fromkeys(courses.FOLDERS)))
-    if os.environ.get("ROUSANGPT_COURSE") != str(folder.resolve()) and folder.resolve() not in [f.resolve() for f in courses.places()]:
-        os.environ["ROUSANGPT_COURSE"] = str(folder.resolve())              # (the example, or a folder somewhere else)
-        courses.added.cache_clear()
+    _use(folder)
     return check(folder.resolve())
 
 

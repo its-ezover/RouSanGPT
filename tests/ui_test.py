@@ -154,7 +154,7 @@ def run_checks(base, shots, work):
             rows = page.locator(".uploads .row").all_inner_texts()
             check(f"[{theme}] the dropped .txt file was added {rows}", any(dropped in r and "piece" in r for r in rows))
             check(f"[{theme}] the .jpg file was skipped with a reason", any("photo.jpg" in r and "skipped" in r for r in rows))
-            listed = page.locator("#mbody > .card:nth-child(2) .row .grow", has_text=dropped)
+            listed = page.locator("#mbody > .known-files .row .grow", has_text=dropped)
             listed.first.wait_for(timeout=5000)
             check(f"[{theme}] the list of files shows the new file", listed.count() == 1)
             shot("6-added")
@@ -173,7 +173,7 @@ def run_checks(base, shots, work):
             check(f"[{theme}] choose files adds the file", "piece" in page.locator(".uploads .row").first.inner_text())
 
             # ---- remove ----
-            page.locator("#mbody > .card:nth-child(2) .row", has=page.locator(".grow", has_text=dropped)).get_by_role("button", name="Remove").click()
+            page.locator("#mbody > .known-files .row", has=page.locator(".grow", has_text=dropped)).get_by_role("button", name="Remove").click()
             page.wait_for_timeout(800)
             check(f"[{theme}] Remove takes the file out of the list", listed.count() == 0)
 
@@ -193,8 +193,8 @@ def run_checks(base, shots, work):
             # ---- a narrow (phone) window ----
             page.set_viewport_size({"width": 400, "height": 760})
             page.evaluate("openMaterials()")
-            page.wait_for_selector("#mbody > .card:nth-child(2) .row")
-            widths = page.evaluate("() => [...document.querySelectorAll('#mbody > .card:nth-child(2) .row .grow')]"
+            page.wait_for_selector("#mbody > .known-files .row")
+            widths = page.evaluate("() => [...document.querySelectorAll('#mbody > .known-files .row .grow')]"
                                    ".map(e => e.getBoundingClientRect().width)")
             check(f"[{theme}] file names use the full width on a narrow window", min(widths) > 250)
             shot("9-narrow")

@@ -74,7 +74,7 @@ def prints(ls):
     bits = {*said, *(" ".join(p) for p in zip(said, said[1:]))}
     if len(set(said)) < 4:
         return []
-    return [min(zlib.crc32(bytes([k]) + b.encode("utf-8")) for b in bits) & 0xFFFFFF for k in range(SIZE)]
+    return [min(zlib.crc32(bytes([k]) + b.encode("utf-8")) for b in bits) for k in range(SIZE)]
 
 
 @lru_cache(maxsize=1)
@@ -87,6 +87,34 @@ def _course():
 
 def _alike(a, b):
     return sum(x == y for x, y in zip(a, b)) if a and b else 0
+
+
+def matched(pages, raw=None):
+    """{number: (how many of the eight numbers are the same as in the most similar slide of the course, (its deck, its number))}.
+    8: it is that slide. Less than SAME: the course doesn't have it. Slides with too few words are left out.
+    A handout has two to nine slides on each page: the numbers of such a page are the smallest ones of its slides.
+    raw: the whole text of the pages. A file with many chapters has other footers in each: then a slide is cleaned again, only with
+    its neighbours."""
+    course = [(deck, k, q) for deck, theirs in _course().items() for k, q in enumerate(theirs, 1) if q]
+    mine = {n: p for n, ls in pages.items() if (p := prints(ls))}
+
+    def best(p, against):
+        return max(((_alike(p, q), (deck, k)) for deck, k, q in against), key=lambda x: x[0], default=(0, None))
+    out = {n: best(p, course) for n, p in mine.items()}
+    if raw and len(raw) > 45:
+        for n in [n for n, (k, _) in out.items() if k < SIZE]:
+            near = prints(clean({k: raw[k] for k in raw if abs(k - n) <= 18}).get(n, []))
+            out[n] = max(out[n], best(near, course), key=lambda x: x[0])
+    odd = [n for n in mine if out[n][0] < SIZE]
+    if len(odd) >= .5 * len(mine):
+        found = {}
+        for many in (2, 3, 4, 6, 9):
+            several = [(deck, i + 1, [min(x) for x in zip(*have)]) for deck, theirs in _course().items() for i in range(max(1, len(theirs) - 1)) if len(have := [q for q in theirs[i:i + many] if q]) > 1]
+            good = {n: b for n in odd if (b := best(mine[n], several))[0] >= SAME and b[0] > out[n][0]}
+            found = max(found, good, key=len)
+        if len(found) >= .3 * len(mine):
+            out |= {n: (SIZE, at) for n, (_, at) in found.items()}
+    return out
 
 
 def known(file):

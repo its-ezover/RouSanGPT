@@ -27,8 +27,8 @@ light r c @both
 note c "prevent, detect, correct" "good" @prevent
 
 # security_concepts/3 timeline | Before, during and after
-host person | thief
-host server | your house
+host attacker | thief
+host house | your house
 > You can protect yourself at three moments. Before it happens, you prevent it: you lock the door.
 note 1 "a lock" "good" @lock
 send "the door?" {"kind":"warn"} @door
@@ -111,7 +111,7 @@ cell 3 4 @print
 # security_attacks/1 network | Eve only listens
 node a laptop .08 .3 | Alice
 node b laptop .92 .3 | Bob
-node e person .5 .78 | Eve
+node e attacker .5 .78 | Eve
 link a b
 link e a
 > In a passive attack, Eve only listens. First, there is the simple one: she reads your message.
@@ -167,8 +167,8 @@ note d "repair it" "good" @repair
 
 # security_services_mechanisms/1 network | Who is it, and what may he do?
 node y laptop .07 .3 | you
-node b server .5 .3 | your bank
-node m laptop .93 .3 | an old e-mail
+node b bank .5 .3 | your bank
+node m mail .93 .3 | an old e-mail
 node f database .28 .8 | the accounts
 link y b
 link b m
@@ -222,6 +222,53 @@ light a b @connection
 note a "the whole connection" "good" @connection
 note a "one message" "warn" @message
 note b "one field" "warn" @field
+## table | Four kinds of confidentiality
+columns X.800 calls it | what stays secret
+cells connection | everything on one connection
+cells connectionless | one single block of data
+cells selective-field | only some fields in it
+cells traffic-flow | who talks to whom, when, and how much
+> The standard X.800 has a name for every kind. Connection confidentiality protects everything on one connection.
+cell 1 1 @Connection
+cell 1 2 @everything
+> Connectionless: there is no connection, only one block of data. That block is protected.
+cell 2 1 @Connectionless
+cell 2 2 @block#2
+> Selective-field: only some fields are secret, for example the number of your card.
+cell 3 1 @only
+cell 3 2 @fields
+> And traffic-flow confidentiality hides the pattern: who talks to whom, when, and how much.
+cell 4 1 @confidentiality
+cell 4 2 @whom
+mark 4 2 warn @much
+## table | Five kinds of integrity, and two proofs
+columns X.800 calls it | what it gives you
+cells connection, with recovery | finds a change, and repairs it
+cells connection, without recovery | only finds a change
+cells connection, selective-field | only looks at some fields
+cells connectionless | one message alone, no change
+cells connectionless, selective-field | some fields of one message
+cells nonrepudiation, origin | proof: he sent it
+cells nonrepudiation, destination | proof: he got it
+> With a connection, integrity looks at the whole stream of messages. Nothing is changed, added, deleted, doubled, or put in another order. With recovery, a mistake is even repaired.
+cell 1 1 @connection
+cell 1 2 @changed
+mark 1 2 good @repaired
+> Without recovery, you only get an alarm. Or it watches only some fields.
+cell 2 1 @recovery
+cell 2 2 @alarm
+cell 3 1 @Or
+cell 3 2 @fields
+> Without a connection, every message is alone. So the service can only see whether this one was changed. That works for some fields, too.
+cell 4 1 @connection
+cell 4 2 @alone
+cell 5 1 @works
+cell 5 2 @fields
+> And two proofs for the judge. Origin: he has sent it. Destination: he has received it.
+cell 6 1 @Origin
+cell 6 2 @sent
+cell 7 1 @Destination
+cell 7 2 @received
 
 # security_services_mechanisms/3 board | The tools, in two boxes
 box s .25 .04 600 86 | specific: in one layer {"kind":"accent"}
@@ -274,6 +321,28 @@ light n @trust
 > And with a timestamp, everybody can see when it was written.
 show t @timestamp
 light t @written
+## table | Five tools that are useful everywhere
+columns the pervasive mechanisms | what they do
+cells trusted functionality | works as the security policy says
+cells security label | a sticker: "secret", "public"
+cells event detection | notices strange events
+cells security audit trail | a log, for looking back
+cells security recovery | repairs, after something happened
+> The slide calls the second group pervasive. That means: they belong to no single layer. Trusted functionality is the part of the system that you may rely on.
+cell 1 1 @Trusted
+cell 1 2 @rely
+> A security label is like a sticker on the data. It says, for example, secret or public.
+cell 2 1 @label
+cell 2 2 @sticker
+> Event detection notices strange things, and the audit trail writes them down.
+cell 3 1 @Event
+cell 3 2 @notices
+cell 4 1 @audit
+cell 4 2 @writes
+> And security recovery brings everything back to normal.
+cell 5 1 @recovery
+cell 5 2 @back
+mark 5 2 good @normal
 
 # network_security_model/1 board | Four jobs before you can start
 box a .2 .12 580 120 | 1. an algorithm | so good that nobody breaks it {"hidden":true}
@@ -303,7 +372,7 @@ note s "everybody knows it" "bad" @knows
 # network_security_model/2 network | A guard at the door, and eyes inside
 node h person .06 .35 | a stranger
 node g firewall .36 .35 | the gatekeeper
-node s server .66 .35 | your computer
+node s laptop .66 .35 | your computer
 node c database .92 .72 | controls
 link h g
 link g s
@@ -381,6 +450,24 @@ show a2 @RSA
 arrow k2 a2 "" @RSA
 > Every algorithm in this course has its place here. So it's always the first question.
 light k0 k1 k2 a0 a1 a2 @place
+## table | Where does each algorithm belong?
+columns keyless | one key | two keys
+cells hash function | block cipher | public-key encryption
+cells random number generator | stream cipher | digital signature
+cells  | message authentication code | key exchange
+cells  |  | user authentication
+> Your slide sorts all of them into three boxes. Without a key: hash functions, and generators that make numbers which look random.
+cell 1 1 @hash
+cell 2 1 @generators
+> With one key: block ciphers, stream ciphers, and the message authentication code.
+cell 1 2 @block
+cell 2 2 @stream
+cell 3 2 @code
+> With two keys: encryption, digital signatures, exchanging a key, and showing who you are, the user authentication.
+cell 1 3 @encryption
+cell 2 3 @signatures
+cell 3 3 @exchanging
+cell 4 3 @user
 
 # cryptography_basics/4 table | Who writes the rules?
 columns who | what is it? | what do they write?

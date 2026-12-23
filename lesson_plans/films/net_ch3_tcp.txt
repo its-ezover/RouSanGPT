@@ -434,7 +434,7 @@ light n1 n2 n3 g4 g5 g6 p @program
 # tcp_flow_control/0 network | Faster than the program can read
 node a laptop .05 .5 | sender
 node b server .55 .5 | receiver {"queue":6}
-node p phone .95 .5 | the program
+node p gear .95 .5 | the program
 link a b | 10 packets
 link b p | 2 packets
 > Look: the network brings 10 packets, but in the same time, the program reads only 2 of them.

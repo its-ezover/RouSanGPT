@@ -250,6 +250,7 @@ cell 1 2 @keyword
 cell 1 3 @keyword
 cell 1 4 @keyword
 cell 1 5 @keyword
+cell 2 1 @keyword+0.3
 cell 2 2 @keyword+0.3
 cell 2 3 @keyword+0.3
 cell 2 4 @keyword+0.3
@@ -310,6 +311,29 @@ light d q @message
 > So it's only used for short messages that must be very, very safe. For example, on a hotline between two governments.
 show h @short
 light h @hotline
+## table | One ciphertext, two stories
+columns  | what it says
+cells ciphertext | ANKYODKYUREPFJBYOJDSPLREYIUNOFDOIUERFPLUYTS
+cells key 1 | pxlmvmsydofuyrvzwc tnlebnecvgdupahfzzlmnyih
+cells text 1 | mr mustard with the candlestick in the hall
+cells key 2 | pftgpmiydgaxgoufhklllmhsqdqogtewbqfgyovuhwt
+cells text 2 | miss scarlet with the knife in the library
+> Your slide shows why it's perfect. The police find this ciphertext, and want to know who did it.
+row 1 @perfect
+mark 1 2 accent @police
+> They try a key, and get a real sentence: Mister Mustard, with the candlestick, in the hall. So he did it?
+row 2 @key
+row 3 @sentence
+mark 3 2 warn @hall
+> But another key gives another real sentence: Miss Scarlet, with the knife, in the library!
+row 4 @another
+row 5 @sentence
+mark 5 2 warn @library
+> Which one is right? Nobody can tell. For every sentence of this length, there is a key that fits. So the ciphertext proves nothing. That's called unconditionally secure.
+mark 1 2 warn @right
+mark 3 2 good @sentence
+mark 5 2 good @key
+mark 1 2 good @unconditionally
 
 # transposition_ciphers/4 board | Two weak ciphers make a strong one
 box s .2 .1 520 110 | substitution | hides which letter it was {"kind":"accent"}

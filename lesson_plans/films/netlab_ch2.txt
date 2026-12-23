@@ -274,7 +274,7 @@ set {"title":"Routers R1 and R2","prompt":"R1(config-router)#"}
 > The two routers know each other now, but it's like the first minute at a party. Nobody says anything.
 light @party
 type "" @party
-note 1 "…" "warn" @Nobody
+note 1 "silence" "warn" @Nobody
 > So R1 begins, with the command network. It means: this network is with me. Come to me, if you want to go there.
 type "network 192.168.1.0 mask 255.255.255.0" @network
 note 2 "this one is with me" "good" @me

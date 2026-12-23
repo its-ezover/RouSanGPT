@@ -4,9 +4,9 @@ Silent animations for chapter 3. The format is explained in networks_1_2.txt.
 node a person 0 .05 | Tom
 node b person 0 .5 | Sara
 node c person 0 .95 | Leo
-node h laptop .28 .5 | Ann's house
-node p cloud .5 .5 | post
-node g laptop .72 .5 | Bill's house
+node h house .28 .5 | Ann's house
+node p mail .5 .5 | post
+node g house .72 .5 | Bill's house
 node d person 1 .05 | Mia
 node e person 1 .5 | Noah
 node f person 1 .95 | Ella
@@ -48,7 +48,7 @@ node b phone 0 .9 | chat app
 node h laptop .3 .5 | your laptop
 node i cloud .55 .5 | Internet
 node s server .82 .5 | server
-node c database 1.02 .1 | web program
+node c gear 1.02 .1 | web program
 node d server 1.02 .9 | chat program
 link a h
 link b h
@@ -92,6 +92,7 @@ note a "port 9157" @9157
 send a s "9157 → 6428" @from
 > The answer turns both numbers around: from 6428, to 9157.
 send s a "6428 → 9157" {"kind":"ack"} @turns
+note a "for port 9157" "good" @9157
 > And now you. The program on B has port 5775. What stands on its segment, and what on the answer? From 5775 to 6428, and then back, from 6428 to 5775.
 note b "port 5775" @5775
 send b s "5775 → 6428" {"kind":"second"} @From

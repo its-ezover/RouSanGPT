@@ -21,9 +21,9 @@ const spring = function (q) { q = clamp(q); return q === 0 || q === 1 ? q : Math
 const since = function (t, start, length) { return clamp((t - start) / (length || .5)); };
 const between = function (a, b, q) { return a + (b - a) * q; };
 // "2^9 - 2" is written with a small high 9, as in a book
-const POWERS = { 0: "⁰", 1: "¹", 2: "²", 3: "³", 4: "⁴", 5: "⁵", 6: "⁶", 7: "⁷", 8: "⁸", 9: "⁹", n: "ⁿ", i: "ⁱ", m: "ᵐ", k: "ᵏ", b: "ᵇ", "-": "⁻", "+": "⁺", ".": "·" };
+const POWERS = { 0: "⁰", 1: "¹", 2: "²", 3: "³", 4: "⁴", 5: "⁵", 6: "⁶", 7: "⁷", 8: "⁸", 9: "⁹", n: "ⁿ", i: "ⁱ", m: "ᵐ", k: "ᵏ", b: "ᵇ", e: "ᵉ", d: "ᵈ", "-": "⁻", "+": "⁺", ".": "·" };
 const raised = function (text) {          // "2^8" becomes 2⁸, "2^(m-1)" becomes 2ᵐ⁻¹; what can't be raised stays as it is
-  return String(text).replace(/\^(-?\d+(?:\.\d+)?|[nimkb]\b|\([\dnimkb+-]+\))/g, function (m, e) { return e.replace(/[()]/g, "").replace(/./g, function (d) { return POWERS[d]; }); });
+  return String(text).replace(/\^(-?\d+(?:\.\d+)?|[nimkbed]\b|\([\dnimkbed+-]+\))/g, function (m, e) { return e.replace(/[()]/g, "").replace(/./g, function (d) { return POWERS[d]; }); });
 };
 
 // A value that changes at given moments: keys [[t, value], ...], each change takes `length` s
@@ -171,9 +171,41 @@ function drawIcon(p, kind, x, y, s, o) {
   else if (kind === "database") { c.fillStyle = p.color(body); c.strokeStyle = p.color(edge); c.lineWidth = w; [.26, 0, -.26].forEach(function (y0) { c.beginPath(); c.ellipse(0, (y0 + .1) * s, .34 * s, .11 * s, 0, 0, Math.PI); c.lineTo(-.34 * s, (y0 - .1) * s); c.lineTo(.34 * s, (y0 - .1) * s); c.lineTo(.34 * s, (y0 + .1) * s); c.fill(); c.stroke(); c.beginPath(); c.ellipse(0, (y0 - .1) * s, .34 * s, .11 * s, 0, 0, 7); c.fill(); c.stroke(); }); }
   else if (kind === "person") { dot(0, -.24, .17, edge); c.fillStyle = p.color(edge); c.beginPath(); c.arc(0, .36 * s, .34 * s, Math.PI, 0); c.fill(); }
   else if (kind === "firewall") { b(-.4, -.36, .8, .72, .03); [-.12, .12].forEach(function (y0) { l([[-.4, y0], [.4, y0]]); }); l([[0, -.36], [0, -.12]]); l([[-.2, -.12], [-.2, .12]]); l([[.2, -.12], [.2, .12]]); l([[0, .12], [0, .36]]); }
+  else if (kind === "printer") { b(-.24, -.42, .48, .34, .02, "soft"); b(-.42, -.14, .84, .4, .06); b(-.26, .08, .52, .34, .02, "soft"); dot(.3, -.03, .035, "good"); }
+  else if (MORE_ICONS[kind]) MORE_ICONS[kind]({ c: c, p: p, s: s, w: w, b: b, l: l, dot: dot, on: on, edge: edge, body: body,
+    shape: function (pts, fill, line) { c.beginPath(); pts.forEach(function (q, i) { if (i) c.lineTo(q[0] * s, q[1] * s); else c.moveTo(q[0] * s, q[1] * s); }); c.closePath(); c.fillStyle = p.color(fill || body); c.fill(); if (line !== null) { c.strokeStyle = p.color(line || edge); c.lineWidth = w; c.lineJoin = "round"; c.stroke(); } },
+    arc: function (x0, y0, r, from, to, color, width) { c.beginPath(); c.arc(x0 * s, y0 * s, r * s, from, to); c.strokeStyle = p.color(color || edge); c.lineWidth = width || w * 1.2; c.lineCap = "round"; c.stroke(); } });
   else b(-.4, -.3, .8, .6, .08);
   c.restore();
 }
+
+// The special ones: each says at once what it is. i has the pens of drawIcon
+const MORE_ICONS = {
+  attacker(i) {                                                 // a hood, and two red eyes
+    i.c.beginPath(); i.c.moveTo(-.42 * i.s, .42 * i.s); i.c.bezierCurveTo(-.4 * i.s, .1 * i.s, -.34 * i.s, .04 * i.s, -.28 * i.s, -.08 * i.s); i.c.bezierCurveTo(-.3 * i.s, -.36 * i.s, -.1 * i.s, -.46 * i.s, 0, -.46 * i.s); i.c.bezierCurveTo(.1 * i.s, -.46 * i.s, .3 * i.s, -.36 * i.s, .28 * i.s, -.08 * i.s); i.c.bezierCurveTo(.34 * i.s, .04 * i.s, .4 * i.s, .1 * i.s, .42 * i.s, .42 * i.s); i.c.closePath(); i.c.fillStyle = i.p.color(i.edge); i.c.fill();
+    i.c.beginPath(); i.c.ellipse(0, -.15 * i.s, .17 * i.s, .2 * i.s, 0, 0, 7); i.c.fillStyle = i.p.color("panel"); i.c.fill(); i.dot(-.07, -.15, .034, "bad"); i.dot(.07, -.15, .034, "bad");
+  },
+  wifi(i) { i.b(-.4, .08, .8, .28, .06); [-.24, -.1].forEach(function (x) { i.dot(x, .22, .035, "good"); }); i.l([[.24, .08], [.24, -.1]]); i.dot(-.02, -.02, .045, i.edge); [.15, .28, .41].forEach(function (r) { i.arc(-.02, -.02, r, -Math.PI * .75, -Math.PI * .25); }); },
+  tower(i) { i.l([[-.24, .44], [0, -.2]]); i.l([[.24, .44], [0, -.2]]); i.l([[-.17, .25], [.17, .25]]); i.l([[-.1, .06], [.1, .06]]); i.l([[-.17, .25], [.1, .06]]); i.dot(0, -.24, .06, i.edge); [.18, .32].forEach(function (r) { i.arc(0, -.24, r, -Math.PI * .25, Math.PI * .25); i.arc(0, -.24, r, Math.PI * .75, Math.PI * 1.25); }); },
+  satellite(i) { i.c.save(); i.c.rotate(-.5); i.b(-.13, -.17, .26, .34, .04); [[-.48, -.1], [.2, -.1]].forEach(function (q) { i.b(q[0], q[1], .28, .2, .02, "soft"); i.l([[q[0] + .14, q[1]], [q[0] + .14, q[1] + .2]]); }); i.l([[-.2, 0], [-.13, 0]]); i.l([[.13, 0], [.2, 0]]); i.c.restore(); i.arc(.1, .2, .1, .1, Math.PI * .6); i.arc(.1, .2, .21, .1, Math.PI * .6); },
+  house(i) { i.b(-.32, -.06, .64, .46, .03); i.shape([[-.44, -.02], [0, -.42], [.44, -.02]], "soft"); i.b(-.08, .14, .16, .26, .02, "bg0"); },
+  building(i) { i.b(-.3, -.44, .6, .86, .03); [-.32, -.14, .04].forEach(function (y) { [-.2, -.05, .1].forEach(function (x) { i.p.box(x * i.s, y * i.s, .1 * i.s, .1 * i.s, { radius: .01 * i.s, fill: i.edge, line: null, plain: true }); }); }); i.b(-.08, .22, .16, .2, .02, "bg0"); },
+  bank(i) { i.shape([[-.44, -.16], [0, -.42], [.44, -.16]], "soft"); [-.32, -.12, .08, .28].forEach(function (x) { i.b(x - .02, -.13, .09, .38, .01); }); i.b(-.44, .27, .88, .12, .02); i.dot(0, -.25, .045, "warn"); },
+  shop(i) { i.b(-.38, -.1, .76, .5, .03); i.b(-.08, .1, .2, .3, .02, "bg0"); i.b(-.3, .06, .16, .16, .01, "soft"); [0, 1, 2, 3].forEach(function (k) { const x = -.44 + k * .22; i.shape([[x, -.38], [x + .22, -.38], [x + .22, -.1], [x + .11, -.04], [x, -.1]], k % 2 ? "panel" : "soft"); }); },
+  camera(i) { i.c.save(); i.c.rotate(.18); i.b(-.38, -.28, .6, .28, .05); i.b(.22, -.22, .14, .16, .02, "soft"); i.dot(-.28, -.14, .04, "bad"); i.c.restore(); i.l([[-.1, .04], [-.1, .28]]); i.b(-.26, .28, .32, .1, .03); },
+  modem(i) { i.b(-.42, -.12, .84, .34, .06); [-.28, -.16, -.04].forEach(function (x, k) { i.dot(x, .05, .035, k < 2 ? "good" : "warn"); }); i.l([[.1, .05], [.3, .05]]); i.l([[-.42, .3], [.42, .3]], i.edge, i.w * .8); i.l([[0, -.12], [0, -.34]]); i.dot(0, -.36, .05, i.edge); },
+  lock(i) { i.arc(0, -.1, .2, Math.PI, 0, i.edge, i.w * 2); i.l([[-.2, -.1], [-.2, .02]], i.edge, i.w * 2); i.l([[.2, -.1], [.2, .02]], i.edge, i.w * 2); i.b(-.32, 0, .64, .42, .07); i.dot(0, .17, .06, i.edge); i.l([[0, .18], [0, .3]], i.edge, i.w * 1.4); },
+  key(i) { i.arc(-.22, 0, .17, 0, 7, i.edge, i.w * 2); i.l([[-.05, 0], [.44, 0]], i.edge, i.w * 2); i.l([[.4, 0], [.4, .16]], i.edge, i.w * 2); i.l([[.26, 0], [.26, .12]], i.edge, i.w * 2); },
+  gear(i) { i.c.beginPath(); for (let k = 0; k < 32; k++) { const a = k * Math.PI / 16 + Math.PI / 32, r = (k % 4 < 2 ? .42 : .31) * i.s; if (k) i.c.lineTo(Math.cos(a) * r, Math.sin(a) * r); else i.c.moveTo(Math.cos(a) * r, Math.sin(a) * r); } i.c.closePath(); i.c.fillStyle = i.p.color(i.body); i.c.fill(); i.c.strokeStyle = i.p.color(i.edge); i.c.lineWidth = i.w; i.c.lineJoin = "round"; i.c.stroke(); i.arc(0, 0, .13, 0, 7); },
+  telephone(i) { i.shape([[-.3, -.04], [.3, -.04], [.42, .36], [-.42, .36]]); i.arc(0, -.02, .36, Math.PI * 1.12, Math.PI * 1.88, i.edge, i.w * 3.4); i.b(-.46, -.2, .2, .15, .04); i.b(.26, -.2, .2, .15, .04); i.arc(0, .16, .12, 0, 7); i.dot(0, .16, .035, i.edge); },
+  mail(i) { i.b(-.42, -.28, .84, .56, .05); i.l([[-.4, -.25], [0, .06], [.4, -.25]]); },
+  amplifier(i) { i.shape([[-.3, -.36], [.38, 0], [-.3, .36]]); i.l([[-.46, 0], [-.3, 0]]); i.l([[.38, 0], [.48, 0]]); i.l([[-.18, 0], [.06, 0]], "good"); i.l([[-.06, -.12], [-.06, .12]], "good"); },
+  splitter(i) { i.b(-.16, -.36, .32, .72, .05); i.l([[-.46, 0], [-.16, 0]]); i.l([[-.16, 0], [.16, -.24]], "good"); i.l([[-.16, 0], [.16, 0]], "good"); i.l([[-.16, 0], [.16, .24]], "good"); [-.24, 0, .24].forEach(function (y) { i.l([[.16, y], [.46, y]]); }); },
+  balancer(i) { i.l([[0, -.36], [0, .34]]); i.l([[-.38, -.24], [.38, -.24]]); i.dot(0, -.36, .05, i.edge); i.b(-.2, .32, .4, .09, .03); [-.34, .34].forEach(function (x) { i.l([[x, -.24], [x - .12, .02]], i.edge, i.w * .7); i.l([[x, -.24], [x + .12, .02]], i.edge, i.w * .7); i.c.beginPath(); i.c.arc(x * i.s, .02 * i.s, .14 * i.s, 0, Math.PI); i.c.closePath(); i.c.fillStyle = i.p.color("soft"); i.c.fill(); i.c.strokeStyle = i.p.color(i.edge); i.c.lineWidth = i.w; i.c.stroke(); }); },
+  bot(i) { i.l([[0, -.3], [0, -.42]]); i.dot(0, -.42, .045, "bad"); i.b(-.34, -.3, .68, .5, .1); i.dot(-.14, -.08, .06, "bad"); i.dot(.14, -.08, .06, "bad"); i.l([[-.12, .08], [.12, .08]]); i.b(-.22, .24, .44, .17, .05); },
+  file(i) { i.shape([[-.28, -.42], [.12, -.42], [.3, -.24], [.3, .42], [-.28, .42]]); i.l([[.12, -.42], [.12, -.24], [.3, -.24]]); [-.08, .08, .24].forEach(function (y) { i.l([[-.17, y], [.18, y]]); }); },
+  port(i) { i.b(-.36, -.34, .72, .68, .06); i.shape([[-.22, .2], [-.22, -.08], [-.1, -.08], [-.1, -.18], [.1, -.18], [.1, -.08], [.22, -.08], [.22, .2]], "bg0"); [-.12, -.04, .04, .12].forEach(function (x) { i.l([[x, .1], [x, .2]], "warn", i.w * .8); }); }
+};
 
 // ---------- the background of a look ----------
 function drawBackground(ctx, look, t) {
@@ -204,6 +236,16 @@ const bareWord = function (w) { return String(w).toLowerCase().replace(/[^\p{L}\
 
 // The moment of an action in its beat. "@ACK": when "ACK" is said. "@ACK#2": the second time.
 // "@ACK+0.4": 0.4 s later. "@end": when the sentence ends. "+1.2": 1.2 s after the beat starts.
+// What the last sentence shows must be there long enough to read it, and a command must be typed to its end
+function onTime(acts, beat, start, length) {
+  let latest = length - SEEN;
+  for (let i = acts.length - 1; i >= 0; i--) {
+    const a = acts[i]; if (a.beat !== beat) continue;
+    latest -= a.name === "type" ? typingTime(a.args[0]) : a.name === "row" ? .6 : 0;
+    if (a.t > latest) a.t = Math.max(Math.min(a.t, start), latest); else latest = a.t;
+  }
+}
+function typingTime(text) { return Math.min(1.7, .2 + String(text).length / 32); }
 function actionTime(at, beat) {
   if (!at) return beat.start;
   const m = /^(@[^#+]*)?(?:#(\d+))?(?:\+(\d+(?:\.\d+)?))?$/.exec(at);
@@ -228,12 +270,13 @@ function guessWords(text, start) {
 
 const NOTE = { good: "good", bad: "bad", warn: "warn" };      // the colours of a small note
 const LEAD = .5, TAIL = .7;                    // quiet moments before and after a scene's voice
+const SEEN = 1.5;                              // the last thing of a scene can be seen this long
 const FIT_AT = [880, 150];                     // "fit": .88 draws the stage of a scene that much smaller, around this point
 
 // ---------- a lesson, ready to draw ----------
 class Film {
   constructor(lesson, look, canvasCtx) {
-    this.lesson = lesson; this.look = look; this.problems = [];
+    this.lesson = lesson; this.look = look; this.problems = []; this.forgot = [];
     this.scenes = []; let at = 0, before = null;       // before: what the last picture showed, for a scene that goes on with it
     const film = this;
     lesson.scenes.forEach(function (sc, k) {
@@ -260,6 +303,7 @@ class Film {
         });
       });
       acts.sort(function (x, y) { return x.t - y.t || x.order - y.order; });
+      onTime(acts, beats.length - 1, last.start, length);
       acts.forEach(function (a) {
         if (crew.does(a.name)) crew.event(a.t, a.name, a.args);
         else if (typeof stage["on_" + a.name] === "function") {
@@ -267,6 +311,8 @@ class Film {
         } else film.problems.push(`scene ${k + 1}, sentence ${a.beat + 1}: the stage "${sc.stage}" cannot do "${a.name}"`);
       });
       if (stage.finish) stage.finish(length);
+      if (stage.forgotten && !(lesson.scenes[k + 1] && lesson.scenes[k + 1].continues && lesson.scenes[k + 1].stage === sc.stage && !/^Remember/.test(lesson.scenes[k + 1].title || "")))
+        stage.forgotten(goesOn ? 0 : Math.max(last.start, length - 2.4)).forEach(function (x) { if (!goesOn) film.forgot.push(`scene ${k + 1}: never shown: "${x}"`); });
       before = { stage: sc.stage, setup: setup, acts: past.map(function (a) { return { t: a.t - length, name: a.name, args: a.args }; }) };
       const made = { title: sc.title, fit: sc.fit || 1, start: at, length: length, beats: beats, stage: stage, crew: crew, acts: acts, mouth: voice && voice.mouth, voice: voice }; made.acting = new Acting(made, crew, !film.scenes.length); made.topic = sc.topic; made.name = sc.lesson; film.scenes.push(made);
       at += length;

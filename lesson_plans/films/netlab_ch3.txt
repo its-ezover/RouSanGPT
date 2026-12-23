@@ -343,7 +343,7 @@ mark 3 2 bad @shutdown
 calc "all off? no shutdown on g0/0!" "bad" @off
 
 # packet_tracer_stp/0 network | A second cable, just to be safe
-node h laptop .06 .4 | half the building
+node h building .06 .4 | half the building
 node a switch .32 .4 | S1
 node b switch .72 .4 | S2
 node p server .97 .4 | server

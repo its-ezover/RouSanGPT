@@ -1,14 +1,16 @@
 # port_scanning/0 network | Knock at every door
 node s laptop .05 .5 | the scanner
-node p1 server .6 .02 | port 22
-node p2 server .6 .5 | port 80
-node p3 server .6 .98 | port 3306
-node x browser .98 .5 | the list
+node p1 port .6 .02 | port 22
+node p2 port .6 .5 | port 80
+node p3 port .6 .98 | port 3306
+node x file .98 .5 | the list
 link s p1
 link s p2
 link s p3
 > A computer has 65535 ports for TCP, and just as many for UDP. Behind an open port, a program listens.
 light p1 @port
+light p1 p2 @65535
+light p1 p2 p3 @UDP
 light p2 @open
 light p3 @listens
 > A port scan knocks at one after the other, and writes down who answers.
@@ -28,7 +30,7 @@ note p2 "still needed?" "warn" @forgotten
 
 # port_scanning/2 timeline | Only half a handshake
 host laptop | the scanner
-host server | you
+host laptop | you
 set {"slope":72,"gap":34}
 > Many scans never finish the handshake. The SYN comes, and your computer answers.
 send "SYN to 22" @SYN

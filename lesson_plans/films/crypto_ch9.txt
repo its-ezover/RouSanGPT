@@ -1,7 +1,7 @@
 # public_key_principles/0 network | One key makes two problems
 node a laptop .08 .32 | Alice
 node b laptop .92 .32 | Bob
-node e person .5 .8 | attacker
+node e attacker .5 .8 | attacker
 link a b
 link e a
 > Until now, both sides had the same key. But before they can talk in secret, they must share this key, in secret.
@@ -125,7 +125,7 @@ note r "for signatures" "warn" @signatures
 
 # public_key_principles/6 timeline | Four steps to a secret message
 host laptop | Alice
-host server | a public list
+host file | a public list
 host laptop | Bob
 set {"left":380}
 > Step one: Alice makes a pair of keys. That takes a moment.
@@ -145,6 +145,27 @@ note 0 "hello Alice!" "good" @decrypts
 note 2 "I can't, either" "bad" @even
 > And look what's missing: they never had to share a secret before.
 note 1 "no secret here" "good" @missing
+## board | A ring full of keys
+box b .2 .13 420 100 | Bob {"kind":"accent"}
+box r .2 .42 500 150 | his public-key ring | Joy, Mike, Ted, Alice {"hidden":true}
+box p .2 .76 500 100 | his own private key {"kind":"bad","hidden":true}
+box s .73 .42 720 130 | a secret for Alice: with her public key {"kind":"good","hidden":true}
+box g .73 .76 720 130 | a signature: with his own private key {"kind":"warn","hidden":true}
+> Bob writes to many people. So he collects their public keys: Joy, Mike, Ted and Alice. Your slide calls this his public-key ring, like a ring with keys on it.
+show r @collects
+arrow b r "" @collects+0.3
+light r @ring
+> He wants to send Alice a secret. He looks for her key on the ring, and encrypts with it.
+show s @secret
+arrow r s "PU of Alice" @looks
+light s @encrypts
+> For a signature, he doesn't need the ring. He takes his own private key.
+show g @signature
+show p @own
+arrow p g "PR of Bob" @private
+> And how does Alice check it? She has a ring, too, and on it is the public key of Bob.
+light g @check
+note g "check with PU of Bob" "good" @public
 
 # public_key_principles/7 table | One key, or two?
 columns the question | one shared key | public key
@@ -366,7 +387,7 @@ note q "in one second" "good" @everybody
 
 # rsa_computation/5 timeline | Guess, and test
 host laptop | your computer
-host person | Miller-Rabin
+host gear | Miller-Rabin
 > How do you find such a big prime? You guess, and you test. Take a random odd number.
 send "2^1024 + 77: prime?" {"kind":"warn"} @random
 > The test is quick. If it says no, throw the number away, and take the next one.
@@ -411,9 +432,9 @@ light a b @mathematics
 light c d e @built
 
 # rsa_security/5 network | A trap for the owner
-node e person .08 .35 | attacker
+node e attacker .08 .35 | attacker
 node s server .55 .35 | the owner
-node d database .92 .35 | private key
+node d key .92 .35 | private key
 link e s
 link s d
 > In this attack, the attacker chooses some ciphertexts. And then he gets the owner to decrypt them.

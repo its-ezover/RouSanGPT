@@ -70,6 +70,7 @@ cell 2 1 @generator
 > With one secret key, there are block ciphers and stream ciphers. And the MAC, which shows that nobody has changed a message.
 cell 1 2 @block
 cell 2 2 @stream
+cell 3 1 @MAC
 cell 3 2 @MAC
 mark 3 2 good @changed
 > With two keys, one locks, and only the other one opens. That gives us encryption, digital signatures, and a way to share a key with a stranger.
@@ -180,6 +181,30 @@ cell 4 3 @4
 mark 4 3 bad @4+0.3
 cell 6 3 @6
 mark 6 3 bad @6+0.3
+## table | The rules that you may use
+columns the rule | modulo n, it stays true
+cells commutative | w + x = x + w, and w × x = x × w
+cells associative | (w + x) + y = w + (x + y), also for ×
+cells distributive | w × (x + y) = w × x + w × y
+cells identity | 0 + w = w, and 1 × w = w
+cells additive inverse | every w has a z with w + z = 0
+> The rules from school are still true when you calculate modulo n. Commutative: the order doesn't matter.
+cell 1 1 @Commutative
+cell 1 2 @order
+> Associative: the brackets don't matter. Distributive: you can multiply each part alone, and then add.
+cell 2 1 @Associative
+cell 2 2 @brackets
+cell 3 1 @Distributive
+cell 3 2 @multiply
+> There are two numbers that change nothing: 0 when you add, and 1 when you multiply. They are called identities.
+cell 4 2 @0
+cell 4 1 @identities
+> And every number has an additive inverse: modulo 8, the partner of 3 is 5, because together, they make 8.
+cell 5 1 @additive
+cell 5 2 @partner
+mark 5 2 good @together
+> But a multiplicative inverse isn't for everybody. x has one only if the gcd of x and n is 1.
+calc "x has a multiplicative inverse only if gcd(x, n) = 1" "warn" @gcd
 
 # extended_euclid_inverse/3 table | The inverse of 11 modulo 26
 columns q | r1 | r2 | r | y1 | y2 | y
@@ -215,6 +240,8 @@ cell 3 4 @remainder
 mark 3 4 good @1
 cell 3 7 @minus
 > Minus 7 plus 26 is 19. That's the inverse. Check it: 11 times 19 is 209, and that's 1 modulo 26.
+row 4
+light 3 @19
 mark 3 7 good @19
 calc "−7 + 26 = 19, and 11 · 19 = 209 = 8 · 26 + 1" "good" @inverse
 
@@ -350,6 +377,32 @@ cell 4 2 @mixed
 cell 4 3 @years
 mark 4 3 bad @count
 note 4 "count the letters!" "bad" @minutes
+## table | And with a slower machine
+columns key | how many keys | at 1,000,000,000 tries in a second
+cells 56 bits, DES | 7.2 × 10^16 | 1.125 years
+cells 128 bits, AES | 3.4 × 10^38 | 5.3 × 10^21 years
+cells 168 bits, Triple DES | 3.7 × 10^50 | 5.8 × 10^33 years
+cells 192 bits, AES | 6.3 × 10^57 | 9.8 × 10^40 years
+cells 256 bits, AES | 1.2 × 10^77 | 1.8 × 10^60 years
+cells mixed alphabet | 26! = 4 × 10^26 | 6.3 × 10^9 years
+> Your slide has a second column, for a normal machine with only a thousand million tries in a second. DES has 7.2 times 10 to the 16 keys. On average, you need half of them. That takes a little more than a year.
+cell 1 1 @machine
+cell 1 2 @7.2
+cell 1 3 @half
+mark 1 3 bad @year
+> With 128 bits, it's a number with 21 zeros. And every longer key makes it hopeless.
+cell 2 1 @128
+cell 2 2 @number
+cell 2 3 @zeros
+row 3 @longer
+row 4 @hopeless
+row 5 @hopeless+0.6
+mark 5 3 good @hopeless+0.9
+> The mixed alphabet has 26 factorial keys, so trying takes more than 6 thousand million years. A big number of keys isn't enough, if there's a cleverer way.
+cell 6 1 @mixed
+cell 6 2 @factorial
+cell 6 3 @trying
+mark 6 3 warn @cleverer
 
 # transposition_ciphers/3 board | HLOEL, two rails, backwards
 set {"area":[150,190,1620,590]}
@@ -391,10 +444,10 @@ light a2 @zigzag+0.4
 light a3 @zigzag+0.8
 light a4 @zigzag+1.2
 light a5 @zigzag+1.6
-show r @up
+show r @down
 
 # feistel_structure/4 board | One bit, two rounds
-set {"area":[150,150,1620,680]}
+set {"area":[150,175,1620,655]}
 grid a .22 .02 .095 0 110 76 | 1 2 3 4 5 6 7 8 {"kind":""}
 box la .05 .02 220 76 | plaintext
 box s4 .8375 .26 240 80 | S-box 4 {"kind":"accent"}
@@ -685,6 +738,7 @@ cells 88^2 | 88 · 88 = 7744 | 77
 cells 88^4 | 77 · 77 = 5929 | 132
 > The public key is e = 7 and n = 187, and the message is 88.
 cell 1 1 @message
+cell 1 2 @message
 cell 1 3 @88
 > 7 is 4 plus 2 plus 1, so we need three powers.
 mark 1 3 good @three

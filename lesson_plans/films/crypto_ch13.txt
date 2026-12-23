@@ -316,6 +316,29 @@ light w @numbers
 show c @code
 arrow w c "" @code
 light c @2048
+## table | From the photo to 256 bytes
+columns the step | what happens
+cells find the iris | between the pupil and the white
+cells take a photo | black and white is enough
+cells polar coordinates | the ring becomes a long strip
+cells wavelet transform | the pattern becomes numbers
+cells the iris code | 256 bytes
+> Let's go through the steps of your slide. First, the scanner looks for the iris, and takes a black and white photo.
+cell 1 1 @looks
+cell 1 2 @iris
+cell 2 1 @photo
+cell 2 2 @photo+0.4
+> The iris is a ring. With polar coordinates, that means an angle and a distance from the middle, the ring becomes a long strip.
+cell 3 1 @polar
+cell 3 2 @strip
+> The wavelet transform turns the pattern of this strip into numbers, and you get 256 bytes.
+cell 4 1 @wavelet
+cell 4 2 @numbers
+cell 5 1 @256
+cell 5 2 @bytes
+> Why is it so good? The pattern grows in a chaotic way. A tiny difference at the beginning becomes a big one. And your genes have almost no influence on it.
+mark 4 2 accent @chaotic
+mark 5 2 good @genes
 
 # biometric_examples/5 table | Which one is the best?
 columns what | mistakes (equal error rate)
@@ -385,7 +408,7 @@ note 1 "nothing to steal here" "good" @steal
 node u person .07 .35 | Sara
 node p laptop .32 .35 | her program
 node g firewall .6 .35 | the guard
-node f database .92 .35 | a file
+node f file .92 .35 | a file
 link u p
 link p g
 link g f

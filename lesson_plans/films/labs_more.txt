@@ -336,7 +336,7 @@ mark 2 2 good @billion
 calc "a few milliseconds of time" "warn" @milliseconds
 
 # dns_attack/2 timeline | Every name is a new chance
-host laptop | attacker
+host attacker | attacker
 host server | DNS server of the university
 host server | the real one
 > Normally, a wrong guess costs a lot of time. In 2008, Dan Kaminsky found a way around that.

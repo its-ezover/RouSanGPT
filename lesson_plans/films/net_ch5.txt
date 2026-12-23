@@ -574,9 +574,9 @@ show p @smaller
 light p @dynamic
 
 # distance_vector/2 network | What a router keeps in its head
-node y router .1 .12 | y
-node x router .5 .12 | x
-node z router .9 .12 | z
+node y router .1 .2 | y
+node x router .5 .2 | x
+node z router .9 .2 | z
 link y x | 2
 link x z | 7
 > At the start, nobody knows the true costs. So what does a router keep in its memory? Look at x: it keeps three things.
@@ -834,7 +834,7 @@ drop r "your film" @room
 ## network | Everybody is the boss at home
 node u cloud .08 .35 | a university
 node p cloud .5 .35 | a provider
-node k cloud .92 .35 | a bank
+node k bank .92 .35 | a bank
 link u p
 link p k
 > The second problem is people. The Internet is a network of networks, and each one belongs to somebody else.
@@ -1117,6 +1117,7 @@ light p2 p3 c2 c3 p2-c2 p3-c3 @mixed
 > OSPF runs twice here: process 1 inside the provider, and process 2 with the customer.
 light p1 p2 p3 k-p1 k-p2 k-p3 @1
 light p1 p2 p3 c1 c2 c3 p1-c1 p2-c2 p3-c3 @2
+note p2 "" @customer
 send c1 p1 "OSPF 2" @customer
 send c2 p2 "OSPF 2" @customer
 send c3 p3 "OSPF 2" @customer
@@ -1145,6 +1146,7 @@ cells multicast | – | MOSPF, with the same map
 cells large networks | up to 15 hops | areas
 > OSPF can do some things that RIP can't. First, security: all its messages are authenticated. So nobody can sneak in a false route.
 cell 1 1 @security
+cell 1 2 @security+0.3
 cell 1 3 @authenticated
 mark 1 3 good @false
 > If two ways cost the same, OSPF may use both, like two open lanes on a road. RIP keeps only one.
@@ -1154,16 +1156,17 @@ mark 2 3 good @lanes
 cell 2 2 @one
 > It also works for multicast, one packet to many receivers. This part is called MOSPF, and it uses the same map.
 cell 4 1 @multicast
+cell 4 2 @multicast+0.3
 cell 4 3 @MOSPF
 mark 4 3 good @map
 > And big networks can be cut into areas. More about that in a moment.
 cell 5 1 @big
 cell 5 2 @cut
 cell 5 3 @areas
-light 3 @moment
+row 3 @More
 ## network | One link, two prices
 node a router 0 .92 | router A
-node s cloud .5 .18 | satellite
+node s satellite .5 .18 | satellite
 node b router 1 .92 | router B
 link a s
 link s b
@@ -1467,8 +1470,8 @@ field "the first 8 bytes of its data" "so it finds the right program" @program
 
 # network_management/0 network | Somebody has to look after it
 node m person .5 .08 | you
-node a switch .08 .5 | library
-node b switch .5 .6 | main building
+node a building .08 .5 | library
+node b building .5 .6 | main building
 node c switch .92 .5 | lab
 node d person .08 1.02 | student
 node e person .92 1.02 | student

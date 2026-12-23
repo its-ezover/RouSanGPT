@@ -3,7 +3,7 @@ Still more silent animations for the networks course. The format is explained in
 # physical_media/0 network | One bit, three media
 node p phone 0 .5 | phone
 node r router .36 .5 | your router
-node s switch .68 .5 | your street
+node s house .68 .5 | your street
 node c cloud 1 .5 | another city
 link p r | radio
 link r s | copper
@@ -55,9 +55,9 @@ send a b "1" {"count":9,"gap":0.13,"time":0.9}
 note b "1 0 1 1" "good"
 
 # physical_media/3 network | The long way over a satellite
-node a server .05 .88 | ground station
-node s router .5 .02 | satellite
-node b server .95 .88 | ground station
+node a tower .05 .88 | ground station
+node s satellite .5 .02 | satellite
+node b tower .95 .88 | ground station
 link a s | 36,000 km
 link s b | 36,000 km
 > A geostationary satellite stands 36,000 kilometers above the ground.
@@ -341,8 +341,8 @@ note b "Location: the new address" "good" @Location
 # web_caching/2 network | One slow link in the middle
 node a laptop 0 .1 | browser
 node b laptop 0 .9 | browser
-node r router .36 .5 | institution {"queue":7}
-node i router .7 .5 | Internet
+node r building .36 .5 | institution {"queue":7}
+node i cloud .7 .5 | Internet
 node s server 1 .5 | web servers
 link a r
 link b r | 1 Gbps
@@ -378,7 +378,7 @@ light a-r b-r @microseconds
 node a laptop 0 .1 | client A
 node b laptop 0 .9 | client B
 node h server .52 .5 | DNS server
-node p database 1 .5 | socket, port 53
+node p port 1 .5 | socket, port 53
 link a h
 link b h
 link h p
@@ -402,8 +402,8 @@ send a h "to server, 53" @port
 node a laptop 0 .1 | host A
 node b laptop 0 .9 | host B
 node h server .5 .5 | web server
-node p database 1 .1 | socket for A
-node q database 1 .9 | socket for B
+node p port 1 .1 | socket for A
+node q port 1 .9 | socket for B
 link a h
 link b h
 link h p
@@ -892,8 +892,8 @@ light a b a-b @ping-pong
 note b "15 = the longest" "warn" @longest
 
 # rip_ospf/10 network | Areas around a backbone
-node b1 router .34 .2 | backbone
-node b2 router .66 .2 | backbone
+node b1 cloud .34 .2 | backbone
+node b2 cloud .66 .2 | backbone
 node r1 router .2 .62 | area border
 node r2 router .8 .62 | area border
 node a1 router 0 1 | area 1

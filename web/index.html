@@ -350,6 +350,12 @@
   .drop u { color:var(--accent); text-underline-offset:2px; }
   .drop .muted { font-size:.8rem; }
   .uploads { margin-top:10px; }
+  .news-file { padding:12px 0; border-top:1px solid var(--border); } .news-file:first-of-type { border-top:0; }
+  .news-file > b { overflow-wrap:anywhere; } .news-file p { margin:3px 0 8px; }
+  .news-item { display:flex; align-items:center; gap:10px; min-height:44px; padding:4px 0; }
+  .news-item input { width:20px; height:20px; flex:none; accent-color:var(--accent); } .news-item .grow { flex:1; min-width:0; overflow-wrap:anywhere; }
+  .news-tag { flex:none; font-size:.78rem; font-weight:700; border-radius:9px; padding:2px 8px; background:color-mix(in srgb, var(--accent) 14%, var(--surface)); }
+  .news-file .field { margin:8px 0; } .news-file .field select { max-width:100%; } .news-acts { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
   .uploads .row { gap:10px; }
   .uploads .grow { min-width:0; }
   .uploads .state { flex-shrink:0; max-width:55%; text-align:right; font-size:.85rem; color:var(--muted);
@@ -1822,10 +1828,12 @@ async function openMaterials(note) {
   add.appendChild(queue);
   mbody.appendChild(add);
 
-  const list = el("div", "card", "Loading...");
+  const news = el("div", "card"); news.hidden = true;
+  mbody.appendChild(news);
+  const list = el("div", "card known-files", "Loading...");
   mbody.appendChild(list);
-  materialsView = { queue: queue, list: list, drop: drop };
-  renderUploads();
+  materialsView = { queue: queue, list: list, drop: drop, news: news };
+  renderUploads(); renderNews();
   await renderMaterialList();
 }
 
@@ -1856,7 +1864,7 @@ async function renderMaterialList() {
       del.disabled = true;
       try {
         await api("DELETE", "/api/materials/" + encodeURIComponent(f.name));
-        renderMaterialList();
+        renderMaterialList(); renderNews();
         checkStatus();
       } catch (e) { del.disabled = false; setStatus("Could not remove: " + e.message, 6000); }
     };
@@ -1931,7 +1939,86 @@ async function runUploads() {
   }
   uploading = false;
   await Promise.all(watching);
-  if (!uploadsActive()) { renderMaterialList(); checkStatus(); }
+  if (!uploadsActive()) { renderMaterialList(); checkStatus(); newsAfterUpload(); }
+}
+
+// ---- New slides for a course that is there already (new_slides.py): what is new, and "Add to the course" ----
+let newsWork = null;         // the lessons being made now: { file, job, text, result, error }
+
+function newsCount(files) {
+  return Object.values(files).reduce(function (n, f) { return n + (f.twin ? [] : f.groups).filter(function (g) { return !g.added; }).reduce(function (k, g) { return k + g.slides.length; }, 0); }, 0);
+}
+
+async function newsAfterUpload() {
+  renderNews();
+  if (materialsView) return;
+  try {
+    const n = newsCount((await api("GET", "/api/new-slides")).files);
+    if (n) setStatus((n === 1 ? "1 slide is" : n + " slides are") + " new for the course. Open Materials to add " + (n === 1 ? "it." : "them."), 12000);
+  } catch (e) {}
+}
+
+async function renderNews() {
+  const view = materialsView;
+  if (!view) return;
+  if (view.news.hidden) { view.news.hidden = false; view.news.textContent = "Comparing your slides with the lessons..."; }
+  let data;
+  try { data = await api("GET", "/api/new-slides"); } catch (e) { view.news.hidden = true; return; }
+  if (materialsView !== view) return;
+  const box = view.news, files = Object.values(data.files);
+  box.textContent = ""; box.hidden = !files.length;
+  if (!files.length) return;
+  box.appendChild(el("b", null, "Your slides and the course"));
+  files.forEach(function (f) { if (f.twin) f.groups = []; });
+  files.sort(function (a, b) { return newsCount({ b: b }) - newsCount({ a: a }); }).forEach(function (f) { box.appendChild(newsFile(f, data.chapters)); });
+}
+
+function newsFile(f, chapters) {
+  const d = el("div", "news-file"), slides = function (n) { return n + (n === 1 ? " slide" : " slides"); }, open = f.groups.filter(function (g) { return !g.added; }), fresh = newsCount({ f: f });
+  d.appendChild(el("b", null, f.file));
+  if (!f.course) { d.appendChild(el("p", "muted", "The app has no chapter that fits these slides. The tutor still uses them, and explains them slide by slide in the chat.")); return d; }
+  d.appendChild(el("p", "muted", f.course_title + ", " + (f.several.length > 1 ? "chapters " + f.several.join(", ") : f.chapter_name) + ": " + (f.groups.length ? "the lessons know " + slides(f.known) + (fresh ? ", " + fresh + (fresh === 1 ? " is" : " are") + " new." : ".") : "✓ the lessons know everything in it.") +
+    (f.pictures ? " " + slides(f.pictures) + (f.pictures === 1 ? " is only a picture that the old slides don't have: the AI reads it when you add it." : " are only pictures that the old slides don't have: the AI reads them when you add them.") : "")));
+  if (f.twin) { d.appendChild(el("p", "muted", "These are the same slides as " + f.twin + ". You can remove one of the two below.")); return d; }
+  const picks = [];
+  f.groups.forEach(function (g) {
+    const row = el(g.added ? "div" : "label", "news-item"), where = (g.slides.length > 1 ? "Slides " + g.slides[0] + " to " + g.slides[g.slides.length - 1] : "Slide " + g.slides[0]) + ": " + g.title;
+    if (g.added) {
+      row.appendChild(el("span", "grow", "✓ " + where)); const go = el("button", "small", "Open the lesson"); go.type = "button"; go.onclick = function () { hideModal(); Guide.show(g.added); }; row.appendChild(go);
+    } else {
+      const c = document.createElement("input"); c.type = "checkbox"; c.checked = true; c.value = g.id; c.disabled = !!newsWork && !newsWork.done; picks.push(c); row.appendChild(c); row.appendChild(el("span", "grow", where)); row.appendChild(el("span", "news-tag", g.kind));
+    }
+    d.appendChild(row);
+  });
+  const mine = newsWork && newsWork.file === f.file ? newsWork : null;
+  if (mine && !mine.done) {
+    const row = el("div", "news-acts"), text = el("span", null, mine.text), stop = el("button", "small", "Stop"), dots = el("span", "dots"); dots.innerHTML = "<i></i><i></i><i></i>"; mine.show = text; row.setAttribute("role", "status");
+    stop.type = "button"; stop.onclick = async function () { stop.disabled = true; text.textContent = "Stopping..."; try { await api("POST", "/api/cancel/" + mine.job); } catch (e) {} }; row.appendChild(dots); row.appendChild(text); row.appendChild(stop); d.appendChild(row); return d;
+  }
+  if (mine && mine.note) d.appendChild(el("p", mine.bad ? "err" : "ok", mine.note));
+  if (!open.length) return d;
+  const options = f.several.length > 1 ? [["", "Each one in its own chapter"]] : []; chapters.forEach(function (c) { c.chapters.forEach(function (h) { options.push([c.course + ":" + h.chapter, c.title + ", " + h.name]); }); });
+  const where = selectBox(d, "They belong to", options, f.several.length > 1 ? "" : f.course + ":" + f.chapter), acts = el("div", "news-acts"), add = el("button", "primary", "Add to the course"); add.type = "button"; add.disabled = !!newsWork && !newsWork.done;
+  const count = function () { const n = picks.filter(function (c) { return c.checked; }).length; add.disabled = !n || !!newsWork && !newsWork.done; add.textContent = n > 1 ? "Add " + n + " lessons to the course" : "Add to the course"; }; picks.forEach(function (c) { c.onchange = count; }); count();
+  add.onclick = function () { const at = where.value.split(":"); addNews(f.file, picks.filter(function (c) { return c.checked; }).map(function (c) { return +c.value; }), at[0] || null, at[0] ? +at[1] : null); };
+  acts.appendChild(add); d.appendChild(acts); d.appendChild(el("p", "muted", "The AI writes a lesson with animations for each one, about a minute each. It stands in this chapter of the Course guide, and you can delete it again. The lessons of the app stay as they are."));
+  return d;
+}
+
+async function addNews(file, groups, course, chapter) {
+  const work = newsWork = { file: file, text: "Looking at the slides..." }; let failures = 0;
+  const end = function (note, bad) { work.done = true; work.note = note; work.bad = bad; renderNews(); if (!materialsView) setStatus(note, 10000); if (Guide.open) Guide.refresh(); };
+  try { work.job = (await api("POST", "/api/new-slides", { file: file, groups: groups, course: course, chapter: chapter, backend: backendEl.value })).job_id; } catch (e) { end(e.message, true); return; }
+  renderNews();
+  while (true) {
+    let s;
+    try { s = await api("GET", "/api/result/" + work.job + "?wait=2"); failures = 0; } catch (e) { if (++failures > 5) { end("Lost the connection: " + e.message, true); return; } await sleep(1000); continue; }
+    if (s.status === "working") { work.text = s.message || work.text; if (work.show) work.show.textContent = work.text; if (!materialsView) setStatus(work.text); continue; }
+    if (s.status === "cancelled") { end("Stopped. Lessons that were finished before are in the course.", false); return; }
+    if (s.status === "error") { end(s.error, true); return; }
+    const left = s.failed.map(function (x) { return x.title + ": " + x.why; }).join(" ");
+    end((s.made.length === 1 ? "“" + s.made[0].title + "” is in the course now." : s.made.length + " lessons are in the course now.") + (left ? " Not made: " + left : ""), !!left); return;
+  }
 }
 
 async function watchUpload(u, jobId) {

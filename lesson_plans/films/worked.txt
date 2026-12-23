@@ -285,9 +285,11 @@ cell 3 4 @-3
 calc "x = 1 - 3 · 0 = 1     y = 0 - 3 · 1 = -3" @minus
 > All the other lines are made in the same way.
 row 4 @other
-row 5 +1.1
-row 6 +2
+row 5 +0.9
+row 6 +1.7
+row 7 +2.5
 > Here r is 1, so the greatest common divisor is 1. And the line tells us how to build it.
+light 6
 mark 6 1 "good" @1
 calc "1 = 1759 · (-111) + 550 · 355" @build
 > So 355 is the inverse of 550, modulo 1759.
@@ -334,6 +336,30 @@ light 2 3 @prime
 calc "1065 is not 1728" "bad" @never
 > So 1729 is certainly composite, although we don't know its divisors.
 calc "1729 is composite" @composite
+## table | And one that passes
+columns the step | the number | what it means
+cells n - 1 | 104716 = 4 × 26179 | k is 2, q is 26179
+cells take any a | 96152 | chosen at random
+cells a^26179 mod n | 1 | a good sign
+cells the answer | probably prime | not sure, but very likely
+> Now the other example of your slide: 104,717. One less is 4 times 26,179. So k is 2, and q is 26,179.
+cell 1 1 @less
+cell 1 2 @4
+cell 1 3 @k
+> We take a random number: 96,152.
+cell 2 1 @take
+cell 2 2 @number
+cell 2 3 @number+0.7
+> Now this number to the power q. The result is 1, at once. That's a good sign.
+cell 3 1 @power
+cell 3 2 @1
+cell 3 3 @sign
+mark 3 2 good @sign
+> So the test says: probably prime. It never says surely. To be more certain, take another random number, and test again.
+cell 4 1 @test
+cell 4 2 @probably
+cell 4 3 @surely
+mark 4 2 good @certain
 
 # polynomial_arithmetic/3 table | Multiplying two polynomials
 table gf2n_multiply | x^5 + x^2 + x | x^7 + x^4 + x^3 + x^2 + x {"only":[1,2,3],"names":["step","value","a 1 fell out?"]}
@@ -457,6 +483,43 @@ mark 3 3 "good" @left
 calc "d = 27" @That's
 > Nobody has to guess. The extended Euclidean algorithm finds it at once, even for numbers with hundreds of digits.
 mark 3 1 "good" @finds
+## table | The whole recipe
+columns the step | the rule | our numbers
+cells choose p and q | both prime, and different | 5 and 11
+cells n | p × q | 55
+cells phi(n) | (p - 1) × (q - 1) | 40
+cells choose e | gcd(phi(n), e) = 1, and 1 < e < phi(n) | 3
+cells d | the inverse of e modulo phi(n) | 27
+cells public key | {e, n} | {3, 55}
+cells private key | {d, n} | {27, 55}
+> Here is the recipe from your slide, with all its rules. p and q are primes, and they must be different.
+cell 1 1 @p
+cell 1 2 @primes
+cell 1 3 @different
+> n is their product. And phi of n is p minus 1, times q minus 1.
+cell 2 1 @n
+cell 2 2 @product
+cell 2 3 @product+0.4
+cell 3 1 @phi
+cell 3 2 @minus
+cell 3 3 @minus#2
+> Choose an e between 1 and phi of n that shares no divisor with it.
+cell 4 1 @e
+cell 4 2 @between
+cell 4 3 @divisor
+> Then d is the inverse of e: e times d leaves 1, modulo phi of n. You find it with the extended Euclidean algorithm.
+cell 5 1 @d
+cell 5 2 @inverse
+cell 5 3 @leaves
+mark 5 3 bad @find
+> The public key is e and n, the private key is d and n. And one more rule: the message M must be smaller than n.
+cell 6 1 @public
+cell 6 2 @e
+cell 6 3 @n
+cell 7 1 @private
+cell 7 2 @d
+cell 7 3 @n#2
+calc "encrypt: C = M^e mod n, with M < n" "accent" @message
 
 # rsa/3 table | Locking the message 9
 table modular_power | 9 | 3 | 55 {"names":["bit of 3","square","times 9","result"]}
@@ -552,6 +615,29 @@ show o2
 light
 note o1 "only the order is new" "" @order
 note o2 "broken at once" "bad" @broken
+## board | With four rails
+grid g .11 .16 .041 .13 70 100 | T _ _ _ _ _ A _ _ _ _ _ T _ _ _ _ _ G _ | _ H _ _ _ S _ S _ _ _ E _ M _ _ _ A _ E | _ _ I _ I _ _ _ E _ R _ _ _ E _ S _ _ _ | _ _ _ S _ _ _ _ _ C _ _ _ _ _ S _ _ _ _
+box r .5 .84 1200 100 | TATG  HSSEMAE  IIERES  SCS {"kind":"good","hidden":true}
+> The key is the number of rails, the depth. Your slide has a second example with four: this is a secret message.
+light g1 g7 g13 g19 @rails
+light g22 g26 g28 g32 g34 g38 g40 @example
+light g43 g45 g49 g51 g55 g57 @four
+light g64 g70 g76 @four+0.7
+> The letters go down in a diagonal, then up again, and so on.
+light g1 @letters
+light g22 @down
+light g43 @diagonal
+light g64 @then
+light g45 @up
+light g26 @again
+light g7 @so
+> Then you read the rows, one after the other. T, A, T, G. Then the second row, the third, and the last one.
+light g1 g7 g13 g19 @rows
+show r @second
+> To decrypt, you only need the number of rails. For a text with 20 letters, there are very few possible depths. So you can simply try all of them.
+light r @decrypt
+note r "depth = 4" "accent" @rails
+note r "try 2, 3, 4 ..." "bad" @try
 
 # transposition_ciphers/2 board | Row transposition: columns in the order of the key
 set {"area":[130,190,1660,620]}

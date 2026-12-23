@@ -62,12 +62,13 @@ runs on **Windows**, **Linux** and **Android**.
 | | |
 |---|---|
 | **Course guide** | All 246 topics of the three courses and the three labs, in the order of the chapters: a clear explanation, moving pictures, the slides it belongs to, the common mistake, a question at the end. It tells you what to read first, remembers what you know, and brings a topic back after a few days, so you don't forget it. |
-| **An animated lesson for every topic** | 246 animated lessons, 16 hours in all. 172 of them are spoken by a natural voice; most of the networks course and of its lab still play with animations and text only. Most of them take two to six minutes. They follow the chapters and their slides, idea by idea, with 1,411 animations. They start at once, everything moves on the exact word, worked examples are written out line by line, and each lesson asks you a question. *Full screen* shows only the lesson. You can save one as an MP4. |
+| **An animated lesson for every topic** | 246 animated lessons, 16 hours in all. 172 of them bring a natural voice with them. The others (most of the networks course and of its lab) get Microsoft's online voice when you open them for the first time; that takes a moment, once. Most of them take two to six minutes. They follow the chapters and their slides, idea by idea, with 1,411 animations. They start at once, everything moves on the exact word, worked examples are written out line by line, and each lesson asks you a question. *Full screen* shows only the lesson. You can save one as an MP4. |
 | **A whole chapter as one lesson** | "Make a video about chapter 3", or "about the whole networks lab", or the button in the course guide: all topics in detail, one after the other (from 4 minutes to an hour and a half, a whole lab one to two hours). Stop whenever you like, and go on there the next day. |
 | **Three labs, each one a whole course** | Every topic of the official course lists, and more, with what to type and what you should see. **Computer Networks Lab** (NES 413): Packet Tracer from the first router to BGP and NAT, VLANs, spanning tree and access lists, Wireshark, GNS3 with MikroTik, and real routers. **Information Security Lab** (NES 455): how to write a report, Linux and permissions, encryption modes, keys that nobody can guess, the stack and its protections, buffer overflow, race conditions, SQL injection, XSS, CSRF. **Network Security Lab** (NES 456): firewall, Snort, your own certificate authority, ARP, TCP and DNS attacks and how to stop them, DNSSEC, Wi-Fi security, 802.1X, a VPN with pfSense, a security policy. The crypto course has OpenSSL, CrypTool, GPG and Python. |
 | **Your slides, next to every topic** | Add your professor's slides under *Materials*. Every page of the course guide then shows the slides that talk about the same thing, and "Explain it" asks the tutor about them. The tutor searches them for every question. |
+| **New slides? The course grows** | Your professor has a new edition? Add it under *Materials* as always. The app compares it with the lessons by itself and says what it found: "the lessons know 50 slides, 2 are new". Press *Add to the course*, and the AI writes a lesson for the new slides, with animations. It stands in the right chapter of the course guide, marked "from your slides". Nothing on a slide gets lost: what the AI leaves out two times stands there word by word. The lessons of the app never change, and you can delete the new one again. |
 | **A lesson that doesn't exist yet** | "Make a lesson about QUIC": when a topic is not in the guide, the AI writes a new lesson from its knowledge and your files. The app checks it, animates it and speaks it, and keeps it under *Your own lessons*. |
-| **A chapter, slide by slide** | Write "explain chapter 6". The tutor shows one of your slides, explains it completely (the idea, an example with the slide's own numbers, what the phrases mean, what to know for the exam, a small question), and asks if you want the next one. You can ask something in between, go back, jump to a slide, or go on another day. Without your slides, it goes through the course guide in the same way. |
+| **A chapter, slide by slide** | Write "explain chapter 6". The tutor shows one of your slides, explains it completely (the idea, an example with the slide's own numbers, what the phrases mean, what to know for the exam, a small question), and asks if you want the next one. Then the app compares the explanation with the slide: every number, name and term, also the ones that the AI has read inside the pictures. What is missing comes under "Also on this slide". You can ask something in between, go back, jump to a slide, or go on another day. Without your slides, it goes through the course guide in the same way. |
 | **Past exams** | Add old exams under *Materials*, or write a question in the chat ("this came in the midterm 2023: ..."). Your slides then show what they asked, highlighted, and how often. "What is important for the exam?" gives you a list. |
 | **Mark it and ask** | Mark any words in an answer or in the course guide, and a small bar appears: *Explain*, *Simpler*, *Example*, *More*, or *Ask…* for your own question. The tutor answers about exactly these words. |
 | **Answers that teach** | The answer comes first, then one example from start to end. The picture or animation stands next to the step it shows, and plays inside the chat, also when the tutor makes a new one with your numbers. Choose your level: *New to this*, *Normal* or *Exam review*. |
@@ -302,7 +303,7 @@ Syllabus:  <link or file of the official syllabus of my university>
 Slides:    <the folder with my slides and lab sheets>
 Chapters:  <all of them, or only 1 to 3>
 
-Read docs/add-a-course.md in the project completely. It is your plan. Follow its 8 steps in
+Read docs/add-a-course.md in the project completely. It is your plan. Follow its 9 steps in
 their order, and follow its rules for good texts and for what must not go in.
 
 - The official syllabus decides what is in the course. If my slides say something else, ask me.
@@ -313,6 +314,8 @@ their order, and follow its rules for good texts and for what must not go in.
   or pictures from the slides or the book.
 - Work out every number with a program, not in your head. If you aren't sure about a fact, tell me.
 - Change only the folder of the new course. Don't change the code of the app.
+- No detail of my slides may get lost: run "python add_course.py compare <course> <slides>", look at
+  every slide on its list as a picture, and go on until nothing is open (step 7).
 - You are finished when "python add_course.py check" finds nothing wrong, the pictures are
   checked, the voice is recorded, and you have told me what I should compare with the book.
 ```
@@ -322,6 +325,7 @@ their order, and follow its rules for good texts and for what must not go in.
 ```bash
 python add_course.py new "Wireless Networks"        # makes courses/wireless_networks with four files
 python add_course.py check wireless_networks        # says what is missing or wrong, with the line
+python add_course.py compare wireless_networks ~/slides   # what is on the slides, but not in the course?
 python tests/check_pictures.py                      # looks at every drawing in a browser
 python lesson_player.py record                      # records the voice of the new lessons
 ```
@@ -518,13 +522,16 @@ voice are free services.
 | `course_map.json`, `course_map.py` | the 246 topics and their names |
 | `lesson_plans/` | the written lessons, `films/` (animations), `live/` (three lessons with a file of their own, and the voice of all lessons), `more/` (what Packo says about a section without an animation), `questions/` |
 | `course_guide.py`, `needs.py`, `guide_films.py`, `progress.py` | the pages of the course guide, what to read before a topic, its animations, what the student knows |
+| `detail_check.py` | is everything in it? Compares slides with an explanation, or with the lessons of a course |
 | `courses.py`, `add_course.py`, `courses/` | courses that students add: reading them, checking them, and an example |
 | `marked.py`, `stickers.py` | questions about marked words; which sticker fits a message |
 | `slide_tour.py`, `your_slides.py`, `past_exams.py` | a chapter slide by slide in the chat; the student's own slides next to a topic of the guide; what past exams asked, and the highlight |
 | `native_animations.py` | the animations that the tutor makes in an answer |
 | `practice.py`, `practice_networks.py`, `practice_crypto.py` | practice questions and typical mistakes |
 | `short_lessons.py`, `lesson_player.py`, `lesson_video.py` | the lessons: putting them together; reading, checking and recording them; saving one as MP4 |
+| `lesson_sound.py` | the voice of a lesson that comes without a recording, made with the online voice when it is opened |
 | `chapter_lessons.py`, `own_lessons.py` | a whole chapter as one lesson; lessons that the AI makes about something new |
+| `new_slides.py` | what is new in the student's slides, and the lessons about it inside the chapters |
 | `natural_voice.py`, `spoken.py`, `tts.py`, `voice.py` | the natural voice, what is said for what is written, choosing the voice, speech-to-text |
 | `web/index.html` | the page: chat, settings, materials |
 | `web/guide/` | the course guide, practice, the labs (`netsim.js` has the rules of the routers, the packet filter and the firewall), and pictures inside answers |
@@ -555,7 +562,9 @@ where needed.
 | `tests/check_pictures.py` | draws every animation and every lesson in a real browser, in a light and a dark look: no text cut off, too small or covered, nothing that stands still for long |
 | `node tests/test_packo.js` | the mascot: every pose in every look, gestures on the right word, his own life while he waits |
 | `tests/test_guide.py`, `node tests/test_labs.js` | the course guide, all 246 lessons and their voice, the worked examples, 117 kinds of number questions (50 of each), progress, the numbers behind the labs, the routers, and 44 display filters that must find the same packets as the real Wireshark |
+| `tests/test_lesson_sound.py` | the voice of a lesson without a recording: made once, kept, stopped, and no internet |
 | `tests/test_chapters.py`, `test_own_lessons.py` | which chapter a request means, whole chapters without a gap in the voice; lessons made by the AI, also when it answers badly |
+| `tests/test_new_slides.py` | a new edition of the slides, and odd files: handouts, scans, copies, damaged and locked files, no AI, Stop |
 | `tests/test_your_slides.py`, `test_slide_tour.py` | the right slides for a topic, a chapter slide by slide, what past exams asked, animations inside an answer; never an answer key |
 | `tests/test_add_course.py` | the example course is complete, twelve kinds of mistakes in a course file are named, and the app shows an added course |
 | `tests/test_marked.py`, `test_stickers.py`, `test_local_ai.py` | questions about marked words, when a sticker comes (never beside something serious), which local model fits a computer |
@@ -592,12 +601,16 @@ python tests/check_pictures.py
 - Course materials are copyrighted and are not in this repository.
 
 ## Known limitations
-- **74 lessons have no voice yet** (58 of the networks course, 16 of the networks lab). They show every
-  animation and every word as text. A whole chapter is silent when one of its lessons is.
-- For chapters 5, 6 and 8 of the crypto course and for TCP in chapter 3 of the networks course, every picture
-  on the slides was compared with the lessons. For the other chapters, the text of the slides was.
+- **74 lessons bring no voice with them** (58 of the networks course, 16 of the networks lab). The app lets
+  Microsoft's online voice read them when you open them, and keeps the sound. That needs the internet once, and a
+  whole chapter needs some minutes. Without the internet they play with animations and text.
+- The crypto and the networks course were compared with all their slides, text and pictures. For Network
+  Security and the three labs, there were no slides, only the official topic lists.
 - A lesson that the AI makes about something new is not checked by a person. Compare it with
   your book.
+- **New slides** are compared by their words. A slide that is only a picture is counted, but the app can't say if it is new.
+  Slides of a course that the app doesn't have are only used in the chat. For a whole new course, see
+  [docs/add-a-course.md](docs/add-a-course.md).
 - The labs copy the important commands of Cisco's routers and of Wireshark's display filter, not
   all of them. For attacks, the app explains how they work and how to stop them. The commands are
   in the lab sheets of the course, for the virtual machines of the lab.

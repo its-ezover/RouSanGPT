@@ -291,7 +291,7 @@ light 1 @Compare
 mark 1 warn @missing
 light 1 @request
 ## network | Only one file goes on a journey
-node s server .1 .55 | the shop
+node s shop .1 .55 | the shop
 node c person .9 .55 | the CA
 link s c
 > In the request stand two things: the name of the shop, and its public key. Only this file goes to the CA.
@@ -320,8 +320,8 @@ light b @signature
 note b "wrong name!" "bad" @complains
 ## network | The more dangerous trick
 node b laptop .06 .85 | your computer
-node t router .5 .4 | man in the middle
-node s server .94 .85 | your bank
+node t attacker .5 .4 | man in the middle
+node s bank .94 .85 | your bank
 link b t
 link t s
 > Now think about this: what if somebody could put his own CA into the list of your computer?
@@ -372,8 +372,8 @@ light 6 @why
 
 # secure_tunnels/0 network | The old machine that nobody can change
 node a laptop .06 .85 | worker
-node t person .5 .45 | listener
-node m server .94 .85 | old machine
+node t attacker .5 .45 | listener
+node m laptop .94 .85 | old machine
 link a t
 link t m
 > In many companies stands a machine that works perfectly, and is twenty years old. It only speaks Telnet, FTP or HTTP.
@@ -412,7 +412,7 @@ light p o @glass
 node a laptop .03 .1 | worker 1
 node b laptop .03 .95 | worker 2
 node t firewall .52 .52 | stunnel
-node o server .97 .52 | old program
+node o gear .97 .52 | old program
 link a t
 link b t
 link t o
@@ -446,7 +446,7 @@ note 4 "like every HTTPS server" "good" @every
 # secure_tunnels/4 network | The door that people forget
 node a laptop .04 .15 | worker
 node t person .04 .95 | stranger
-node s server .9 .55 | old machine
+node s laptop .9 .55 | old machine
 link a s "443: tunnel"
 link t s "80: still open"
 > You have a beautiful tunnel now. But the old port 80 is still open for everybody.
@@ -468,8 +468,8 @@ note 1 "lo = itself" "good" @lo
 light 1 @dropped
 ## network | Now check it
 node a laptop .04 .5 | another machine
-node w router .5 .5 | the network
-node s server .96 .5 | old machine
+node w cloud .5 .5 | the network
+node s laptop .96 .5 | old machine
 link a w
 link w s
 > Then check it from another machine. In Wireshark, you should see only encrypted data.
