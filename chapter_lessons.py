@@ -46,15 +46,6 @@ OPENINGS = {
     ("crypto", 12): "Encryption hides a message. But how do we know that nobody changed it? In this chapter, we learn how to prove that a message is real.",
     ("crypto", 13): "A cipher keeps strangers out. But who is a stranger? In this chapter, a computer finds out who you are, and we calculate how long your password would survive.",
     ("crypto", 40): "Now it's your turn. In this part, you use real crypto tools: OpenSSL, CrypTool, GPG, and a few lines of Python. Open them next to me, and do every step yourself.",
-    ("security", 1): "You know the ciphers, and they're strong. So why are there still attacks every day? Because nobody attacks the cipher. In this chapter, we look for the open doors around it.",
-    ("security", 10): "Two people have never met, and everybody listens to them. Still, they agree on a secret key. It sounds impossible, and every web page you open does it.",
-    ("security", 13): "Anybody can write a name under a message. In this chapter, we make a signature that nobody can copy, and that nobody can take back.",
-    ("security", 15): "Your cipher is only as good as the key, and somebody has to bring it to the right person. This chapter is about keys: how they travel, and how you know whose key it is.",
-    ("security", 16): "Your password must never travel over the network, not even encrypted. So how do you prove who you are? This chapter shows some clever ways.",
-    ("security", 17): "Now everything comes together: the key exchange, the signature, the certificate and the cipher. Together, they are the lock in your browser.",
-    ("security", 19): "An e-mail is like a postcard: many computers can read it, and anybody can write any sender on it. This chapter shows how to repair that.",
-    ("security", 20): "TLS protects one program. In this chapter, we protect every packet between two places, and no program has to know about it. That's how a VPN works.",
-    ("security", 21): "In the last chapter, we stand at the door of the network. Who may come in? And what do we do when somebody is already inside?",
     ("netlab", 0): "Welcome to the networks lab! Now you build everything from the lectures yourself, first in Packet Tracer, and at the end on real routers. Open the program next to me, and do every step yourself.",
     ("netlab", 1): "In this chapter, you build your first network, you talk to a router, and you watch the packets on their way. Open Packet Tracer next to me, and do every step yourself.",
     ("netlab", 2): "Two networks want to talk, and the routers don't know the way yet. In this chapter, you teach them, and then you give your network addresses, files, and a door to the Internet.",
@@ -66,11 +57,6 @@ OPENINGS = {
     ("infolab", 2): "You know the ciphers from the lectures. Now you use them yourself, and you see with your own eyes what happens when somebody uses them in the wrong way.",
     ("infolab", 3): "A program does exactly what is written in it, also the mistakes. In this chapter, we look at three small mistakes that open the whole system.",
     ("infolab", 4): "A web page takes text from strangers, all day long. In this chapter, you see what happens when this text suddenly becomes a command, and how to stop it.",
-    ("seclab", 0): "Welcome to the network security lab! You build a firewall, you watch for intruders, and you see how attacks on the network work, so that you can stop them. Do the exercises only in the virtual machines of the lab.",
-    ("seclab", 1): "In this chapter, you stand at the door of a network. You decide who may come in, you write your own alarms, and you make certificates that others can trust.",
-    ("seclab", 2): "The old protocols believe everything they are told. In this chapter, you see what that means, one protocol after the other, and how to protect a network that is built on them.",
-    ("seclab", 3): "Every open door is an invitation. In this chapter, you find the open doors of a computer, you build a trap, and you look at one of the biggest holes of all time.",
-    ("seclab", 4): "How do people get into your network, and who decides that? In this chapter, you protect a Wi-Fi, you give every person his own login, you build a VPN, and at the end, you write the rules for it all.",
     **courses.chapter_words("hello"),
 }
 
@@ -230,9 +216,6 @@ _NAMES = [(("networks", 1), r"introduction|internet basics"), (("networks", 2), 
           (("crypto", 4), r"block ciphers? and des"), (("crypto", 5), r"finite fields?"), (("crypto", 6), r"\baes\b|advanced encryption standard"),
           (("crypto", 7), r"block cipher operation|modes of operation"), (("crypto", 8), r"random (?:bit|number)s?(?: generation)?|stream ciphers?"),
           (("crypto", 9), r"public[- ]key"), (("crypto", 11), r"(?:cryptographic )?hash functions?|\bhashes\b"), (("crypto", 12), r"message authentication codes?|\bmacs? and\b|\bhmac\b"), (("crypto", 13), r"access control|(?:user )?authentication(?! codes?)|biometrics?|passwords?"),
-          (("security", 10), r"key exchange|diffie"), (("security", 13), r"digital signatures?"), (("security", 15), r"key (?:management|distribution)|certificates?|\bpki\b"),
-          (("security", 16), r"kerberos"), (("security", 17), r"transport[- ](?:level|layer) security|\btls\b|\bssh\b"), (("security", 19), r"e-?mail security"),
-          (("security", 20), r"\bip security|\bipsec\b|\bvpns?\b"), (("security", 21), r"firewalls?|end ?point security|intrusion"),
           (("netlab", 4), r"\bwireshark\b"), (("infolab", 3), r"software security|system security"), (("infolab", 4), r"\bweb security"),
           *(((c["course"], n), rf"\b{re.escape(ch['title'])}\b") for c in courses.added() for n, ch in c["chapters"].items())]
 # "the whole security lab", "everything hands-on about Wireshark"
@@ -240,8 +223,7 @@ _PRACTICAL = re.compile(r"\b(?:whole|entire|full|complete|all(?: of)?|everything
                         r"|(?:لاب|مختبر)[^.?!؟\n]{0,40}(?:كامل|كله)|(?:كل|كامل) (?:ال)?(?:لاب|مختبر)", re.I)
 _PARTS = [*(((course, 0), name.pattern) for course, name in courses.named() if course in course_map.LABS),
           (("crypto", 40), r"crypto(?:graphy)? tools?|\bopenssl\b|\bcryptool\b"), (("netlab", 4), r"\bwireshark\b"),
-          (("infolab", 0), r"\binfo(?:rmation)?[- ]?sec|\bnes ?455\b|\boverflow|\binjection|\bsoftware\b|المعلومات"),
-          (("seclab", 0), r"\bsecurity\b|\bnes ?456\b|\battacks?\b|\bfirewall|سكيور|أمن"),
+          (("infolab", 0), r"\binfo(?:rmation)?[- ]?sec|\bsecurity\b|\battacks?\b|سكيور|أمن|\bnes ?455\b|\boverflow|\binjection|\bsoftware\b|المعلومات"),
           (("netlab", 0), r"\bnetwork(?:s|ing)?\b|\bnes ?413\b|packet tracer|\bcisco\b|\brouters?\b|نتورك|نت ورك|شبكات")]
 
 
@@ -251,6 +233,8 @@ def asked(text, before=()):
     A topic in the request comes first: "the NAT part of chapter 4" is not the whole chapter."""
     import topic_pack
     text = text or ""
+    if course_map.not_here(text) and (_PRACTICAL.search(text) or _CHAPTER.search(text)):
+        return ""
     if _PRACTICAL.search(text) and not _SAYS_CHAPTER.search(text) and not _ONE_SLIDE.search(text):
         return next((which for which, name in _PARTS if re.search(name, text, re.I)), "")
     if not _SAYS_CHAPTER.search(text) and not _CHAPTER.search(text) or _ONE_SLIDE.search(text):

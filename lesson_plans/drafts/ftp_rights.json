@@ -1,0 +1,128 @@
+{
+ "topic": "FTP in the lab: a user, five rights, and put or get",
+ "video_title": "FTP in the lab: a user, five rights, and put or get",
+ "aliases": [
+  "ftp permissions",
+  "ftp rights",
+  "write read delete rename list",
+  "rwdnl",
+  "put and get",
+  "upload a file",
+  "download a file",
+  "ftp user account",
+  "anonymous ftp",
+  "ftp> prompt",
+  "packet tracer text editor"
+ ],
+ "chapter": 2,
+ "course": "Computer Networks Lab",
+ "map_id": "ftp_rights",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "Turn the service on, then make the users",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Server, Services, FTP: On",
+    "A user has a name, a password and rights"
+   ],
+   "narration": "In Packet Tracer, a server can be many things at once. For FTP, you click on the server, open Services, choose FTP, and turn it on. Below, you make the accounts. Each account has a user name, a password, and small boxes for its rights. There is already a user cisco with the password cisco. In a real network, everybody knows it, so the first thing you do is remove it. And don't forget the Add button. If you only write the name and close the window, the user doesn't exist."
+  },
+  {
+   "title": "Five rights",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Write, Read, Delete, Rename, List",
+    "Upload needs Write, download needs Read"
+   ],
+   "narration": "The rights are five boxes, and they stand in the list as letters: R, W, D, N and L. Look at them from the side of the server. When you upload a file, the server writes it, so you need Write. When you download one, the server reads it, so you need Read. Delete removes a file. Rename changes its name, and because R is already taken, its letter is N. And List lets you see the names with dir. All five together are called full permission."
+  },
+  {
+   "title": "Upload: put",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Make the file on the PC first",
+    "ftp and the address, never the mask"
+   ],
+   "narration": "First you need a file. On the PC, open the Text Editor on the desktop, write something, and save it as myfile.txt. In the Command Prompt, dir shows that it's really there. Now open the connection: ftp and the address of the server. There is no mask in this command. The server asks for the user name and the password, and then the prompt changes to ftp>. From now on, you aren't talking to your PC any more, but to the server. put sends the file, dir shows it, and quit brings you back.",
+   "code": [
+    "$ C:\\> dir",
+    "$ C:\\> ftp 192.168.2.10",
+    "$ ftp> put myfile.txt",
+    "$ ftp> dir",
+    "$ ftp> quit"
+   ]
+  },
+  {
+   "title": "Download: get",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Another PC, another user",
+    "get, then look with dir on the PC"
+   ],
+   "narration": "Now go to PC2, and take the file down again. Log in with the user who may only read and list. dir shows myfile.txt, get brings it, and after quit, dir on the PC shows that it has arrived. The size must be the same as before. If you have written Midterm Exam into the file, that is 12 letters with the space, so 12 bytes. Then try to upload something with this user. The server says no: permission denied. And that's exactly what you wanted.",
+   "code": [
+    "$ C:\\> ftp 192.168.2.10",
+    "$ ftp> get myfile.txt",
+    "$ ftp> put other.txt",
+    "| 550 permission denied"
+   ]
+  },
+  {
+   "title": "It doesn't work: where do you look?",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "No connection: the network",
+    "Login fails: name or password. Upload fails: rights or typing"
+   ],
+   "narration": "Go through it in the order in which it happens. If ftp doesn't open at all, it's the network, so ping the server first, and look if the service is on. If the login fails, compare the name and the password with the list on the server, letter by letter. And if you're in, but the upload fails, there are two reasons left. Either the command or the name of the file is wrong, or your user has no Write. You can see which one it is: with dir on the PC, you check the name of the file, and on the server, you check the letters behind the user.",
+   "steps": [
+    "Turn the FTP service on, make two users, one with all rights and one with Read and List, and remove cisco.",
+    "Write myfile.txt on PC1, and upload it with the first user.",
+    "Download it on PC2 with the second user.",
+    "Try put with the second user, and write down the answer of the server.",
+    "Give this user Write, log in again, and try once more."
+   ]
+  },
+  {
+   "title": "Summary: ftp in the lab",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Upload is put and needs Write. Download is get and needs Read.",
+    "RWDNL: read, write, delete, rename, list.",
+    "ftp and the address, without a mask.",
+    "Logged in, but no upload: the command or the right."
+   ],
+   "narration": "FTP errors tell you at which door you stand: the network, the account, or the rights."
+  }
+ ],
+ "pause_question": {
+  "question": "A user has the letters R and L. Which of these works: dir, get, put, rename?",
+  "answer": "dir and get. dir needs List, and get needs Read. put needs W, and rename needs N."
+ }
+}

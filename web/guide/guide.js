@@ -134,7 +134,7 @@ const Guide = {
   async yours(box, p) {
     const self = this; let d; try { d = await api("GET", "/api/guide/" + p.id + "/yours"); } catch (e) { return; }
     box.appendChild(el("h2", null, "From your slides"));
-    if (d.exam) { const e = el("details", "gd-exam"), h = el("summary"); h.appendChild(el("b", null, "★ Came in " + d.exam.exams + " of " + d.exam.of + " past exam" + (d.exam.of === 1 ? "" : "s"))); if (d.exam.often) h.appendChild(el("span", "often", "very important")); e.appendChild(h); d.exam.items.forEach(function (q) { const x = el("p"); x.appendChild(el("b", null, q.where + ": ")); x.appendChild(document.createTextNode(q.text)); e.appendChild(x); }); box.appendChild(e); }
+    if (d.exam) { const e = el("details", "gd-exam"), h = el("summary"); h.appendChild(el("b", null, "★ Came in " + d.exam.exams + " of " + d.exam.of + " past exam" + (d.exam.of === 1 ? "" : "s"))); if (d.exam.often) h.appendChild(el("span", "often", "very important")); e.appendChild(h); d.exam.items.forEach(function (q) { const x = el("p"); x.appendChild(el("b", null, q.where + ": ")); x.appendChild(document.createTextNode(q.text || "about this topic")); e.appendChild(x); }); box.appendChild(e); }
     if (!d.found.length) { box.appendChild(el("p", "muted", d.have ? "Your files say nothing about this topic, as far as I can see." : "Add your lecture slides or lab sheets, and the right ones appear here, next to every topic. They stay on your computer.")); if (!d.have) { const b = el("button", null, "Add my slides"); b.type = "button"; b.onclick = function () { openMaterials(); }; box.appendChild(b); } return; }
     const row = el("div", "gd-yourrow"); box.appendChild(row);
     d.found.forEach(function (s) {

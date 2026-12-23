@@ -9,6 +9,9 @@ question that the student wrote in the chat ("this came in the final 2022: ...")
 
 Everything here is plain word matching on this computer: it costs nothing, and the exam is not sent anywhere for it.
 A scanned exam (a photo without text) can't be read.
+
+The app also knows what a few old exams of the university asked about (KNOWN): only the topic of each question. The
+questions themselves belong to the people who wrote them, so they are not in here.
 """
 import io
 import json
@@ -20,6 +23,26 @@ import knowledge
 from app_paths import CODE_DIR, DATA_DIR
 
 FILE = DATA_DIR / "past_exams.json"
+# Old exams that students share at ghirass-jo.com, read in December 2026: the number of a question, and its topic in this app.
+KNOWN = {
+    "Lab final 2021": ("netlab", {
+        1: "packet_tracer_router", 2: "packet_tracer_ipv6", 3: "packet_tracer_intervlan", 4: "packet_tracer_nat", 5: "packet_tracer_nat",
+        6: "packet_tracer_simulation", 7: "routing_table", 8: "router_inside", 9: "trunk_rules", 10: "packet_tracer_dynamic", 11: "ftp_rights",
+        12: "packet_tracer_ipv6", 13: "ipv6_ospf", 14: "packet_tracer_dynamic", 15: "packet_tracer_dhcp_ftp", 16: "lab_addressing",
+        17: "packet_tracer_router", 18: "ftp_rights", 19: "router_inside", 21: "trunk_rules", 22: "nat_lab", 23: "ftp_rights", 24: "lab_addressing",
+        25: "packet_tracer_static", 26: "acl_wildcards", 28: "routing_table", 29: "rip_details", 30: "routing_table", 31: "static_route_kinds",
+        32: "packet_tracer_dynamic", 33: "ipv6_kinds", 34: "packet_tracer_faults", 35: "nat_lab", 36: "packet_tracer_dhcp_ftp", 37: "nat_names",
+        38: "trunk_rules", 39: "nat_lab"}),
+    "Lab midterm 2020": ("netlab", {
+        1: "network_cables", 2: "packet_tracer_router", 3: "packet_tracer_ipv6", 4: "packet_tracer_dhcp_ftp", 6: "packet_tracer_static packet_tracer_dynamic ipv6_ospf",
+        7: "ftp_rights"}),
+    "Networks final 2020/2021": ("networks", {
+        1: "ip_subnetting", 2: "what_is_the_internet", 3: "generalized_forwarding", 4: "aloha", 5: "udp", 6: "aloha", 7: "nat", 8: "dijkstra", 9: "dijkstra",
+        10: "ipv6", 11: "ipv4_datagram", 12: "ip_fragmentation", 13: "dhcp", 14: "routing_to_another_subnet", 15: "tcp_rtt_timeout", 16: "tcp_segments",
+        17: "control_plane_intro", 18: "ip_subnetting", 19: "protocol_layers", 20: "circuit_switching", 21: "processes_and_sockets", 22: "switches", 23: "mpls",
+        24: "persistent_http", 25: "web_caching", 26: "distance_vector", 27: "vlans", 28: "mac_and_arp", 29: "csma_cd", 30: "routing_algorithms", 31: "dijkstra",
+        32: "intra_as_routing"}),
+}
 CHAT = "a question you wrote in the chat"
 _WORDS = {"exam", "exams", "midterm", "midterms", "mid", "final", "finals", "test", "tests", "امتحان", "فاينل", "ميد"}
 _NOT_AN_EXAM = {"project", "report", "slides", "lecture", "testing"}
@@ -137,8 +160,21 @@ def table():
             entry = topic_pack.find(r["text"])
             r["topic"] = entry["id"] if entry else None
             r["slides"] = _slides_for(r["text"], r["topic"])
+        rows += [{"exam": exam, "number": n, "text": "", "topic": t, "slides": []} for exam, (_, asked) in KNOWN.items() for n, ts in asked.items() for t in ts.split()]
         _cache.update(key=key, rows=rows)
         return rows
+
+
+def _course(topic):
+    return (course_map.by_id(topic) or {}).get("course") if topic else None
+
+
+def exams_of(course=None):
+    """The exams that asked something about this course. An exam where no question fits any topic counts for every course."""
+    found = {}
+    for r in table():
+        found.setdefault(r["exam"], set()).add(_course(r["topic"]))
+    return [exam for exam, courses in found.items() if course is None or course in courses or courses == {None}]
 
 
 def _where(r):
@@ -152,23 +188,30 @@ def about(topic=None, file=None, numbers=(), language="english"):
     items = on_slide or [r for r in rows if topic and r["topic"] == topic]
     if not items:
         return None
-    exams, every = list(dict.fromkeys(r["exam"] for r in items)), len({r["exam"] for r in rows})
+    exams = list(dict.fromkeys(r["exam"] for r in items))
+    every = len(set(exams) | set(exams_of(_course(topic or items[0]["topic"]))))
     often = len(exams) >= 2 and len(exams) >= every / 2
-    ar, places = language == "arabic", ", ".join(_where(r) for r in items[:4]) + (", …" if len(items) > 4 else "")
+    shown = [{"where": _where(r), "text": r["text"]} for r in items if r["text"]]          # the questions themselves, and for the old exams in KNOWN only their numbers
+    for exam in dict.fromkeys(r["exam"] for r in items if not r["text"]):
+        numbers_ = [str(r["number"]) for r in items if r["exam"] == exam and not r["text"]]
+        shown.append({"where": f"{exam} (question{'s' if len(numbers_) > 1 else ''} {', '.join(numbers_)})", "text": ""})
+    ar, places = language == "arabic", ", ".join(x["where"] for x in shown[:4]) + (", …" if len(shown) > 4 else "")
     if ar:
         say = f"⭐ **بالامتحانات:** {'هاي السلايد' if on_slide else 'هاد الموضوع'} إجا بـ {len(exams)} من {every} امتحانات: {places}." + (" **مهم كثير!**" if often else "")
     else:
         say = f"⭐ **Past exams:** {'this slide' if on_slide else 'this topic'} came in {len(exams)} of {every} exam{'s' if every != 1 else ''}: {places}." + (" **Very important!**" if often else "")
     return {"times": len(items), "exams": len(exams), "of": every, "here": bool(on_slide), "often": often, "say": say,
-            "items": [{"where": _where(r), "text": r["text"]} for r in items[:6]]}
+            "items": shown[:6]}
 
 
-def ranking(course=None, chapter=None):
-    """[(topic entry, exams, times)], the most frequent first."""
+def ranking(course=None, chapter=None, own=False):
+    """[(topic entry, exams, times)], the most frequent first. own: only the exams that the student added."""
     count = {}
     for r in table():
+        if own and r["exam"] in KNOWN:
+            continue
         entry = course_map.by_id(r["topic"]) if r["topic"] else None
-        if entry and (course is None or course_map.inside(entry, course, chapter)):
+        if entry and (course is None or chapter is None and entry["course"] == course or course_map.inside(entry, course, chapter)):
             seen = count.setdefault(entry["id"], (entry, set(), []))
             seen[1].add(r["exam"])
             seen[2].append(r)

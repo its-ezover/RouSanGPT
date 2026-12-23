@@ -1,6 +1,6 @@
 // "Try it yourself": small machines to play with. The student loses a packet, turns a cipher
 // wheel, picks the next router, and sees at once what happens. The rules are in sims.js. (The hands-on labs,
-// Wireshark, two routers and a firewall, are in lab2.js, and their rules in netsim.js.)
+// Wireshark and two routers, are in lab2.js, and their rules in netsim.js.)
 //
 //   openLab("windows")   openLab("go_back_n")      the name of a lab, or a topic that has one (labOf)
 //

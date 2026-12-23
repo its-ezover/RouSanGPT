@@ -1,0 +1,266 @@
+Silent animations for the information security lab and the network security lab. The format: docs/lessons.md. (“ and ” stand for the normal quotation mark.)
+
+# snort_ids/1 board | How to read a rule
+set {"area":[150,220,1620,540]}
+box a .06 .2 170 110 | alert {"kind":"bad"}
+box t .2 .2 130 110 | tcp
+box s .38 .2 230 110 | any any
+box w .52 .2 90 110 | →
+box d .74 .2 400 110 | 192.168.1.0/24 23
+box m .3 .8 620 110 | msg:"Somebody uses Telnet"; {"kind":"accent"}
+box i .74 .8 360 110 | sid:1000001;
+> It looks like a rule of a firewall, with an address and a port on both sides. It begins with what should happen: make an alarm.
+light s d @sides
+light a @alarm
+> Then the protocol, and from where: any address, and any port.
+light t @protocol
+light s @where
+> The arrow shows the direction. The target is a computer in the lab, and port 23, that is Telnet.
+light w @arrow
+light d @target
+note d "port 23 = Telnet" "" @Telnet
+> In the brackets stands the message for you, and a number for the rule.
+light m @message
+light i @number
+
+# snort_ids/3 terminal | Write a rule, see the alarm
+> First, check your rules. One missing semicolon is enough for an error.
+type "sudo snort -T -c /etc/snort/snort.conf"
+> Now start it on the network card, and let it write to the screen.
+type "sudo snort -A console -q -i eth0 -c /etc/snort/snort.conf" @start
+> From the other machine, open a Telnet connection. The alarm comes at once.
+out "[**] [1:1000001:1] Somebody uses Telnet [**]" @alarm
+out "{TCP} 192.168.1.20:40112 -> 192.168.1.10:23" @alarm+0.3
+mark 3 bad @once
+> You see who it was, and where he wanted to go.
+mark 4 warn @who
+
+# pki_lab/2 board | From the request to the certificate
+box s .1 .2 330 130 | shop | shop.key stays here {"kind":"warn"}
+box r .42 .2 300 130 | request | name + public key
+box c .42 .85 300 130 | your CA | ca.key {"kind":"accent"}
+box z .82 .85 330 130 | certificate | signed by the CA {"hidden":true,"kind":"good"}
+box b .82 .2 330 130 | browser | list of CAs
+> The shop makes its own key pair. The private key never leaves the shop.
+light s @private
+> It sends only a request, with its name and its public key.
+arrow s r @request
+light r @request
+> Your CA checks who that is. Then it signs, and that is the certificate.
+arrow r c @CA
+note c "is it really him?" "warn" @checks
+arrow c z @signs
+show z @certificate
+> The browser believes it only if your CA stands in its list.
+arrow z b @believes
+light b @list
+> In real life, this check is the most important step: is he really the owner of shop.example?
+light c @check
+note c "the real owner?" "bad" @owner
+> And one trap: the name must stand in the field subjectAltName. Browsers read only this one, no longer the old common name.
+light z @trap
+note z "subjectAltName" "warn" @subjectAltName
+light z b @Browsers
+
+# pki_lab/3 terminal | The same certificate, two answers
+> Check the certificate of the shop, and tell OpenSSL which CA you trust.
+type "openssl verify -CAfile ca.crt shop.crt"
+out "shop.crt: OK" @trust
+mark 2 good @trust+0.4
+> Now the same without your CA.
+type "openssl verify shop.crt" @same
+out "error 20: unable to get local issuer certificate" @CA
+mark 4 bad @CA+0.4
+> The certificate is the same. Only the list of those you trust has changed.
+light 2 @same
+light 4 @changed
+> A browser does the same. It warns you, until you put your CA into its list.
+note 3 "a browser, too" "bad" @warns
+note 1 "with your CA in the list" "good" @list
+
+# sniffing_spoofing/1 terminal | tcpdump: listen without a mouse
+> On a server, there is no window for Wireshark. So take tcpdump. First the card, then the filter. You need root for it, because these packets could belong to others.
+type "sudo tcpdump -i eth0 -n port 53" @card
+note 1 "sudo = root" "warn" @root
+> Port 53 is DNS. Somebody asks for the shop, and the answer comes back.
+out "IP 192.168.1.10.53211 > 192.168.1.1.53: 6699+ A? shop.example." @asks
+out "IP 192.168.1.1.53 > 192.168.1.10.53211: 6699 1/0/0 A 198.51.100.7" @answer
+mark 3 good @back
+> Or write everything into a file, and look at it later with Wireshark.
+type "sudo tcpdump -i eth0 -w lab.pcap host 192.168.1.20 and tcp" @file
+note 4 "open it in Wireshark" "good" @Wireshark
+> The filter has its own small language: host, port, src and dst. You connect them with and, or, not.
+light 4 @language
+note 4 "host, port, src, dst" "good" @host
+note 4 "and, or, not" "good" @connect
+> And be careful: this filter works before the recording. What you leave out is lost, for ever.
+note 4 "left out = lost" "bad" @lost
+
+# sniffing_spoofing/3 network | A ping with a false sender
+node a laptop .04 .5 | you | 10.9.0.1
+node r switch .5 .5 | lab network
+node s server .96 .1 | 10.9.0.5
+node v laptop .96 .95 | 10.9.0.6
+link a r
+link r s
+link r v
+> In the lab, you write the headers yourself. As the sender, you put the address of another computer.
+note a "from: 10.9.0.6" "bad" @sender
+> The ping goes to the server. It looks quite normal.
+send a s "ping" {"kind":"bad"} @ping
+> The server answers. But not to you. It answers to the address in the packet.
+send s v "pong" {"kind":"ack"} @answers
+note v "I didn't ask!" "warn" @address
+> So with a false sender, you can't hear the answer. But you can send something in the name of somebody else.
+note a "no answer" "warn" @hear
+> Normally, the system fills in your real address. With a raw socket, a program writes the headers itself.
+light a @system
+note a "I write it myself" "warn" @writes
+> Many attacks in this lab begin like that. So do it only inside your virtual network!
+note a "only in the lab!" "bad" @only
+light r @virtual
+
+# icmp_redirect/1 network | A false signpost
+node a laptop .04 .5 | Sara
+node r router .6 .1 | router
+node t attacker .6 .95 | Trudy
+node s bank .98 .1 | bank
+link a r
+link r s
+link a t
+link t r
+> Sara sends everything over the router. That is right.
+send a s "to the bank" @router
+> Trudy writes a message in the name of the router: there is a shorter way, over me.
+send t a "shorter way: Trudy" {"kind":"bad"} @writes
+note a "bank → Trudy" "bad" @over
+> The message has no proof, and an old system simply believes it. Now the packets go over Trudy.
+send a t "to the bank" @Now
+light t t-r r @over
+note t "reads along" "bad" @Trudy
+> So turn redirects off. Then Sara doesn't listen to such signposts at all.
+note a "redirects: off" "good" @off
+> What Trudy did has a name: man in the middle. It's the same trick as with ARP, only one layer higher.
+note a "" @did
+note t "man in the middle" "bad" @middle
+light t @ARP
+note r "ARP: layer 2, ICMP: 3" "warn" @layer
+
+# icmp_redirect/3 terminal | Which way do my packets take?
+> Ask your computer which way it takes to an address.
+type "ip route get 203.0.113.80"
+out "203.0.113.80 via 192.168.1.1 dev eth0" @takes
+> The way goes over 192.168.1.1, your router. That's fine.
+mark 2 good @router
+> If another computer stands there, somebody has changed the way. Then turn the redirects off.
+type "sudo sysctl -w net.ipv4.conf.all.accept_redirects=0" @off
+out "net.ipv4.conf.all.accept_redirects = 0" @off+1
+> And in Wireshark, you find these messages with a filter for type 5.
+type "icmp.type == 5" "filter:" @filter
+mark 5 warn @5
+
+# dnssec/2 board | A chain from the root to the shop
+set {"area":[150,150,1620,640]}
+box r .5 .06 460 100 | root | key built into every resolver {"kind":"accent"}
+box e .5 .35 460 100 | example | its key
+box s .5 .64 460 100 | shop.example | its key
+box a .5 .93 460 100 | 198.51.100.7 | signed {"kind":"good"}
+> The shop signs its address with its own key. But is this key real? A false server could simply bring a false key.
+light a @address
+arrow s a "RRSIG" @signs
+note a "a false key?" "bad" @false
+> The zone above guarantees for it. It has the hash of this key, and signs that.
+note a "" @above
+light e @above
+arrow e s "DS" @hash
+> And the root guarantees for the zone in the same way. The key of the root is built into every resolver.
+light r @root
+arrow r e "DS" @guarantees
+> So there is a chain, from the top to the address. A false answer doesn't fit into it.
+light r e s a @chain
+note a "checked" "good" @fit
+
+# dnssec/3 terminal | The two letters ad
+> Ask for the address, and say that you want the signatures, too.
+type "dig +dnssec shop.example"
+out ";; flags: qr rd ra ad; QUERY: 1, ANSWER: 2" @address
+out "shop.example.  300 IN A      198.51.100.7" @signatures
+out "shop.example.  300 IN RRSIG  A 13 2 300 …" @signatures+0.3
+> Look at the flags. The letters ad mean: the resolver has checked it, and it fits.
+mark 2 good @ad
+note 2 "ad = checked" "good" @checked
+> If a signature is wrong, you get no address at all, only an error.
+type "dig +dnssec broken.example" @wrong
+out ";; status: SERVFAIL" @error
+mark 6 bad @error+0.3
+> That's hard, but right: better no answer than a false one.
+light 6 @hard
+note 6 "no answer is better" "good" @better
+> And in practice, it's often not an attack. Somebody only forgot to renew his signature.
+note 6 "or an old signature?" "warn" @forgot
+
+# log4shell/2 network | One line in a diary
+node a attacker .04 .5 | attacker
+node s server .5 .3 | web server
+node l database .5 .86 | log
+node x server .96 .5 | attacker's server
+link a s
+link s l
+link s x
+> The attacker sends a request. In the field for the browser stands a special text.
+send a s "browser: special text" {"kind":"bad"} @special
+> The server only wants to write it into its log. But Log4j reads the text, and finds an order in it.
+send s l "special text" @log
+note s "Log4j: an order!" "bad" @order
+> So it goes to the computer of the attacker, fetches a program, and runs it.
+send s x "get it" {"kind":"bad"} @goes
+send x s "program" {"kind":"bad"} @fetches
+note s "runs it!" "bad" @runs
+> If the server may not call out, it can't fetch anything.
+note s "may not call out" "good" @call
+cut s x @fetch
+
+# log4shell/4 table | The same mistake, four times
+columns name | the text comes from | who runs it
+cells Shellshock | a header | the shell
+cells SQL injection | a form | the database
+cells XSS | a profile | the browser
+cells Log4Shell | a header | the logger
+> You have seen this mistake four times now. In Shellshock, the shell ran a text from a header.
+row 1 @Shellshock
+> In SQL injection, it was the database. In XSS, the browser.
+row 2 @database
+row 3 @browser
+> And here it was the logger, which should only write something down.
+row 4 @logger
+mark 4 3 bad @write
+> The rule is always the same: text from outside is only text.
+calc "text stays text" "good" @only
+
+# port_scanning/1 timeline | Three answers, and what they mean
+host laptop | scanner
+host laptop | computer
+> A SYN goes to port 22. A SYN ACK comes back: here, a program listens. The port is open.
+send "SYN → port 22"
+send "SYN, ACK" {"from":1,"to":0,"kind":"ack"} @back
+note 0 "22: open" "good" @open
+> The next one goes to port 23. A reset comes back: nobody is there. Closed.
+send "SYN → port 23" @23
+send "RST" {"from":1,"to":0,"kind":"bad"} @reset
+note 0 "23: closed" "" @Closed
+> And to port 445, nothing comes back at all. A firewall has thrown it away.
+send "SYN → port 445" {"lost":0.8} @445
+note 0 "445: filtered" "warn" @firewall
+
+# port_scanning/4 terminal | Your own open doors
+> For your own computer, you don't need a scan. Ask who is listening.
+type "ss -tln" @Ask
+out "State   Local Address:Port" @listening
+out "LISTEN  127.0.0.1:631" @listening+0.2
+out "LISTEN  0.0.0.0:22" @listening+0.4
+> 127.0.0.1 means: only your own computer can reach it.
+mark 3 good @own
+note 3 "only from inside" "good" @reach
+> But the four zeros mean: from everywhere. Do you need this one?
+mark 4 warn @zeros
+note 4 "from everywhere" "warn" @everywhere

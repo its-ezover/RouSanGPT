@@ -25,6 +25,7 @@ from matplotlib.backends.backend_pdf import PdfPages  # noqa: E402
 from PIL import Image  # noqa: E402
 
 import agent  # noqa: E402
+import course_map  # noqa: E402
 import history_store  # noqa: E402
 import ingest_lib  # noqa: E402
 import knowledge  # noqa: E402
@@ -83,8 +84,8 @@ check("a topic ends with the exam points and a question that the app can check",
 check("every part has its animation or figure where it has one", all(p["kind"] in ("film", "figure") for p in second["pictures"] + last["pictures"]))
 stop = session.ask("stop here")
 check("stop keeps the place", not stop["tour"]["on"] and "continue the chapter" in stop["reply"] and session.ask("continue the chapter")["tour"]["n"] == last["tour"]["n"])
-lab = session.ask("explain the network security lab")
-check("a whole lab works, too", lab["tour"]["title"] == "Network Security Lab" and lab["tour"]["of"] > 40, lab["tour"])
+lab = session.ask("explain the information security lab")
+check("a whole lab works, too", lab["tour"]["title"] == "Information Security Lab" and lab["tour"]["of"] > 40, lab["tour"])
 
 # ---------- with slides and past exams ----------
 pdf("Ch06-AES.pdf", [["Advanced Encryption Standard", "Chapter 6"], ["AES Structure", "Ten rounds with a key of 128 bits", "Substitute bytes, shift rows, mix columns"],
@@ -97,7 +98,12 @@ pdf("Midterm solutions.pdf", [["Q1) the answer is XOR", "Q2) four messages"]])
 for f in sorted((DATA / "materials").glob("*.pdf")):
     ingest_lib.add_file(f)
 knowledge.refresh_sources()
-rows = past_exams.table()
+check("the old exams of the university are known by their topics only: no question is in the app", all(not r["text"] and course_map.by_id(r["topic"]) for r in past_exams.table() if r["exam"] in past_exams.KNOWN)
+      and {t for _, asked in past_exams.KNOWN.values() for ts in asked.values() for t in ts.split()} <= {t["id"] for t in course_map.topics()})
+known = past_exams.about("ftp_rights")
+check("a topic of the lab says in how many exams of the lab it came", known and known["exams"] == 2 and known["of"] == 2 and known["often"] and "Lab final 2021 (questions 11, 18, 23)" in known["say"], known)
+check("... and one of the networks course counts the exams of that course", past_exams.about("dijkstra")["of"] == 2 and past_exams.about("dijkstra")["times"] == 3, past_exams.about("dijkstra"))
+rows = [r for r in past_exams.table() if r["exam"] not in past_exams.KNOWN]
 check("the questions of the exams are found, and never those of an answer key", [(r["exam"], r["number"]) for r in rows] == [("Final 2022", 1), ("Final 2022", 2), ("Midterm 2023", 1), ("Midterm 2023", 2)], [(r["exam"], r["number"]) for r in rows])
 check("a question finds its topic and its slide", rows[2]["topic"] == "aes_addroundkey_key_expansion" and ["Ch06-AES.pdf", 3] in rows[2]["slides"] and ["Ch06-AES.pdf", 3] in rows[0]["slides"], [(r["topic"], r["slides"]) for r in rows])
 found = past_exams.about("aes_addroundkey_key_expansion", "Ch06-AES.pdf", [3])
@@ -109,6 +115,8 @@ plain, marked = (Image.open(io.BytesIO(client.get("/api/material-page", params={
 yellow = sum(n for n, (r, g, b) in marked.getcolors(1 << 24) if r > 240 and g > 220 and b < 130)
 check("the slide shows what the exams asked, highlighted", yellow > 2000 and not any(r > 240 and g > 220 and b < 130 for _, (r, g, b) in plain.getcolors(1 << 24)), yellow)
 check("what is important for the exam: the most frequent topic first", "AddRoundKey" in session.ask("what is important for the exam?")["reply"].split("\n")[4] and not asked)
+lab_exams = session.ask("what is important for the networks lab exam?")["reply"]
+check("... and for a course that is named, the old exams of the university count, too", "Lab final 2021" in lab_exams and "Lab midterm 2020" in lab_exams and "Networks final" not in lab_exams and not asked, lab_exams)
 
 one = session.ask("explain chapter 6 of crypto")
 prompt, slides = asked[-1]
@@ -118,10 +126,10 @@ three = session.ask("next")
 prompt, slides = next(x for x in reversed(asked) if "ONE slide at a time" in x[0])        # (the last one asks for forgotten details)
 check("next is the next slide", three["tour"]["n"] == 3 and [m["location"] for m in slides] == ["page 3"] and "column by column" in prompt, three["tour"])
 check("the AI knows what the exams asked about this slide, and the slides before", "Midterm 2023 (question 1)" in prompt and "own inverse" in prompt and "2 AES Structure" in prompt)
-check("the answer says how often it came, and names the next slide", "came in 2 of 3 exams" in three["reply"] and three["reply"].endswith("Say **\"next\"** for slide 5: ShiftRows Transformation."), three["reply"][-300:])
+check("the answer says how often it came, and names the next slide", "came in 2 of 2 exams" in three["reply"] and three["reply"].endswith("Say **\"next\"** for slide 5: ShiftRows Transformation."), three["reply"][-300:])
 check("a slide that is built up in two steps is explained once", three["tour"]["next"]["n"] == 5 and three["tour"]["of"] == 4)
 check("the answer has the animation of the course for this slide", three["pictures"] and three["pictures"][0]["topic"] == "aes_addroundkey_key_expansion" and "[[picture 1]]" in three["reply"], three["pictures"])
-check("the exams stand before the question, and only the slide's own answer shows the slide", three["reply"].index("came in 2 of 3") < three["reply"].index("**Your turn") and three["tour"]["show"], three["reply"])
+check("the exams stand before the question, and only the slide's own answer shows the slide", three["reply"].index("came in 2 of 2") < three["reply"].index("**Your turn") and three["tour"]["show"], three["reply"])
 check("the question under \"Your turn\" can be answered", session.check["question"].startswith("State byte 88"), session.check)
 ANSWER = "[[right]] Exactly: 88 XOR 28 = a0."
 answer = session.ask("a0")

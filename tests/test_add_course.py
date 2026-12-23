@@ -134,7 +134,7 @@ guide = course_guide.overview()["courses"]
 mine = next((c for c in guide if c["course"] == "wireless_networks"), None)
 check("the guide shows it after the other courses", mine is guide[-1] and mine["code"] == "EX 101" and [t["id"] for t in mine["chapters"][0]["topics"]] == ["wn_hidden_terminal", "wn_csma_ca"], mine)
 check("its chapter has a sentence", "one radio channel" in mine["chapters"][0]["about"])
-check("a broken course is left out, and the app still works", "broken_one" not in course_map.COURSES and len(guide) == 7, list(course_map.COURSES))
+check("a broken course is left out, and the app still works", "broken_one" not in course_map.COURSES and len(guide) == 5, list(course_map.COURSES))
 page = course_guide.page("wn_hidden_terminal")
 check("a page has text, steps, code and an animation", len(page["sections"]) >= 4 and page["sections"][1]["film"] and any(s.get("steps") for s in page["sections"]) and page["question"], page["sections"][-1])
 check("read this first", [x["id"] for x in course_guide.page("wn_csma_ca")["first"]] == ["wn_hidden_terminal"] if "first" in page else True)
@@ -146,7 +146,7 @@ check("the chat finds its topics", topic_pack.candidates("explain the hidden ter
 check("the chat knows its name, also in Arabic", course_map.named("a quiz about wireless networks")[:1] == ["wireless_networks"] and course_map.named("اشرح الشبكات اللاسلكية")[:1] == ["wireless_networks"])
 check("a video of its chapter", chapter_lessons.asked("make a video of chapter 1 of the wireless networks course") == ("wireless_networks", 1)
       and chapter_lessons.asked("make a video about the whole chapter sharing the air") == ("wireless_networks", 1), chapter_lessons.asked("make a video of chapter 1 of the wireless networks course"))
-check("the other courses answer as before", chapter_lessons.asked("make a video about chapter 4") == ("networks", 4) and course_map.named("network security")[0] == "security")
+check("the other courses answer as before", chapter_lessons.asked("make a video about chapter 4") == ("networks", 4) and course_map.named("network security") == [] and course_map.named("the information security lab")[0] == "infolab")
 check("the tutor knows that it teaches it", "Wireless Networks" in tutor_rules.CORE)
 third = [t for t in course_guide.topics() if t["course"] == "networks" and t["chapter"] == 3]
 check("more topics for a course of the app stand at the end of their chapter", third[-1]["id"] == "quic_basics" and third[-1]["chapter_title"] == third[0]["chapter_title"], [t["id"] for t in third])

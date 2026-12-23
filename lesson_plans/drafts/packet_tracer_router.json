@@ -80,7 +80,11 @@
   },
   {
    "title": "Give both ports an address",
-   "slides": [],
+   "slides": [
+    "Network_Layer.pptx#36",
+    "Network_Layer.pptx#37",
+    "Network_Layer.pptx#38"
+   ],
    "picture": "none",
    "inputs": [],
    "calculator": "",
@@ -101,7 +105,15 @@
   },
   {
    "title": "The gateway on the PCs",
-   "slides": [],
+   "slides": [
+    "Network_Layer.pptx#12",
+    "Network_Layer.pptx#13",
+    "Network_Layer.pptx#14",
+    "Network_Layer.pptx#15",
+    "Network_Layer.pptx#16",
+    "Network_Layer.pptx#17",
+    "Network_Layer.pptx#18"
+   ],
    "picture": "none",
    "inputs": [],
    "calculator": "",

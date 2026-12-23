@@ -147,13 +147,6 @@ check("display filter: " + TSHARK.length + " filters find what tshark finds", wr
 check("display filter: a mistake is explained", ["ip.addr ==", "dnss", "(dns", "tcp.port = 80", "== 5", "dns &&"].every(function (f) { const r = N.packetFilter(f, CAPTURE); return !r.ok && r.why.length > 8; }));
 check("display filter: nothing written shows everything", CAPTURE.filter(N.packetFilter("", CAPTURE).test).length === CAPTURE.length);
 
-// ---------- the firewall ----------
-const wall = function (ids) { const rules = ids.split(" ").map(function (id) { return { id: id, on: true }; }); return N.FW_PACKETS.map(function (p) { return N.wallDecides(rules, p[4]).act === "ACCEPT" ? 1 : 0; }).join(""); }, wanted = N.FW_PACKETS.map(function (p) { return p[3] ? 1 : 0; }).join("");
-check("firewall: at the start, the answers don't come in", wall("lo ssh all") === "00101", wall("lo ssh all"));
-check("firewall: --sport 443 lets a stranger in", wall("lo ssh port all") === "11101", wall("lo ssh port all"));
-check("firewall: with a memory, every packet gets what it should", wall("lo ssh state all") === wanted, wall("lo ssh state all"));
-check("firewall: DROP at the top stops everything", wall("all lo ssh state") === "00000", wall("all lo ssh state"));
-check("firewall: without DROP, everybody comes in", wall("lo ssh state") === "11111");
 
 // ---------- switch, NAT and address plan ----------
 const sw = new N.SwitchSim(function () { return .5; }), said = ["all", 1, 2, "all", 3].map(function (c) { const r = sw.decide(c); sw.next(); return [r.ok, r.kind]; });

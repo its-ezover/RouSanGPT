@@ -1,0 +1,97 @@
+{
+ "topic": "Cables: straight-through, crossover, rollover",
+ "video_title": "Cables: straight-through, crossover, rollover",
+ "aliases": [
+  "straight-through cable",
+  "crossover cable",
+  "rollover cable",
+  "console cable",
+  "rj-45 pins",
+  "which cable do i need",
+  "dce and dte",
+  "tx and rx",
+  "copper cross-over"
+ ],
+ "chapter": 1,
+ "course": "Computer Networks Lab",
+ "map_id": "network_cables",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "The same plug, three cables",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "An RJ-45 plug has eight pins",
+    "The order of the wires makes the difference"
+   ],
+   "narration": "A network cable has eight thin wires, and a plug with eight pins at each end. The plug is called RJ-45. Three kinds of cable use it, and they look the same from far away. To find out which one you have, hold both ends next to each other and compare the colours. The same order at both ends is a straight-through cable. If pins 1 and 2 have changed places with 3 and 6, it is a crossover cable. And if the whole order is turned round, it is a rollover cable."
+  },
+  {
+   "title": "Why cross at all?",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Pins 1 and 2 send, pins 3 and 6 receive",
+    "What one side sends must arrive where the other side listens"
+   ],
+   "narration": "A PC sends on pins 1 and 2, and it listens on pins 3 and 6. A switch does it the other way round. So between a PC and a switch, a straight cable is right: what the PC sends arrives where the switch listens. But two PCs both send on 1 and 2. With a straight cable, both would talk into the mouth of the other one, and nobody would listen. So the cable itself has to cross the pairs."
+  },
+  {
+   "title": "Which one do you take?",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Different kinds of devices: straight-through",
+    "The same kind: crossover"
+   ],
+   "narration": "The rule is short. Different kinds of devices get a straight-through cable: a PC, a server or a printer with a switch or a hub, and a switch with a router. Devices of the same kind get a crossover cable: PC with PC, switch with switch, router with router. Two pairs are surprising. A hub with a switch needs a crossover, because both are the same kind for the cable. And a PC that is plugged directly into a router needs one, too, because both send on the same pins. Newer devices notice a wrong cable and cross it themselves (that is called Auto-MDIX), but in the exam and in Packet Tracer, choose the right one."
+  },
+  {
+   "title": "The console cable, and the clock",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Rollover: from your computer to the console port",
+    "DCE gives the clock on a serial cable, DTE follows"
+   ],
+   "narration": "The rollover cable is not for the network at all. It connects your computer with the console port of a router or a switch, and it carries only your keys and the answers. People also call it console cable or management cable. At the computer it often ends in a DB-9 plug, or in USB. And between two routers there is a different one, the serial cable. One end is DCE, and it gives the clock, that means the speed. The other end is DTE, and it follows. In Packet Tracer, a small clock marks the DCE side.",
+   "code": [
+    "$ R1# show controllers s0/0/0",
+    "| DCE V.35, clock rate 64000"
+   ]
+  },
+  {
+   "title": "Summary: cables",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The same colours at both ends: straight-through.",
+    "Pairs 1, 2 and 3, 6 changed: crossover.",
+    "Everything turned round: rollover, only for the console.",
+    "On a serial cable, the DCE side gives the clock."
+   ],
+   "narration": "Different kinds: straight. The same kind: crossover. Your keyboard: rollover."
+  }
+ ],
+ "pause_question": {
+  "question": "You connect two switches with each other. Which cable is the right one, and why?",
+  "answer": "A crossover cable. Both are the same kind of device, so they send on the same pins, and the cable has to cross the pairs."
+ }
+}

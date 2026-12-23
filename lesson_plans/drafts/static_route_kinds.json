@@ -1,0 +1,152 @@
+{
+ "topic": "Static routes: four jobs, three ways to write them",
+ "video_title": "Static routes: four jobs, three ways to write them",
+ "aliases": [
+  "floating static route",
+  "summary static route",
+  "default static route",
+  "next-hop route",
+  "exit interface",
+  "fully specified static route",
+  "recursive lookup",
+  "cef",
+  "stub network",
+  "troubleshoot a static route",
+  "routing loop"
+ ],
+ "chapter": 2,
+ "course": "Computer Networks Lab",
+ "map_id": "static_route_kinds",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "When do you write routes by hand?",
+   "slides": [
+    "Dynamic_routing.pptx#4",
+    "Dynamic_routing.pptx#5",
+    "Static_route.pptx#1",
+    "Static_route.pptx#2",
+    "Static_route.pptx#3",
+    "Static_route.pptx#4",
+    "Static_route.pptx#5"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Small networks, stub networks, one way out",
+    "No traffic, no surprises, but no repair either"
+   ],
+   "narration": "A static route costs nothing. The routers don't talk about it, so there is no extra traffic, and nobody can send you a false route. You know exactly which way the packets go. But if a cable breaks, nobody repairs it, and in a large network you would write hundreds of lines. So it is good for a small network that doesn't grow, and for a stub network. That is a network with only one way out. Then one default route is enough."
+  },
+  {
+   "title": "Four jobs",
+   "slides": [
+    "Static_route.pptx#6",
+    "Static_route.pptx#7",
+    "Static_route.pptx#8"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Standard, default, summary, floating",
+    "A floating route waits until the first one breaks"
+   ],
+   "narration": "A standard route leads to one network. A default route, 0.0.0.0/0, takes everything that has no better line. A summary route puts several neighbouring networks into one line: 172.20.0.0/16 to 172.23.0.0/16 become 172.20.0.0/14. And a floating route is a reserve. You write a larger administrative distance behind it, for example 130. As long as OSPF with 110 knows a way, you don't see it in the table. If OSPF loses this way, the reserve appears.",
+   "code": [
+    "$ R1(config)# ip route 172.20.0.0 255.252.0.0 10.0.0.2",
+    "$ R1(config)# ip route 192.168.30.0 255.255.255.0 10.9.9.2 130"
+   ]
+  },
+  {
+   "title": "Three ways to write it",
+   "slides": [
+    "Static_route.pptx#9",
+    "Static_route.pptx#10",
+    "Static_route.pptx#11",
+    "Static_route.pptx#12",
+    "Static_route.pptx#13",
+    "Static_route.pptx#14",
+    "Static_route.pptx#15",
+    "Static_route.pptx#16"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Next hop: only the address",
+    "Exit interface: only the port. Fully specified: both"
+   ],
+   "narration": "All the ways begin the same: ip route, the network, and its mask. Then you name the next router, or your own port, or both. With the address, the router has to look twice: who is 172.16.2.2, and behind which port is he? That is a recursive lookup. With a port, one look is enough. But a port alone is only good on a serial cable, because there is only one device at the other end. On Ethernet, there can be many, and the router wouldn't know which one you mean. So there, name the address, or both. Modern routers have CEF, a prepared copy of the table, so today the second look costs nothing.",
+   "code": [
+    "$ R1(config)# ip route 192.168.2.0 255.255.255.0 172.16.2.2",
+    "$ R1(config)# ip route 192.168.2.0 255.255.255.0 s0/0/0",
+    "$ R1(config)# ip route 192.168.2.0 255.255.255.0 g0/1 172.16.2.2"
+   ]
+  },
+  {
+   "title": "The lab: count before you type",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Networks in the picture minus networks at your own ports",
+    "R1 has two of five, so it needs three routes"
+   ],
+   "narration": "The network of the lab has five networks: three with PCs, and two between the routers. R1 has two of them at its own ports, so it needs three routes. R2 stands in the middle and has three, so it needs only two. Count like this before you type. Then nothing is forgotten, not even the cable at the other end. Without a route to this cable, you can ping the PCs, but not the far port of the router.",
+   "code": [
+    "$ R1(config)# ip route 192.168.20.0 255.255.255.0 209.165.203.6",
+    "$ R1(config)# ip route 192.168.30.0 255.255.255.0 209.165.203.6",
+    "$ R1(config)# ip route 209.165.203.8 255.255.255.252 209.165.203.6"
+   ]
+  },
+  {
+   "title": "When a ping doesn't arrive",
+   "slides": [
+    "Static_route.pptx#22",
+    "Static_route.pptx#23",
+    "Static_route.pptx#24"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "ping, traceroute, show ip route",
+    "show ip interface brief, show cdp neighbors detail"
+   ],
+   "narration": "Be systematic. First ping the destination, and be sure that it really fails. Then use traceroute: the last router that answers stands in front of the problem. Look into its table with show ip route. Is the line missing, or does it point into the wrong direction? If the next hop is wrong, two routers can send a packet back and forth between them. That is a loop, and you see it in traceroute: the same two addresses again and again, until the TTL is 0. show ip interface brief tells you if a port is off, and show cdp neighbors detail tells you which Cisco device really hangs on the other end of the cable.",
+   "code": [
+    "$ R1# traceroute 192.168.2.10",
+    "$ R1# show ip route static",
+    "$ R1# show cdp neighbors detail"
+   ]
+  },
+  {
+   "title": "Summary: static routes",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Static routes are for small networks and for stubs.",
+    "A floating route has a larger distance, and waits.",
+    "On a serial cable, the port is enough. On Ethernet, name the address.",
+    "Number of routes = all networks minus your own."
+   ],
+   "narration": "Count first, then type, and always think of the way back."
+  }
+ ],
+ "pause_question": {
+  "question": "You write a second static route to the same network, with 200 at the end. Where do you see it now?",
+  "answer": "Not in the routing table, because the first route has the distance 1. It stands only in the configuration, and appears when the first one is gone."
+ }
+}

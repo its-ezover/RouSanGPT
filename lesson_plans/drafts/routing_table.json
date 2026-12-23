@@ -1,0 +1,182 @@
+{
+ "topic": "Read the routing table, line by line",
+ "video_title": "Read the routing table, line by line",
+ "aliases": [
+  "show ip route",
+  "administrative distance",
+  "metric in the routing table",
+  "gateway of last resort",
+  "local route",
+  "connected route",
+  "longest match cisco",
+  "ultimate route",
+  "parent and child route",
+  "how does a router forward a packet"
+ ],
+ "chapter": 2,
+ "course": "Computer Networks Lab",
+ "map_id": "routing_table",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "What a router does with a packet",
+   "slides": [
+    "Network_Layer.pptx#1",
+    "Network_Layer.pptx#2",
+    "Network_Layer.pptx#3",
+    "Network_Layer.pptx#6",
+    "Network_Layer.pptx#7",
+    "Network_Layer.pptx#8",
+    "Network_Layer.pptx#9",
+    "Network_Layer.pptx#19",
+    "Network_Layer.pptx#20",
+    "Network_Layer.pptx#21",
+    "Network_Layer.pptx#22",
+    "Routing.pptx#1",
+    "Routing.pptx#2",
+    "Routing.pptx#3",
+    "Routing.pptx#4",
+    "Routing.pptx#5"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Take off the frame, look at the IP address, make a new frame",
+    "IP addresses stay, MAC addresses change"
+   ],
+   "narration": "A frame arrives at a port. The router checks if it is undamaged, and takes off the frame. Now it sees the packet. It looks at the destination IP address, and searches its table for the best way. If it finds one, it makes a new frame for the next cable, and sends it out. So the two IP addresses stay the same on the whole way, but the MAC addresses are new on every cable. If it finds nothing, not even a default route, it throws the packet away, and tells the sender with an ICMP message."
+  },
+  {
+   "title": "One line, five things",
+   "slides": [
+    "Dynamic_routing.pptx#53",
+    "Dynamic_routing.pptx#54",
+    "Network_Layer.pptx#25",
+    "Network_Layer.pptx#26"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Letter, network, [trust/cost], next router, own port",
+    "D 10.1.1.0/24 [90/2170112] via 209.165.200.226, S0/0/0"
+   ],
+   "narration": "Read the line from left to right. The letter says who has told the router about this way. Then comes the network with its mask. In the brackets are two numbers: how much the router trusts this source, and how far it is. After the word via stands the address of the next router. Then you see how long the router has known it, and at the end, its own port.",
+   "code": [
+    "$ R1# show ip route",
+    "| D    10.1.1.0/24 [90/2170112] via 209.165.200.226, 00:00:05, Serial0/0/0",
+    "| S*   0.0.0.0/0 [1/0] via 209.165.200.226"
+   ]
+  },
+  {
+   "title": "Two lines for every port",
+   "slides": [
+    "Dynamic_routing.pptx#55",
+    "Dynamic_routing.pptx#56",
+    "Network_Layer.pptx#27",
+    "Network_Layer.pptx#28",
+    "Network_Layer.pptx#39",
+    "Routing.pptx#10",
+    "Routing.pptx#11"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "C: the network behind the port",
+    "L: the address of the port itself, always /32"
+   ],
+   "narration": "A new router has an empty table. As soon as a port has an address and is up, two lines appear by themselves. C, connected, is the whole network behind this port. L, local, is only the address of the port, so its mask is /32. If you turn the port off, both lines disappear at once. So an empty table often only means: no shutdown is missing. Before IOS 15, the L lines were not shown.",
+   "code": [
+    "| C    192.168.10.0/24 is directly connected, GigabitEthernet0/0",
+    "| L    192.168.10.1/32 is directly connected, GigabitEthernet0/0"
+   ]
+  },
+  {
+   "title": "Whom does the router trust?",
+   "slides": [
+    "Network_Layer.pptx#23",
+    "Network_Layer.pptx#24",
+    "Routing.pptx#6",
+    "Routing.pptx#7",
+    "Routing.pptx#8",
+    "Routing.pptx#9"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The smallest administrative distance wins",
+    "0 connected, 1 static, 90 EIGRP, 110 OSPF, 120 RIP"
+   ],
+   "narration": "What if RIP and OSPF both know a way to the same network? RIP says 2 hops, and OSPF says cost 65. You can't compare these numbers. So Cisco gives each source a number for the trust: the administrative distance. The smallest one wins, and only this way goes into the table. Its own ports have 0, and your static route has 1. So your own route beats all protocols, also when it is wrong."
+  },
+  {
+   "title": "The longest match",
+   "slides": [
+    "Dynamic_routing.pptx#62",
+    "Dynamic_routing.pptx#63",
+    "Network_Layer.pptx#29",
+    "Network_Layer.pptx#30"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "172.16.0.10 fits three lines",
+    "The one with the most equal bits wins"
+   ],
+   "narration": "Several lines can fit the same address. For 172.16.0.10, there are 172.16.0.0/12, 172.16.0.0/18 and 172.16.0.0/26. All three fit. The router takes the one with the longest mask, because it is the most exact one. This comes after the administrative distance: the distance decides which routes get into the table, and the longest match decides for each packet. If nothing fits, the default route 0.0.0.0/0 is the last chance. show ip route calls it the gateway of last resort."
+  },
+  {
+   "title": "How the router searches (Cisco)",
+   "slides": [
+    "Dynamic_routing.pptx#57",
+    "Dynamic_routing.pptx#58",
+    "Dynamic_routing.pptx#59",
+    "Dynamic_routing.pptx#60",
+    "Dynamic_routing.pptx#61"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Level 1: networks, and parents of subnets",
+    "Level 2: the subnets, the children"
+   ],
+   "narration": "In the output, some lines have no way at all, for example \"172.16.0.0/16 is variably subnetted\". That is a parent route. Its subnets stand below it, a little to the right. They are the children, on level 2. A line that has a next router or a port is called an ultimate route. The router first looks at level 1. If the best line is an ultimate route, it is finished. If it is a parent, it looks at the children. If no child fits, it goes back to the shorter lines of level 1 and to the default route. And if there is nothing, the packet is dropped.",
+   "code": [
+    "| 172.16.0.0/16 is variably subnetted, 2 subnets, 2 masks",
+    "| C       172.16.1.0/24 is directly connected, GigabitEthernet0/0",
+    "| O       172.16.2.0/24 [110/65] via 209.165.200.226, Serial0/0/0"
+   ]
+  },
+  {
+   "title": "Summary: read the routing table, line by line",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The letter says who told it, and via says who is next.",
+    "Every active port makes two lines: C and L.",
+    "The smallest administrative distance gets into the table.",
+    "For each packet, the longest match wins."
+   ],
+   "narration": "Trust decides who may write into the table. The longest match decides where the packet goes."
+  }
+ ],
+ "pause_question": {
+  "question": "In the brackets stands [120/2]. What do you know about this route?",
+  "answer": "It comes from RIP, because 120 is its administrative distance. And the network is 2 hops away."
+ }
+}

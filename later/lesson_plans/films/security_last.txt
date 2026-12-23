@@ -1,0 +1,244 @@
+# elliptic_curves/1 board | Adding with a ruler
+box p .12 .62 150 90 | P {"kind":"accent"}
+box q .42 .4 150 90 | Q {"kind":"accent"}
+box t .8 .12 330 90 | the third place {"kind":"warn","hidden":true}
+box r .8 .82 330 90 | P + Q {"kind":"good","hidden":true}
+> An elliptic curve is a set of points. And you can add two points, with a ruler! Take P and Q.
+light p @points
+light q @Take
+> Draw a line through them. It meets the curve in a third place.
+arrow p q @line
+show t @third
+arrow q t @third
+> Now mirror this point at the horizontal axis, down to the other side. And this is the sum: P plus Q.
+arrow t r "mirror" @mirror
+show r @sum
+light r @plus
+> To add a point to itself, you have only one point. So you take the line that just touches the curve there.
+light p @itself
+note p "P + P = 2P" "good" @touches
+> That's a strange kind of adding, but all the usual rules hold. For example, P plus Q is the same as Q plus P.
+note p "" @strange
+light p q @usual
+note r "= Q + P" "good" @same
+## table | In a computer, with real numbers
+columns how often | the point | how you get it
+cells 1 | (5, 1) | the start: G
+cells 2 | (6, 3) | G + G
+cells 3 | (10, 6) | 2G + G
+cells 4 | (3, 1) | 3G + G
+> A computer has no ruler. It calculates with whole numbers, modulo a prime. Here, the prime is 17, and we start at the point 5, 1.
+calc "y² = x³ + 2x + 2   mod 17" @prime
+row 1 @start
+> Added to itself, it gives 6, 3. Then 10, 6. And then 3, 1. The points jump around, and you see no pattern.
+row 2 @itself
+row 3 @10
+row 4 @3#2
+calc "no pattern!" "warn" @pattern
+
+# elliptic_curves/4 table | ElGamal: a cipher made of Diffie-Hellman
+columns  | the calculation | the result
+cells their shared secret | 8^15 mod 23 | 2
+cells he encrypts 10 | 10 · 2 mod 23 | 20
+cells he sends | 5^15 mod 23, and 20 | 19 and 20
+cells she decrypts | 20 / 2 mod 23 | 10
+> Diffie-Hellman only makes a key. In 1984, ElGamal turned it into a real cipher. Take the small prime 23, and the start number 5.
+calc "prime 23, start number 5" @23
+> The sender makes a new secret for every message. Here, both sides get the number 2.
+row 1 @secret
+mark 1 3 good @2
+> He multiplies his message with it. The message is 10, so 10 times 2 is 20.
+row 2 @multiplies
+> And he sends two numbers: his public number, 19, and the result, 20. So the text gets twice as long.
+row 3 @sends
+mark 3 3 warn @twice
+> She gets the same secret, and divides by it. There it is again: 10.
+row 4 @divides
+mark 4 3 good @10
+> Hardly anybody uses this cipher today. But its idea lives on, in the signatures DSA and ECDSA.
+calc "its children: DSA and ECDSA" "good" @idea
+
+# signature_algorithms/0 table | Never sign without filling
+columns the message | the signature: m^27 mod 55
+cells 2 | 18
+cells 3 | 42
+cells 2 · 3 = 6 | 18 · 42 mod 55 = 41
+cells 6, signed by the owner | 41
+> Remember the small example with 55? Sara signs with her private key, 27. She has signed the message 2, and the message 3.
+row 1 @2#1
+row 2 @3
+> Now an attacker takes both signatures, and multiplies them. 18 times 42, modulo 55, is 41.
+cell 3 1 @multiplies
+cell 3 2 @41
+mark 3 2 bad @41+0.4
+> And what would Sara get for the message 6? Also 41! So he has a valid signature for a message that she has never seen.
+calc "and Sara herself?" "" @would
+cell 4 1 @message
+cell 4 2 @41
+mark 4 2 bad @41+0.4
+calc "a valid signature, without the key!" "bad" @valid
+> That's why nobody signs the pure number. First, the hash is mixed with random bytes and a fixed pattern. The modern way is called PSS.
+mark 1 2 bad @nobody
+mark 2 2 bad @pure
+calc "never like this" "bad" @pure
+calc "hash + random bytes + a pattern = PSS" "good" @mixed
+> With this filling, the trick with multiplying doesn't work any more. And encryption with RSA needs a filling, too.
+mark 3 2 "" @filling
+calc "encryption needs a filling, too" "good" @encryption
+
+# signature_algorithms/1 board | DSA: two numbers for one signature
+box k .14 .14 400 110 | a new random number | k {"kind":"warn"}
+box p .14 .47 400 110 | the private key {"kind":"bad"}
+box h .14 .8 400 110 | the hash of the message
+box r .56 .14 300 110 | r {"kind":"accent","hidden":true}
+box s .56 .6 300 110 | s {"kind":"accent","hidden":true}
+box v .9 .4 320 130 | check | with the public key {"kind":"good","hidden":true}
+> DSA comes from the family of Diffie-Hellman and ElGamal. It can sign, but it can't encrypt.
+light p @DSA
+note p "only for signing" "warn" @sign
+> A signature has two numbers, r and s. For every single signature, you need a new random number, called k.
+note p "" @two
+light k @random
+note k "new, every time!" "bad" @new
+> The first number, r, comes from k alone.
+note k "" @first
+show r @r
+arrow k r @alone
+> The second one, s, puts three things together: k, the private key, and the hash.
+show s @second
+arrow k s @k
+arrow p s @private
+arrow h s @hash
+> And whoever checks the signature needs only the public key. He never learns k, and never learns the private key.
+show v @checks
+arrow r v @public
+arrow s v @public+0.3
+light p @private
+
+# tls_record/0 network | Cut into records
+node a server .06 .5 | website
+node b laptop .94 .5 | your browser
+link a b
+> After the handshake, the real data come. TLS cuts them into pieces. These pieces are called records, and each one has at most 16 kilobytes.
+send a b "record 1" @cuts
+send a b "record 2" @records
+note a "at most 16 KB each" "" @16
+> Every record is encrypted, and at its end, it gets a tag. That's a check number that only the two of them can calculate.
+send a b "3f a9 …  + tag" {"kind":"good"} @encrypted
+note a "data + tag" "good" @tag
+> Your browser checks the tag first, before it reads anything.
+send a b "record 4 + tag" {"kind":"good"} @checks
+note b "the tag is right" "good" @first
+> And if somebody has changed only one bit on the way? Then the tag is wrong. The browser throws the record away, and closes the connection at once.
+send a b "record 5: 1 bit changed" {"kind":"bad"} @bit
+note b "wrong tag!" "bad" @wrong
+cut a b @closes
+> There's no second try. A normal mistake on the line is repaired by TCP. So a wrong tag can only mean: somebody is playing with your data.
+note a "no second try" "warn" @second
+note b "somebody was here" "bad" @playing
+
+# ssh_protocol/4 network | More than a terminal
+node a laptop .05 .5 | you
+node s server .6 .5 | SSH server
+node o database .96 .5 | an old system
+link a s | one SSH line
+link s o
+> One SSH line can carry many things at the same time. The first one is your terminal.
+send a s "ls -l" @terminal
+send s a "3 files" {"kind":"ack"} @terminal+1.5
+> With scp and sftp, you copy files through the same line.
+send a s "report.pdf" {"kind":"good"} @scp
+send a s "photos" {"kind":"good"} @copy
+note a "scp, sftp" "good" @files
+> And with a tunnel, you send the traffic of another program through it. Even if this program knows nothing about encryption!
+note a "a tunnel" "good" @tunnel
+send a s "old program" {"kind":"warn"} @traffic
+send s o "old program" {"kind":"warn"} @traffic+0.9
+note o "I can't encrypt" "warn" @nothing
+> On the Internet, everything is encrypted. Only the last little piece, inside the building, is open.
+light a s @Internet
+note s "from here: open" "warn" @last
+> You'll use this in the lab, to protect an old system that nobody can repair any more.
+note o "protected" "good" @protect
+
+# web_sessions/4 table | What helps against it
+columns the attack | the protection
+cells XSS: a foreign script | show users' text only as text
+cells CSRF: a foreign click | a secret number in every form
+cells CSRF, once more | the cookie: SameSite
+cells something important | ask once more
+> So what can a website do? Against XSS, it must show everything that comes from users only as text, and never as a part of the page.
+row 1 @XSS
+mark 1 2 good @text
+> Against CSRF, it puts a secret random number into every form. A foreign page doesn't know this number, so its request is thrown away.
+row 2 @CSRF
+mark 2 2 good @number
+calc "no number? thrown away" "bad" @thrown
+> Today, the word SameSite in the cookie stops most of these attacks as well. The browser then doesn't show the cookie, when the click comes from another page.
+row 3 @SameSite
+mark 3 2 good @doesn't
+calc "from another page: no cookie" "good" @another
+> And for really important things, the bank simply asks you once more: your password, or a code.
+row 4 @bank
+calc "“500 to Omar? Your code, please.”" "warn" @code
+
+# email_security/4 table | It works. So why does nobody use it?
+columns  | PGP for mail | a messenger
+cells the keys | both sides make them | come by themselves
+cells how long | keep them for years | new ones all the time
+cells the key is lost | old mails can't be read | you begin again
+cells still readable | subject, sender, time | who talks to whom
+> It works, and it's very safe. But only few people use it for their mail. Why?
+calc "safe, but too much work" "warn" @safe
+> Both sides need keys first. If your friend has none, you can't write him a secret mail.
+cell 1 1 @keys
+cell 1 2 @keys
+mark 1 2 bad @friend
+> And you must keep your key for years. Whoever loses it can't read his old mails any more.
+cell 2 1 @years
+cell 2 2 @years
+cell 3 1 @loses
+cell 3 2 @loses
+mark 3 2 bad @read
+> Also, the subject, the sender and the time usually stay readable.
+cell 4 1 @subject
+cell 4 2 @subject
+mark 4 2 warn @readable
+> Messengers do it better. They make the keys by themselves, and new ones all the time. You don't even notice it.
+cell 1 3 @Messengers
+mark 1 3 good @themselves
+cell 2 3 @new
+mark 2 3 good @new+0.4
+cell 3 3 @time
+cell 4 3 @notice
+
+# vpn_ike/3 network | From home into the office
+node a laptop .04 .5 | you, at home
+node i cloud .36 .5 | Internet
+node g firewall .68 .5 | the gate
+node l building .97 .18 | the library
+node n browser .36 1 | a video page
+link a i
+link i g
+link g l
+link i n
+> A VPN isn't only for two offices. You can use it alone, too. Your laptop is one end of the tunnel, and the gate of the university is the other one.
+light a @laptop
+light g @gate
+send a i "????" {"kind":"good"} @tunnel
+send i g "????" {"kind":"good"} @tunnel+0.8
+> You get an address from inside. So you can use the library, as if you were sitting there.
+note a "10.8.0.6: inside" "good" @address
+send g l "book?" @library
+send l g "book" {"kind":"ack"} @sitting
+> Now you have a choice. You may send everything through the tunnel, also your videos. Then the university carries it all.
+send a i "video" {"kind":"warn"} @videos
+send i g "video" {"kind":"warn"} @videos+0.8
+note g "everything" "warn" @carries
+> Or you send only the traffic for the university through it, and the rest takes the normal way. This is called a split tunnel.
+note g "only our own" "good" @only
+send a i "video" @rest
+send i n "video" @normal
+> Newer programs such as WireGuard do the same, with much less code. And less code means fewer mistakes.
+note a "WireGuard" "good" @WireGuard
+light a g @fewer

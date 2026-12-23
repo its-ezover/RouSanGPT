@@ -1,0 +1,152 @@
+{
+ "topic": "IPv6 addresses: write them short, know them by their beginning",
+ "video_title": "IPv6 addresses: write them short, know them by their beginning",
+ "aliases": [
+  "ipv6 short form",
+  "double colon",
+  "hextet",
+  "global unicast",
+  "link-local",
+  "unique local",
+  "fe80",
+  "ff02",
+  "eui-64",
+  "ipv6 prefix",
+  "anycast",
+  "ipv6 loopback",
+  "subnet id",
+  "difference between link-local and unique local",
+  "ipv6 enable"
+ ],
+ "chapter": 3,
+ "course": "Computer Networks Lab",
+ "map_id": "ipv6_kinds",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "Why so long?",
+   "slides": [
+    "IPV6_addresses.pptx#1",
+    "IPV6_addresses.pptx#2",
+    "IPV6_addresses.pptx#3",
+    "IPV6_addresses.pptx#4",
+    "IPV6_addresses.pptx#8"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "128 bits: eight groups with four hex digits",
+    "One hex digit is four bits"
+   ],
+   "narration": "IPv4 has about 4 billion addresses. That was too few for all phones, cars and lamps, and NAT breaks some programs. IPv6 has 128 bits. You write them in eight groups, with colons between them, and each group has four hex digits, so 16 bits. Big and small letters are the same. The header became simpler, too, so routers have less work. There is a field for the flow, so that a call can be treated better than a download. And there are new versions of the helpers: ICMPv6 and OSPFv3."
+  },
+  {
+   "title": "Two rules to write them short",
+   "slides": [
+    "IPV6_addresses.pptx#5",
+    "IPV6_addresses.pptx#6",
+    "IPV6_addresses.pptx#7"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Leave out zeros at the front of a group",
+    "One row of zero groups becomes ::, only once"
+   ],
+   "narration": "First rule: the zeros at the front of each group may go. 0DB8 becomes DB8, and 0000 becomes 0. But never the zeros at the end: 1000 stays 1000. Second rule: one row of groups that are only zeros becomes two colons. You may do that only once, or nobody could know how many zeros belong to which place. If there are two rows, choose the longer one.",
+   "code": [
+    "| 2001:0DB8:0001:1000:0000:0000:0ef0:bc00",
+    "| 2001:DB8:1:1000:0:0:ef0:bc00        rule 1",
+    "| 2001:DB8:1:1000::ef0:bc00           rule 2"
+   ]
+  },
+  {
+   "title": "Know them by the beginning",
+   "slides": [
+    "IPV6_addresses.pptx#9",
+    "IPV6_addresses.pptx#10",
+    "IPV6_addresses.pptx#11"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "2000::/3 global, fe80::/10 link-local",
+    "fc00::/7 unique local, ff00::/8 multicast"
+   ],
+   "narration": "The first digits tell you what an address may do. If it begins with 2 or 3, it is a global unicast address. The whole Internet can reach it. fe80 is link-local, and works only on this one cable. fc or fd is unique local: it works inside your company, also through your own routers, but never on the Internet. That is the difference between the two: a link-local address isn't routed at all, and a unique local one is routed inside your own site. ff is multicast, for a group. ff02::1 are all devices on the cable, and ff02::2 are all routers. ::1 is yourself, like 127.0.0.1, and :: alone means: no address yet. There is no broadcast in IPv6."
+  },
+  {
+   "title": "Link-local: small, but always there",
+   "slides": [
+    "IPV6_addresses.pptx#13",
+    "IPV6_addresses.pptx#14",
+    "IPV6_addresses.pptx#15"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Every IPv6 port must have one",
+    "The gateway of a PC, and the neighbour of a router"
+   ],
+   "narration": "Without a link-local address, IPv6 doesn't work at all. A port makes it as soon as it gets a global address, or when you write ipv6 enable. What is it for? A PC uses the link-local address of the router as its gateway, and the routers use theirs to talk about routes. It never stands in the routing table as a way, because the same fe80::1 may be on every cable. So when you ping such an address from a router, it asks: over which port? You can write it yourself, and that's a good idea, because fe80::1 is easier to remember than fe80::2E0:F9FF:FE12:3401.",
+   "code": [
+    "$ R1(config-if)# ipv6 address fe80::1 link-local",
+    "$ R1(config-if)# ipv6 enable"
+   ]
+  },
+  {
+   "title": "EUI-64: an address from the hardware",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Put FFFE into the middle, and turn one bit",
+    "00-1A-2B-3C-4D-5E becomes 021A:2BFF:FE3C:4D5E"
+   ],
+   "narration": "A MAC address has 48 bits, but the second half of an IPv6 address needs 64. So the device cuts the MAC address in the middle, and puts FFFE between the halves. Then it turns the seventh bit. In our example, 00 becomes 02. Now the address is 64 bits long. A Cisco router does that for its link-local addresses. A serial port has no MAC address, so it borrows the one of an Ethernet port. Windows often takes a random number, so nobody can follow you by your hardware."
+  },
+  {
+   "title": "Several devices, one address",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Unicast: one device. Multicast: a group",
+    "Anycast: the nearest one"
+   ],
+   "narration": "Unicast goes to exactly one port. Multicast goes to all members of a group. And anycast is new for many students: several servers in the world have the same address, and the routers bring you to the nearest one. The big DNS servers work like this. In IPv4, the first and the last address of a network were forbidden. In IPv6, you may use them for a device: an address of only zeros or only ones is allowed. So a /64 really has 18 quintillion addresses for devices."
+  },
+  {
+   "title": "Summary: IPv6 addresses",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Leave out zeros in front, and write :: only once.",
+    "2 or 3: global. fe80: this cable. fc, fd: your site. ff: a group.",
+    "Every port needs a link-local address, and it's the gateway for the PCs.",
+    "EUI-64: FFFE into the middle, and one bit turned."
+   ],
+   "narration": "Read the beginning, and you know how far the address gets."
+  }
+ ],
+ "pause_question": {
+  "question": "What is the difference between fe80::1 and fd00::1?",
+  "answer": "fe80::1 only works on its own cable, and no router passes it on. fd00::1 is unique local, so your own routers pass it on inside your site, but not to the Internet."
+ }
+}

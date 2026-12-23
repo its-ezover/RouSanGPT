@@ -33,7 +33,9 @@
   },
   {
    "title": "The line that you don't see",
-   "slides": [],
+   "slides": [
+    "ACL.pptx#16"
+   ],
    "picture": "none",
    "inputs": [],
    "calculator": "",
@@ -46,7 +48,10 @@
   },
   {
    "title": "Standard or extended?",
-   "slides": [],
+   "slides": [
+    "ACL.pptx#14",
+    "ACL.pptx#30"
+   ],
    "picture": "none",
    "inputs": [],
    "calculator": "",
@@ -76,7 +81,10 @@
   },
   {
    "title": "Where do you hang the list?",
-   "slides": [],
+   "slides": [
+    "ACL.pptx#37",
+    "ACL.pptx#38"
+   ],
    "picture": "none",
    "inputs": [],
    "calculator": "",
@@ -94,7 +102,9 @@
   },
   {
    "title": "In the lab, step by step",
-   "slides": [],
+   "slides": [
+    "ACL.pptx#17"
+   ],
    "picture": "none",
    "inputs": [],
    "calculator": "",

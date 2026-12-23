@@ -23,7 +23,12 @@
  "scenes": [
   {
    "title": "Which side is inside?",
-   "slides": [],
+   "slides": [
+    "NAT.pptx#1",
+    "NAT.pptx#2",
+    "NAT.pptx#3",
+    "NAT.pptx#4"
+   ],
    "picture": "none",
    "inputs": [],
    "calculator": "",
@@ -42,7 +47,9 @@
   },
   {
    "title": "Static NAT: one for one",
-   "slides": [],
+   "slides": [
+    "NAT.pptx#9"
+   ],
    "picture": "none",
    "inputs": [],
    "calculator": "",
@@ -58,7 +65,10 @@
   },
   {
    "title": "Dynamic NAT: a pool of addresses",
-   "slides": [],
+   "slides": [
+    "NAT.pptx#10",
+    "NAT.pptx#25"
+   ],
    "picture": "none",
    "inputs": [],
    "calculator": "",
@@ -76,7 +86,9 @@
   },
   {
    "title": "PAT: one address for everybody",
-   "slides": [],
+   "slides": [
+    "NAT.pptx#11"
+   ],
    "picture": "none",
    "inputs": [],
    "calculator": "",
@@ -92,7 +104,9 @@
   },
   {
    "title": "Look into the table",
-   "slides": [],
+   "slides": [
+    "NAT.pptx#31"
+   ],
    "picture": "none",
    "inputs": [],
    "calculator": "",

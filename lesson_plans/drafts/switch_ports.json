@@ -1,0 +1,141 @@
+{
+ "topic": "Switch ports: one step after the other, and the duplex trap",
+ "video_title": "Switch ports: one step after the other, and the duplex trap",
+ "aliases": [
+  "mac address table",
+  "full duplex",
+  "half duplex",
+  "duplex mismatch",
+  "auto negotiation",
+  "store and forward",
+  "how does a switch learn",
+  "hub or switch",
+  "burned-in address"
+ ],
+ "chapter": 1,
+ "course": "Computer Networks Lab",
+ "map_id": "switch_ports",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "The address in the hardware",
+   "slides": [
+    "Switch_Fundementals.pptx#1",
+    "Switch_Fundementals.pptx#2",
+    "Switch_Fundementals.pptx#3",
+    "Switch_Fundementals.pptx#4",
+    "Switch_Fundementals.pptx#5"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "48 bits, written as 12 hex digits",
+    "First half: the maker. Second half: the device"
+   ],
+   "narration": "Every network card has a MAC address with 48 bits. You write it with 12 hex digits. It is burned into the card, and when the computer starts, it is copied into the memory. The first half says which company has made the card, and the second half is the number of this one card. So it is unique, but it says nothing about the place where the card is. It is like a serial number, not like a postal address. That is why the Internet needs IP addresses as well. When a frame arrives, the card compares the destination with its own address. If it doesn't match, the frame is thrown away."
+  },
+  {
+   "title": "The switch asks two questions",
+   "slides": [
+    "Switch_Fundementals.pptx#9",
+    "Switch_Fundementals.pptx#10",
+    "Switch_Fundementals.pptx#11",
+    "Switch_Fundementals.pptx#12",
+    "Switch_Fundementals.pptx#13"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Source: who is at this port? Learn it",
+    "Destination: where must it go? One port, or all"
+   ],
+   "narration": "For each frame, the switch looks into its table two times. First, it looks at the source address. If it doesn't know this address, it writes it down with the port. If it knows it already, it starts the timer of this line again. Lines that nobody uses disappear after five minutes. Second, it looks at the destination address. If it is in the table, the frame goes out of this one port only. If not, the frame goes out of all ports, except the one where it came in. That is called flooding.",
+   "code": [
+    "$ Switch# show mac address-table",
+    "| Vlan    Mac Address       Type        Ports",
+    "|    1    0000.0000.1111    DYNAMIC     Fa0/1",
+    "|    1    0000.0000.3333    DYNAMIC     Fa0/6"
+   ]
+  },
+  {
+   "title": "No more collisions",
+   "slides": [
+    "Switch_Fundementals.pptx#14"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "A hub repeats every bit on all ports",
+    "A switch keeps the frame and sends it when the port is free"
+   ],
+   "narration": "What happens if two PCs send to the same server at the same moment? With a hub, both signals run into each other. That is a collision, and both have to send again. A switch takes the first frame completely into its memory, and the second one, too. Then it sends them out of the port, one after the other. This is called store and forward. So every port is its own collision domain. A switch costs more than a hub, but each port has its full speed for itself."
+  },
+  {
+   "title": "Half or full duplex",
+   "slides": [
+    "Switch_Fundementals.pptx#15",
+    "Switch_Fundementals.pptx#16"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Half: talk or listen. Full: both at once",
+    "1000 Mbps is always full duplex"
+   ],
+   "narration": "With half duplex, a port can send or receive, but not both at once, like a radio of the police. It must listen for collisions. That is CSMA/CD, and you need it with a hub. With full duplex, both sides send and receive at the same time. There are no collisions any more, so nobody listens for them. A Cisco port knows three settings: auto, full and half. Auto is the normal one for 10/100 and gigabit ports. Both sides tell each other what they can do, and take the best. At 1000 megabits per second, a port only works in full duplex. If a hub is connected to the switch, that port must be half duplex.",
+   "code": [
+    "$ Switch(config)# interface fa0/1",
+    "$ Switch(config-if)# duplex auto",
+    "$ Switch(config-if)# speed auto"
+   ]
+  },
+  {
+   "title": "The duplex trap",
+   "slides": [
+    "Switch_Fundementals.pptx#17"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "One side full, the other side half: many collisions",
+    "If auto finds nobody, it takes half duplex"
+   ],
+   "narration": "Here is a mistake that is hard to find. On one side, somebody has written full duplex by hand, and the other side is on auto. The auto side gets no answer to its question, and then the rule says: take half duplex. Now the full side sends whenever it wants. The half side sees that as a collision, stops, and tries again. Ping still works, but every big file is terribly slow, and the counter of the collisions goes up and up. So set both sides to auto, or both sides to the same value.",
+   "code": [
+    "$ Switch# show interfaces fa0/1",
+    "| Half-duplex, 100Mb/s",
+    "|   1843 collisions, 27 interface resets"
+   ]
+  },
+  {
+   "title": "Summary: switch ports",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The switch learns from the source, and decides with the destination.",
+    "An unknown destination goes out of all other ports.",
+    "Full duplex has no collisions, and 1000 Mbps is always full duplex.",
+    "Full on one side and half on the other one: slow, with many collisions."
+   ],
+   "narration": "Learn from the source, send to the destination, and never mix half and full."
+  }
+ ],
+ "pause_question": {
+  "question": "A frame arrives, and its source address already stands in the table. What does the switch do with this line?",
+  "answer": "It starts the timer of the line again, so the line doesn't disappear. Then it looks at the destination."
+ }
+}

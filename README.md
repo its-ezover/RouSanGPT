@@ -2,13 +2,13 @@
 
 <p align="center"><img src="web/logo.png" alt="RouSanGPT logo" width="160"></p>
 
-<p align="center"><b>An AI teaching assistant for Computer Networks, Cryptography and Network Security,<br>
+<p align="center"><b>An AI teaching assistant for Computer Networks and Cryptography, with their labs,<br>
 built on your own course slides.</b></p>
 
 Course project for **NES 312 Computer Networks** (Instructor: Dr. Rousan).
 Author: AbdulAzez Sawalma
 
-<p align="center"><img src="docs/pictures/lesson.jpg" alt="Four lessons in four looks: Go-Back-N, TLS, NAT and RSA" width="820"></p>
+<p align="center"><img src="docs/pictures/lesson.jpg" alt="Four lessons in four looks: Go-Back-N, TCP, NAT and RSA" width="820"></p>
 
 ---
 
@@ -36,11 +36,10 @@ More to read: [how to add a whole course](docs/add-a-course.md), [how to add les
 
 ## What is RouSanGPT?
 
-RouSanGPT is a tutor that a student installs on their own computer. It knows three
-courses before you add a single file: **Computer Networks**, **Cryptography** and **Network
-Security**. Their three labs are courses of their own: the **Computer Networks Lab**, the
-**Information Security Lab** and the **Network Security Lab**. It has a written lesson,
-pictures and questions for 246 topics, and 69 of them are practical. You give it your course files
+RouSanGPT is a tutor that a student installs on their own computer. It knows two
+courses before you add a single file: **Computer Networks** and **Cryptography**. Their two
+labs are courses of their own: the **Computer Networks Lab** and the **Information Security
+Lab**. It has a written lesson, pictures and questions for 223 topics, and 69 of them are practical. You give it your course files
 (slides, textbooks, homework), and then you ask it anything, in **English or Arabic**, by typing or speaking.
 
 A general chatbot guesses numbers and invents diagrams. RouSanGPT does not:
@@ -61,19 +60,19 @@ runs on **Windows**, **Linux** and **Android**.
 
 | | |
 |---|---|
-| **Course guide** | All 246 topics of the three courses and the three labs, in the order of the chapters: a clear explanation, moving pictures, the slides it belongs to, the common mistake, a question at the end. It tells you what to read first, remembers what you know, and brings a topic back after a few days, so you don't forget it. |
-| **An animated lesson for every topic** | 246 animated lessons, 16 hours in all. 172 of them bring a natural voice with them. The others (most of the networks course and of its lab) get Microsoft's online voice when you open them for the first time; that takes a moment, once. Most of them take two to six minutes. They follow the chapters and their slides, idea by idea, with 1,411 animations. They start at once, everything moves on the exact word, worked examples are written out line by line, and each lesson asks you a question. *Full screen* shows only the lesson. You can save one as an MP4. |
+| **Course guide** | All 223 topics of the two courses and their two labs, in the order of the chapters: a clear explanation, moving pictures, the slides it belongs to, the common mistake, a question at the end. It tells you what to read first, remembers what you know, and brings a topic back after a few days, so you don't forget it. |
+| **An animated lesson for every topic** | 223 animated lessons, 15 hours in all. 132 of them bring a natural voice with them. The others (most of the networks course and of its lab) get Microsoft's online voice when you open them for the first time; that takes a moment, once. Most of them take two to six minutes. They follow the chapters and their slides, idea by idea, with 1,286 animations. They start at once, everything moves on the exact word, worked examples are written out line by line, and each lesson asks you a question. *Full screen* shows only the lesson. You can save one as an MP4. |
 | **A whole chapter as one lesson** | "Make a video about chapter 3", or "about the whole networks lab", or the button in the course guide: all topics in detail, one after the other (from 4 minutes to an hour and a half, a whole lab one to two hours). Stop whenever you like, and go on there the next day. |
-| **Three labs, each one a whole course** | Every topic of the official course lists, and more, with what to type and what you should see. **Computer Networks Lab** (NES 413): Packet Tracer from the first router to BGP and NAT, VLANs, spanning tree and access lists, Wireshark, GNS3 with MikroTik, and real routers. **Information Security Lab** (NES 455): how to write a report, Linux and permissions, encryption modes, keys that nobody can guess, the stack and its protections, buffer overflow, race conditions, SQL injection, XSS, CSRF. **Network Security Lab** (NES 456): firewall, Snort, your own certificate authority, ARP, TCP and DNS attacks and how to stop them, DNSSEC, Wi-Fi security, 802.1X, a VPN with pfSense, a security policy. The crypto course has OpenSSL, CrypTool, GPG and Python. |
+| **Two labs, each one a whole course** | Every topic of the official course lists, and more, with what to type and what you should see. **Computer Networks Lab** (NES 413): 45 topics. Cables, Packet Tracer from the first router to OSPF, BGP, DHCP, FTP and NAT, IPv6, VLANs and trunks, spanning tree and access lists, Wireshark, GNS3 with MikroTik, and real routers. It was compared with the official lab manuals and slides. **Information Security Lab** (NES 455): how to write a report, Linux and permissions, encryption modes, keys that nobody can guess, the stack and its protections, buffer overflow, race conditions, SQL injection, XSS, CSRF. The crypto course has OpenSSL, CrypTool, GPG and Python. |
 | **Your slides, next to every topic** | Add your professor's slides under *Materials*. Every page of the course guide then shows the slides that talk about the same thing, and "Explain it" asks the tutor about them. The tutor searches them for every question. |
 | **New slides? The course grows** | Your professor has a new edition? Add it under *Materials* as always. The app compares it with the lessons by itself and says what it found: "the lessons know 50 slides, 2 are new". Press *Add to the course*, and the AI writes a lesson for the new slides, with animations. It stands in the right chapter of the course guide, marked "from your slides". Nothing on a slide gets lost: what the AI leaves out two times stands there word by word. The lessons of the app never change, and you can delete the new one again. |
 | **A lesson that doesn't exist yet** | "Make a lesson about QUIC": when a topic is not in the guide, the AI writes a new lesson from its knowledge and your files. The app checks it, animates it and speaks it, and keeps it under *Your own lessons*. |
 | **A chapter, slide by slide** | Write "explain chapter 6". The tutor shows one of your slides, explains it completely (the idea, an example with the slide's own numbers, what the phrases mean, what to know for the exam, a small question), and asks if you want the next one. Then the app compares the explanation with the slide: every number, name and term, also the ones that the AI has read inside the pictures. What is missing comes under "Also on this slide". You can ask something in between, go back, jump to a slide, or go on another day. Without your slides, it goes through the course guide in the same way. |
-| **Past exams** | Add old exams under *Materials*, or write a question in the chat ("this came in the midterm 2023: ..."). Your slides then show what they asked, highlighted, and how often. "What is important for the exam?" gives you a list. |
+| **Past exams** | Add old exams under *Materials*, or write a question in the chat ("this came in the midterm 2023: ..."). Your slides then show what they asked, highlighted, and how often. The app already knows which topics three old exams of the university asked about (two of the networks lab, one of the networks course). It has only the topics, not the questions. "What is important for the exam?" gives you a list. |
 | **Mark it and ask** | Mark any words in an answer or in the course guide, and a small bar appears: *Explain*, *Simpler*, *Example*, *More*, or *Ask…* for your own question. The tutor answers about exactly these words. |
 | **Answers that teach** | The answer comes first, then one example from start to end. The picture or animation stands next to the step it shows, and plays inside the chat, also when the tutor makes a new one with your numbers. Choose your level: *New to this*, *Normal* or *Exam review*. |
 | **Practice** | Questions with new numbers every time. A wrong choice is a mistake that students really make, and the app says which one you made. One round for a topic, a chapter, or the whole course. For *Exam practice* you pick the course and the chapters. |
-| **Try it yourself** | 18 small labs. Networks: lose a packet in Go-Back-N, drive TCP's congestion window, find where a packet waits, cut a network into subnets, plan the addresses for three offices, find routes, watch a switch learn, follow a packet through NAT, configure two Cisco routers on a real command line, find a password in a Wireshark capture. Security: break a cipher, build RSA keys, see a picture through ECB, set the rights of a file, fill a stack until the canary dies, win a race, send a name that is a command, build a firewall. Each has 3 missions. |
+| **Try it yourself** | 17 small labs. Networks: lose a packet in Go-Back-N, drive TCP's congestion window, find where a packet waits, cut a network into subnets, plan the addresses for three offices, find routes, watch a switch learn, follow a packet through NAT, configure two Cisco routers on a real command line, find a password in a Wireshark capture. Security: break a cipher, build RSA keys, see a picture through ECB, set the rights of a file, fill a stack until the canary dies, win a race, send a name that is a command. Each has 3 missions. |
 | **Exact calculators** | Subnetting (CIDR), transmission and propagation delay, bandwidth-delay product, CRC, Internet checksum, Dijkstra, a safe calculator. |
 | **Cryptography solvers** | Euclid and extended Euclid, modular inverse and powers, Euler's totient, Miller-Rabin, CRT, primitive roots, discrete logs, GF(p) and GF(2^n) polynomials (AES), and the classical ciphers. Each one shows its working the way the slides do. |
 | **Pictures on request** | "Draw the TCP three-way handshake": message sequences, network layouts, flowcharts, packet headers, and 40 figures from the lectures, with your own numbers. |
@@ -364,7 +363,7 @@ Everything runs on your computer. The server only listens on `127.0.0.1`.
 ### One question, step by step
 1. **The page** sends your message to `POST /api/chat`. The server works on it in the
    background, and the page shows the answer while it is being written.
-2. **The topic** (`topic_pack.py`): the app finds which of the 246 topics the question is
+2. **The topic** (`topic_pack.py`): the app finds which of the 223 topics the question is
    about, also from everyday words ("why three messages?"). The tutor gets the course's own
    lesson about it, with the calculators' numbers and the pictures that are ready.
 3. **Your materials** (`knowledge.py`): the best pieces of your slides, books and homework.
@@ -519,13 +518,13 @@ voice are free services.
 | `launcher.py`, `server.py`, `chat.py` | the desktop app, the web server, the terminal app |
 | `agent.py` | the tutor: one conversation with Gemini, Groq, Ollama or LM Studio, its tools and checks |
 | `tutor_rules.py`, `topic_pack.py` | how the tutor writes; the course's lesson and pictures for a question |
-| `course_map.json`, `course_map.py` | the 246 topics and their names |
+| `course_map.json`, `course_map.py` | the 223 topics and their names |
 | `lesson_plans/` | the written lessons, `films/` (animations), `live/` (three lessons with a file of their own, and the voice of all lessons), `more/` (what Packo says about a section without an animation), `questions/` |
 | `course_guide.py`, `needs.py`, `guide_films.py`, `progress.py` | the pages of the course guide, what to read before a topic, its animations, what the student knows |
 | `detail_check.py` | is everything in it? Compares slides with an explanation, or with the lessons of a course |
 | `courses.py`, `add_course.py`, `courses/` | courses that students add: reading them, checking them, and an example |
 | `marked.py`, `stickers.py` | questions about marked words; which sticker fits a message |
-| `slide_tour.py`, `your_slides.py`, `past_exams.py` | a chapter slide by slide in the chat; the student's own slides next to a topic of the guide; what past exams asked, and the highlight |
+| `slide_tour.py`, `your_slides.py`, `past_exams.py` | a chapter slide by slide in the chat; the student's own slides next to a topic of the guide; what past exams asked, how often, and the highlight |
 | `native_animations.py` | the animations that the tutor makes in an answer |
 | `practice.py`, `practice_networks.py`, `practice_crypto.py` | practice questions and typical mistakes |
 | `short_lessons.py`, `lesson_player.py`, `lesson_video.py` | the lessons: putting them together; reading, checking and recording them; saving one as MP4 |
@@ -561,7 +560,7 @@ where needed.
 |---|---|
 | `tests/check_pictures.py` | draws every animation and every lesson in a real browser, in a light and a dark look: no text cut off, too small or covered, nothing that stands still for long |
 | `node tests/test_packo.js` | the mascot: every pose in every look, gestures on the right word, his own life while he waits |
-| `tests/test_guide.py`, `node tests/test_labs.js` | the course guide, all 246 lessons and their voice, the worked examples, 117 kinds of number questions (50 of each), progress, the numbers behind the labs, the routers, and 44 display filters that must find the same packets as the real Wireshark |
+| `tests/test_guide.py`, `node tests/test_labs.js` | the course guide, all 223 lessons and their voice, the worked examples, 117 kinds of number questions (50 of each), progress, the numbers behind the labs, the routers, and 44 display filters that must find the same packets as the real Wireshark |
 | `tests/test_lesson_sound.py` | the voice of a lesson without a recording: made once, kept, stopped, and no internet |
 | `tests/test_chapters.py`, `test_own_lessons.py` | which chapter a request means, whole chapters without a gap in the voice; lessons made by the AI, also when it answers badly |
 | `tests/test_new_slides.py` | a new edition of the slides, and odd files: handouts, scans, copies, damaged and locked files, no AI, Stop |
@@ -601,11 +600,13 @@ python tests/check_pictures.py
 - Course materials are copyrighted and are not in this repository.
 
 ## Known limitations
-- **74 lessons bring no voice with them** (58 of the networks course, 16 of the networks lab). The app lets
+- **91 lessons bring no voice with them** (58 of the networks course, 33 of the networks lab). The app lets
   Microsoft's online voice read them when you open them, and keeps the sound. That needs the internet once, and a
   whole chapter needs some minutes. Without the internet they play with animations and text.
-- The crypto and the networks course were compared with all their slides, text and pictures. For Network
-  Security and the three labs, there were no slides, only the official topic lists.
+- The crypto and the networks course were compared with all their slides, text and pictures, and the networks lab
+  with its manuals and slides (the sheet of lab 7 was missing). For the Information Security Lab there was only the official topic list.
+- **Network Security and its lab are not part of the app at the moment.** Their 40 lessons wait in the folder `later/`, which is
+  not installed. `later/README.md` says how to bring them back.
 - A lesson that the AI makes about something new is not checked by a person. Compare it with
   your book.
 - **New slides** are compared by their words. A slide that is only a picture is counted, but the app can't say if it is new.

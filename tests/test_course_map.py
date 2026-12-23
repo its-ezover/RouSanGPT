@@ -37,25 +37,27 @@ topics = data["topics"]
 ids = [t["id"] for t in topics]
 HANDS_ON = course_map.HANDS_ON                                      # the practical part has no slides
 check("map: every topic has an id, title, chapter and section, and sources if it is from the slides",
-      all(t["id"] and t["title"] and t["chapter"] and "section" in t and (t["sources"] or t["chapter"] >= HANDS_ON or t["id"] in ("authenticated_encryption", "access_control") or t["course"] == "security" or t["course"] in course_map.LABS) for t in topics))
+      all(t["id"] and t["title"] and t["chapter"] and "section" in t and (t["sources"] or t["chapter"] >= HANDS_ON or t["id"] in ("authenticated_encryption", "access_control") or t["course"] in course_map.LABS) for t in topics))
 check("map: ids are unique", len(ids) == len(set(ids)))
-check("map: the chapters of the three courses, and the crypto tools",
+check("map: the chapters of the two courses, and the crypto tools",
       {t["chapter"] for t in topics if t["course"] == "networks"} == {*range(1, 7)} and
-      {t["chapter"] for t in topics if t["course"] == "crypto"} == {*range(1, 10), 11, 12, 13, HANDS_ON} and
-      {t["chapter"] for t in topics if t["course"] == "security"} == {1, 10, 13, 15, 16, 17, 19, 20, 21})
+      {t["chapter"] for t in topics if t["course"] == "crypto"} == {*range(1, 10), 11, 12, 13, HANDS_ON})
 check("map: every lab is a course of its own, with chapters from 1 on",
-      {lab: sorted({t["chapter"] for t in topics if t["course"] == lab}) for lab in course_map.LABS} == {"netlab": [1, 2, 3, 4, 5], "infolab": [1, 2, 3, 4], "seclab": [1, 2, 3, 4]})
+      {lab: sorted({t["chapter"] for t in topics if t["course"] == lab}) for lab in course_map.LABS} == {"netlab": [1, 2, 3, 4, 5], "infolab": [1, 2, 3, 4]})
 WEEKS = {"netlab": ["packet_tracer_simulation", "packet_tracer_static", "packet_tracer_dynamic", "packet_tracer_bgp", "packet_tracer_dhcp_ftp", "packet_tracer_nat", "packet_tracer_ipv6", "wireshark_web", "wireshark_tcp", "wireshark_udp", "wireshark_lan",
+                    "network_cables", "router_inside", "routing_table", "dhcp_details", "ftp_rights", "nat_lab", "ipv6_ospf", "trunk_rules", "acl_standard",
                     "real_routers", "packet_tracer_vlans", "packet_tracer_intervlan", "packet_tracer_faults"],
-         "infolab": ["openssl_modes", "hash_collisions", "rsa_lab", "setuid_programs", "linux_permissions", "buffer_overflow", "race_conditions", "sql_injection", "xss_lab", "shellshock"],
-         "seclab": ["firewall_iptables", "snort_ids", "pki_lab", "sniffing_spoofing", "spoofing_arp_dns", "icmp_redirect", "tcp_attacks", "dns_attack", "dnssec", "log4shell", "port_scanning"]}
-check("map: everything from the official syllabi of the labs (NES 413, 455, 456) is in", all(course_map.by_id(t)["course"] == lab for lab, names in WEEKS.items() for t in names))
+         "infolab": ["openssl_modes", "hash_collisions", "rsa_lab", "setuid_programs", "linux_permissions", "buffer_overflow", "race_conditions", "sql_injection", "xss_lab", "shellshock"]}
+check("map: everything from the official syllabi of the labs (NES 413, 455) is in", all(course_map.by_id(t)["course"] == lab for lab, names in WEEKS.items() for t in names))
 check("map: where to read about a topic", course_map.place(course_map.by_id("packet_tracer_bgp")) == "Week 3 of the Computer Networks Lab" and course_map.place(course_map.by_id("lab_setup")) == "Information Security Lab"
       and course_map.place(course_map.by_id("nat")) == "Textbook section 4.3")
 check("map: a practical part is never called \"Chapter 40\"", all(("Chapter" in course_map.chapter_name(t)) == (t["chapter"] < course_map.HANDS_ON) for t in topics))
-check("map: a chapter that is named gets the right course", course_map.chapter_asked("explain chapter 17") == ("security", 17) and course_map.chapter_asked("chapter 1 of network security") == ("security", 1) and
+check("map: a chapter that is named gets the right course", course_map.chapter_asked("explain chapter 17") is None and course_map.chapter_asked("chapter 1 of network security") == "ask" and
       course_map.chapter_asked("crypto chapter 6") == ("crypto", 6) and course_map.chapter_asked("chapter 4") == "ask" and course_map.chapter_asked("networks chapter 4") == ("networks", 4) and
       course_map.chapter_asked("chapter 2 of the networks lab") == ("netlab", 2) and course_map.chapter_asked("chapter 3 of the information security lab") == ("infolab", 3))
+parked = json.loads((ROOT / "later" / "course_map.json").read_text(encoding="utf-8"))["topics"]
+check("map: Network Security and its lab wait in later/, and nothing of them is left in the app", {t["course"] for t in parked} == {"security", "seclab"} and not {t["id"] for t in parked} & set(ids)
+      and not any((ROOT / "lesson_plans" / "drafts" / f"{t['id']}.json").exists() for t in parked) and all((ROOT / "later" / "lesson_plans" / "drafts" / f"{t['id']}.json").exists() for t in parked))
 check("map: the five reviewed plans are in it", {"web_caching", "ip_subnetting", "dns", "tcp_3_way_handshake",
                                                  "rsa"} <= set(ids))
 check("map: sections the slides skip cite the textbook pages (DNS: Kurose 7th ed.)",
@@ -122,7 +124,7 @@ plans4 = [L.LessonPlan(topic=f"t{k}", scenes=[L.PlanScene(title="a", narration="
 check("c) a long chapter is cut into parts of whole topics", [len(p) for p in R.parts_of(plans4)] == [2, 2])
 r = R.route("explain quantum entanglement", "explain quantum entanglement")
 check("f) not in the course: no video, a clear message", "not in the course material" in r.get("message", ""))
-check("f) Diffie-Hellman belongs to Network Security now", "plan" in R.route("Diffie-Hellman key exchange", ""))
+check("f) a topic of the parked course Network Security gets the same clear message", "not in the course material" in R.route("Diffie-Hellman key exchange", "").get("message", ""))
 key = L.remember(R.route("RSA", "RSA with p=7, q=13, e=5")["plan"])
 check("remember: a plan made for one request is found again by its key", L.made(key) is not None and
       L.made(key).reviewed and "91" in " ".join(s.narration for s in L.made(key).scenes))

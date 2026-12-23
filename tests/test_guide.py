@@ -38,7 +38,7 @@ with contextlib.redirect_stdout(io.StringIO()):
     overview = course_guide.overview()
     pages = {t["id"]: course_guide.page(t["id"]) for t in course_guide.topics()}
 hidden = [t["id"] for t in course_map.topics() if plan_router.exercise(t)]
-check("guide: the three courses and the three labs, all chapters in order", [c["course"] for c in overview["courses"]] == ["networks", "netlab", "crypto", "security", "infolab", "seclab"]
+check("guide: the two courses and their two labs, all chapters in order", [c["course"] for c in overview["courses"]] == ["networks", "netlab", "crypto", "infolab"]
       and all([x["chapter"] for x in c["chapters"]] == sorted(x["chapter"] for x in c["chapters"]) for c in overview["courses"]))
 check(f"guide: {len(pages)} topics can be read", len(pages) >= 130 and all(p and p["sections"] and all(s["text"] for s in p["sections"]) for p in pages.values()))
 check("guide: the course's own exercises stay hidden", len(hidden) == 8 and not set(hidden) & set(pages) and all(course_guide.page(t) is None for t in hidden), hidden)

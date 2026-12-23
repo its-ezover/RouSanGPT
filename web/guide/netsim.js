@@ -177,10 +177,6 @@ function packetFilter(text, packets) {
   try { const test = either(); if (k < words.length) fail('"' + words[k] + '" does not fit here'); return { ok: true, test: test }; } catch (e) { return { ok: false, why: e.message, test: function () { return false; } }; }
 }
 
-// ---------- the rules of a firewall: the first one that fits decides ----------
-const FW_PACKETS = [["The answer of a web server", "from port 443", "ESTABLISHED", true, { src: "web", sport: 443, dport: 51234, state: "ESTABLISHED" }], ["A stranger, sending from port 443", "to port 51234", "NEW", false, { src: "out", sport: 443, dport: 51234, state: "NEW" }], ["SSH from the lab network", "to port 22", "NEW", true, { src: "lab", sport: 40022, dport: 22, state: "NEW" }], ["SSH from the Internet", "to port 22", "NEW", false, { src: "out", sport: 40100, dport: 22, state: "NEW" }], ["A program, talking to its own computer", "over lo", "NEW", true, { src: "lo", sport: 5000, dport: 631, state: "NEW" }]];
-const FW_RULES = { state: ["-m conntrack --ctstate ESTABLISHED,RELATED", "ACCEPT", function (p) { return p.state === "ESTABLISHED"; }], port: ["-p tcp --sport 443", "ACCEPT", function (p) { return p.sport === 443; }], lo: ["-i lo", "ACCEPT", function (p) { return p.src === "lo"; }], ssh: ["-p tcp -s 192.168.1.0/24 --dport 22", "ACCEPT", function (p) { return p.src === "lab" && p.dport === 22; }], all: ["(every packet)", "DROP", function () { return true; }] };
-function wallDecides(rules, packet) { for (let k = 0; k < rules.length; k++) if (rules[k].on && FW_RULES[rules[k].id][2](packet)) return { rule: k, act: FW_RULES[rules[k].id][1] }; return { rule: -1, act: "ACCEPT" }; }
 
 // ---------- you are the switch ----------
 // Four PCs at four ports. The switch learns who sends, and then it must decide: one port, or all others
@@ -225,4 +221,4 @@ function makePlan(needs, prefix) {
   return { nets: nets, used: at, inside: at <= 256, good: at <= 256 && nets.every(function (n) { return n.fits; }), best: at <= 256 && nets.every(function (n) { return n.best; }) };
 }
 
-if (typeof module !== "undefined") module.exports = { IP4: IP4, NetSim: NetSim, packetFilter: packetFilter, FW_PACKETS: FW_PACKETS, FW_RULES: FW_RULES, wallDecides: wallDecides, SwitchSim: SwitchSim, NatBox: NatBox, makePlan: makePlan, bestPrefix: bestPrefix };
+if (typeof module !== "undefined") module.exports = { IP4: IP4, NetSim: NetSim, packetFilter: packetFilter, SwitchSim: SwitchSim, NatBox: NatBox, makePlan: makePlan, bestPrefix: bestPrefix };

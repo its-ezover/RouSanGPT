@@ -1,0 +1,373 @@
+# network_cables
+? In a cable, pin 1 goes to pin 3, and pin 2 goes to pin 6. What is it?
++ a crossover cable | Two pairs have changed their places.
+- a straight-through cable | There, pin 1 goes to pin 1.
+- a rollover cable | There, pin 1 goes to pin 8.
+- a broken cable | It's right for two devices of the same kind.
+? You plug a PC directly into the port of a router. Which cable does the lab want?
++ crossover | Both send on pins 1 and 2, so the cable must cross.
+- straight-through | That is right for a PC and a switch.
+- rollover | That one only goes into the console port.
+- serial | That is for two routers.
+? What travels over the rollover cable?
++ only what you type, and the answers of the router | It goes into the console port. It isn't part of the network.
+- the packets between two PCs | They never use the console port.
+- the routing updates | They go over the network ports.
+- the clock for the other router | That is the serial cable.
+? Two routers are connected with a serial cable. Who sets the clock rate?
++ the DCE side | It gives the clock, and the DTE side follows.
+- the DTE side | It follows the clock.
+- both sides, with the same number | Only one side gives the clock.
+- nobody, it's always 9600 | That is the speed of the console in your terminal program.
+
+# switch_ports
+? Which address does a switch use to learn?
++ the source address of the frame | It says who sits at this port.
+- the destination address | That decides where the frame goes.
+- the source IP address | A switch doesn't look at IP addresses.
+- its own address | It learns about the others.
+? The destination isn't in the table. Where does the frame go?
++ out of all ports, except the one where it came in | That is flooding. The answer will teach the switch.
+- it is thrown away | Then the first frame could never arrive.
+- to the router | A switch doesn't know routers.
+- out of port 1 | No port is special.
+? One side is set to full duplex by hand, and the other side is on auto. What does the auto side take?
++ half duplex | It gets no answer, and then the rule says half.
+- full duplex | It would need an answer for that.
+- the port goes off | It works, but badly.
+- 1000 Mbps | The speed is something else.
+? Ping works, but copying a file is terribly slow, and the collisions on one port count up. What do you check first?
++ the duplex setting on both sides | Half and full together do exactly that.
+- the default gateway | Then ping to other networks would fail completely.
+- the DNS server | It has nothing to do with collisions.
+- the routing table | A switch has none.
+
+# lab_ip_addresses
+? What is the broadcast address of 192.168.32.15/23?
++ 192.168.33.255 | 9 host bits are 1, and one of them stands in the third number.
+- 192.168.32.255 | That would be right for a /24.
+- 192.168.255.255 | That would be a /16.
+- 192.168.33.254 | That is the last host.
+? Which of these addresses is public?
++ 172.32.1.1 | The private block ends at 172.31.255.255.
+- 172.20.1.1 | It stands between 172.16 and 172.31.
+- 10.200.0.1 | Everything with 10 is private.
+- 192.168.77.1 | The whole block 192.168 is private.
+? A PC shows 169.254.8.8. What does that tell you?
++ no DHCP server has answered | The PC has made this address itself.
+- it has a public address | Link-local addresses never leave the cable.
+- it is the DHCP server | A server has an address that you wrote by hand.
+- the cable is broken | Maybe, but the address only says that no answer came.
+? How many devices fit into a /25?
++ 126 | 7 host bits make 128, minus the network and the broadcast.
+- 128 | Two addresses are not for devices.
+- 254 | That is a /24.
+- 62 | That is a /26.
+
+# router_inside
+? Where is the routing table stored?
++ in the RAM | It is built again after every start.
+- in the NVRAM | There is only the startup configuration.
+- in the flash | There is the IOS.
+- in the ROM | There is only the start program.
+? You want an empty router, but the old configuration is already saved. What do you type?
++ erase startup-config, then reload | First delete the saved one, then start again.
+- only reload | Then the saved configuration comes back.
+- copy running-config startup-config | That saves the old one once more.
+- no startup-config | This command doesn't exist.
+? enable password is "one", and enable secret is "two". Which one opens the privileged mode?
++ two | If both are there, only the secret counts.
+- one | The readable one is ignored.
+- both | Only one of them counts.
+- none, they block each other | The router simply takes the secret.
+? The router has no IP address yet. How do you get in?
++ over the console port | It needs no network at all.
+- with Telnet over the vty lines | For that, the network must work already.
+- with a ping | Ping only asks if somebody is there.
+- through the S0/0/0 port | It is for packets, not for you.
+
+# routing_table
+? OSPF and a static route both know a way to the same network. Which one stands in the table?
++ the static route | 1 is smaller than 110.
+- the OSPF route | 110 is more than 1.
+- both | Only the source with the smallest distance gets in.
+- the one that came first | The time doesn't matter.
+? A port has the address 10.1.1.1/24 and is up. Which lines appear by themselves?
++ C 10.1.1.0/24 and L 10.1.1.1/32 | The network, and the port itself.
+- only C 10.1.1.0/24 | Since IOS 15, the L line is shown, too.
+- S 10.1.1.0/24 | S is only for routes that you write.
+- none, you need a network command | Only routing protocols need that.
+? The table has 10.0.0.0/8, 10.1.0.0/16 and 0.0.0.0/0. Where does a packet for 10.1.2.3 go?
++ to 10.1.0.0/16 | It has the most equal bits.
+- to 10.0.0.0/8 | It fits, but only with 8 bits.
+- to the default route | It's only for packets that fit nowhere else.
+- to all three | A packet goes only one way.
+? What changes when a packet passes a router?
++ the MAC addresses | Every cable gets a new frame.
+- the IP addresses | Without NAT, they stay the same.
+- the port numbers | The router doesn't touch them.
+- nothing | The frame is new, and the TTL is one smaller.
+
+# static_route_kinds
+? There are seven networks in the picture. Your router has three of them at its own ports. How many static routes does it need, without a default route?
++ 4 | Seven minus three.
+- 7 | It knows its own networks already.
+- 3 | These are the ones that it knows.
+- 1 | That would be enough only with a default route.
+? Why is an exit interface alone not a good idea on Ethernet?
++ there can be many devices behind the port | The router doesn't know which one is the next.
+- Ethernet has no addresses | It has MAC addresses, and the router must find the right one.
+- the command is not allowed there | It is allowed, but it's a bad idea.
+- it needs a clock rate | That is for serial cables.
+? What does the 130 at the end of ip route 10.5.0.0 255.255.0.0 10.0.0.2 130 mean?
++ a larger administrative distance: the route is a reserve | OSPF with 110 comes first.
+- the number of hops | A static route has no hops.
+- the VLAN | It has nothing to do with it.
+- the time in seconds | A static route has no timer.
+? In traceroute, you see 10.0.0.1, 10.0.0.2, 10.0.0.1, 10.0.0.2 and so on. What is it?
++ a loop: two routers send the packet to each other | One of the two routes points into the wrong direction.
+- a slow line | Then you would see different addresses.
+- load balancing | Then the packet would still arrive.
+- a wrong mask on the PC | Then it wouldn't get this far.
+
+# rip_details
+? R1, R2 and R3 stand in a row. After how many rounds of updates does R1 know the network behind R3?
++ after two | First R2 learns it, and then R2 tells R1.
+- after one | In the first round, R2 doesn't know it yet.
+- after three | R1 hears it from R2 in the second round.
+- never, they aren't neighbours | The news travels from router to router.
+? RIP can choose between 1 hop over 64 kbps and 2 hops over 1000 Mbps. What does it take?
++ 1 hop over 64 kbps | It only counts hops.
+- 2 hops over 1000 Mbps | It doesn't see the speed.
+- both | Only if the hops are equal.
+- none | Both are less than 16.
+? You write network 192.168.1.32, and the configuration shows network 192.168.1.0. What is wrong?
++ nothing | RIP always makes the class out of it.
+- you need a wildcard mask | That is for OSPF.
+- the mask is missing | RIP doesn't take a mask here.
+- the port is off | The command doesn't check that.
+? What does version 2 have that version 1 doesn't?
++ the mask in its updates | So it works with subnets of different sizes.
+- more than 15 hops | Both stop at 15.
+- cost by speed | That is OSPF.
+- updates only when something changes | It still sends every 30 seconds.
+
+# ospf_details
+? What does a router put into its link-state packet?
++ its own links and what they cost | Every router only describes itself.
+- its whole routing table | That is what RIP sends.
+- the best way to every network | Everybody calculates that alone.
+- the MAC addresses of its PCs | OSPF isn't interested in them.
+? The list of show ip ospf neighbor is empty. What is a likely reason?
++ the port between the routers is passive | A passive port sends no hello, so nobody becomes a neighbour.
+- the process IDs are different | They may be different.
+- the PCs are off | They aren't neighbours.
+- there are too many routes | Without neighbours, there are none.
+? What is the wildcard mask for a /30?
++ 0.0.0.3 | 255 minus 252 is 3.
+- 255.255.255.252 | That is the subnet mask.
+- 0.0.0.252 | You must subtract.
+- 0.0.0.4 | That is the number of addresses.
+? Two ways lead to R4. One costs 20 + 10, and the other one 5 + 10 + 10. Which one does OSPF take?
++ the one with 25 | 5 + 10 + 10 is 25, and that is less than 30.
+- the one with fewer routers | That would be RIP.
+- the first one, because 20 is the largest cable | Only the sum counts.
+- both | Only when the sums are equal.
+
+# dhcp_details
+? You exclude 10.0.0.1 to 10.0.0.19. The pool is 10.0.0.0/24. Which address does the first PC get?
++ 10.0.0.20 | It is the first one that isn't excluded.
+- 10.0.0.1 | It is excluded.
+- 10.0.0.19 | The last one of the range is excluded, too.
+- 10.0.0.0 | That is the network itself.
+? show ip dhcp binding shows nothing. What does that mean?
++ no PC has got an address yet | The list fills up when somebody asks.
+- the pool is wrong, in any case | Maybe, but nobody has asked yet.
+- the router is off | Then it couldn't answer you.
+- you need a reload | DHCP works at once.
+? Which ports does DHCP use?
++ UDP 67 for the server and 68 for the client | It uses UDP, because the PC has no address for a connection.
+- TCP 67 and 68 | TCP needs an address on both sides.
+- UDP 53 | That is DNS.
+- UDP 520 | That is RIP.
+? A router serves two networks. How many pools does it need?
++ two | One for each network.
+- one with both networks | A pool has only one network line.
+- none, excluded-address is enough | That only takes addresses out.
+- one for each PC | A pool is for the whole network.
+
+# nat_names
+? Your PC has 10.0.0.5, and the world sees it as 80.90.1.1. What is 80.90.1.1?
++ the inside global address | My own device, seen from outside.
+- the inside local address | That is 10.0.0.5.
+- the outside global address | That is the address of the server.
+- the outside local address | That is how your PC sees the server.
+? What does the router change in the answer that comes back from the server?
++ the destination address | The public one becomes the private one again.
+- the source address | That one was changed on the way out.
+- both addresses | Only yours is translated.
+- nothing | Then the packet would never find your PC.
+? A pool has three addresses, and there is no overload. A fourth PC wants to go out. What happens?
++ it has to wait until an address is free | Each PC takes a whole address.
+- it shares one with another PC | That only works with overload.
+- it goes out with its private address | Nobody could answer.
+- the router makes a new address | It only has the pool.
+? How does PAT tell two pings apart?
++ with the query ID of the ICMP message | A ping has no ports.
+- with the port number | ICMP has none.
+- with the MAC address | It never leaves the network.
+- not at all, ping doesn't work with PAT | It works, with the query ID.
+
+# nat_lab
+? What is the access list for in dynamic NAT?
++ it says whose addresses are translated | Here it chooses, and it blocks nobody.
+- it blocks attackers | For that, you would hang it on a port with ip access-group.
+- it lists the public addresses | That is the pool.
+- it marks the inside port | That is ip nat inside.
+? You have dynamic NAT with list 1, and type the same line with overload at the end. What is active now?
++ only PAT | The new line replaces the old one.
+- both | There is only one line for each list.
+- only dynamic NAT | The last command counts.
+- none, until you reload | It counts at once.
+? Everything looks right, but the NAT table stays empty. What do you check first?
++ ip nat inside and ip nat outside on the ports | Without them, nothing is translated, and there's no error message.
+- the password of the router | It has nothing to do with it.
+- the clock rate | Then the cable wouldn't work at all.
+- the DNS server | A ping to an address needs no DNS.
+? Nobody has talked to the server yet. Is there a line in the table for static NAT?
++ yes, always | It stands in the configuration.
+- no, only after the first packet | That is dynamic NAT.
+- only for 24 hours | A static line has no time limit.
+- only with overload | overload is for PAT.
+
+# ftp_rights
+? Your user has RWL. What can't he do?
++ rename a file | That needs N.
+- see the list of files | L is there.
+- upload a file | W is there.
+- download a file | R is there.
+? How do you open the connection to the FTP server 10.0.7.5/27?
++ ftp 10.0.7.5 | Only the address.
+- ftp 10.0.7.5 255.255.255.224 | A mask doesn't belong here.
+- get 10.0.7.5 | get takes a file, when you're already in.
+- ping 10.0.7.5 | That only tests if you can reach it.
+? You are logged in, dir works, but put notes.txt fails. What can it be?
++ no Write right, or a wrong command or file name | You are in, so the network and the account are fine.
+- the server is switched off | Then dir wouldn't work.
+- the password is wrong | Then you wouldn't be in.
+- a route is missing | Then you couldn't connect.
+? The prompt shows ftp>. Where does dir look now?
++ on the server | quit brings you back to your PC.
+- on your PC | There, the prompt is C:\>.
+- on the router | FTP doesn't talk to the router.
+- on both | It's only one list.
+
+# acl_wildcards
+? What is the wildcard mask for a /27?
++ 0.0.0.31 | 255 minus 224 is 31.
+- 0.0.0.32 | That is the number of addresses.
+- 0.0.0.224 | You must subtract.
+- 255.255.255.224 | That is the subnet mask.
+? Which addresses fit 172.16.8.0 0.0.7.255?
++ 172.16.8.0 to 172.16.15.255 | The last three bits of the third number don't matter: 8 to 15.
+- only 172.16.8.0/24 | Then the third number would be 0.
+- 172.16.7.0 to 172.16.8.255 | It begins with the 8.
+- 172.16.0.0 to 172.16.8.255 | The bit for 8 must be equal.
+? What does permit host 10.0.0.5 mean?
++ permit 10.0.0.5 0.0.0.0 | Every bit must be equal.
+- permit 10.0.0.5 255.255.255.255 | That would be every address.
+- permit 10.0.0.0 0.0.0.255 | That is a whole network.
+- permit any | That is everybody.
+? How many /24 networks fit one line with 0.0.15.255?
++ 16 | Four free bits in the third number.
+- 15 | From 0 to 15, that's 16.
+- 255 | That is the last number.
+- 1 | Then the third number would be 0.
+
+# acl_standard
+? Which list hangs outbound on the port to the server's network?
++ a standard list, close to the destination | It only knows the sender, so it must not hang too early.
+- an extended list, close to the source | That one hangs at the other end.
+- no list can hang there | Every port has room for one in each direction.
+- a list for the router's own packets | They are never checked.
+? You ping the server from the router R2, and it works, although your list forbids everything. Why?
++ the router's own packets aren't checked | Test from a PC.
+- the list needs a restart | It counts at once.
+- ping is always allowed | A list can forbid it.
+- the list has a name | That doesn't matter.
+? Line 10 has a typing mistake. What do you do?
++ go into the list, no 10, then write 10 again | You can't write over a line.
+- type the right line, it replaces the wrong one | It goes to the end.
+- delete the router's configuration | That is a bit too much.
+- write line 5 with the word correct | There is no such word.
+? How many lists can one port have for IPv4?
++ two: one in and one out | And two more for IPv6.
+- one | One in each direction.
+- as many as you like | A second one in the same direction replaces the first one.
+- 99 | That is the range of numbers.
+
+# ipv6_kinds
+? What is the short form of 2001:0DB8:0000:0000:0000:0000:0000:0500?
++ 2001:DB8::500 | The zeros in front go, and the row becomes two colons.
+- 2001:DB8::5 | The zeros at the end of a group must stay.
+- 2001:DB8::0:0:500:: | Two colons may stand there only once.
+- 2001:DB8:500 | Then five groups are missing.
+? Which address can your own routers pass on, but not the Internet?
++ fd12:3456::1 | fc and fd are unique local.
+- fe80::1 | No router passes it on.
+- 2001:db8::1 | It looks like a global one.
+- ::1 | It never leaves the device.
+? How does EUI-64 make 64 bits out of a MAC address?
++ it puts FFFE into the middle and turns the seventh bit | 48 plus 16 is 64.
+- it writes 16 zeros in front | They come into the middle, and they aren't zeros.
+- it doubles the address | That would be 96 bits.
+- it adds the port number | A port number isn't part of an address.
+? Why may fe80::1 stand on all ports of a router?
++ it only has to be unique on its own cable | Nobody passes it on.
+- the router changes it on the way | It never gets on a way.
+- the ports are in one VLAN | That has nothing to do with it.
+- it's a mistake, each port needs its own | In the lab, you do exactly this.
+
+# ipv6_ospf
+? Your route has fe80::2 as the next hop. What else must stand there?
++ your own port | The same address can be on every cable.
+- the mask | In IPv6, the length stands behind the network.
+- the router ID | That is for OSPF.
+- nothing | The router refuses it.
+? How do you tell OSPFv3 which networks take part?
++ with ipv6 ospf 1 area 0 on each port | The router takes the network from the port.
+- with network and a wildcard mask | That is OSPFv2.
+- with ipv6 route | That is a static route.
+- it takes all ports by itself | You must turn it on at each one.
+? You change the router ID, but the neighbour still shows the old one. What is missing?
++ clear ipv6 ospf process | Only after the restart, the new one counts.
+- no shutdown | The port is on.
+- ipv6 unicast-routing | Then there would be no neighbour at all.
+- copy running-config startup-config | That only saves.
+? How many addresses does a /126 have?
++ four | 128 minus 126 is 2 bits.
+- two | That would be a /127.
+- 126 | It is the length, not the number.
+- 64 | That has nothing to do with it.
+
+# trunk_rules
+? Which command lets the VLANs 12, 24 and 36 pass over the trunk?
++ S1(config-if)# switchport trunk allowed vlan 12,24,36 | With commas, and on the port.
+- S1(config-if)# switchport trunk allowed vlan 12 24 36 | The spaces are an error.
+- S1(config)# switchport trunk allowed vlan 12,24,36 | You must be on the port first.
+- S1(config-if)# switchport mode trunk | That makes the trunk, but it doesn't write a list.
+? The port of a switch goes to a router with subinterfaces. Which mode does it need?
++ trunk | All VLANs go over this one cable.
+- access | Then only one VLAN gets through.
+- no mode, it's a router | The switch must know it.
+- access for each VLAN | A port has only one access VLAN.
+? Two PCs of VLAN 20 sit on two switches. Both access ports are right, but the ping fails. What do you check first?
++ the cable between the switches: trunk, and VLAN 20 on its list | That's the only way between them.
+- if there is a router | For the same VLAN, you don't need one.
+- the routing table | A switch doesn't use one here.
+- the DNS server | A ping to an address doesn't need it.
+? What is special about the native VLAN?
++ its frames cross the trunk without a tag | So both sides must have the same number.
+- it's the fastest one | The speed is the same.
+- it may not have any PCs | It may.
+- only the router can use it | It's a VLAN like the others.

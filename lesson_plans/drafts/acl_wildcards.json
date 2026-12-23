@@ -1,0 +1,132 @@
+{
+ "topic": "Wildcard masks: which bits must be equal?",
+ "video_title": "Wildcard masks: which bits must be equal?",
+ "aliases": [
+  "wildcard mask calculation",
+  "host keyword",
+  "any keyword",
+  "0.0.0.255",
+  "0.0.15.255",
+  "match a range of networks",
+  "wildcard for a subnet",
+  "inverse mask"
+ ],
+ "chapter": 3,
+ "course": "Computer Networks Lab",
+ "map_id": "acl_wildcards",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "0 means look, 1 means ignore",
+   "slides": [
+    "ACL.pptx#18",
+    "ACL.pptx#19",
+    "ACL.pptx#20"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "0: this bit must be equal",
+    "1: this bit doesn't matter"
+   ],
+   "narration": "A wildcard mask has 32 bits, like an address, and stands next to it. For each bit, it says if the router must look at it. 0 means: this bit must be equal. 1 means: ignore it. That is the opposite of a subnet mask. Look only at the last number: 0 is 00000000, so all eight bits must be equal. 255 is 11111111, so none of them matters. And 15 is 00001111: the first four must be equal, and the last four don't matter.",
+   "code": [
+    "| 0.0.0.0      match every bit",
+    "| 0.0.0.63     ignore the last 6 bits",
+    "| 0.0.0.15     ignore the last 4 bits",
+    "| 0.0.0.255    ignore the whole last number"
+   ]
+  },
+  {
+   "title": "Three jobs: one PC, one network, a range",
+   "slides": [
+    "ACL.pptx#21",
+    "ACL.pptx#22",
+    "ACL.pptx#23"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "One PC: 0.0.0.0. A /24: 0.0.0.255",
+    "192.168.16.0 to 31.0: 0.0.15.255"
+   ],
+   "narration": "With a wildcard mask, one line can fit one computer, one network, or many networks at once. For the PC 192.168.1.1, every bit must be equal: 0.0.0.0. For the network 192.168.1.0/24, the last number doesn't matter: 0.0.0.255. And now sixteen networks, from 192.168.16.0 to 192.168.31.0. In binary, 16 is 0001 0000, and 31 is 0001 1111. The first four bits are the same, and the last four are everything from 0000 to 1111. So the third number of the mask is 0000 1111, and that is 15.",
+   "code": [
+    "$ R1(config)# access-list 10 permit 192.168.1.1 0.0.0.0",
+    "$ R1(config)# access-list 10 permit 192.168.1.0 0.0.0.255",
+    "$ R1(config)# access-list 10 permit 192.168.16.0 0.0.15.255"
+   ]
+  },
+  {
+   "title": "The short way: subtract",
+   "slides": [
+    "ACL.pptx#24"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "255.255.255.255 minus the subnet mask",
+    "/28: 255 - 240 = 15"
+   ],
+   "narration": "For one network, you don't need any bits. Take 255.255.255.255, and subtract the subnet mask. For the 14 users in 192.168.3.32/28, the mask is 255.255.255.240, so you get 0.0.0.15. And for 192.168.10.0 and 192.168.11.0 together, take the mask that has both in it. That is a /23, 255.255.254.0. So you get 0.0.1.255. This only works if the first network fits: 10 is even, so 10 and 11 belong together. 11 and 12 don't."
+  },
+  {
+   "title": "Two words that help",
+   "slides": [
+    "ACL.pptx#25"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "host = 0.0.0.0",
+    "any = 255.255.255.255"
+   ],
+   "narration": "Two masks are so common that Cisco has a word for them. host stands for 0.0.0.0: only this one address. any stands for 0.0.0.0 with the mask 255.255.255.255: every address in the world. They are easier to read, and you can't make a typing mistake. In the running configuration, the router often writes your line in the short form, too.",
+   "code": [
+    "$ R1(config)# access-list 10 permit host 192.168.10.10",
+    "$ R1(config)# access-list 10 permit any"
+   ]
+  },
+  {
+   "title": "A trap: 0.0.0.248",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "A wildcard may have ones on the left, too",
+    "248 is 1111 1000: ignore 5, compare 3"
+   ],
+   "narration": "In a subnet mask, all ones stand on the left. A wildcard mask is free: the ones may be anywhere. With 0.0.0.248, the bits are 1111 1000. The router ignores the first five bits of the last number, and compares only the last three. That fits every eighth address, for example .1, .9, .17 and so on. You rarely need this, but it shows that a wildcard mask isn't a mask for networks. It is a mask for bits. (If a slide shows 248 as 1111 1100, that is a typing mistake: 1111 1100 is 252.)"
+  },
+  {
+   "title": "Summary: wildcard masks",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "0: must be equal. 1: doesn't matter.",
+    "For a network: 255.255.255.255 minus the subnet mask.",
+    "For a range: find the bits that are the same everywhere.",
+    "host is 0.0.0.0, and any is 255.255.255.255."
+   ],
+   "narration": "Zero means look, and one means look away."
+  }
+ ],
+ "pause_question": {
+  "question": "You want to permit 192.168.4.0 to 192.168.7.0 with one line. What is the wildcard mask?",
+  "answer": "0.0.3.255. 4 is 100 and 7 is 111 in bits, so only the last two bits of the third number are different."
+ }
+}

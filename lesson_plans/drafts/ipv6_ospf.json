@@ -1,0 +1,181 @@
+{
+ "topic": "Routes for IPv6: static, RIPng and OSPFv3",
+ "video_title": "Routes for IPv6: static, RIPng and OSPFv3",
+ "aliases": [
+  "ospfv3",
+  "ipv6 router ospf",
+  "router-id",
+  "ipv6 ospf 1 area 0",
+  "show ipv6 ospf neighbor",
+  "clear ipv6 ospf process",
+  "ripng",
+  "ipv6 route link-local next hop",
+  "ospfv2 or ospfv3",
+  "2001:db8:1:2::1/126",
+  "nes413 lab 6"
+ ],
+ "chapter": 3,
+ "course": "Computer Networks Lab",
+ "map_id": "ipv6_ospf",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "The static route, and its trap",
+   "slides": [
+    "IPV6_routing.pptx#1",
+    "IPV6_routing.pptx#2",
+    "IPV6_routing.pptx#3",
+    "IPV6_routing.pptx#4",
+    "IPV6_routing.pptx#5",
+    "IPV6_routing.pptx#6",
+    "IPV6_routing.pptx#7",
+    "IPV6_routing.pptx#8",
+    "IPV6_routing.pptx#9"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The same as before, with ipv6 in front",
+    "Next hop fe80? Then name the port, too"
+   ],
+   "narration": "A static route in IPv6 looks as you know it: the network with its length, and the next router. You also have the same kinds: standard, default, summary and floating. But there is one trap. If you take the link-local address of the neighbour, for example fe80::2, the router doesn't know which cable you mean. The same fe80::2 could be on every one of them. So here you must also name your own port. That is a fully specified route, and in this case it isn't a choice, but a must.",
+   "code": [
+    "$ R1(config)# ipv6 route 2001:db8:1:3::/64 2001:db8:1:2::2",
+    "$ R1(config)# ipv6 route 2001:db8:1:3::/64 s0/0/0 fe80::2",
+    "$ R1(config)# ipv6 route ::/0 s0/0/0 fe80::2"
+   ]
+  },
+  {
+   "title": "RIPng: on the port, not on the network",
+   "slides": [
+    "IPV6_routing.pptx#15",
+    "IPV6_routing.pptx#16",
+    "IPV6_routing.pptx#17",
+    "IPV6_routing.pptx#18",
+    "IPV6_routing.pptx#19",
+    "IPV6_routing.pptx#20",
+    "IPV6_routing.pptx#21"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "ipv6 rip NAME enable, on every port",
+    "Still at most 15 hops"
+   ],
+   "narration": "RIPng is RIP for IPv6. Today, almost nobody uses it, but it shows the new idea well. You don't write network any more. You go to each port, and turn it on there, with a name that you choose. The router takes the network from the port itself. The rest is as before: 15 hops at most, a distance of 120, and a list every 30 seconds. One small difference: the router that sends already adds the hop for itself. So you see one hop more than in RIP version 2.",
+   "code": [
+    "$ R1(config)# ipv6 unicast-routing",
+    "$ R1(config)# interface g0/0",
+    "$ R1(config-if)# ipv6 rip RIP-AS enable",
+    "$ R1(config-if)# ipv6 rip RIP-AS default-information originate"
+   ]
+  },
+  {
+   "title": "OSPF: version 2 or version 3?",
+   "slides": [
+    "OSPFv3.pptx#1",
+    "OSPFv3.pptx#2",
+    "OSPFv3.pptx#3",
+    "OSPFv3.pptx#4",
+    "OSPFv3.pptx#5"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The same: hello, map, Dijkstra, cost, areas",
+    "New: link-local addresses, on the port, IPsec"
+   ],
+   "narration": "OSPFv2 is for IPv4, and OSPFv3 is for IPv6. Inside, they work the same: hellos, link-state packets, one map, Dijkstra, and the cost. Both need a router ID with 32 bits. The differences are outside. OSPFv3 sends from its link-local address, and to ff02::5 instead of 224.0.0.5. You turn it on at the port, and not with network. You must write ipv6 unicast-routing first, because IPv6 routing is off. And for protection, it uses IPsec instead of a password with MD5. If you have both IPv4 and IPv6, both versions run next to each other, and don't know about each other."
+  },
+  {
+   "title": "The lab, line by line",
+   "slides": [
+    "OSPFv3.pptx#6",
+    "OSPFv3.pptx#7",
+    "OSPFv3.pptx#8",
+    "OSPFv3.pptx#9",
+    "OSPFv3.pptx#10",
+    "OSPFv3.pptx#11",
+    "OSPFv3.pptx#12"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "First unicast-routing and all addresses",
+    "Then router ID, passive port, and each port into area 0"
+   ],
+   "narration": "In the lab, there are two routers, and a network with two PCs behind each one. Between the routers, the length is /126, that is like a /30: four addresses. First turn on IPv6 routing, and give every port its global address and its short link-local one. Then start OSPFv3. It needs a router ID. It normally takes one from an IPv4 address, but here there is none, so you must write it yourself. Every router needs its own, for example 0.0.0.1 and 0.0.0.2. Then make the port to the PCs passive. At last, go to each port, and put it into area 0.",
+   "code": [
+    "$ R1(config)# ipv6 unicast-routing",
+    "$ R1(config)# ipv6 router ospf 1",
+    "$ R1(config-rtr)# router-id 0.0.0.1",
+    "$ R1(config-rtr)# passive-interface g0/0",
+    "$ R1(config)# interface g0/0",
+    "$ R1(config-if)# ipv6 ospf 1 area 0",
+    "$ R1(config)# interface s0/0/0",
+    "$ R1(config-if)# ipv6 ospf 1 area 0"
+   ],
+   "steps": [
+    "Write ipv6 unicast-routing on both routers.",
+    "Give every port its global address and fe80::1 or fe80::2, and turn it on.",
+    "Set the PCs: address, /64, and the gateway fe80::1 or fe80::2.",
+    "Start OSPFv3 with a router ID, and put every port into area 0.",
+    "Look at show ipv6 route, and ping from PC1 to PC4."
+   ]
+  },
+  {
+   "title": "Check the neighbours",
+   "slides": [
+    "OSPFv3.pptx#13",
+    "OSPFv3.pptx#14",
+    "OSPFv3.pptx#15",
+    "OSPFv3.pptx#16"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "show ipv6 ospf neighbor: FULL",
+    "Changed the router ID? clear ipv6 ospf process"
+   ],
+   "narration": "Look at the neighbours, as in IPv4. The first column is the router ID of the other one, not its address. FULL means that both have the same map. The dash behind it means that there is no chief on this cable, because only two routers are there. On Ethernet, they choose one, the DR, and its deputy, the BDR. If you change the router ID later, nothing happens at first. You must restart the process. Many students forget that. And show ipv6 route ospf shows only the lines with O.",
+   "code": [
+    "$ R1# show ipv6 ospf neighbor",
+    "| Neighbor ID     Pri   State           Dead Time   Interface ID    Interface",
+    "| 0.0.0.2           0   FULL/  -        00:00:35    3               Serial0/0/0",
+    "$ R1# clear ipv6 ospf process",
+    "$ R1# show ipv6 route ospf",
+    "| O   2001:DB8:1:3::/64 [110/65] via FE80::2, Serial0/0/0"
+   ]
+  },
+  {
+   "title": "Summary: routes for ipv6",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Next hop fe80: name the port as well.",
+    "OSPFv3 is turned on at each port, and there's no network command.",
+    "The router ID has 32 bits, and here you must write it yourself.",
+    "FULL in the neighbours, then O in the routes."
+   ],
+   "narration": "The same map as before, only turned on at the port."
+  }
+ ],
+ "pause_question": {
+  "question": "You start OSPFv3, and the router says that it could not pick a router ID. Why?",
+  "answer": "It normally takes one from an IPv4 address. In this lab, there is none, so you must write router-id yourself."
+ }
+}

@@ -36,14 +36,14 @@ def check(name, ok, got=None):
 
 
 # ---------- which chapter does the student mean? ----------
-N, C, S, NL, IL, SL = "networks", "crypto", "security", "netlab", "infolab", "seclab"
+N, C, NL, IL = "networks", "crypto", "netlab", "infolab"
 for text, before, wanted in [
         ("make a video about chapter 3", (), (N, 3)), ("Make a video with the whole chapter 9 of cryptography", (), (C, 9)), ("explain the whole chapter about the transport layer", (), (N, 3)),
         ("video of chapter 12", (), (C, 12)), ("a video of ch. 5 in crypto", (), (C, 5)), ("\u0627\u0639\u0645\u0644 \u0641\u064a\u062f\u064a\u0648 \u0639\u0646 \u0634\u0627\u0628\u062a\u0631 3", (), (N, 3)),
-        ("make a video about the whole chapter", (), ""), ("make a video about the whole chapter", ("What is NAT?",), (N, 4)), ("make a video about chapter 14", (), ""), ("make a video about chapter 10", (), (S, 10)), ("make a video about chapter 1 of network security", (), (S, 1)), ("explain the whole chapter about kerberos", (), (S, 16)),
+        ("make a video about the whole chapter", (), ""), ("make a video about the whole chapter", ("What is NAT?",), (N, 4)), ("make a video about chapter 14", (), ""), ("make a video about chapter 10", (), ""), ("make a video about chapter 1 of network security", (), ""), ("explain the whole chapter about access control", (), (C, 13)),
         ("a video about the NAT part of chapter 4", (), None), ("make a video about chapter 3 slide 51", (), None), ("make a video about NAT", (), None), ("make a video about question 5 of chapter 3", (), None),
-        ("make a video about the whole network security lab", (), (SL, 0)), ("make a video about the whole information security lab", (), (IL, 0)), ("make a video about the whole networks lab", (), (NL, 0)), ("a video with everything hands-on about wireshark", (), (NL, 4)),
-        ("make a video about chapter 2 of the network security lab", (), (SL, 2)), ("video of chapter 4 of the computer networks lab", (), (NL, 4)), ("video about chapter 2 of NES 455", (), (IL, 2)), ("\u0641\u064a\u062f\u064a\u0648 \u0639\u0646 \u0644\u0627\u0628 \u0627\u0644\u0646\u062a\u0648\u0631\u0643 \u0643\u0627\u0645\u0644", (), (NL, 0)),
+        ("make a video about the whole network security lab", (), ""), ("make a video about the whole information security lab", (), (IL, 0)), ("make a video about the whole networks lab", (), (NL, 0)), ("a video with everything hands-on about wireshark", (), (NL, 4)),
+        ("make a video about chapter 2 of the network security lab", (), ""), ("video of chapter 4 of the computer networks lab", (), (NL, 4)), ("video about chapter 2 of NES 455", (), (IL, 2)), ("\u0641\u064a\u062f\u064a\u0648 \u0639\u0646 \u0644\u0627\u0628 \u0627\u0644\u0646\u062a\u0648\u0631\u0643 \u0643\u0627\u0645\u0644", (), (NL, 0)),
         ("make a video about all the crypto tools", (), (C, 40)), ("make a video about the practical part", (), "")]:
     got = chapter_lessons.asked(text, before)
     check(f"asked: {text[:60]!r}{' after ' + repr(before[0]) if before else ''} -> {wanted!r}", got == wanted, got)
@@ -66,7 +66,7 @@ check("every piece of every chapter has its voice", all(heard(x) for m in made.v
 silent = [i["topic"] for m in made.values() for i in m["items"] if i["topic"] in chapter_lessons.written() and not i["more"]]
 check("the details of every topic have their voice, too", not silent, silent[:5])
 check("a practical part is not called a chapter with a number", "Chapter" not in made[C, course_map.HANDS_ON]["title"] and "Chapter" not in json.dumps(made[C, course_map.HANDS_ON]["first"]["scenes"]))
-check("a whole lab has the name of the lab, and a course has no chapter 0", made[NL, 0]["title"] == "Computer Networks Lab" and chapter_lessons.chapter(N, 0) is None and chapter_lessons.card(SL, 0)["lab"])
+check("a whole lab has the name of the lab, and a course has no chapter 0", made[NL, 0]["title"] == "Computer Networks Lab" and chapter_lessons.chapter(N, 0) is None and chapter_lessons.card(IL, 0)["lab"])
 check("there is no chapter 99", chapter_lessons.chapter(N, 99) is None and chapter_lessons.card(N, 99) is None and chapter_lessons.full("no_such_topic") is None)
 check("the card knows how long a chapter takes", all(chapter_lessons.card(c, n)["minutes"] == h["lesson"] for c, n, h in chapters))
 

@@ -1,0 +1,151 @@
+{
+ "topic": "Lab 8: one server, three kinds of NAT",
+ "video_title": "Lab 8: one server, three kinds of NAT",
+ "aliases": [
+  "edge router",
+  "isp router",
+  "130.60.30.3",
+  "nat-pool1",
+  "ip nat pool netmask",
+  "show ip nat statistics",
+  "clear ip nat translation",
+  "overload pool",
+  "lab 8 nat",
+  "nat timeout",
+  "nes413 lab 8"
+ ],
+ "chapter": 2,
+ "course": "Computer Networks Lab",
+ "map_id": "nat_lab",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "The plan of the lab",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "R1 and the server inside, ISP and a laptop outside",
+    "The Edge router stands between them"
+   ],
+   "narration": "Inside are R1, two PCs and the server 192.168.10.254. Outside is the router ISP with a laptop, 100.10.1.5. Between them stands the router Edge, and it does the NAT. For the way, you need three things. OSPF runs between R1 and Edge, but not on the cable to the provider: no company tells its provider about its private networks. Edge gets a default route to the ISP. And the ISP gets a static route to 130.60.30.0/26. These are the public addresses of the company, and no port in the whole picture has one of them. They only live in the NAT table."
+  },
+  {
+   "title": "Static: the server gets a name for the world",
+   "slides": [
+    "NAT.pptx#19",
+    "NAT.pptx#20"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "One line, and two ports: inside and outside",
+    "The line stands in the table from the beginning"
+   ],
+   "narration": "For the server, you connect 192.168.10.254 with 130.60.30.3, forever. Then you mark the two ports of Edge: the one to R1 is inside, and the one to the ISP is outside. Now the laptop can ping 130.60.30.3, and the server answers. Look into the table: the line is there, even if nobody has ever talked to the server. While somebody does, a second line shows who it is.",
+   "code": [
+    "$ Edge(config)# ip nat inside source static 192.168.10.254 130.60.30.3",
+    "$ Edge(config)# interface s0/0/0",
+    "$ Edge(config-if)# ip nat inside",
+    "$ Edge(config)# interface s0/0/1",
+    "$ Edge(config-if)# ip nat outside"
+   ]
+  },
+  {
+   "title": "Dynamic: a list, a pool, and a knot",
+   "slides": [
+    "NAT.pptx#26",
+    "NAT.pptx#27"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Who may? An access list",
+    "Which addresses? A pool. Then tie both together"
+   ],
+   "narration": "For the PCs, there are four addresses, 130.60.30.4 to 130.60.30.7. The pool names them. The access list says who may use them: everything that begins with 192.168. The wildcard mask is 0.0.255.255, because the first two numbers must be equal. Here, the list doesn't block anything. It only chooses who is translated. The third line ties both together. Then you check that the two ports are marked. Before you test, clear the old lines, so you see only what is new.",
+   "code": [
+    "$ Edge(config)# ip nat pool NAT-POOL1 130.60.30.4 130.60.30.7 netmask 255.255.255.192",
+    "$ Edge(config)# access-list 1 permit 192.168.0.0 0.0.255.255",
+    "$ Edge(config)# ip nat inside source list 1 pool NAT-POOL1",
+    "$ Edge# clear ip nat translation *"
+   ]
+  },
+  {
+   "title": "PAT: one word more",
+   "slides": [
+    "NAT.pptx#37",
+    "NAT.pptx#38"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "overload with the port, or with the pool",
+    "The new line replaces the old one"
+   ],
+   "narration": "There are two ways to PAT. With interface s0/0/1 overload, everybody comes out with the address of this port. You don't even need a pool. With pool NAT-POOL1 overload, everybody shares the addresses of the pool, and the second one is only used when the first one has no free ports. Watch what happens when you type the new line: it replaces the old one with the same list. So at any time, only one of the three is active for list 1. The static line for the server stays.",
+   "code": [
+    "$ Edge(config)# ip nat inside source list 1 interface s0/0/1 overload",
+    "$ Edge(config)# ip nat inside source list 1 pool NAT-POOL1 overload"
+   ]
+  },
+  {
+   "title": "Look closer",
+   "slides": [
+    "NAT.pptx#22",
+    "NAT.pptx#23",
+    "NAT.pptx#32",
+    "NAT.pptx#33",
+    "NAT.pptx#34",
+    "NAT.pptx#35",
+    "NAT.pptx#41",
+    "NAT.pptx#42"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "show ip nat statistics: hits, misses, how full is the pool?",
+    "After 24 hours, an unused line disappears"
+   ],
+   "narration": "The table tells you which lines there are now. The statistics tell you more: how many are static and dynamic, which ports are inside and outside, and how many addresses of the pool are taken. This is the fastest way to see a forgotten ip nat outside. A dynamic line disappears by itself after 24 hours without traffic. For ports, it goes much faster. The word verbose shows how old each line is. You can clear one line or all of them, but a static line stays, because it stands in the configuration.",
+   "code": [
+    "$ Edge# show ip nat statistics",
+    "| Total active translations: 3 (1 static, 2 dynamic; 0 extended)",
+    "| Outside interfaces: Serial0/0/1",
+    "| Inside interfaces: Serial0/0/0",
+    "|  pool NAT-POOL1: netmask 255.255.255.192",
+    "|         total addresses 4, allocated 2 (50%), misses 0"
+   ]
+  },
+  {
+   "title": "Summary: Lab 8",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Static for the server, dynamic or PAT for the PCs.",
+    "List: who? Pool: which addresses? Then tie them together.",
+    "overload turns NAT into PAT, and the new line replaces the old one.",
+    "ip nat inside and outside, or nothing happens."
+   ],
+   "narration": "One word makes the difference between four PCs and thousands: overload."
+  }
+ ],
+ "pause_question": {
+  "question": "The laptop outside pings 192.168.10.254, and nothing comes back. Why must it ping 130.60.30.3?",
+  "answer": "No router outside knows a way to 192.168. The laptop must use the public address, and Edge changes it into the private one."
+ }
+}

@@ -1,0 +1,210 @@
+{
+ "topic": "Standard lists: write, hang up, change, count",
+ "video_title": "Standard lists: write, hang up, change, count",
+ "aliases": [
+  "numbered acl",
+  "named acl",
+  "ip access-list standard",
+  "remark",
+  "acl sequence numbers",
+  "edit an access list",
+  "clear access-list counters",
+  "where to place a standard acl",
+  "one acl per interface",
+  "inbound or outbound acl",
+  "secure-ftp-server"
+ ],
+ "chapter": 3,
+ "course": "Computer Networks Lab",
+ "map_id": "acl_standard",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "What a list is good for",
+   "slides": [
+    "ACL.pptx#11",
+    "ACL.pptx#12",
+    "ACL.pptx#13",
+    "ACL.pptx#15"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Packet filter: look at the header, then permit or deny",
+    "The router's own packets are never checked"
+   ],
+   "narration": "An access list is a list of lines, and each line is called an ACE, an access control entry. By default, a router has no list, so everything passes. A list can keep people out, save bandwidth, for example by forbidding video, stop routing updates, or choose which traffic is more important. NAT uses one to choose addresses. In all these cases, the router looks at the header of each packet, and compares it with the lines, from the top. One thing surprises many people: the packets that the router sends itself are not checked. So a ping from the router can work, although the same ping from a PC is forbidden."
+  },
+  {
+   "title": "In or out?",
+   "slides": [
+    "ACL.pptx#27"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "in: before the router looks for the way",
+    "out: after that, no matter where the packet came from"
+   ],
+   "narration": "You can hang a list on a port in two directions. in checks the packets that come into the router here. A forbidden packet is thrown away at once, and the router saves the work of looking for the way. out checks the packets that leave the router here, wherever they came from. Each port has room for one list in each direction, and for IPv4 and IPv6 separately. So there can be four: IPv4 in and out, and IPv6 in and out. If you hang up a second one for the same direction, it replaces the first one."
+  },
+  {
+   "title": "Number or name?",
+   "slides": [
+    "ACL.pptx#31",
+    "ACL.pptx#32",
+    "ACL.pptx#48",
+    "ACL.pptx#49",
+    "ACL.pptx#51",
+    "ACL.pptx#52",
+    "ACL.pptx#53"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "1-99 and 1300-1999: standard",
+    "A name says what the list is for"
+   ],
+   "narration": "A numbered list has a number that also tells the kind. 1 to 99 and 1300 to 1999 are standard lists, and 100 to 199 and 2000 to 2699 are extended ones. A name is better, because Secure-FTP-Server tells you more than 1. Big and small letters are different in a name. With remark, you can write a comment above a line. In one year, you will be happy about it.",
+   "code": [
+    "$ R2(config)# access-list 1 remark prevent Laptop0 from accessing Server1",
+    "$ R2(config)# access-list 1 deny host 10.0.0.2",
+    "$ R2(config)# access-list 1 permit any",
+    "$ R2(config)# ip access-list standard Secure-FTP-Server",
+    "$ R2(config-std-nacl)# deny host 10.0.0.2",
+    "$ R2(config-std-nacl)# permit any"
+   ]
+  },
+  {
+   "title": "Where does it hang?",
+   "slides": [
+    "ACL.pptx#33",
+    "ACL.pptx#34",
+    "ACL.pptx#35",
+    "ACL.pptx#36"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "As close as possible to the destination",
+    "On R3, choose the port that hurts nobody else"
+   ],
+   "narration": "A standard list only sees the sender. So if it hangs too early, it blocks this sender for everything. That's why it belongs close to the destination. An example: 192.168.10.0 must not reach 192.168.30.0. Router R3 has this network, and a second one, 192.168.31.0. If you hang the list on the port where the packets come into R3, the network 31 is blocked, too. If you hang it on the port to network 30, outbound, only this one is protected. It also matters what you may touch: you can only put lists on routers that belong to you.",
+   "code": [
+    "$ R3(config)# interface g0/0",
+    "$ R3(config-if)# ip access-group 10 out"
+   ]
+  },
+  {
+   "title": "Change a line in the middle",
+   "slides": [
+    "ACL.pptx#47",
+    "ACL.pptx#57",
+    "ACL.pptx#58",
+    "ACL.pptx#59",
+    "ACL.pptx#60",
+    "ACL.pptx#61"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Every line has a number: 10, 20, 30",
+    "no 10, then write the new 10"
+   ],
+   "narration": "You can't write over a line. If you type a new line for a numbered list, it goes to the end, and there it is often too late. There are two good ways. The first one: copy the whole list into a text editor, correct it there, delete the list on the router with no access-list 1, and paste the new one. The second one: use the sequence numbers. show access-lists shows them, 10, 20, 30. Go into the list with ip access-list standard 1. That also works with a number. Delete the wrong line with no 10, and write the right one with 10 in front. With 15, you put a line between 10 and 20.",
+   "code": [
+    "$ R1# show access-lists",
+    "| Standard IP access list 1",
+    "|     10 deny   19.168.10.10",
+    "|     20 permit any",
+    "$ R1(config)# ip access-list standard 1",
+    "$ R1(config-std-nacl)# no 10",
+    "$ R1(config-std-nacl)# 10 deny host 192.168.10.10"
+   ]
+  },
+  {
+   "title": "Is anybody hitting the line?",
+   "slides": [
+    "ACL.pptx#54",
+    "ACL.pptx#62"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "show access-lists counts the hits",
+    "The invisible deny counts nothing, so write it yourself"
+   ],
+   "narration": "Behind every line that has fitted stands how often. So you see if your list really does something. The invisible deny at the end doesn't show a number. If you want to know how many packets it catches, write it yourself: deny any. With clear access-list counters, all the numbers go back to zero, and then you test again. show ip interface tells you on which port a list hangs, and in which direction.",
+   "code": [
+    "$ R1# show access-lists",
+    "| 10 deny   192.168.10.10 (20 matches)",
+    "| 20 permit any (64 matches)",
+    "$ R1# clear access-list counters",
+    "$ R1# show ip interface s0/0/0"
+   ]
+  },
+  {
+   "title": "The lab: protect Server1",
+   "slides": [
+    "ACL.pptx#28",
+    "ACL.pptx#50",
+    "ACL.pptx#55",
+    "ACL.pptx#56"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Laptop0 no, PC1 and PC2 yes",
+    "On R2, on the port where the packets come in"
+   ],
+   "narration": "In the lab, Laptop0 with 10.0.0.2 must not reach the server behind R2. PC1 and PC2 may. The destination is behind R2, so the list goes there, on the serial port, inbound. Before you type, write the sentence: who is forbidden, and who must still get through? Then test all three. And if you want to take the list away, take it off the port first, and then delete it. (The manual removes a named list with no access-list and the name. On the router, it is no ip access-list standard and the name.)",
+   "code": [
+    "$ R2(config)# interface s0/0/0",
+    "$ R2(config-if)# ip access-group 1 in",
+    "$ R2(config-if)# no ip access-group 1 in",
+    "$ R2(config)# no access-list 1"
+   ],
+   "steps": [
+    "Check first that all three can ping the server.",
+    "Write the two lines on R2: deny the laptop, permit any.",
+    "Hang the list on s0/0/0, inbound.",
+    "Ping from Laptop0, from PC1 and from PC2. Only the first one may fail.",
+    "Look at the counters. Then make the same list with a name, and test again."
+   ]
+  },
+  {
+   "title": "Summary: standard lists",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "in: checked before the way is chosen. out: at the exit.",
+    "A standard list hangs close to the destination.",
+    "Lines have numbers: no 10, then write the new 10.",
+    "The counters show if your list does something."
+   ],
+   "narration": "Write the sentence first, then the list, and test both parts of it."
+  }
+ ],
+ "pause_question": {
+  "question": "You add access-list 1 deny host 10.0.0.9 to a list that already ends with permit any. What happens to 10.0.0.9?",
+  "answer": "It still gets through. The new line stands behind permit any, and nobody reads it. Put it in front, with a smaller number."
+ }
+}

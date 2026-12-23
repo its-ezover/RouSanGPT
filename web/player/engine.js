@@ -181,6 +181,7 @@ function drawIcon(p, kind, x, y, s, o) {
 
 // The special ones: each says at once what it is. i has the pens of drawIcon
 const MORE_ICONS = {
+  pc(i) { i.b(-.44, -.42, .88, .6, .05); i.b(-.37, -.35, .74, .46, .02, "soft"); i.l([[0, .18], [0, .32]], i.edge, i.w * 1.6); i.b(-.24, .32, .48, .08, .04); },
   attacker(i) {                                                 // a hood, and two red eyes
     i.c.beginPath(); i.c.moveTo(-.42 * i.s, .42 * i.s); i.c.bezierCurveTo(-.4 * i.s, .1 * i.s, -.34 * i.s, .04 * i.s, -.28 * i.s, -.08 * i.s); i.c.bezierCurveTo(-.3 * i.s, -.36 * i.s, -.1 * i.s, -.46 * i.s, 0, -.46 * i.s); i.c.bezierCurveTo(.1 * i.s, -.46 * i.s, .3 * i.s, -.36 * i.s, .28 * i.s, -.08 * i.s); i.c.bezierCurveTo(.34 * i.s, .04 * i.s, .4 * i.s, .1 * i.s, .42 * i.s, .42 * i.s); i.c.closePath(); i.c.fillStyle = i.p.color(i.edge); i.c.fill();
     i.c.beginPath(); i.c.ellipse(0, -.15 * i.s, .17 * i.s, .2 * i.s, 0, 0, 7); i.c.fillStyle = i.p.color("panel"); i.c.fill(); i.dot(-.07, -.15, .034, "bad"); i.dot(.07, -.15, .034, "bad");

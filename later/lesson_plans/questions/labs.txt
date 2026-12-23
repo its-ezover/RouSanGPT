@@ -1,0 +1,92 @@
+Questions about ideas for the labs (Packet Tracer, Wireshark, security) and the crypto tools. The format is explained in networks_1_3.txt.
+
+# firewall_iptables
+? You surf, and an answer comes back to your port 51234. Why does a stateful firewall let it in?
++ it belongs to a connection in its table | Your own SYN has made the entry.
+- because it comes from port 443 | That is how a simple firewall decides, and an attacker can do that, too.
+- because port 51234 is open for everybody | It is only open for this one connection.
+- it lets everything in | Then it would be no firewall.
+! What does it remember?
+? The first rule drops everything, and the second one allows SSH. What happens?
++ SSH doesn't work | The first rule that fits decides, and it fits always.
+- SSH works, the second rule repairs it | It is never reached.
+- the firewall takes the better rule | It takes the first one.
+- both rules are ignored | The first one is used for every packet.
+? You are connected over SSH, and you set the policy DROP first. What happens?
++ you lock yourself out | Your own connection has no rule yet.
+- nothing, you are already inside | Every single packet is checked.
+- only new connections are blocked | For that, you need the rule with ESTABLISHED.
+- the computer restarts | It keeps running, but without you.
+
+# secure_tunnels
+? An old server only speaks Telnet, and nobody can change it. What do you do?
++ send its traffic through an encrypted tunnel | The program stays as it is, and the way is safe.
+- encrypt the password by hand | The program wouldn't understand it.
+- use a longer password | Everybody on the way can still read it.
+- hide the server under a name that nobody knows | The traffic can still be read.
+! You can't change the program. What can you change?
+? The tunnel works. Why do you also block the old port from outside?
++ otherwise people still use the open way | A safe door doesn't help if the old one is open.
+- the tunnel needs this port | It uses another one.
+- to make the server faster | It is about safety.
+- the old program would stop after a while | It still talks to its own computer.
+? What does ssh -L 8080:localhost:80 sara@old-server do?
++ port 8080 on your computer leads to port 80 of the server | Encrypted on the whole way.
+- it opens port 8080 on the server | The entrance is on your side.
+- it copies the web page | It only makes a way.
+- the server moves its web page from port 80 to port 8080 | The server stays as it is.
+
+# honeypot_scapy
+? A scanner sends a SYN, and an RST comes back. What does he learn?
++ the port is closed | The computer is there, but nothing listens.
+- the port is open | Then a SYN-ACK would come.
+- there is a firewall | Then usually nothing comes back.
+- the computer is off | Then nobody would answer.
+! Three answers: SYN-ACK, RST, or nothing.
+? Why is it useful that a honeypot says yes on every port?
++ the scan becomes worthless, and we see who scans | He can't tell a real service from a false one.
+- it makes the network faster | It only talks to the scanner.
+- the scanner breaks down | He gets a long, useless list.
+- real users find more services in the network | Real users never come here.
+? The honeypot answers a SYN with the sequence number 5000. Which acknowledgement number does it send?
++ 5001 | A SYN counts like one byte.
+- 5000 | Then it would say: I didn't get your SYN.
+- 1000 | That is its own number in our program.
+- 0 | It must fit his number.
+
+# tcp_attacks
+? What fills up in a SYN flood?
++ the table of half-open connections | Each one waits for an ACK that never comes.
+- the hard disk | Nothing is stored there.
+- the cable | A few packets per second can be enough.
+- the list of users | Nobody logs in.
+! For what does the server wait after its SYN-ACK?
+? How do SYN cookies help?
++ the server stores nothing until the last ACK comes | Its notes are hidden in the sequence number.
+- they block every SYN that comes from outside | Then nobody could get in.
+- they make the table larger | Even a large table can be filled.
+- they ask for a password | There is none in TCP.
+? Why can't somebody put a command into an SSH session, even if he knows all numbers?
++ he doesn't have the key | Without it, his packet doesn't pass the check.
+- SSH uses UDP | It uses TCP.
+- SSH hides the IP address | The addresses can be seen.
+- the numbers are too long | He can read them. The key is what he lacks.
+
+# spoofing_arp_dns
+? Why can somebody lie so easily with ARP?
++ ARP believes every answer, without a proof | Nobody has to show who he is.
+- ARP is encrypted badly | It isn't encrypted at all, and it has no signature.
+- ARP is too slow | The speed isn't the problem.
+- ARP asks the router for permission | It asks nobody.
+! What does your computer check, when an answer comes?
+? You see with arp -a that the router and another computer have the same MAC address. What does it mean?
++ probably somebody pretends to be the router | Your packets go to him first.
+- the router has two addresses | Then the MAC address would belong to one device. But here, the other one is a computer.
+- everything is fine | Every device should have its own.
+- the cable is broken | Then the table would be empty.
+? DNS and ARP were both deceived. What still protects you at your bank?
++ HTTPS: the wrong computer has no certificate | The browser warns you.
+- your long password with numbers and signs | You would type it into the false page.
+- a faster computer | He would still be deceived.
+- the TTL | It only says how long an answer is kept.
+

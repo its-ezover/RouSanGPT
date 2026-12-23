@@ -39,7 +39,14 @@
   },
   {
    "title": "Is anybody there? ping",
-   "slides": [],
+   "slides": [
+    "IPV6_addresses.pptx#21",
+    "IPV6_addresses.pptx#22",
+    "IPV6_addresses.pptx#23",
+    "IPV6_addresses.pptx#24",
+    "IP_Addresses.pptx#30",
+    "IP_Addresses.pptx#31"
+   ],
    "picture": "none",
    "inputs": [],
    "calculator": "",
@@ -57,7 +64,11 @@
   },
   {
    "title": "Which way? tracert",
-   "slides": [],
+   "slides": [
+    "IPV6_addresses.pptx#25",
+    "IPV6_addresses.pptx#26",
+    "IPV6_addresses.pptx#27"
+   ],
    "picture": "none",
    "inputs": [],
    "calculator": "",

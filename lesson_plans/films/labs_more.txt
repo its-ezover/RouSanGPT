@@ -318,38 +318,3 @@ light 8 @sticky
 mark 8 good @owner
 note 8 "only the owner deletes" "good" @delete
 
-# dns_attack/1 table | How many possibilities?
-columns what | how many
-cells number of the question | 65,536
-cells number and random port | over 4 billion
-> He can't see the question, so he must guess. The number has 16 bits: 65,536 possibilities.
-cell 1 1 @guess
-cell 1 2 @65,536
-> A fast computer sends so many answers in a few seconds. In the past, that was enough.
-calc "guessed in seconds" "bad" @seconds
-mark 1 2 bad @enough
-> Today, the server also takes a random port for every question. Both must be right at the same time.
-cell 2 1 @random
-> That makes more than 4 billion. And he has only a few milliseconds, until the real answer arrives.
-cell 2 2 @billion
-mark 2 2 good @billion
-calc "a few milliseconds of time" "warn" @milliseconds
-
-# dns_attack/2 timeline | Every name is a new chance
-host attacker | attacker
-host server | DNS server of the university
-host server | the real one
-> Normally, a wrong guess costs a lot of time. In 2008, Dan Kaminsky found a way around that.
-note 0 "wait…" "warn" @wrong
-note 0 "no wait!" "bad" @Kaminsky
-> He asks for a name that doesn't exist. It isn't in the cache, so the server must ask the real one.
-send "1.shop.example?" {"from":0,"to":1} @asks
-send "1.shop.example?" {"from":1,"to":2} @must
-> In this moment, he sends many false answers, each with another number. All wrong. The real answer comes.
-send "no. 17? no. 18? …" {"from":0,"to":1,"kind":"bad"} @false
-send "doesn't exist" {"from":2,"to":1,"kind":"ack"} @comes
-> No problem for him. He takes the next name, and tries again, without waiting.
-send "2.shop.example?" {"from":0,"to":1} @next
-> One time, a number is right. And his answer says: the whole domain is with me.
-send "ask me for shop.example" {"from":0,"to":1,"kind":"bad"} @right
-note 1 "believes it!" "bad" @whole

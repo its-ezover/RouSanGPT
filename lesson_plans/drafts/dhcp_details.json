@@ -1,0 +1,155 @@
+{
+ "topic": "DHCP: what the router really does",
+ "video_title": "DHCP: what the router really does",
+ "aliases": [
+  "dhcp lease",
+  "lease renewal",
+  "excluded-address",
+  "dhcp pool",
+  "show ip dhcp binding",
+  "show ip dhcp server statistics",
+  "manual automatic dynamic allocation",
+  "easy ip",
+  "dhcp options",
+  "udp 67 68",
+  "no service dhcp"
+ ],
+ "chapter": 2,
+ "course": "Computer Networks Lab",
+ "map_id": "dhcp_details",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "Three ways to give an address",
+   "slides": [
+    "DHCP.pptx#1",
+    "DHCP.pptx#2",
+    "DHCP.pptx#3",
+    "DHCP.pptx#4",
+    "IP_Addresses.pptx#10",
+    "IP_Addresses.pptx#11",
+    "IP_Addresses.pptx#12",
+    "IP_Addresses.pptx#13"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Manual, automatic, dynamic",
+    "Servers, printers and routers stay static"
+   ],
+   "narration": "DHCP can give out addresses in three ways. Manual: the administrator says which device gets which address, and DHCP only delivers it. Automatic: the device gets one from the pool and keeps it forever. Dynamic: it only rents one, for some time. That is the normal way. When the time is over, the address goes back into the pool. But some devices should never move: routers, servers, printers and switches. Everybody must find them, so you write their address by hand. A large company has its own DHCP server. In a small office, the router can do it. Cisco calls this Easy IP."
+  },
+  {
+   "title": "Four messages, looked at closely",
+   "slides": [
+    "DHCP.pptx#5",
+    "DHCP.pptx#7",
+    "DHCP.pptx#8",
+    "DHCP.pptx#9"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Discover: from 0.0.0.0 to 255.255.255.255",
+    "Request also goes to everybody. Why?"
+   ],
+   "narration": "The PC has no address, so it writes 0.0.0.0 as the sender, and sends to everybody. The client uses UDP port 68, and the server port 67. The server reserves an address and offers it. Now the PC says: I take this one. But it says that to everybody again, because there could be a second server which has also made an offer. So that one knows: my offer wasn't taken. Before the server agrees, it pings the address, to be sure that nobody uses it. And the PC asks with ARP if somebody else has this address. Only when nobody answers does it use it."
+  },
+  {
+   "title": "Renting, and renting again",
+   "slides": [
+    "DHCP.pptx#6"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The lease: one day by default",
+    "Renew: ask the same server directly"
+   ],
+   "narration": "The time for which you rent an address is called a lease. On a Cisco router, it is one day if you don't say anything else. Before it is over, the PC asks the same server directly for more time, with a Request, and gets an Ack. Usually, it keeps the same address. If this server doesn't answer any more, the PC asks everybody, so another server can help. If you turn your computer off for a long time, the address goes back into the pool, and somebody else gets it.",
+   "code": [
+    "$ R1(dhcp-config)# lease 0 8 0",
+    "| (0 days, 8 hours, 0 minutes)"
+   ]
+  },
+  {
+   "title": "The pool, line by line",
+   "slides": [
+    "DHCP.pptx#10",
+    "DHCP.pptx#11",
+    "DHCP.pptx#12"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "First exclude, then the pool",
+    "network, default-router, dns-server, and more"
+   ],
+   "narration": "First you take out the addresses that nobody may get: the router, the servers, the printers. Then you make a pool with a name. The line network says from which network the addresses come, and so the router also knows at which port this pool counts. default-router is the gateway for the PCs. You can name up to eight. dns-server and domain-name are optional, but without DNS, no web page opens. You need one pool for each network. With no service dhcp, you turn everything off.",
+   "code": [
+    "$ R1(config)# ip dhcp excluded-address 10.0.0.1 10.0.0.19",
+    "$ R1(config)# ip dhcp pool POOL1",
+    "$ R1(dhcp-config)# network 10.0.0.0 255.255.255.0",
+    "$ R1(dhcp-config)# default-router 10.0.0.1",
+    "$ R1(dhcp-config)# dns-server 10.0.0.1"
+   ]
+  },
+  {
+   "title": "Check it",
+   "slides": [
+    "DHCP.pptx#13",
+    "DHCP.pptx#14",
+    "DHCP.pptx#15",
+    "DHCP.pptx#16",
+    "DHCP.pptx#17",
+    "DHCP.pptx#18",
+    "DHCP.pptx#19"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "show ip dhcp binding: who has what?",
+    "show ip dhcp server statistics: how many messages?"
+   ],
+   "narration": "On the router, show ip dhcp binding lists every address with the MAC address of its device. As long as no PC has asked, the list is empty, and that is not a mistake. The statistics count the messages: Discover, Request, Offer, Ack. If you see many Discovers, but no Offer, the pool doesn't fit the network, or it is empty. On the PC, ipconfig /all shows the address, the mask, the gateway, the DNS server, and the server that gave the lease.",
+   "code": [
+    "$ R1# show ip dhcp binding",
+    "| IP address     Client-ID/Hardware address    Lease expiration   Type",
+    "| 10.0.0.20      0060.5C5C.4C01                --                 Automatic",
+    "$ R1# show ip dhcp server statistics",
+    "$ R1# show running-config | section dhcp",
+    "$ C:\\> ipconfig /all"
+   ]
+  },
+  {
+   "title": "Summary: DHCP",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Discover and Request go to everybody, from 0.0.0.0.",
+    "The lease is one day by default, and the PC asks for more time directly.",
+    "Exclude first, then one pool for each network.",
+    "show ip dhcp binding says who has what."
+   ],
+   "narration": "Discover, Offer, Request, Ack. And before you make a pool, take out your own addresses."
+  }
+ ],
+ "pause_question": {
+  "question": "Two DHCP servers make an offer. How does the second one find out that its offer wasn't taken?",
+  "answer": "The PC sends its Request to everybody, and the name of the chosen server stands in it."
+ }
+}

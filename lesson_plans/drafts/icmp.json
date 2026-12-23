@@ -35,7 +35,15 @@
     },
     {
       "title": "ICMP message types",
-      "slides": [],
+      "slides": [
+        "IPV6_addresses.pptx#18",
+        "IPV6_addresses.pptx#19",
+        "IPV6_addresses.pptx#20",
+        "IP_Addresses.pptx#26",
+        "IP_Addresses.pptx#27",
+        "IP_Addresses.pptx#28",
+        "IP_Addresses.pptx#29"
+      ],
       "picture": "none",
       "inputs": [],
       "calculator": "",

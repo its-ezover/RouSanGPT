@@ -1336,15 +1336,19 @@ class Session:
         """"What is important for the exam?": what the past exams really asked. None without past exams."""
         import course_map
         named = course_map.chapter_asked(question)
-        which = named if isinstance(named, tuple) else (None, None)
-        top = past_exams.ranking(*which)
+        said = course_map.named(question)
+        which = named if isinstance(named, tuple) else (said[0] if said else None, None)
+        own = which[0] is None and any(r["exam"] not in past_exams.KNOWN for r in past_exams.table())      # no course is named: the exams of the student come first
+        top = past_exams.ranking(*which, own=own)
         if not top:
             return None
-        every, ar = len({r["exam"] for r in past_exams.table()}), language == "arabic"
+        exams, ar = [e for e in past_exams.exams_of(which[0]) if not own or e not in past_exams.KNOWN], language == "arabic"
+        every, mine = len(exams), [e for e in exams if e not in past_exams.KNOWN]
         rows = "\n".join(f"| {e['title']} | {exams} | {times} |" for e, exams, times in top[:10])
-        text = (f"⭐ هاد اللي سألوا عنه بـ {every} امتحانات سابقة، الأكثر تكرارا أولا:\n\n| الموضوع | امتحانات | أسئلة |\n|---|---|---|\n{rows}\n\nهاي بس الامتحانات اللي ضفتها، والامتحان الجاي ممكن يسأل عن إشي ثاني." if ar else
+        text = (f"⭐ هاد اللي سألوا عنه بـ {every} امتحانات سابقة، الأكثر تكرارا أولا:\n\n| الموضوع | امتحانات | أسئلة |\n|---|---|---|\n{rows}\n\nهاي بس الامتحانات اللي بعرفها ({'، '.join(exams)})، والامتحان الجاي ممكن يسأل عن إشي ثاني." if ar else
                 f"⭐ This is what {every} past exam{'s' if every != 1 else ''} asked, the most frequent first:\n\n| Topic | Exams | Questions |\n|---|---|---|\n{rows}\n\n"
-                "These are only the exams that you added. The next one can ask something else, so don't leave out the rest.")
+                f"I know {'only the exam that you added' if every == 1 and mine else 'only the exams that you added' if len(mine) == every else 'these exams: ' + ', '.join(exams)}. "
+                "The next one can ask something else, so don't leave out the rest." + ("" if mine else " Add your own past exams under Materials, and I count them, too."))
         return self._direct(question, text, "RouSanGPT app")
 
     def _exam_question(self, question, kept, language, backend, on_status, level):

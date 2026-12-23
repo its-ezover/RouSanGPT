@@ -1,0 +1,167 @@
+{
+ "topic": "OSPF: from the first hello to the finished map",
+ "video_title": "OSPF: from the first hello to the finished map",
+ "aliases": [
+  "ospf hello",
+  "link-state packet",
+  "lsp",
+  "flooding",
+  "link-state database",
+  "spf algorithm",
+  "process id",
+  "wildcard mask ospf",
+  "area 0",
+  "show ip ospf neighbor",
+  "ospf in five steps",
+  "distance vector or link state"
+ ],
+ "chapter": 2,
+ "course": "Computer Networks Lab",
+ "map_id": "ospf_details",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "Signs or a map",
+   "slides": [
+    "Dynamic_routing.pptx#40",
+    "Dynamic_routing.pptx#41",
+    "Dynamic_routing.pptx#42",
+    "Dynamic_routing.pptx#51",
+    "Dynamic_routing.pptx#52"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Distance vector: \"10.4 is that way, 2 hops\"",
+    "Link-state: everybody has the same map"
+   ],
+   "narration": "RIP is the hiker with the signs. A router only knows the direction and the distance, and it believes what the neighbour says. OSPF is the hiker with the map. Every router knows all routers and all cables, and calculates the best way by itself, with Dijkstra's algorithm. That needs more memory and more computing, and at the beginning also some bandwidth. But it is much faster when something changes, and it only sends news, not the whole list every 30 seconds. It is good for large networks with several areas."
+  },
+  {
+   "title": "Step 1 and 2: my links, and hello",
+   "slides": [
+    "Dynamic_routing.pptx#43",
+    "Dynamic_routing.pptx#44",
+    "Dynamic_routing.pptx#45"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "First, look at your own cables",
+    "Then say hello, and wait for an answer"
+   ],
+   "narration": "First, each router looks at its own ports: which networks, which kind of link, and what does it cost? In OSPF, a link is simply a port of a router, and its state is what you know about it. Then it says hello on each of these ports. If another OSPF router answers, they become neighbours. The hellos go on, every 10 seconds. They mean: I'm still alive. If nothing comes for 40 seconds, the neighbour is dead."
+  },
+  {
+   "title": "Step 3 and 4: one packet for everybody",
+   "slides": [
+    "Dynamic_routing.pptx#46",
+    "Dynamic_routing.pptx#47"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The link-state packet: my cables and what they cost",
+    "Everybody passes it on, unchanged"
+   ],
+   "narration": "Now each router writes a small packet about itself. For R1 it says: I have the network 10.1 with cost 2, a cable to R2 with cost 20, one to R3 with cost 5, and one to R4 with cost 20. This is the link-state packet. R1 sends it to all neighbours, and they pass it on at once to theirs, without changing it. That is flooding. After a moment, every router in the area has the packets of all the others.",
+   "code": [
+    "| R1; Ethernet 10.1.0.0/16; cost 2",
+    "| R1 -> R2; 10.2.0.0/16; cost 20",
+    "| R1 -> R3; 10.7.0.0/16; cost 5",
+    "| R1 -> R4; 10.4.0.0/16; cost 20"
+   ]
+  },
+  {
+   "title": "Step 5: draw the map, and calculate",
+   "slides": [
+    "Dynamic_routing.pptx#48",
+    "Dynamic_routing.pptx#49",
+    "Dynamic_routing.pptx#50"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "All packets together: the link-state database",
+    "Dijkstra finds the cheapest way to each network"
+   ],
+   "narration": "Each router puts all the packets together, like a puzzle. That is the link-state database, and it is the same on every router in the area. Now each one calculates the cheapest way to every network, and begins with itself. In our picture, the direct cable from R1 to R4 costs 20. The way over R3 costs 5 plus 10, so only 15. So R1 takes the way over R3, although there is one router more. The result goes into the routing table with the letter O."
+  },
+  {
+   "title": "The commands, and what they mean",
+   "slides": [
+    "Dynamic_routing.pptx#64",
+    "Dynamic_routing.pptx#65",
+    "Dynamic_routing.pptx#66",
+    "Dynamic_routing.pptx#67",
+    "Dynamic_routing.pptx#68",
+    "Dynamic_routing.pptx#69"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Process ID: only a name on this router",
+    "network, wildcard mask, area"
+   ],
+   "narration": "The number behind router ospf is only a name on this router, from 1 to 65,535. The neighbour may have another one. The area must be the same on both sides. If you have only one, take 0. In the network command, the wildcard mask says which bits must be equal: 0 is equal, and 1 doesn't matter. For a /24 it is 0.0.0.255, and for a /30 it is 0.0.0.3. Every port with an address that fits takes part.",
+   "code": [
+    "$ R1(config)# router ospf 1",
+    "$ R1(config-router)# network 192.168.10.0 0.0.0.255 area 0",
+    "$ R1(config-router)# network 209.165.203.4 0.0.0.3 area 0",
+    "$ R1(config-router)# passive-interface g0/0"
+   ]
+  },
+  {
+   "title": "Is it working?",
+   "slides": [
+    "Dynamic_routing.pptx#70",
+    "Dynamic_routing.pptx#71"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "show ip ospf neighbor: the state must be FULL",
+    "No neighbour? Check area, mask, and passive"
+   ],
+   "narration": "Look at the neighbours first. If the list is empty, no route can come. FULL means that both have the same database. Behind it stands the dead time. It counts down from 40, and jumps up again with each hello. If a neighbour is missing, check four things. Is the cable up? Is the mask the same on both sides? Is the area the same? And did you make the port between the routers passive by mistake? Then show ip route ospf shows only the lines with O.",
+   "code": [
+    "$ R1# show ip ospf neighbor",
+    "| Neighbor ID     Pri   State      Dead Time   Address          Interface",
+    "| 209.165.203.9     0   FULL/ -    00:00:33    209.165.203.6    Serial0/0/0",
+    "$ R1# show ip protocols"
+   ]
+  },
+  {
+   "title": "Summary: OSPF",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Hello, own links, flooding, map, calculation: five steps.",
+    "Every router in the area has the same map.",
+    "The process ID is local. The area must be the same.",
+    "No neighbour, no routes. The state must be FULL."
+   ],
+   "narration": "First the neighbours, then the map, and then the routes."
+  }
+ ],
+ "pause_question": {
+  "question": "R1 has router ospf 1, and R2 has router ospf 7. Both use area 0. Do they become neighbours?",
+  "answer": "Yes. The process ID is only a name on each router. The area is the same, and that counts."
+ }
+}

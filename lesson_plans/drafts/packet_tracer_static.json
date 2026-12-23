@@ -54,7 +54,10 @@
   },
   {
    "title": "Write the route yourself",
-   "slides": [],
+   "slides": [
+    "Routing.pptx#12",
+    "Routing.pptx#13"
+   ],
    "picture": "none",
    "inputs": [],
    "calculator": "",
@@ -71,7 +74,12 @@
   },
   {
    "title": "One route for everything else",
-   "slides": [],
+   "slides": [
+    "Routing.pptx#14",
+    "Static_route.pptx#19",
+    "Static_route.pptx#20",
+    "Static_route.pptx#21"
+   ],
    "picture": "none",
    "inputs": [],
    "calculator": "",
@@ -87,7 +95,11 @@
   },
   {
    "title": "Read the routing table",
-   "slides": [],
+   "slides": [
+    "Routing.pptx#15",
+    "Static_route.pptx#17",
+    "Static_route.pptx#18"
+   ],
    "picture": "none",
    "inputs": [],
    "calculator": "",

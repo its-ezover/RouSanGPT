@@ -1,0 +1,123 @@
+{
+ "topic": "A router is a computer: memory, ports and passwords",
+ "video_title": "A router is a computer: memory, ports and passwords",
+ "aliases": [
+  "ram rom nvram flash",
+  "running-config and startup-config",
+  "ios",
+  "console port and aux port",
+  "banner motd",
+  "enable password",
+  "erase startup-config",
+  "reload",
+  "router memory",
+  "hwic"
+ ],
+ "chapter": 1,
+ "course": "Computer Networks Lab",
+ "map_id": "router_inside",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "Four kinds of memory",
+   "slides": [
+    "Routers.pptx#1",
+    "Routers.pptx#2",
+    "Routers.pptx#3"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "RAM forgets, NVRAM remembers",
+    "Flash keeps the system, ROM starts it"
+   ],
+   "narration": "A router has a processor, memory, and an operating system, like every computer. The system is called IOS. There are four kinds of memory. RAM is fast, but it forgets everything without power. Here are the running configuration, the routing table, the ARP table, and the packets that wait. NVRAM keeps the startup configuration, also without power. Flash keeps the IOS itself, like the disk of a PC. And ROM has the first instructions for the start, a small test, and a tiny emergency system."
+  },
+  {
+   "title": "Two configurations",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "running-config: what counts now",
+    "startup-config: what comes after the next start"
+   ],
+   "narration": "Every command that you type changes the running configuration, and it counts at once. But it is in the RAM. With copy running-config startup-config, you write it into the NVRAM. If you have made a mess and you haven't saved it, there is a simple way back: reload. The router starts again with the old one. And if the mess is already saved, delete the startup configuration first, and then reload. After that, the router is empty like on the first day.",
+   "code": [
+    "$ R1# copy running-config startup-config",
+    "$ R1# show running-config",
+    "$ R1# reload",
+    "$ R1# erase startup-config"
+   ]
+  },
+  {
+   "title": "The doors of a router",
+   "slides": [
+    "Network_Layer.pptx#35",
+    "Routers.pptx#4",
+    "Routers.pptx#5",
+    "Routers.pptx#6",
+    "Routers.pptx#7",
+    "Routers.pptx#8",
+    "Routers.pptx#9"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Console and AUX: only for you, not for packets",
+    "LAN and WAN ports: for the packets"
+   ],
+   "narration": "Look at the back of a router. There is the console port, once as RJ-45 and once as USB. It works without any network, so it is the way in when nothing else works. That is called out of band. The AUX port is similar. In former times, a modem was plugged in here, so somebody could help by phone. Then there are the ports for the packets: Ethernet for the LAN, and serial for the WAN. The free places are for modules. An HWIC-2T brings two serial ports. In front, a green light says that there is power, and the activity light blinks when packets go through."
+  },
+  {
+   "title": "Which password for which door?",
+   "slides": [
+    "Network_Layer.pptx#32",
+    "Network_Layer.pptx#33",
+    "Network_Layer.pptx#34"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "enable secret, console, vty",
+    "enable password is readable, enable secret isn't"
+   ],
+   "narration": "There are two commands for the privileged mode, and they look similar. enable password stands in the configuration as plain text. enable secret stores only a hash. If both are there, only the secret counts. So always use enable secret. The console needs no network, so its password stops the person who stands in front of the router. The vty lines 0 to 4 are five lines for people who come over the network, so they only work when the network works. service password-encryption hides the passwords that are still readable. And a banner tells everybody that this router isn't open to the public.",
+   "code": [
+    "$ R1(config)# enable secret class",
+    "$ R1(config)# line vty 0 4",
+    "$ R1(config-line)# password cisco",
+    "$ R1(config-line)# login",
+    "$ R1(config)# banner motd #Authorized access only!#"
+   ]
+  },
+  {
+   "title": "Summary: a router is a computer",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "RAM forgets. NVRAM, flash and ROM remember.",
+    "running-config counts now, and startup-config after the next start.",
+    "The console works without a network, and vty needs one.",
+    "enable secret is a hash, and enable password can be read."
+   ],
+   "narration": "What you don't copy into the startup configuration is gone with the power."
+  }
+ ],
+ "pause_question": {
+  "question": "You have made a mistake that blocks everything, but you haven't saved yet. What is the fastest way back?",
+  "answer": "reload. The router starts again with the old startup configuration. When it asks if it should save, say no."
+ }
+}

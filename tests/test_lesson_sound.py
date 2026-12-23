@@ -145,7 +145,7 @@ need = lesson_sound.pieces(name)
 have = [t["id"] for t in course_guide.topics() if t["course"] == course and t["chapter"] == number]
 check("a chapter: all its topics, its opening and its end", set(have) <= set(need) and f"{chapter_lessons.FIRST}{course}_{number}" in need and chapter_lessons.LAST in need, need)
 check("one topic with everything", lesson_sound.pieces("full-aes_subbytes")[0] == "aes_subbytes", lesson_sound.pieces("full-aes_subbytes"))
-whole_lab = lesson_sound.pieces("chapter-seclab-0")
+whole_lab = lesson_sound.pieces("chapter-infolab-0")
 check("a whole lab", len(whole_lab) > 10, whole_lab)
 check("something that doesn't exist", lesson_sound.pieces("chapter-networks-99") == [] == lesson_sound.pieces("nothing_like_this") and lesson_sound.start("nothing_like_this")["state"] == "ready")
 lesson_sound._now["stop"] = True

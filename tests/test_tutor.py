@@ -70,11 +70,12 @@ leaks = [t["id"] for t in hidden for q in (t["title"], *t.get("aliases", [])) fo
 check("lesson: the course's own exercises never come", hidden and not leaks, leaks)
 check("lesson: a new thing doesn't bring up the topic before it", topic_pack.find("What is QUIC?", ["explain NAT"]) is None and topic_pack.find("explain bluetooth", ["explain NAT"]) is None
       and all(topic_pack.find(q, ["explain NAT"])["id"] == "nat" for q in ("why?", "explain it again", "give me an example", "explain it simpler", "what happens next?", "I don't get it")))
-SECURITY = [("how does https work", "tls_handshake"), ("what is a digital signature", "digital_signatures"), ("how do passwords get stored", "user_authentication"), ("what is a VPN?", "vpn_ike"), ("explain Diffie-Hellman", "diffie_hellman"),
-            ("what is an IDS", "intrusion_detection"), ("stateful firewall with iptables", "firewall_iptables"), ("what is a firewall", "firewall_types"), ("explain SQL injection", "sql_injection"), ("what is a race condition", "race_conditions"),
-            ("ARP spoofing", "spoofing_arp_dns"), ("how does kerberos work", "kerberos"), ("role based access control", "access_control"), ("what is phishing", "email_senders"),
-            ("how do I configure bgp in packet tracer", "packet_tracer_bgp"), ("what does chmod 750 mean", "linux_permissions"), ("explain the kaminsky attack", "dns_attack"), ("dns cache poisoning", "dns_attack"), ("udp in wireshark", "wireshark_udp"),
+SECURITY = [("how do passwords get stored", "user_authentication"), ("explain SQL injection", "sql_injection"), ("what is a race condition", "race_conditions"),
+            ("role based access control", "access_control"), ("how do I configure bgp in packet tracer", "packet_tracer_bgp"), ("what does chmod 750 mean", "linux_permissions"), ("udp in wireshark", "wireshark_udp"),
             ("how do I connect to a real router", "real_routers"), ("what is a virtual machine", "lab_setup"), ("what is simulation mode", "packet_tracer_simulation"), ("explain networks lab 4", "packet_tracer_dynamic"), ("explain BGP", "bgp")]
+SECURITY += [("which rights does an ftp user need", "ftp_rights"), ("what does rwdnl mean", "ftp_rights"), ("what is the native vlan", "trunk_rules"), ("switchport trunk allowed vlan", "trunk_rules"), ("access or trunk port?", "trunk_rules"),
+             ("which cable do I need, crossover or straight-through?", "network_cables"), ("what is nvram", "router_inside"), ("gateway of last resort", "routing_table"), ("what is a floating static route", "static_route_kinds"), ("inside global address", "nat_names"),
+             ("how does ospfv3 work", "ipv6_ospf"), ("what is a wildcard mask", "acl_wildcards"), ("how do I change one line in a named acl", "acl_standard")]
 missed = [(q, (topic_pack.find(q) or {}).get("id")) for q, want in SECURITY if (topic_pack.find(q) or {}).get("id") != want]
 check("lesson: questions about security find theirs", not missed, missed)
 check("lesson: small talk has none", not any(topic_pack.find(q) for q in ("hello", "thanks a lot", "who made you", "what is the capital of france")))

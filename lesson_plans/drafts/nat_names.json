@@ -1,0 +1,157 @@
+{
+ "topic": "NAT: four names, and what it costs",
+ "video_title": "NAT: four names, and what it costs",
+ "aliases": [
+  "inside local",
+  "inside global",
+  "outside local",
+  "outside global",
+  "advantages of nat",
+  "disadvantages of nat",
+  "nat64",
+  "unique local address",
+  "nat overload ports",
+  "next available port",
+  "icmp query id",
+  "nat or pat"
+ ],
+ "chapter": 2,
+ "course": "Computer Networks Lab",
+ "map_id": "nat_names",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "Inside, outside, local, global",
+   "slides": [
+    "NAT.pptx#6",
+    "NAT.pptx#7"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Inside: my device. Outside: the other one",
+    "Local: seen from inside. Global: seen from outside"
+   ],
+   "narration": "Each address in NAT has two words. The first word says whose address it is: inside is my own device, and outside is the other one. The second word says who is looking: local is the view from inside, and global is the view from the Internet. So the inside local address is the private one of my PC. The inside global address is the public one under which the world sees it. The outside global address is the one of the web server. And the outside local address is how my PC sees this server. That is almost always the same number.",
+   "code": [
+    "| inside local     192.168.10.10",
+    "| inside global    209.165.200.226",
+    "| outside local    209.165.201.1",
+    "| outside global   209.165.201.1"
+   ]
+  },
+  {
+   "title": "The way there, and the way back",
+   "slides": [
+    "NAT.pptx#5",
+    "NAT.pptx#21",
+    "NAT.pptx#28",
+    "NAT.pptx#29",
+    "NAT.pptx#30"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "There: the source is changed",
+    "Back: the destination is changed"
+   ],
+   "narration": "PC 1 sends a packet to the web server. The router reads the source address, and sees that it must be translated. It writes a line into its table, and puts the public address into the packet. The server answers to this public address, because it doesn't know any other. The answer arrives at the router. It looks into the table, finds the line, and writes the private address into the packet again. PC 1 never notices anything."
+  },
+  {
+   "title": "PAT, and which port it takes",
+   "slides": [
+    "NAT.pptx#12",
+    "NAT.pptx#14",
+    "NAT.pptx#39",
+    "NAT.pptx#40"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The same port if it's free, or the next one",
+    "Groups: 0-511, 512-1023, 1024-65535"
+   ],
+   "narration": "With PAT, many PCs share one address, and the port tells them apart. The router tries to keep the port that the PC has chosen. If another PC uses the same one already, it takes the next free port of the same group. The groups are 0 to 511, 512 to 1023, and 1024 to 65535. If all ports of an address are used up, and there is a second address in the pool, it goes on there. And ping? It has no ports. There, the router uses a number in the ICMP message, the query ID.",
+   "code": [
+    "| Pro  Inside global           Inside local         Outside global",
+    "| tcp  209.165.200.225:1444    192.168.10.10:1444   209.165.201.1:80",
+    "| tcp  209.165.200.225:1445    192.168.10.11:1444   209.165.202.129:80"
+   ]
+  },
+  {
+   "title": "NAT or PAT?",
+   "slides": [
+    "NAT.pptx#13"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "NAT changes only the address, one for one",
+    "PAT changes address and port, many for one"
+   ],
+   "narration": "Static NAT is one for one, forever. It is for servers that must be found from outside. Dynamic NAT is one for one as well, but only for a while, and whoever comes first gets an address. If the pool is empty, the next one has to wait. PAT also changes the port. So thousands of conversations fit behind one address. That is why every home and almost every company uses PAT. And why does anybody still use dynamic NAT? Some old programs don't survive a changed port, and with one address for each PC, you can see from outside who is who."
+  },
+  {
+   "title": "What NAT gives, and what it takes",
+   "slides": [
+    "NAT.pptx#15",
+    "NAT.pptx#16",
+    "NAT.pptx#17"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Gives: saves addresses, easy change of provider, hides the inside",
+    "Takes: time, the end-to-end idea, trouble with IPsec"
+   ],
+   "narration": "NAT saves public addresses, and that kept IPv4 alive for 25 years. You may use any private plan inside, and if you change your provider, you only change one router. From outside, nobody sees how your network looks. But it costs something. Every packet needs a little more time. You can't follow a packet from end to end any more, because its address changes on the way. Tunnels like IPsec get into trouble, because they notice every change in the header. And nobody from outside can start a connection to your PC, so games and phone calls need tricks."
+  },
+  {
+   "title": "And in IPv6?",
+   "slides": [
+    "NAT.pptx#43",
+    "NAT.pptx#44",
+    "NAT.pptx#45"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "No NAT needed: enough addresses for everybody",
+    "NAT64 only helps while both worlds exist"
+   ],
+   "narration": "In IPv6, every device can have its own public address, so you don't need NAT to save any. There are private addresses, too: the unique local ones, from fc00::/7. But they are only for talking inside a site. They aren't there for hiding, and not for saving. There is one kind of NAT that you do need for some time: NAT64. It translates between a network that only has IPv6 and one that only has IPv4. It is a bridge for the change, and not a plan for the future."
+  },
+  {
+   "title": "Summary: NAT",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Inside or outside: whose address? Local or global: who is looking?",
+    "PAT keeps the port if it can, and takes the next free one if not.",
+    "NAT saves addresses, but the end-to-end idea is lost.",
+    "IPv6 needs no NAT, only NAT64 as a bridge."
+   ],
+   "narration": "Inside local is your PC at home, and inside global is your PC for the world."
+  }
+ ],
+ "pause_question": {
+  "question": "In the table stands 209.165.200.225:1445 next to 192.168.10.11:1444. Why did the router change the port?",
+  "answer": "Another PC was using port 1444 with this public address already. So the router took the next free one."
+ }
+}

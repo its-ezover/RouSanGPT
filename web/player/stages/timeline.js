@@ -30,7 +30,7 @@ class TimelineStage {
   on_timer(t, host, label) { const last = this.notes.filter(function (n) { return n.host === host; }).pop(); if (last && last.y > this.cur[host] - 62) this.cur[host] = last.y + 62; this.timers.push({ t: t, host: host, y: this.cur[host], label: label, end: 0 }); }
   on_timeout(t, text) { const m = this.timers.filter(function (x) { return !x.end; })[0]; if (!m) throw new Error("no timer is running"); m.end = t; m.text = text || "timeout"; const low = this.msgs.filter(function (x) { return x.lose; }).map(function (x) { return x.ya + (x.yb - x.ya) * x.lose + 26; }); m.y2 = Math.max(m.y + 70, Math.max.apply(null, this.cur.concat(low)) - 20); this.cur[m.host] = m.y2 + 8; this.follow(t, m.y2 + 40); }
   on_stop(t) { const m = this.timers.filter(function (x) { return !x.end; })[0]; if (m) { m.end = t; m.text = ""; m.y2 = this.cur[m.host]; } }
-  on_note(t, host, text, kind) { const y = this.cur[host]; if (y === undefined) throw new Error("the computers have numbers here, 0 is the first: " + host); this.notes.push({ t: t, host: host, text: text, kind: kind || "", y: y }); this.follow(t, y + 22); }
+  on_note(t, host, text, kind) { let y = this.cur[host]; const last = this.msgs[this.msgs.length - 1]; if (last && !this.msgs.some(function (m) { return m.from === host || m.to === host; })) y = Math.max(y, last.ya); if (y === undefined) throw new Error("the computers have numbers here, 0 is the first: " + host); this.notes.push({ t: t, host: host, text: text, kind: kind || "", y: y }); this.follow(t, y + 22); }
   on_gap(t, px) { this.cur = this.cur.map(function (c) { return Math.max.apply(null, this) + (px || 40); }, this.cur); }
   on_light(t, k) { this.lights.push([t, k]); }
   on_flash(t, from, to, gap) { for (let k = from; k <= to; k++) this.flashes.push([t + (k - from) * (gap || .22), k]); }      // numbers of the window, one by one
@@ -45,7 +45,7 @@ class TimelineStage {
   // The names of the messages never lie on top of each other: a name slides along its arrow until it has room
   room(p) {
     if (this.roomFor === p.big) return; this.roomFor = p.big; const self = this, set = [], h = 46 * p.big + 5;
-    this.notes.forEach(function (n) { const w = Math.min(330, p.width(n.text, 28, 650) + 40); set.push([n.host ? self.x[n.host] + 36 : self.x[0] - 36 - w, n.y - 29, w, 58]); });      // and the notes are in the way, too
+    this.notes.forEach(function (n) { if (!n.text) return; const w = Math.min(330, p.width(n.text, 28, 650) + 40); set.push([n.host ? self.x[n.host] + 36 : self.x[0] - 36 - w, n.y - 29, w, 58]); });      // and the notes are in the way, too
     this.msgs.slice().sort(function (a, b) { return a.ya - b.ya; }).forEach(function (m) {
       const xa = self.x[m.from], xb = self.x[m.to], far = Math.abs(xb - xa), w = Math.min(far - 50, Math.max(46 * p.big * 1.15, p.width(m.label, 26, 750) + 46 * p.big * .7)) + 6, first = m.lose || m.at || .5, edge = Math.min(.5, (w / 2 + 14) / far);
       const at = function (q) { return [between(xa, xb, q) - w / 2, between(m.ya, m.yb, q) - h / 2, w, h]; }, cost = function (q) { const a = at(q); return set.reduce(function (sum, b) { const x = Math.min(a[0] + a[2], b[0] + b[2]) - Math.max(a[0], b[0]), y = Math.min(a[1] + a[3], b[1] + b[3]) - Math.max(a[1], b[1]); return x > 0 && y > 0 ? sum + Math.min(x, y) * 10 : sum; }, Math.abs(q - first) * 20); };
@@ -92,7 +92,7 @@ class TimelineStage {
       if (m.below && q > .4) p.text(m.below, between(xa, xb, .5), between(ya, yb, .5) + 40, { size: 24, color: "muted", alpha: since(q, .4, .3) * old, max: Math.abs(xb - xa) - 60, halo: p.look.bg[0] });
     });
     this.notes.forEach(function (n) {
-      const q = easeOut(since(t, n.t, .4)); if (q <= 0 || top + n.y - s < top + 14 || self.notes.some(function (m) { return m.host === n.host && m.t > n.t && t > m.t + .3 && Math.abs(m.y - n.y) < 46; })) return;      // a newer one took its place
+      const q = easeOut(since(t, n.t, .4)); if (q <= 0 || !n.text || top + n.y - s < top + 14 || self.notes.some(function (m) { return m.host === n.host && m.t > n.t && t > m.t + .3 && Math.abs(m.y - n.y) < 46; })) return;      // a newer one took its place
       const side = n.host ? 1 : -1, x = self.x[n.host] + side * (36 + (1 - q) * 20), y = top + n.y - s;
       const w = Math.min(330, p.width(n.text, 28, 650) + 40), old = 1 - .12 * since(t, n.t + 5, 1);
       p.box(side > 0 ? x : x - w, y - 26, w, 52, { alpha: q * old, fill: NOTE[n.kind] || "panel", line: NOTE[n.kind] ? null : "panelLine" }); p.text(n.text, side > 0 ? x + w / 2 : x - w / 2, y + 1, { size: 28, weight: 650, max: w - 24, alpha: q * old, color: NOTE[n.kind] ? "on" : "text" });

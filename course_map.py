@@ -21,13 +21,13 @@ import courses
 MAP_FILE = app_paths.CODE_DIR / "course_map.json"
 OVERLAY_FILE = app_paths.DATA_DIR / "course_map_overlay.json"   # topics added at runtime; the shipped map stays as shipped
 _overlay_lock = threading.Lock()
-COURSES = {"networks": "Computer Networks", "netlab": "Computer Networks Lab", "crypto": "Cryptography", "security": "Network Security",
-           "infolab": "Information Security Lab", "seclab": "Network Security Lab"}      # in the order of the study plan
-CODES = {"networks": "NES 312", "netlab": "NES 413", "crypto": "NES 352", "security": "NES 453", "infolab": "NES 455", "seclab": "NES 456"}
+COURSES = {"networks": "Computer Networks", "netlab": "Computer Networks Lab", "crypto": "Cryptography",
+           "infolab": "Information Security Lab"}      # in the order of the study plan. (Network Security and its lab wait in later/)
+CODES = {"networks": "NES 312", "netlab": "NES 413", "crypto": "NES 352", "infolab": "NES 455"}
 COURSES.update({c["id"]: c["title"] for c in courses.new()})             # the courses that students added (courses.py)
 CODES.update({c["id"]: c["code"] or c["title"] for c in courses.new()})
-LABS = {"netlab", "infolab", "seclab", *(c["id"] for c in courses.new() if c["kind"] == "lab")}    # a lab is a course of its own: weeks in place of sections of a book, and number 0 means the whole lab
-SECRETS = {"crypto", "security", "infolab", "seclab"}          # the courses whose pictures and tools are those of cryptography
+LABS = {"netlab", "infolab", *(c["id"] for c in courses.new() if c["kind"] == "lab")}    # a lab is a course of its own: weeks in place of sections of a book, and number 0 means the whole lab
+SECRETS = {"crypto", "infolab"}          # the courses whose pictures and tools are those of cryptography
 _STOP = set("""a an the and or of to in on for with by from at as is are be it its this that these those how what why
 when which who does do did can could will would should explain explaining explained show me make
 video videos about please teach tell walk through lesson simple quick short long full detailed
@@ -186,16 +186,24 @@ def matches(text):
 _CHAPTER = re.compile(r"\b(?:chapter|ch\.?)\s*(\d{1,2})\b", re.I)
 _NAMED = [*courses.named(),
           ("infolab", re.compile(r"\binfo(?:rmation)?[- ]?sec(?:urity)? lab|\bnes ?455\b|(?:لاب|مختبر) أمن المعلومات", re.I)),
-          ("seclab", re.compile(r"\b(?<!information )security lab|\bnes ?456\b|(?:لاب|مختبر) (?:ال)?(?:سكيوريتي|سكيورتي|أمن)", re.I)),
           ("netlab", re.compile(r"\bnetwork(?:s|ing)? lab|\bnes ?413\b|(?:لاب|مختبر) (?:ال)?(?:نتورك|نت ورك|شبكات)", re.I)),
-          ("security", re.compile(r"\bnetwork security\b|\bsecurity course|\bnes ?453\b", re.I)),
           ("crypto", re.compile(r"\bcrypt\w*|\bcipher|\bsecurity\b|\bencrypt|\bnes ?352\b", re.I)),
           ("networks", re.compile(r"\bnetwork\w*|\blayer\b|\binternet\b|\bnes ?312\b", re.I))]
 
 
+_NOT_HERE = re.compile(r"\bnetwork security\b|\b(?<!information )security (?:course|lab)\b|\bnes ?45[36]\b|(?:لاب|مختبر) (?:ال)?(?:سكيوريتي|سكيورتي)", re.I)
+
+
+def not_here(text):
+    """Does a text name the course Network Security or its lab? The app doesn't have them (they wait in later/), so nothing
+    else may answer in their place, except a course of this name that the student added."""
+    text = str(text or "")
+    return bool(_NOT_HERE.search(text)) and not re.search(r"crypt", text, re.I) and not any(words.search(text) for _, words in courses.named())
+
+
 def named(text):
-    """The courses that a text names, the most exact one first: "network security" is the course Network Security."""
-    return [course for course, words in _NAMED if words.search(text or "")]
+    """The courses that a text names, the most exact one first: "the networks lab" is the lab, not the course Computer Networks."""
+    return [] if not_here(text) else [course for course, words in _NAMED if words.search(text or "")]
 
 
 def chapter_asked(text):
@@ -204,6 +212,8 @@ def chapter_asked(text):
     m = _CHAPTER.search(str(text or ""))
     if not m:
         return None
+    if not_here(text):
+        return "ask"
     ch = int(m.group(1))
     has = {c for c in COURSES if any(t["course"] == c and t["chapter"] == ch for t in topics())}
     said = [c for c in named(text) if c in has]

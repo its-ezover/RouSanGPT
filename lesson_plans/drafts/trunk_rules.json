@@ -1,0 +1,135 @@
+{
+ "topic": "Trunks: which ports, which VLANs, and what gets lost",
+ "video_title": "Trunks: which ports, which VLANs, and what gets lost",
+ "aliases": [
+  "switchport trunk allowed vlan",
+  "allowed vlan list",
+  "native vlan",
+  "access or trunk",
+  "trunk port",
+  "dynamic auto",
+  "show interfaces trunk",
+  "vlan pruning",
+  "allowed vlan add",
+  "trunk between switches"
+ ],
+ "chapter": 3,
+ "course": "Computer Networks Lab",
+ "map_id": "trunk_rules",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "Access or trunk?",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "One VLAN: access. Several VLANs: trunk",
+    "Ask what stands at the other end of the cable"
+   ],
+   "narration": "For every port of a switch, ask one question: how many VLANs have to go through here? A PC, a printer or a server belongs to one VLAN, so its port is an access port. Between two switches, there are usually PCs of several VLANs on both sides, so the cable carries them all, and both ports are trunks. And the third case: a router that connects the VLANs with subinterfaces. All VLANs go up to it over one cable, so the port of the switch to this router is a trunk, too."
+  },
+  {
+   "title": "Who may pass?",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "switchport trunk allowed vlan 15,30,45,55",
+    "Commas, no spaces, and on the port"
+   ],
+   "narration": "A new trunk lets every VLAN pass. Often you don't want that, because each broadcast of each VLAN then runs over the cable. So you write a list: switchport trunk allowed vlan, and then the numbers. Three things are easy to get wrong. The numbers have commas between them, and no spaces. The command belongs to a port, so the prompt must show config-if. And the port must really be a trunk. For an access port, the list does nothing.",
+   "code": [
+    "$ S3(config)# interface g0/2",
+    "$ S3(config-if)# switchport mode trunk",
+    "$ S3(config-if)# switchport trunk allowed vlan 15,30,45,55",
+    "$ S3# show interfaces trunk"
+   ]
+  },
+  {
+   "title": "The word add",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Without add, the new list replaces the old one",
+    "allowed vlan add 55 puts one more on it"
+   ],
+   "narration": "Now a new VLAN comes, number 55. You type switchport trunk allowed vlan 55, and suddenly nobody in the other VLANs can work. What happened? The command doesn't add anything. It writes a new list, and on the new list there is only 55. To put one more on the old list, you need the word add. With remove, you take one away. In companies, this small word has already switched off whole buildings. So look with show interfaces trunk, before and after.",
+   "code": [
+    "$ S3(config-if)# switchport trunk allowed vlan add 55",
+    "$ S3(config-if)# switchport trunk allowed vlan remove 45"
+   ]
+  },
+  {
+   "title": "The frames without a tag",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "The native VLAN has no tag on the trunk",
+    "It must be the same on both sides"
+   ],
+   "narration": "On a trunk, every frame gets a tag with the number of its VLAN. With one exception: the native VLAN. Its frames go over the cable without a tag, and the other switch puts them into its own native VLAN. At the beginning, that is VLAN 1 on both sides, so nobody notices anything. But if one side says 1 and the other one says 99, the frames change their VLAN on the way. The switches notice it, and write native VLAN mismatch on the screen. So always set it on both sides.",
+   "code": [
+    "$ S1(config-if)# switchport trunk native vlan 99",
+    "$ S2(config-if)# switchport trunk native vlan 99"
+   ]
+  },
+  {
+   "title": "Same VLAN, no ping",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Is the cable a trunk, and is the VLAN on its list?",
+    "Does every switch on the way know the VLAN?"
+   ],
+   "narration": "Two PCs are in the same VLAN, but on different switches, and the ping fails. The addresses are right. Then follow the frame from switch to switch, and ask three questions at each cable. Is it a trunk on both ends? Two ports on dynamic auto wait for each other, and nobody begins, so it never becomes one. Is the VLAN on the list of this trunk? And does every switch on the way know this VLAN, also the one in the middle that has no PC in it? show interfaces trunk and show vlan brief answer all three. A router isn't needed for this. It's only needed between two different VLANs.",
+   "code": [
+    "$ S2# show interfaces trunk",
+    "| Port    Mode   Encapsulation  Status     Native vlan",
+    "| Gig0/1  on     802.1q         trunking   1",
+    "| Port    Vlans allowed on trunk",
+    "| Gig0/1  15,30"
+   ],
+   "steps": [
+    "Build three switches in a row, with a PC in VLAN 45 on the first and on the last one.",
+    "Make VLAN 45 on all three, also on the one in the middle.",
+    "Set both cables to trunk, and test the ping.",
+    "Allow only 15 and 30 on one trunk. Which ping fails now?",
+    "Bring 45 back with add, and compare show interfaces trunk before and after."
+   ]
+  },
+  {
+   "title": "Summary: trunks",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "One VLAN: access. Several VLANs: trunk, also to the router on a stick.",
+    "allowed vlan 15,30,45: commas, no spaces, on the port.",
+    "Without add, the old list is gone.",
+    "The native VLAN goes without a tag, and must be equal on both sides."
+   ],
+   "narration": "Follow the frame from cable to cable: trunk, list, and every switch knows the VLAN."
+  }
+ ],
+ "pause_question": {
+  "question": "A trunk allows 15 and 30. You type switchport trunk allowed vlan 45. Which VLANs may pass now?",
+  "answer": "Only 45. The command writes a new list. With add 45, it would be 15, 30 and 45."
+ }
+}

@@ -1,0 +1,164 @@
+{
+ "topic": "Which addresses may you use?",
+ "video_title": "Which addresses may you use?",
+ "aliases": [
+  "ip address classes",
+  "class a b c",
+  "private addresses",
+  "loopback address",
+  "127.0.0.1",
+  "169.254",
+  "test-net",
+  "broadcast and multicast",
+  "directed broadcast",
+  "network and broadcast address",
+  "100.64.0.0/10"
+ ],
+ "chapter": 1,
+ "course": "Computer Networks Lab",
+ "map_id": "lab_ip_addresses",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "The mask cuts the address",
+   "slides": [
+    "IP_Addresses.pptx#1",
+    "IP_Addresses.pptx#3",
+    "IP_Addresses.pptx#4",
+    "IP_Addresses.pptx#5",
+    "IP_Addresses.pptx#6",
+    "IP_Addresses.pptx#7",
+    "IP_Addresses.pptx#8",
+    "Network_Layer.pptx#4",
+    "Network_Layer.pptx#5",
+    "Subnetting_IP_Addresses.pptx#1",
+    "Subnetting_IP_Addresses.pptx#3"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "1 in the mask: network. 0 in the mask: host",
+    "192.168.32.15/23 has 23 bits for the network"
+   ],
+   "narration": "An IPv4 address has 32 bits, and the mask says which of them belong to the network. Take the example from the lab: 192.168.32.15/23. 23 bits are for the network, so 9 bits are left for the hosts. The border goes through the third number. Set all 9 host bits to 0, and you get the network address, 192.168.32.0. Set them all to 1, and you get the broadcast address, 192.168.33.255. Everything between them is for devices: 2 to the power of 9 is 512, minus these two, so 510 hosts.",
+   "code": [
+    "| address     192.168.32.15 /23",
+    "| mask        255.255.254.0",
+    "| network     192.168.32.0",
+    "| first host  192.168.32.1",
+    "| last host   192.168.33.254",
+    "| broadcast   192.168.33.255"
+   ]
+  },
+  {
+   "title": "From decimal to binary, without a calculator",
+   "slides": [
+    "IP_Addresses.pptx#2"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "128 64 32 16 8 4 2 1",
+    "All eight together make 255"
+   ],
+   "narration": "You need the binary numbers for every subnet. There is a simple way: write down the eight weights, from 128 to 1. Then take away the largest weight that fits, again and again. For 20, take 16, and 4 is left. So there is a 1 under 16 and under 4. For a large number, start from the other side. All eight weights make 255. 254 is 255 minus 1, so only the last bit is 0."
+  },
+  {
+   "title": "Classes: the old way",
+   "slides": [
+    "IP_Addresses.pptx#20",
+    "IP_Addresses.pptx#21",
+    "IP_Addresses.pptx#22",
+    "IP_Addresses.pptx#23",
+    "IP_Addresses.pptx#24",
+    "IP_Addresses.pptx#25"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "A: 1 to 126, B: 128 to 191, C: 192 to 223",
+    "D is for groups, E is reserved"
+   ],
+   "narration": "In the old days, nobody sent a mask. The first number told you where the border is. Class A begins with 1 to 126, and has a /8, so 16,777,214 hosts in each network. Class B begins with 128 to 191, and has a /16, so 65,534 hosts. Class C begins with 192 to 223, and has a /24, so 254 hosts. Class D, from 224 to 239, is for multicast, and class E, from 240 on, is reserved for experiments. That wasted a lot: a company with 300 computers needed a whole class B. Today, the mask is written explicitly. That is called classless, or CIDR. But RIP version 1 and the routing table of Cisco still think in classes."
+  },
+  {
+   "title": "Addresses that you may take",
+   "slides": [
+    "IP_Addresses.pptx#17",
+    "IP_Addresses.pptx#18"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16",
+    "No router of the Internet passes them on"
+   ],
+   "narration": "Three blocks are private. Everybody may use them at home or in a company, without asking. They come from RFC 1918. A router of the Internet throws such packets away, so NAT has to change the address at the border. Look out with the second block: it goes from 172.16 to 172.31, not further. There is also 100.64.0.0/10. Providers use it between their customers and their own NAT. And write down every address that you give away. Then nobody gets the same one twice, you can control who reaches a device, and you find the one that makes trouble."
+  },
+  {
+   "title": "Addresses with a special job",
+   "slides": [
+    "IP_Addresses.pptx#19",
+    "Network_Layer.pptx#11"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "127.0.0.1: yourself. 169.254: no DHCP answer",
+    "192.0.2.0/24: only for examples in books"
+   ],
+   "narration": "Some addresses are never given to a device. 127.0.0.1 is the loopback: you talk to yourself, and the packet never leaves the computer. The whole block 127.0.0.0/8 belongs to it. 169.254.0.0/16 is link-local: a PC takes such an address by itself when no DHCP server answers, and it only works on its own cable. 192.0.2.0/24 is called TEST-NET, and it is only for examples in books. And 0.0.0.0 stands for the default route, or for a PC that has no address yet."
+  },
+  {
+   "title": "One, all, or a group",
+   "slides": [
+    "IP_Addresses.pptx#14",
+    "IP_Addresses.pptx#15",
+    "IP_Addresses.pptx#16",
+    "Subnetting_IP_Addresses.pptx#2",
+    "Switch_Fundementals.pptx#6",
+    "Switch_Fundementals.pptx#7",
+    "Switch_Fundementals.pptx#8"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Unicast, broadcast, multicast",
+    "255.255.255.255 stays in your network"
+   ],
+   "narration": "A packet can go to one device, to all, or to a group. To one is unicast. To all is broadcast, and there are two kinds. The limited broadcast is 255.255.255.255. It goes to everybody in your own network, and no router passes it on. The directed broadcast goes to all in another network, for example 172.30.255.255. A router could pass it on, but it is turned off by default, because attackers like it. Every device has to read a broadcast, so large networks become slow. The addresses from 224 to 239 are multicast: only the members of the group take the packet. 224.0.0.0 to 224.0.0.255 never leave the local network. Routing protocols use them, for example 224.0.0.9 for RIP. You see it in the frame, too: the MAC address of a broadcast is FF-FF-FF-FF-FF-FF, and the one of a multicast begins with 01-00-5E."
+  },
+  {
+   "title": "Summary: which addresses may you use?",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "All host bits 0: the network. All host bits 1: the broadcast.",
+    "Private: 10/8, 172.16/12 and 192.168/16.",
+    "127.0.0.1 is yourself, and 169.254 means: no DHCP server has answered.",
+    "A router doesn't pass on a broadcast."
+   ],
+   "narration": "First the mask, then the border, and never give away the first and the last address."
+  }
+ ],
+ "pause_question": {
+  "question": "A PC in the lab shows the address 169.254.12.7. What has happened?",
+  "answer": "It asked for an address, and no DHCP server has answered. So it took a link-local address by itself."
+ }
+}

@@ -2234,6 +2234,52 @@
    "status": "draft"
   },
   {
+   "id": "network_cables",
+   "title": "Cables: straight-through, crossover, rollover",
+   "course": "netlab",
+   "chapter": 1,
+   "chapter_title": "First Steps in Packet Tracer",
+   "section": "Lab 1",
+   "sources": [],
+   "aliases": [
+    "straight-through cable",
+    "crossover cable",
+    "rollover cable",
+    "console cable",
+    "rj-45 pins",
+    "which cable do i need",
+    "dce and dte",
+    "tx and rx",
+    "copper cross-over"
+   ],
+   "tools": [],
+   "order": 94,
+   "status": "draft"
+  },
+  {
+   "id": "switch_ports",
+   "title": "Switch ports: one step after the other, and the duplex trap",
+   "course": "netlab",
+   "chapter": 1,
+   "chapter_title": "First Steps in Packet Tracer",
+   "section": "Lab 1",
+   "sources": [],
+   "aliases": [
+    "mac address table",
+    "full duplex",
+    "half duplex",
+    "duplex mismatch",
+    "auto negotiation",
+    "store and forward",
+    "how does a switch learn",
+    "hub or switch",
+    "burned-in address"
+   ],
+   "tools": [],
+   "order": 95,
+   "status": "draft"
+  },
+  {
    "id": "packet_tracer_simulation",
    "title": "Simulation mode: follow a frame, then a packet",
    "course": "netlab",
@@ -2252,7 +2298,32 @@
     "outbound pdu"
    ],
    "tools": [],
-   "order": 94,
+   "order": 96,
+   "status": "draft"
+  },
+  {
+   "id": "lab_ip_addresses",
+   "title": "Which addresses may you use?",
+   "course": "netlab",
+   "chapter": 1,
+   "chapter_title": "First Steps in Packet Tracer",
+   "section": "Lab 2",
+   "sources": [],
+   "aliases": [
+    "ip address classes",
+    "class a b c",
+    "private addresses",
+    "loopback address",
+    "127.0.0.1",
+    "169.254",
+    "test-net",
+    "broadcast and multicast",
+    "directed broadcast",
+    "network and broadcast address",
+    "100.64.0.0/10"
+   ],
+   "tools": [],
+   "order": 97,
    "status": "draft"
   },
   {
@@ -2273,7 +2344,31 @@
     "ip scheme packet tracer"
    ],
    "tools": [],
-   "order": 95,
+   "order": 98,
+   "status": "draft"
+  },
+  {
+   "id": "router_inside",
+   "title": "A router is a computer: memory, ports and passwords",
+   "course": "netlab",
+   "chapter": 1,
+   "chapter_title": "First Steps in Packet Tracer",
+   "section": "Lab 2",
+   "sources": [],
+   "aliases": [
+    "ram rom nvram flash",
+    "running-config and startup-config",
+    "ios",
+    "console port and aux port",
+    "banner motd",
+    "enable password",
+    "erase startup-config",
+    "reload",
+    "router memory",
+    "hwic"
+   ],
+   "tools": [],
+   "order": 99,
    "status": "draft"
   },
   {
@@ -2297,7 +2392,7 @@
     "cli tips"
    ],
    "tools": [],
-   "order": 96,
+   "order": 100,
    "status": "draft"
   },
   {
@@ -2323,7 +2418,31 @@
     "networks lab 2"
    ],
    "tools": [],
-   "order": 97,
+   "order": 101,
+   "status": "draft"
+  },
+  {
+   "id": "routing_table",
+   "title": "Read the routing table, line by line",
+   "course": "netlab",
+   "chapter": 2,
+   "chapter_title": "Routing and Services",
+   "section": "Lab 3",
+   "sources": [],
+   "aliases": [
+    "show ip route",
+    "administrative distance",
+    "metric in the routing table",
+    "gateway of last resort",
+    "local route",
+    "connected route",
+    "longest match cisco",
+    "ultimate route",
+    "parent and child route",
+    "how does a router forward a packet"
+   ],
+   "tools": [],
+   "order": 102,
    "status": "draft"
   },
   {
@@ -2347,7 +2466,32 @@
     "networks lab 3"
    ],
    "tools": [],
-   "order": 98,
+   "order": 103,
+   "status": "draft"
+  },
+  {
+   "id": "static_route_kinds",
+   "title": "Static routes: four jobs, three ways to write them",
+   "course": "netlab",
+   "chapter": 2,
+   "chapter_title": "Routing and Services",
+   "section": "Lab 3",
+   "sources": [],
+   "aliases": [
+    "floating static route",
+    "summary static route",
+    "default static route",
+    "next-hop route",
+    "exit interface",
+    "fully specified static route",
+    "recursive lookup",
+    "cef",
+    "stub network",
+    "troubleshoot a static route",
+    "routing loop"
+   ],
+   "tools": [],
+   "order": 104,
    "status": "draft"
   },
   {
@@ -2371,7 +2515,60 @@
     "networks lab 4"
    ],
    "tools": [],
-   "order": 99,
+   "order": 105,
+   "status": "draft"
+  },
+  {
+   "id": "rip_details",
+   "title": "RIP from the first second",
+   "course": "netlab",
+   "chapter": 2,
+   "chapter_title": "Routing and Services",
+   "section": "Lab 4",
+   "sources": [],
+   "aliases": [
+    "ripv1 and ripv2",
+    "cold start",
+    "convergence",
+    "hop count 15",
+    "224.0.0.9",
+    "udp port 520",
+    "no auto-summary",
+    "passive-interface",
+    "default-information originate",
+    "classful routing",
+    "discontiguous networks",
+    "show ip protocols",
+    "igrp eigrp is-is"
+   ],
+   "tools": [],
+   "order": 106,
+   "status": "draft"
+  },
+  {
+   "id": "ospf_details",
+   "title": "OSPF: from the first hello to the finished map",
+   "course": "netlab",
+   "chapter": 2,
+   "chapter_title": "Routing and Services",
+   "section": "Lab 4",
+   "sources": [],
+   "aliases": [
+    "ospf hello",
+    "link-state packet",
+    "lsp",
+    "flooding",
+    "link-state database",
+    "spf algorithm",
+    "process id",
+    "wildcard mask ospf",
+    "area 0",
+    "show ip ospf neighbor",
+    "ospf in five steps",
+    "distance vector or link state"
+   ],
+   "tools": [],
+   "order": 107,
    "status": "draft"
   },
   {
@@ -2392,7 +2589,7 @@
     "ebgp"
    ],
    "tools": [],
-   "order": 100,
+   "order": 108,
    "status": "draft"
   },
   {
@@ -2415,7 +2612,57 @@
     "networks lab 5"
    ],
    "tools": [],
-   "order": 101,
+   "order": 109,
+   "status": "draft"
+  },
+  {
+   "id": "dhcp_details",
+   "title": "DHCP: what the router really does",
+   "course": "netlab",
+   "chapter": 2,
+   "chapter_title": "Routing and Services",
+   "section": "Lab 5",
+   "sources": [],
+   "aliases": [
+    "dhcp lease",
+    "lease renewal",
+    "excluded-address",
+    "dhcp pool",
+    "show ip dhcp binding",
+    "show ip dhcp server statistics",
+    "manual automatic dynamic allocation",
+    "easy ip",
+    "dhcp options",
+    "udp 67 68",
+    "no service dhcp"
+   ],
+   "tools": [],
+   "order": 110,
+   "status": "draft"
+  },
+  {
+   "id": "ftp_rights",
+   "title": "FTP in the lab: a user, five rights, and put or get",
+   "course": "netlab",
+   "chapter": 2,
+   "chapter_title": "Routing and Services",
+   "section": "Lab 5",
+   "sources": [],
+   "aliases": [
+    "ftp permissions",
+    "ftp rights",
+    "write read delete rename list",
+    "rwdnl",
+    "put and get",
+    "upload a file",
+    "download a file",
+    "ftp user account",
+    "anonymous ftp",
+    "ftp> prompt",
+    "packet tracer text editor"
+   ],
+   "tools": [],
+   "order": 111,
    "status": "draft"
   },
   {
@@ -2441,7 +2688,87 @@
     "networks lab 9"
    ],
    "tools": [],
-   "order": 102,
+   "order": 112,
+   "status": "draft"
+  },
+  {
+   "id": "nat_names",
+   "title": "NAT: four names, and what it costs",
+   "course": "netlab",
+   "chapter": 2,
+   "chapter_title": "Routing and Services",
+   "section": "Lab 8",
+   "sources": [],
+   "aliases": [
+    "inside local",
+    "inside global",
+    "outside local",
+    "outside global",
+    "advantages of nat",
+    "disadvantages of nat",
+    "nat64",
+    "unique local address",
+    "nat overload ports",
+    "next available port",
+    "icmp query id",
+    "nat or pat"
+   ],
+   "tools": [],
+   "order": 113,
+   "status": "draft"
+  },
+  {
+   "id": "nat_lab",
+   "title": "Lab 8: one server, three kinds of NAT",
+   "course": "netlab",
+   "chapter": 2,
+   "chapter_title": "Routing and Services",
+   "section": "Lab 8",
+   "sources": [],
+   "aliases": [
+    "edge router",
+    "isp router",
+    "130.60.30.3",
+    "nat-pool1",
+    "ip nat pool netmask",
+    "show ip nat statistics",
+    "clear ip nat translation",
+    "overload pool",
+    "lab 8 nat",
+    "nat timeout",
+    "nes413 lab 8"
+   ],
+   "tools": [],
+   "order": 114,
+   "status": "draft"
+  },
+  {
+   "id": "ipv6_kinds",
+   "title": "IPv6 addresses: write them short, know them by their beginning",
+   "course": "netlab",
+   "chapter": 3,
+   "chapter_title": "IPv6, VLANs and Access Lists",
+   "section": "Lab 6",
+   "sources": [],
+   "aliases": [
+    "ipv6 short form",
+    "double colon",
+    "hextet",
+    "global unicast",
+    "link-local",
+    "unique local",
+    "fe80",
+    "ff02",
+    "eui-64",
+    "ipv6 prefix",
+    "anycast",
+    "ipv6 loopback",
+    "subnet id",
+    "difference between link-local and unique local",
+    "ipv6 enable"
+   ],
+   "tools": [],
+   "order": 115,
    "status": "draft"
   },
   {
@@ -2449,7 +2776,7 @@
    "title": "IPv6 in Packet Tracer",
    "course": "netlab",
    "chapter": 3,
-   "chapter_title": "IPv6 and VLANs",
+   "chapter_title": "IPv6, VLANs and Access Lists",
    "section": "Lab 6",
    "sources": [],
    "aliases": [
@@ -2464,7 +2791,32 @@
     "networks lab 6"
    ],
    "tools": [],
-   "order": 103,
+   "order": 116,
+   "status": "draft"
+  },
+  {
+   "id": "ipv6_ospf",
+   "title": "Routes for IPv6: static, RIPng and OSPFv3",
+   "course": "netlab",
+   "chapter": 3,
+   "chapter_title": "IPv6, VLANs and Access Lists",
+   "section": "Lab 6",
+   "sources": [],
+   "aliases": [
+    "ospfv3",
+    "ipv6 router ospf",
+    "router-id",
+    "ipv6 ospf 1 area 0",
+    "show ipv6 ospf neighbor",
+    "clear ipv6 ospf process",
+    "ripng",
+    "ipv6 route link-local next hop",
+    "ospfv2 or ospfv3",
+    "2001:db8:1:2::1/126",
+    "nes413 lab 6"
+   ],
+   "tools": [],
+   "order": 117,
    "status": "draft"
   },
   {
@@ -2472,7 +2824,7 @@
    "title": "VLANs on a switch",
    "course": "netlab",
    "chapter": 3,
-   "chapter_title": "IPv6 and VLANs",
+   "chapter_title": "IPv6, VLANs and Access Lists",
    "section": "Lab 7",
    "sources": [],
    "aliases": [
@@ -2487,7 +2839,31 @@
     "networks lab 7"
    ],
    "tools": [],
-   "order": 104,
+   "order": 118,
+   "status": "draft"
+  },
+  {
+   "id": "trunk_rules",
+   "title": "Trunks: which ports, which VLANs, and what gets lost",
+   "course": "netlab",
+   "chapter": 3,
+   "chapter_title": "IPv6, VLANs and Access Lists",
+   "section": "VLANs",
+   "sources": [],
+   "aliases": [
+    "switchport trunk allowed vlan",
+    "allowed vlan list",
+    "native vlan",
+    "access or trunk",
+    "trunk port",
+    "dynamic auto",
+    "show interfaces trunk",
+    "vlan pruning",
+    "allowed vlan add",
+    "trunk between switches"
+   ],
+   "tools": [],
+   "order": 119,
    "status": "draft"
   },
   {
@@ -2495,7 +2871,7 @@
    "title": "Router on a stick",
    "course": "netlab",
    "chapter": 3,
-   "chapter_title": "IPv6 and VLANs",
+   "chapter_title": "IPv6, VLANs and Access Lists",
    "section": "Lab 8",
    "sources": [],
    "aliases": [
@@ -2508,7 +2884,7 @@
     "networks lab 8"
    ],
    "tools": [],
-   "order": 105,
+   "order": 120,
    "status": "draft"
   },
   {
@@ -2516,7 +2892,7 @@
    "title": "Two cables between two switches: spanning tree",
    "course": "netlab",
    "chapter": 3,
-   "chapter_title": "IPv6 and VLANs",
+   "chapter_title": "IPv6, VLANs and Access Lists",
    "section": "Extra",
    "sources": [],
    "aliases": [
@@ -2532,7 +2908,7 @@
     "802.1D"
    ],
    "tools": [],
-   "order": 106,
+   "order": 121,
    "status": "draft"
   },
   {
@@ -2540,7 +2916,7 @@
    "title": "Access lists: who may pass the router?",
    "course": "netlab",
    "chapter": 3,
-   "chapter_title": "IPv6 and VLANs",
+   "chapter_title": "IPv6, VLANs and Access Lists",
    "section": "Extra",
    "sources": [],
    "aliases": [
@@ -2548,14 +2924,60 @@
     "acl",
     "access-list 100",
     "ip access-group",
-    "wildcard mask",
     "standard and extended acl",
     "implicit deny",
     "permit ip any any",
     "block a pc in packet tracer"
    ],
    "tools": [],
-   "order": 107,
+   "order": 122,
+   "status": "draft"
+  },
+  {
+   "id": "acl_wildcards",
+   "title": "Wildcard masks: which bits must be equal?",
+   "course": "netlab",
+   "chapter": 3,
+   "chapter_title": "IPv6, VLANs and Access Lists",
+   "section": "Lab 5",
+   "sources": [],
+   "aliases": [
+    "wildcard mask calculation",
+    "host keyword",
+    "any keyword",
+    "0.0.0.255",
+    "0.0.15.255",
+    "match a range of networks",
+    "wildcard for a subnet",
+    "inverse mask"
+   ],
+   "tools": [],
+   "order": 123,
+   "status": "draft"
+  },
+  {
+   "id": "acl_standard",
+   "title": "Standard lists: write, hang up, change, count",
+   "course": "netlab",
+   "chapter": 3,
+   "chapter_title": "IPv6, VLANs and Access Lists",
+   "section": "Lab 5",
+   "sources": [],
+   "aliases": [
+    "numbered acl",
+    "named acl",
+    "ip access-list standard",
+    "remark",
+    "acl sequence numbers",
+    "edit an access list",
+    "clear access-list counters",
+    "where to place a standard acl",
+    "one acl per interface",
+    "inbound or outbound acl",
+    "secure-ftp-server"
+   ],
+   "tools": [],
+   "order": 124,
    "status": "draft"
   },
   {
@@ -2575,7 +2997,7 @@
     "three panes of wireshark"
    ],
    "tools": [],
-   "order": 108,
+   "order": 125,
    "status": "draft"
   },
   {
@@ -2595,7 +3017,7 @@
     "follow tcp stream"
    ],
    "tools": [],
-   "order": 109,
+   "order": 126,
    "status": "draft"
   },
   {
@@ -2615,7 +3037,7 @@
     "tls handshake in wireshark"
    ],
    "tools": [],
-   "order": 110,
+   "order": 127,
    "status": "draft"
   },
   {
@@ -2634,7 +3056,7 @@
     "rtt in wireshark"
    ],
    "tools": [],
-   "order": 111,
+   "order": 128,
    "status": "draft"
   },
   {
@@ -2655,7 +3077,7 @@
     "compare tcp and udp"
    ],
    "tools": [],
-   "order": 112,
+   "order": 129,
    "status": "draft"
   },
   {
@@ -2675,7 +3097,7 @@
     "dora"
    ],
    "tools": [],
-   "order": 113,
+   "order": 130,
    "status": "draft"
   },
   {
@@ -2698,7 +3120,7 @@
     "export packets"
    ],
    "tools": [],
-   "order": 114,
+   "order": 131,
    "status": "draft"
   },
   {
@@ -2721,7 +3143,7 @@
     "com port"
    ],
    "tools": [],
-   "order": 115,
+   "order": 132,
    "status": "draft"
   },
   {
@@ -2745,7 +3167,7 @@
     "route print"
    ],
    "tools": [],
-   "order": 116,
+   "order": 133,
    "status": "draft"
   },
   {
@@ -2766,7 +3188,7 @@
     "networks lab 10"
    ],
    "tools": [],
-   "order": 117,
+   "order": 134,
    "status": "draft"
   },
   {
@@ -2786,7 +3208,7 @@
     "apipa"
    ],
    "tools": [],
-   "order": 118,
+   "order": 135,
    "status": "draft"
   },
   {
@@ -2810,7 +3232,7 @@
     "router os commands"
    ],
    "tools": [],
-   "order": 119,
+   "order": 136,
    "status": "draft"
   },
   {
@@ -2832,7 +3254,7 @@
     "checklist"
    ],
    "tools": [],
-   "order": 120,
+   "order": 137,
    "status": "draft"
   },
   {
@@ -2853,7 +3275,7 @@
     "network security"
    ],
    "tools": [],
-   "order": 121,
+   "order": 138,
    "status": "draft"
   },
   {
@@ -2876,7 +3298,7 @@
    "tools": [
     "cia_triad"
    ],
-   "order": 122,
+   "order": 139,
    "status": "draft"
   },
   {
@@ -2902,7 +3324,7 @@
    "tools": [
     "security_attacks"
    ],
-   "order": 123,
+   "order": 140,
    "status": "draft"
   },
   {
@@ -2925,7 +3347,7 @@
     "X.800"
    ],
    "tools": [],
-   "order": 124,
+   "order": 141,
    "status": "draft"
   },
   {
@@ -2946,7 +3368,7 @@
     "network security model"
    ],
    "tools": [],
-   "order": 125,
+   "order": 142,
    "status": "draft"
   },
   {
@@ -2975,7 +3397,7 @@
     "standards organizations"
    ],
    "tools": [],
-   "order": 126,
+   "order": 143,
    "status": "draft"
   },
   {
@@ -2999,7 +3421,7 @@
    "tools": [
     "gcd"
    ],
-   "order": 127,
+   "order": 144,
    "status": "draft"
   },
   {
@@ -3021,7 +3443,7 @@
     "modular arithmetic"
    ],
    "tools": [],
-   "order": 128,
+   "order": 145,
    "status": "draft"
   },
   {
@@ -3048,7 +3470,7 @@
     "extended_euclid",
     "modular_inverse"
    ],
-   "order": 129,
+   "order": 146,
    "status": "draft"
   },
   {
@@ -3070,7 +3492,7 @@
     "relatively prime"
    ],
    "tools": [],
-   "order": 130,
+   "order": 147,
    "status": "draft"
   },
   {
@@ -3095,7 +3517,7 @@
    "tools": [
     "modular_power"
    ],
-   "order": 131,
+   "order": 148,
    "status": "draft"
   },
   {
@@ -3118,7 +3540,7 @@
    "tools": [
     "miller_rabin"
    ],
-   "order": 132,
+   "order": 149,
    "status": "draft"
   },
   {
@@ -3142,7 +3564,7 @@
    "tools": [
     "chinese_remainder"
    ],
-   "order": 133,
+   "order": 150,
    "status": "draft"
   },
   {
@@ -3164,7 +3586,7 @@
     "primitive root"
    ],
    "tools": [],
-   "order": 134,
+   "order": 151,
    "status": "draft"
   },
   {
@@ -3187,7 +3609,7 @@
     "plaintext ciphertext key"
    ],
    "tools": [],
-   "order": 135,
+   "order": 152,
    "status": "draft"
   },
   {
@@ -3210,7 +3632,7 @@
    "tools": [
     "caesar"
    ],
-   "order": 136,
+   "order": 153,
    "status": "draft"
   },
   {
@@ -3232,7 +3654,7 @@
     "letter frequency"
    ],
    "tools": [],
-   "order": 137,
+   "order": 154,
    "status": "draft"
   },
   {
@@ -3254,7 +3676,7 @@
    "tools": [
     "playfair"
    ],
-   "order": 138,
+   "order": 155,
    "status": "draft"
   },
   {
@@ -3275,7 +3697,7 @@
     "matrix cipher"
    ],
    "tools": [],
-   "order": 139,
+   "order": 156,
    "status": "draft"
   },
   {
@@ -3299,7 +3721,7 @@
    "tools": [
     "vigenere"
    ],
-   "order": 140,
+   "order": 157,
    "status": "draft"
   },
   {
@@ -3322,7 +3744,7 @@
    "tools": [
     "vernam"
    ],
-   "order": 141,
+   "order": 158,
    "status": "draft"
   },
   {
@@ -3348,7 +3770,7 @@
     "rail_fence",
     "row_transposition"
    ],
-   "order": 142,
+   "order": 159,
    "status": "draft"
   },
   {
@@ -3373,7 +3795,7 @@
     "hide a message in a picture"
    ],
    "tools": [],
-   "order": 143,
+   "order": 160,
    "status": "draft"
   },
   {
@@ -3394,7 +3816,7 @@
     "stream vs block"
    ],
    "tools": [],
-   "order": 144,
+   "order": 161,
    "status": "draft"
   },
   {
@@ -3417,7 +3839,7 @@
    "tools": [
     "feistel"
    ],
-   "order": 145,
+   "order": 162,
    "status": "draft"
   },
   {
@@ -3439,7 +3861,7 @@
     "data encryption standard"
    ],
    "tools": [],
-   "order": 146,
+   "order": 163,
    "status": "draft"
   },
   {
@@ -3462,7 +3884,7 @@
     "block cipher design principles"
    ],
    "tools": [],
-   "order": 147,
+   "order": 164,
    "status": "draft"
   },
   {
@@ -3484,7 +3906,7 @@
     "commutative ring"
    ],
    "tools": [],
-   "order": 148,
+   "order": 165,
    "status": "draft"
   },
   {
@@ -3507,7 +3929,7 @@
    "tools": [
     "modular_inverse"
    ],
-   "order": 149,
+   "order": 166,
    "status": "draft"
   },
   {
@@ -3530,7 +3952,7 @@
    "tools": [
     "gf2n_multiply"
    ],
-   "order": 150,
+   "order": 167,
    "status": "draft"
   },
   {
@@ -3555,7 +3977,7 @@
     "gf2n_multiply",
     "gf2n_inverse"
    ],
-   "order": 151,
+   "order": 168,
    "status": "draft"
   },
   {
@@ -3580,7 +4002,7 @@
     "state array"
    ],
    "tools": [],
-   "order": 152,
+   "order": 169,
    "status": "draft"
   },
   {
@@ -3604,7 +4026,7 @@
    "tools": [
     "aes_subbytes"
    ],
-   "order": 153,
+   "order": 170,
    "status": "draft"
   },
   {
@@ -3627,7 +4049,7 @@
    "tools": [
     "aes_shiftrows"
    ],
-   "order": 154,
+   "order": 171,
    "status": "draft"
   },
   {
@@ -3650,7 +4072,7 @@
    "tools": [
     "aes_mixcolumns"
    ],
-   "order": 155,
+   "order": 172,
    "status": "draft"
   },
   {
@@ -3675,7 +4097,7 @@
    "tools": [
     "aes_key_expansion"
    ],
-   "order": 156,
+   "order": 173,
    "status": "draft"
   },
   {
@@ -3702,7 +4124,7 @@
    "tools": [
     "block_modes"
    ],
-   "order": 157,
+   "order": 174,
    "status": "draft"
   },
   {
@@ -3728,7 +4150,7 @@
    "tools": [
     "block_modes"
    ],
-   "order": 158,
+   "order": 175,
    "status": "draft"
   },
   {
@@ -3751,7 +4173,7 @@
    "tools": [
     "block_modes"
    ],
-   "order": 159,
+   "order": 176,
    "status": "draft"
   },
   {
@@ -3775,7 +4197,7 @@
     "PRNG requirements"
    ],
    "tools": [],
-   "order": 160,
+   "order": 177,
    "status": "draft"
   },
   {
@@ -3806,7 +4228,7 @@
     "lcg",
     "bbs"
    ],
-   "order": 161,
+   "order": 178,
    "status": "draft"
   },
   {
@@ -3830,7 +4252,7 @@
    "tools": [
     "stream_cipher"
    ],
-   "order": 162,
+   "order": 179,
    "status": "draft"
   },
   {
@@ -3854,7 +4276,7 @@
    "tools": [
     "lfsr"
    ],
-   "order": 163,
+   "order": 180,
    "status": "draft"
   },
   {
@@ -3881,7 +4303,7 @@
     "rc4_init",
     "rc4_stream"
    ],
-   "order": 164,
+   "order": 181,
    "status": "draft"
   },
   {
@@ -3905,7 +4327,7 @@
     "public-key requirements"
    ],
    "tools": [],
-   "order": 165,
+   "order": 182,
    "status": "draft"
   },
   {
@@ -3931,7 +4353,7 @@
     "modular_power",
     "modular_inverse"
    ],
-   "order": 166,
+   "order": 183,
    "status": "reviewed"
   },
   {
@@ -3957,7 +4379,7 @@
     "modular_power",
     "miller_rabin"
    ],
-   "order": 167,
+   "order": 184,
    "status": "draft"
   },
   {
@@ -3980,7 +4402,7 @@
     "RSA security"
    ],
    "tools": [],
-   "order": 168,
+   "order": 185,
    "status": "draft"
   },
   {
@@ -4006,7 +4428,7 @@
     "digital fingerprint"
    ],
    "tools": [],
-   "order": 169,
+   "order": 186,
    "status": "draft"
   },
   {
@@ -4031,7 +4453,7 @@
     "pseudorandom function"
    ],
    "tools": [],
-   "order": 170,
+   "order": 187,
    "status": "draft"
   },
   {
@@ -4056,7 +4478,7 @@
     "one-bit rotation"
    ],
    "tools": [],
-   "order": 171,
+   "order": 188,
    "status": "draft"
   },
   {
@@ -4085,7 +4507,7 @@
     "strong collision resistance"
    ],
    "tools": [],
-   "order": 172,
+   "order": 189,
    "status": "draft"
   },
   {
@@ -4111,7 +4533,7 @@
     "level of effort"
    ],
    "tools": [],
-   "order": 173,
+   "order": 190,
    "status": "draft"
   },
   {
@@ -4140,7 +4562,7 @@
     "SHA family"
    ],
    "tools": [],
-   "order": 174,
+   "order": 191,
    "status": "draft"
   },
   {
@@ -4166,7 +4588,7 @@
     "K constants"
    ],
    "tools": [],
-   "order": 175,
+   "order": 192,
    "status": "draft"
   },
   {
@@ -4194,7 +4616,7 @@
     "rotate function"
    ],
    "tools": [],
-   "order": 176,
+   "order": 193,
    "status": "draft"
   },
   {
@@ -4218,7 +4640,7 @@
     "message authentication functions"
    ],
    "tools": [],
-   "order": 177,
+   "order": 194,
    "status": "draft"
   },
   {
@@ -4241,7 +4663,7 @@
     "authentication tag"
    ],
    "tools": [],
-   "order": 178,
+   "order": 195,
    "status": "draft"
   },
   {
@@ -4263,7 +4685,7 @@
     "brute-force attack on a MAC"
    ],
    "tools": [],
-   "order": 179,
+   "order": 196,
    "status": "draft"
   },
   {
@@ -4285,7 +4707,7 @@
     "HMAC-SHA-256"
    ],
    "tools": [],
-   "order": 180,
+   "order": 197,
    "status": "draft"
   },
   {
@@ -4309,7 +4731,7 @@
     "cipher-based message authentication code"
    ],
    "tools": [],
-   "order": 181,
+   "order": 198,
    "status": "draft"
   },
   {
@@ -4331,7 +4753,7 @@
     "MAC-then-encrypt"
    ],
    "tools": [],
-   "order": 182,
+   "order": 199,
    "status": "draft"
   },
   {
@@ -4357,7 +4779,7 @@
     "two parts of access control"
    ],
    "tools": [],
-   "order": 183,
+   "order": 200,
    "status": "draft"
   },
   {
@@ -4384,7 +4806,7 @@
     "default passwords"
    ],
    "tools": [],
-   "order": 184,
+   "order": 201,
    "status": "draft"
   },
   {
@@ -4413,7 +4835,7 @@
     "storing passwords"
    ],
    "tools": [],
-   "order": 185,
+   "order": 202,
    "status": "draft"
   },
   {
@@ -4439,7 +4861,7 @@
     "john the ripper"
    ],
    "tools": [],
-   "order": 186,
+   "order": 203,
    "status": "draft"
   },
   {
@@ -4467,7 +4889,7 @@
     "ideal biometric"
    ],
    "tools": [],
-   "order": 187,
+   "order": 204,
    "status": "draft"
   },
   {
@@ -4495,7 +4917,7 @@
     "equal error rate comparison"
    ],
    "tools": [],
-   "order": 188,
+   "order": 205,
    "status": "draft"
   },
   {
@@ -4525,7 +4947,7 @@
     "one-time code"
    ],
    "tools": [],
-   "order": 189,
+   "order": 206,
    "status": "draft"
   },
   {
@@ -4549,7 +4971,7 @@
     "least privilege"
    ],
    "tools": [],
-   "order": 190,
+   "order": 207,
    "status": "draft"
   },
   {
@@ -4569,7 +4991,7 @@
     "checksum of a file"
    ],
    "tools": [],
-   "order": 191,
+   "order": 208,
    "status": "draft"
   },
   {
@@ -4589,7 +5011,7 @@
     "decrypt a file"
    ],
    "tools": [],
-   "order": 192,
+   "order": 209,
    "status": "draft"
   },
   {
@@ -4610,7 +5032,7 @@
     "look at a certificate"
    ],
    "tools": [],
-   "order": 193,
+   "order": 210,
    "status": "draft"
   },
   {
@@ -4630,7 +5052,7 @@
     "avalanche in aes"
    ],
    "tools": [],
-   "order": 194,
+   "order": 211,
    "status": "draft"
   },
   {
@@ -4652,7 +5074,7 @@
     "fingerprint of a key"
    ],
    "tools": [],
-   "order": 195,
+   "order": 212,
    "status": "draft"
   },
   {
@@ -4672,509 +5094,7 @@
     "secrets module"
    ],
    "tools": [],
-   "order": 196,
-   "status": "draft"
-  },
-  {
-   "id": "attack_surface",
-   "title": "What a cipher can't do",
-   "course": "security",
-   "chapter": 1,
-   "chapter_title": "Security Models and Architectures",
-   "section": "1.7",
-   "sources": [],
-   "aliases": [
-    "attack surface",
-    "attack tree",
-    "why attacks work",
-    "vulnerabilities",
-    "going around encryption",
-    "security model",
-    "threat model"
-   ],
-   "tools": [],
-   "order": 197,
-   "status": "draft"
-  },
-  {
-   "id": "design_principles",
-   "title": "How to build things that are hard to attack",
-   "course": "security",
-   "chapter": 1,
-   "chapter_title": "Security Models and Architectures",
-   "section": "1.6",
-   "sources": [],
-   "aliases": [
-    "security design principles",
-    "fail-safe defaults",
-    "open design",
-    "Kerckhoffs",
-    "separation of privilege",
-    "psychological acceptability",
-    "zero trust",
-    "trust model"
-   ],
-   "tools": [],
-   "order": 198,
-   "status": "draft"
-  },
-  {
-   "id": "blind_trust",
-   "title": "Why the old protocols believe everything",
-   "course": "security",
-   "chapter": 1,
-   "chapter_title": "Security Models and Architectures",
-   "section": "1.3",
-   "sources": [],
-   "aliases": [
-    "spoofing",
-    "no authentication in ip",
-    "on-path attacker",
-    "off-path attacker",
-    "why arp is not secure",
-    "ip spoofing",
-    "sequence number guessing"
-   ],
-   "tools": [],
-   "order": 199,
-   "status": "draft"
-  },
-  {
-   "id": "diffie_hellman",
-   "title": "Diffie-Hellman: a secret in public",
-   "course": "security",
-   "chapter": 10,
-   "chapter_title": "Key Exchange",
-   "section": "10.1",
-   "sources": [],
-   "aliases": [
-    "dh key exchange",
-    "diffie hellman key exchange",
-    "shared secret",
-    "primitive root",
-    "discrete logarithm problem",
-    "key agreement"
-   ],
-   "tools": [],
-   "order": 200,
-   "status": "draft"
-  },
-  {
-   "id": "dh_man_in_the_middle",
-   "title": "Diffie-Hellman: who is on the other side?",
-   "course": "security",
-   "chapter": 10,
-   "chapter_title": "Key Exchange",
-   "section": "10.1",
-   "sources": [],
-   "aliases": [
-    "man in the middle attack on diffie-hellman",
-    "authenticated diffie-hellman",
-    "ephemeral keys",
-    "forward secrecy",
-    "perfect forward secrecy",
-    "DHE",
-    "ECDHE"
-   ],
-   "tools": [],
-   "order": 201,
-   "status": "draft"
-  },
-  {
-   "id": "elliptic_curves",
-   "title": "Elliptic curves: small keys, same safety",
-   "course": "security",
-   "chapter": 10,
-   "chapter_title": "Key Exchange",
-   "section": "10.4",
-   "sources": [],
-   "aliases": [
-    "elliptic curve cryptography",
-    "ECC",
-    "ECDH",
-    "X25519",
-    "elgamal",
-    "point addition",
-    "elliptic curve diffie-hellman"
-   ],
-   "tools": [],
-   "order": 202,
-   "status": "draft"
-  },
-  {
-   "id": "digital_signatures",
-   "title": "Digital signatures",
-   "course": "security",
-   "chapter": 13,
-   "chapter_title": "Digital Signatures",
-   "section": "13.1",
-   "sources": [],
-   "aliases": [
-    "digital signature",
-    "sign and verify",
-    "non-repudiation",
-    "rsa signature",
-    "difference between mac and signature",
-    "sign the hash"
-   ],
-   "tools": [],
-   "order": 203,
-   "status": "draft"
-  },
-  {
-   "id": "signature_algorithms",
-   "title": "The signatures of today: DSA, ECDSA, Ed25519",
-   "course": "security",
-   "chapter": 13,
-   "chapter_title": "Digital Signatures",
-   "section": "13.4",
-   "sources": [],
-   "aliases": [
-    "DSA",
-    "ECDSA",
-    "Ed25519",
-    "EdDSA",
-    "RSA-PSS",
-    "nonce reuse",
-    "digital signature algorithm",
-    "digital signature standard"
-   ],
-   "tools": [],
-   "order": 204,
-   "status": "draft"
-  },
-  {
-   "id": "key_distribution",
-   "title": "How a key gets to the right people",
-   "course": "security",
-   "chapter": 15,
-   "chapter_title": "Key Management and Distribution",
-   "section": "15.1",
-   "sources": [],
-   "aliases": [
-    "key distribution",
-    "key distribution center",
-    "KDC",
-    "session key",
-    "master key",
-    "key hierarchy",
-    "key management"
-   ],
-   "tools": [],
-   "order": 205,
-   "status": "draft"
-  },
-  {
-   "id": "certificates_pki",
-   "title": "Certificates: whose key is this?",
-   "course": "security",
-   "chapter": 15,
-   "chapter_title": "Key Management and Distribution",
-   "section": "15.4",
-   "sources": [],
-   "aliases": [
-    "public key infrastructure",
-    "PKI",
-    "X.509",
-    "certificate authority",
-    "CA",
-    "certificate chain",
-    "root certificate",
-    "intermediate certificate",
-    "revocation",
-    "OCSP",
-    "let's encrypt"
-   ],
-   "tools": [],
-   "order": 206,
-   "status": "draft"
-  },
-  {
-   "id": "replay_nonces",
-   "title": "Proving who you are without sending the password",
-   "course": "security",
-   "chapter": 16,
-   "chapter_title": "Kerberos and User Authentication",
-   "section": "16.1",
-   "sources": [],
-   "aliases": [
-    "challenge-response",
-    "nonce",
-    "replay attack",
-    "authentication protocol",
-    "mutual authentication",
-    "remote user authentication"
-   ],
-   "tools": [],
-   "order": 207,
-   "status": "draft"
-  },
-  {
-   "id": "kerberos",
-   "title": "Kerberos: one login for everything",
-   "course": "security",
-   "chapter": 16,
-   "chapter_title": "Kerberos and User Authentication",
-   "section": "16.3",
-   "sources": [],
-   "aliases": [
-    "kerberos",
-    "ticket granting ticket",
-    "TGT",
-    "authentication server",
-    "ticket granting server",
-    "TGS",
-    "single sign-on",
-    "active directory login"
-   ],
-   "tools": [],
-   "order": 208,
-   "status": "draft"
-  },
-  {
-   "id": "tls_handshake",
-   "title": "TLS: how the lock in your browser works",
-   "course": "security",
-   "chapter": 17,
-   "chapter_title": "Transport-Level Security",
-   "section": "17.2",
-   "sources": [],
-   "aliases": [
-    "tls handshake",
-    "https",
-    "ssl",
-    "tls 1.3",
-    "client hello",
-    "server hello",
-    "cipher suite",
-    "how does https work",
-    "transport layer security"
-   ],
-   "tools": [],
-   "order": 209,
-   "status": "draft"
-  },
-  {
-   "id": "tls_record",
-   "title": "TLS: from the first byte to the last",
-   "course": "security",
-   "chapter": 17,
-   "chapter_title": "Transport-Level Security",
-   "section": "17.2",
-   "sources": [],
-   "aliases": [
-    "record protocol",
-    "tls record",
-    "alert protocol",
-    "heartbleed",
-    "tls sequence number",
-    "downgrade attack",
-    "close_notify",
-    "hsts",
-    "tls 1.2 vs 1.3"
-   ],
-   "tools": [],
-   "order": 210,
-   "status": "draft"
-  },
-  {
-   "id": "ssh_protocol",
-   "title": "SSH: a safe line to another computer",
-   "course": "security",
-   "chapter": 17,
-   "chapter_title": "Transport-Level Security",
-   "section": "17.4",
-   "sources": [],
-   "aliases": [
-    "secure shell",
-    "ssh",
-    "host key",
-    "known_hosts",
-    "ssh key login",
-    "authorized_keys",
-    "trust on first use",
-    "ssh fingerprint"
-   ],
-   "tools": [],
-   "order": 211,
-   "status": "draft"
-  },
-  {
-   "id": "web_sessions",
-   "title": "Cookies, sessions and foreign scripts",
-   "course": "security",
-   "chapter": 17,
-   "chapter_title": "Transport-Level Security",
-   "section": "17.1",
-   "sources": [],
-   "aliases": [
-    "session cookie",
-    "session hijacking",
-    "same-origin policy",
-    "httponly",
-    "web security basics"
-   ],
-   "tools": [],
-   "order": 212,
-   "status": "draft"
-  },
-  {
-   "id": "email_security",
-   "title": "Mail that only the reader can open: PGP and S/MIME",
-   "course": "security",
-   "chapter": 19,
-   "chapter_title": "E-Mail Security",
-   "section": "19.3",
-   "sources": [],
-   "aliases": [
-    "PGP",
-    "OpenPGP",
-    "S/MIME",
-    "email encryption",
-    "end-to-end encryption",
-    "hybrid encryption",
-    "web of trust",
-    "radix-64",
-    "base64"
-   ],
-   "tools": [],
    "order": 213,
-   "status": "draft"
-  },
-  {
-   "id": "email_senders",
-   "title": "False senders: SPF, DKIM and DMARC",
-   "course": "security",
-   "chapter": 19,
-   "chapter_title": "E-Mail Security",
-   "section": "19.7",
-   "sources": [],
-   "aliases": [
-    "email spoofing",
-    "phishing",
-    "SPF",
-    "DKIM",
-    "DMARC",
-    "fake sender",
-    "mail authentication"
-   ],
-   "tools": [],
-   "order": 214,
-   "status": "draft"
-  },
-  {
-   "id": "ipsec_basics",
-   "title": "IPsec: every packet protected",
-   "course": "security",
-   "chapter": 20,
-   "chapter_title": "IP Security",
-   "section": "20.1",
-   "sources": [],
-   "aliases": [
-    "ipsec",
-    "ESP",
-    "AH",
-    "transport mode",
-    "tunnel mode",
-    "security association",
-    "SPI",
-    "anti-replay window"
-   ],
-   "tools": [],
-   "order": 215,
-   "status": "draft"
-  },
-  {
-   "id": "vpn_ike",
-   "title": "VPNs, and how IPsec gets its keys",
-   "course": "security",
-   "chapter": 20,
-   "chapter_title": "IP Security",
-   "section": "20.5",
-   "sources": [],
-   "aliases": [
-    "vpn",
-    "virtual private network",
-    "IKE",
-    "IKEv2",
-    "site-to-site vpn",
-    "remote access vpn",
-    "wireguard",
-    "openvpn",
-    "vpn tunnel"
-   ],
-   "tools": [],
-   "order": 216,
-   "status": "draft"
-  },
-  {
-   "id": "firewall_types",
-   "title": "Firewalls: from the packet to the program",
-   "course": "security",
-   "chapter": 21,
-   "chapter_title": "Firewalls and Endpoint Security",
-   "section": "21.1",
-   "sources": [],
-   "aliases": [
-    "types of firewalls",
-    "application gateway",
-    "proxy firewall",
-    "circuit-level gateway",
-    "DMZ",
-    "demilitarized zone",
-    "stateful inspection",
-    "next generation firewall"
-   ],
-   "tools": [],
-   "order": 217,
-   "status": "draft"
-  },
-  {
-   "id": "intrusion_detection",
-   "title": "Finding an intruder: IDS and IPS",
-   "course": "security",
-   "chapter": 21,
-   "chapter_title": "Firewalls and Endpoint Security",
-   "section": "21.2",
-   "sources": [],
-   "aliases": [
-    "intrusion detection system",
-    "IDS",
-    "IPS",
-    "intrusion prevention",
-    "signature-based detection",
-    "anomaly detection",
-    "false positive",
-    "false alarm",
-    "base-rate fallacy"
-   ],
-   "tools": [],
-   "order": 218,
-   "status": "draft"
-  },
-  {
-   "id": "malware_ddos",
-   "title": "Malware and floods from thousands of computers",
-   "course": "security",
-   "chapter": 21,
-   "chapter_title": "Firewalls and Endpoint Security",
-   "section": "21.3",
-   "sources": [],
-   "aliases": [
-    "malware",
-    "virus",
-    "worm",
-    "trojan",
-    "ransomware",
-    "botnet",
-    "ddos",
-    "distributed denial of service",
-    "amplification attack",
-    "reflection attack",
-    "rootkit"
-   ],
-   "tools": [],
-   "order": 219,
    "status": "draft"
   },
   {
@@ -5196,7 +5116,7 @@
     "lab environment"
    ],
    "tools": [],
-   "order": 220,
+   "order": 214,
    "status": "draft"
   },
   {
@@ -5216,7 +5136,7 @@
     "script command"
    ],
    "tools": [],
-   "order": 221,
+   "order": 215,
    "status": "draft"
   },
   {
@@ -5237,7 +5157,7 @@
     "security lab 1"
    ],
    "tools": [],
-   "order": 222,
+   "order": 216,
    "status": "draft"
   },
   {
@@ -5263,7 +5183,7 @@
     "chown"
    ],
    "tools": [],
-   "order": 223,
+   "order": 217,
    "status": "draft"
   },
   {
@@ -5285,7 +5205,7 @@
     "security lab 4"
    ],
    "tools": [],
-   "order": 224,
+   "order": 218,
    "status": "draft"
   },
   {
@@ -5308,7 +5228,7 @@
     "openssl rand"
    ],
    "tools": [],
-   "order": 225,
+   "order": 219,
    "status": "draft"
   },
   {
@@ -5329,7 +5249,7 @@
     "shattered"
    ],
    "tools": [],
-   "order": 226,
+   "order": 220,
    "status": "draft"
   },
   {
@@ -5350,7 +5270,7 @@
     "textbook rsa"
    ],
    "tools": [],
-   "order": 227,
+   "order": 221,
    "status": "draft"
   },
   {
@@ -5372,7 +5292,7 @@
     "LD_PRELOAD and set-uid"
    ],
    "tools": [],
-   "order": 228,
+   "order": 222,
    "status": "draft"
   },
   {
@@ -5395,7 +5315,7 @@
     "system() vulnerability"
    ],
    "tools": [],
-   "order": 229,
+   "order": 223,
    "status": "draft"
   },
   {
@@ -5415,7 +5335,7 @@
     "write past the end of an array"
    ],
    "tools": [],
-   "order": 230,
+   "order": 224,
    "status": "draft"
   },
   {
@@ -5438,7 +5358,7 @@
     "how a function returns"
    ],
    "tools": [],
-   "order": 231,
+   "order": 225,
    "status": "draft"
   },
   {
@@ -5463,7 +5383,7 @@
     "countermeasures buffer overflow"
    ],
    "tools": [],
-   "order": 232,
+   "order": 226,
    "status": "draft"
   },
   {
@@ -5484,7 +5404,7 @@
     "sticky symlinks"
    ],
    "tools": [],
-   "order": 233,
+   "order": 227,
    "status": "draft"
   },
   {
@@ -5505,7 +5425,7 @@
     "web form attack"
    ],
    "tools": [],
-   "order": 234,
+   "order": 228,
    "status": "draft"
   },
   {
@@ -5529,7 +5449,7 @@
     "security lab 9"
    ],
    "tools": [],
-   "order": 235,
+   "order": 229,
    "status": "draft"
   },
   {
@@ -5551,7 +5471,7 @@
     "anti-csrf"
    ],
    "tools": [],
-   "order": 236,
+   "order": 230,
    "status": "draft"
   },
   {
@@ -5572,393 +5492,7 @@
     "security lab 5"
    ],
    "tools": [],
-   "order": 237,
-   "status": "draft"
-  },
-  {
-   "id": "firewall_iptables",
-   "title": "A stateful firewall with iptables",
-   "course": "seclab",
-   "chapter": 1,
-   "chapter_title": "Firewalls, Alarms and Certificates",
-   "section": "Week 1",
-   "sources": [],
-   "aliases": [
-    "stateful firewall",
-    "iptables",
-    "packet filter",
-    "conntrack",
-    "input chain",
-    "stateless firewall",
-    "nftables",
-    "NES553 lab 2",
-    "security lab 2"
-   ],
-   "tools": [],
-   "order": 238,
-   "status": "draft"
-  },
-  {
-   "id": "snort_ids",
-   "title": "Snort: write your own alarm",
-   "course": "seclab",
-   "chapter": 1,
-   "chapter_title": "Firewalls, Alarms and Certificates",
-   "section": "Week 2",
-   "sources": [],
-   "aliases": [
-    "snort",
-    "snort rule",
-    "intrusion detection lab",
-    "ids rule",
-    "suricata",
-    "alert tcp any any",
-    "sid"
-   ],
-   "tools": [],
-   "order": 239,
-   "status": "draft"
-  },
-  {
-   "id": "pki_lab",
-   "title": "Your own certificate authority",
-   "course": "seclab",
-   "chapter": 1,
-   "chapter_title": "Firewalls, Alarms and Certificates",
-   "section": "Week 2",
-   "sources": [],
-   "aliases": [
-    "pki lab",
-    "openssl ca",
-    "create a ca",
-    "self-signed certificate",
-    "certificate signing request",
-    "CSR",
-    "openssl verify",
-    "subjectAltName"
-   ],
-   "tools": [],
-   "order": 240,
-   "status": "draft"
-  },
-  {
-   "id": "secure_tunnels",
-   "title": "Securing old systems with a tunnel",
-   "course": "seclab",
-   "chapter": 1,
-   "chapter_title": "Firewalls, Alarms and Certificates",
-   "section": "",
-   "sources": [],
-   "aliases": [
-    "securing legacy systems",
-    "ssh tunnel",
-    "port forwarding",
-    "stunnel",
-    "tls wrapper",
-    "telnet is not safe",
-    "NES553 lab 3",
-    "security lab 3"
-   ],
-   "tools": [],
-   "order": 241,
-   "status": "draft"
-  },
-  {
-   "id": "sniffing_spoofing",
-   "title": "Listening to packets, and making false ones",
-   "course": "seclab",
-   "chapter": 2,
-   "chapter_title": "Attacks on the Network",
-   "section": "Week 3",
-   "sources": [],
-   "aliases": [
-    "packet sniffing",
-    "packet spoofing",
-    "tcpdump",
-    "promiscuous mode",
-    "raw socket",
-    "pcap filter",
-    "bpf filter",
-    "sniffer"
-   ],
-   "tools": [],
-   "order": 242,
-   "status": "draft"
-  },
-  {
-   "id": "spoofing_arp_dns",
-   "title": "ARP spoofing and false DNS answers",
-   "course": "seclab",
-   "chapter": 2,
-   "chapter_title": "Attacks on the Network",
-   "section": "Week 3",
-   "sources": [],
-   "aliases": [
-    "arp spoofing",
-    "arp poisoning",
-    "dns spoofing",
-    "man in the middle",
-    "dnssec",
-    "dynamic arp inspection",
-    "NES553 lab 8",
-    "security lab 8"
-   ],
-   "tools": [],
-   "order": 243,
-   "status": "draft"
-  },
-  {
-   "id": "icmp_redirect",
-   "title": "ICMP redirect: a false signpost",
-   "course": "seclab",
-   "chapter": 2,
-   "chapter_title": "Attacks on the Network",
-   "section": "Week 4",
-   "sources": [],
-   "aliases": [
-    "icmp redirect attack",
-    "icmp type 5",
-    "accept_redirects",
-    "routing cache",
-    "routing table attack",
-    "false router"
-   ],
-   "tools": [],
-   "order": 244,
-   "status": "draft"
-  },
-  {
-   "id": "tcp_attacks",
-   "title": "Attacks on TCP, and how to stop them",
-   "course": "seclab",
-   "chapter": 2,
-   "chapter_title": "Attacks on the Network",
-   "section": "Week 5",
-   "sources": [],
-   "aliases": [
-    "syn flood",
-    "tcp reset attack",
-    "tcp session hijacking",
-    "reverse shell",
-    "syn cookies",
-    "half-open connections",
-    "tcp rst",
-    "NES553 lab 7",
-    "security lab 7"
-   ],
-   "tools": [],
-   "order": 245,
-   "status": "draft"
-  },
-  {
-   "id": "dns_attack",
-   "title": "The DNS attack: a lie in the cache",
-   "course": "seclab",
-   "chapter": 2,
-   "chapter_title": "Attacks on the Network",
-   "section": "Week 5",
-   "sources": [],
-   "aliases": [
-    "dns attack",
-    "remote dns attack",
-    "dns cache poisoning attack",
-    "kaminsky",
-    "kaminsky attack",
-    "dns cache poisoning",
-    "transaction id guessing",
-    "source port randomization",
-    "poisoned cache",
-    "dns lab"
-   ],
-   "tools": [],
-   "order": 246,
-   "status": "draft"
-  },
-  {
-   "id": "dnssec",
-   "title": "DNSSEC: signed answers",
-   "course": "seclab",
-   "chapter": 2,
-   "chapter_title": "Attacks on the Network",
-   "section": "Week 6",
-   "sources": [],
-   "aliases": [
-    "dnssec",
-    "RRSIG",
-    "DNSKEY",
-    "DS record",
-    "chain of trust dns",
-    "signed dns",
-    "dns over https"
-   ],
-   "tools": [],
-   "order": 247,
-   "status": "draft"
-  },
-  {
-   "id": "port_scanning",
-   "title": "Port scans: which doors are open?",
-   "course": "seclab",
-   "chapter": 3,
-   "chapter_title": "Attacks on Servers",
-   "section": "From the course description",
-   "sources": [],
-   "aliases": [
-    "port scan",
-    "port scanning",
-    "nmap",
-    "syn scan",
-    "open closed filtered port",
-    "ss -tln",
-    "reconnaissance"
-   ],
-   "tools": [],
-   "order": 248,
-   "status": "draft"
-  },
-  {
-   "id": "honeypot_scapy",
-   "title": "A honeypot with Scapy",
-   "course": "seclab",
-   "chapter": 3,
-   "chapter_title": "Attacks on Servers",
-   "section": "",
-   "sources": [],
-   "aliases": [
-    "honeypot",
-    "scapy",
-    "port scanner",
-    "yes man",
-    "yesman",
-    "syn scan",
-    "nmap",
-    "detect a scan",
-    "NES553 lab 6",
-    "security lab 6"
-   ],
-   "tools": [],
-   "order": 249,
-   "status": "draft"
-  },
-  {
-   "id": "log4shell",
-   "title": "Log4Shell: a line in a diary",
-   "course": "seclab",
-   "chapter": 3,
-   "chapter_title": "Attacks on Servers",
-   "section": "Week 7",
-   "sources": [],
-   "aliases": [
-    "log4shell",
-    "log4j",
-    "CVE-2021-44228",
-    "jndi",
-    "java logging vulnerability",
-    "remote code execution",
-    "software supply chain",
-    "sbom"
-   ],
-   "tools": [],
-   "order": 250,
-   "status": "draft"
-  },
-  {
-   "id": "wifi_security",
-   "title": "Wi-Fi: when everybody can listen",
-   "course": "seclab",
-   "chapter": 4,
-   "chapter_title": "Wi-Fi, VPN and Rules",
-   "section": "Lab practice",
-   "sources": [],
-   "aliases": [
-    "wifi security",
-    "wireless security",
-    "wpa2",
-    "wpa3",
-    "wep",
-    "four-way handshake",
-    "4-way handshake",
-    "802.11i",
-    "wi-fi capture",
-    "wlan security",
-    "evil twin",
-    "wireless network security"
-   ],
-   "tools": [],
-   "order": 251,
-   "status": "draft"
-  },
-  {
-   "id": "network_access_control",
-   "title": "802.1X: show your card before you come in",
-   "course": "seclab",
-   "chapter": 4,
-   "chapter_title": "Wi-Fi, VPN and Rules",
-   "section": "Lab practice",
-   "sources": [],
-   "aliases": [
-    "network access control",
-    "NAC",
-    "802.1x",
-    "radius server",
-    "eap",
-    "eap-tls",
-    "peap",
-    "wpa2 enterprise",
-    "wpa enterprise",
-    "eduroam",
-    "supplicant",
-    "authenticator",
-    "port security 802.1x"
-   ],
-   "tools": [],
-   "order": 252,
-   "status": "draft"
-  },
-  {
-   "id": "pfsense_vpn",
-   "title": "Your own VPN with pfSense and OpenVPN",
-   "course": "seclab",
-   "chapter": 4,
-   "chapter_title": "Wi-Fi, VPN and Rules",
-   "section": "Lab practice",
-   "sources": [],
-   "aliases": [
-    "pfsense",
-    "openvpn",
-    "vpn lab",
-    "openvpn wizard",
-    "client export",
-    "tunnel network",
-    "remote access vpn lab",
-    "pfsense firewall",
-    "ipsec lab"
-   ],
-   "tools": [],
-   "order": 253,
-   "status": "draft"
-  },
-  {
-   "id": "security_policy",
-   "title": "A security policy: rules that people can follow",
-   "course": "seclab",
-   "chapter": 4,
-   "chapter_title": "Wi-Fi, VPN and Rules",
-   "section": "Lab practice",
-   "sources": [],
-   "aliases": [
-    "security policy",
-    "sans policy template",
-    "policy",
-    "acceptable use policy",
-    "password policy",
-    "standard procedure guideline",
-    "policy compliance",
-    "information security policy",
-    "write a policy"
-   ],
-   "tools": [],
-   "order": 254,
+   "order": 231,
    "status": "draft"
   }
  ]

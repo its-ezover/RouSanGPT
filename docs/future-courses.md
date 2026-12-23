@@ -1,6 +1,6 @@
 # Future plan: more courses
 
-Decided on 2026-12-22. **Now:** Network Security (NES 453), the three labs as courses of their own (NES 413, NES 455, NES 456), and the last part of the cryptography course (NES 352: user authentication and access control). **Later:** everything below, one course at a time. Each course is finished and checked before the next one starts.
+Decided on 2026-12-22, changed on 2026-12-23. **In the app:** Computer Networks (NES 312) and its lab (NES 413), Cryptography (NES 352) with user authentication and access control, and the Information Security Lab (NES 455). **Finished, but taken out for now:** Network Security (NES 453) and its lab (NES 456). Their 40 lessons are in the folder [later](../later/README.md). **Later:** everything below, one course at a time. Each course is finished and checked before the next one starts.
 
 The week lists come from JUST's official syllabi ([study plan](https://www.just.edu.jo/FacultiesandDepartments/it/Departments/NES/Pages/viewplan.aspx?planno=565)), read on that day. If you have the slides or lab sheets of a course, use them first.
 
@@ -29,7 +29,7 @@ The week lists come from JUST's official syllabi ([study plan](https://www.just.
 ## Where the topics come from
 
 1. The official syllabus of JUST decides. It is the newest source.
-2. [Ghirass](https://www.ghirass-jo.com) shows what is really asked and practised. Some of its files are some years old, so it only adds ideas. From there come, for example, GNS3 with MikroTik in the networks lab, and Wi-Fi, 802.1X, pfSense and the security policy in the Network Security Lab. (On Ghirass, they belong to the lab of the cybersecurity students.)
+2. [Ghirass](https://www.ghirass-jo.com) shows what is really asked and practised. Some of its files are some years old, so it only adds ideas. From there come, for example, GNS3 with MikroTik in the networks lab, and Wi-Fi, 802.1X, pfSense and the security policy in the parked Network Security Lab. (On Ghirass, they belong to the lab of the cybersecurity students.)
 3. There is a newer study plan of the department (October 2025). Compare the course numbers with it before you start a new course.
 
 ## How to add a course

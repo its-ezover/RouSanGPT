@@ -37,7 +37,9 @@
   },
   {
    "title": "Turn it on",
-   "slides": [],
+   "slides": [
+    "IPV6_addresses.pptx#12"
+   ],
    "picture": "none",
    "inputs": [],
    "calculator": "",
@@ -71,7 +73,11 @@
   },
   {
    "title": "Routes in IPv6",
-   "slides": [],
+   "slides": [
+    "IPV6_routing.pptx#12",
+    "IPV6_routing.pptx#13",
+    "IPV6_routing.pptx#14"
+   ],
    "picture": "none",
    "inputs": [],
    "calculator": "",
@@ -88,7 +94,11 @@
   },
   {
    "title": "Check it",
-   "slides": [],
+   "slides": [
+    "IPV6_addresses.pptx#16",
+    "IPV6_routing.pptx#10",
+    "IPV6_routing.pptx#11"
+   ],
    "picture": "none",
    "inputs": [],
    "calculator": "",

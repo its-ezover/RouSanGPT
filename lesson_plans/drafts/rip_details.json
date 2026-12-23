@@ -1,0 +1,183 @@
+{
+ "topic": "RIP from the first second",
+ "video_title": "RIP from the first second",
+ "aliases": [
+  "ripv1 and ripv2",
+  "cold start",
+  "convergence",
+  "hop count 15",
+  "224.0.0.9",
+  "udp port 520",
+  "no auto-summary",
+  "passive-interface",
+  "default-information originate",
+  "classful routing",
+  "discontiguous networks",
+  "show ip protocols",
+  "igrp eigrp is-is"
+ ],
+ "chapter": 2,
+ "course": "Computer Networks Lab",
+ "map_id": "rip_details",
+ "calculator": "",
+ "inputs": {},
+ "scenes": [
+  {
+   "title": "The family of routing protocols",
+   "slides": [
+    "Dynamic_routing.pptx#1",
+    "Dynamic_routing.pptx#2",
+    "Dynamic_routing.pptx#3",
+    "Dynamic_routing.pptx#15",
+    "Dynamic_routing.pptx#16",
+    "Dynamic_routing.pptx#17",
+    "Dynamic_routing.pptx#18",
+    "Dynamic_routing.pptx#28",
+    "Dynamic_routing.pptx#29",
+    "Dynamic_routing.pptx#30"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Inside one network: RIP, EIGRP, OSPF, IS-IS",
+    "Between companies and providers: BGP"
+   ],
+   "narration": "All these protocols have the same job: find other networks, keep the table up to date, choose the best way, and find a new one when something breaks. RIP is the oldest one, from the 1980s. Cisco made IGRP, and then EIGRP. For larger networks came OSPF and IS-IS. They all work inside one organization. Between the providers, there is only BGP. For IPv6, there are new versions: RIPng, OSPFv3, and EIGRP for IPv6. RIP and EIGRP are distance vector protocols, and OSPF and IS-IS are link-state protocols."
+  },
+  {
+   "title": "The first minute",
+   "slides": [
+    "Dynamic_routing.pptx#6",
+    "Dynamic_routing.pptx#7",
+    "Dynamic_routing.pptx#8",
+    "Dynamic_routing.pptx#9",
+    "Dynamic_routing.pptx#10",
+    "Dynamic_routing.pptx#11",
+    "Dynamic_routing.pptx#12",
+    "Dynamic_routing.pptx#13",
+    "Dynamic_routing.pptx#14"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Each router tells its neighbours what it knows",
+    "After two rounds, everybody knows everything"
+   ],
+   "narration": "Take three routers in a row: 10.1, R1, 10.2, R2, 10.3, R3, 10.4. At the cold start, each one only knows the two networks at its own ports. In the first round, each router sends its list to the neighbours. So R1 learns 10.3 from R2, with 1 hop. In the second round, R2 already knows 10.4, and tells R1. For R1, that is 2 hops. Now everybody knows all four networks. That state is called convergence. Until then, some packets are lost. The older protocols are slow, and OSPF and EIGRP are fast."
+  },
+  {
+   "title": "The rules of RIP",
+   "slides": [
+    "Dynamic_routing.pptx#26",
+    "Dynamic_routing.pptx#27"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Hops, at most 15. A new list every 30 seconds",
+    "UDP port 520, administrative distance 120"
+   ],
+   "narration": "RIP counts the routers on the way, and nothing else. It doesn't see if a line is fast or slow. 15 hops are the maximum. 16 means: not reachable. Every 30 seconds, each router sends its whole list to its neighbours, also when nothing has changed. The list travels in UDP, port 520. If two ways have the same number of hops, the router uses both of them. That is load balancing."
+  },
+  {
+   "title": "Version 1 or version 2?",
+   "slides": [
+    "Dynamic_routing.pptx#19",
+    "Dynamic_routing.pptx#20",
+    "Dynamic_routing.pptx#21",
+    "Dynamic_routing.pptx#22",
+    "Dynamic_routing.pptx#23",
+    "Dynamic_routing.pptx#24",
+    "Dynamic_routing.pptx#34",
+    "Dynamic_routing.pptx#35",
+    "Dynamic_routing.pptx#36"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Version 1 sends no mask, and shouts to everybody",
+    "Version 2 sends the mask, only to 224.0.0.9"
+   ],
+   "narration": "Version 1 is from the time of the classes. It doesn't send the mask, so it can't work with subnets of different sizes. If two parts of 172.16.0.0 are separated by another network, version 1 makes 172.16.0.0/16 out of both, and the router in the middle sees the same network on two sides. Half of the packets go the wrong way. Such networks are called discontiguous. Version 2 sends the mask, only talks to the group 224.0.0.9, and can protect its messages with a password. But look out: without no auto-summary, version 2 also makes the large classes.",
+   "code": [
+    "$ R1(config)# router rip",
+    "$ R1(config-router)# version 2",
+    "$ R1(config-router)# no auto-summary"
+   ]
+  },
+  {
+   "title": "network: what the command really does",
+   "slides": [
+    "Dynamic_routing.pptx#31",
+    "Dynamic_routing.pptx#32",
+    "Dynamic_routing.pptx#33"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "RIP on for this port, and tell others about this network",
+    "It always becomes a class: 192.168.1.32 becomes 192.168.1.0"
+   ],
+   "narration": "The command network does two things at once. It turns on RIP at all ports that belong to this network. And it tells the neighbours about this network. If you write a subnet, the router makes the class out of it. So network 192.168.1.32 becomes 192.168.1.0 in the configuration. That isn't a mistake. show ip protocols shows you everything: the version, the timers, the networks, the passive ports, and the neighbours. To remove RIP completely, write no router rip.",
+   "code": [
+    "$ R1# show ip protocols",
+    "| Routing Protocol is \"rip\"",
+    "| Sending updates every 30 seconds, next due in 16 seconds",
+    "|   Automatic network summarization is not in effect",
+    "|   Passive Interface(s):  GigabitEthernet0/0"
+   ]
+  },
+  {
+   "title": "Quiet ports, and the way to the Internet",
+   "slides": [
+    "Dynamic_routing.pptx#37",
+    "Dynamic_routing.pptx#38",
+    "Dynamic_routing.pptx#39"
+   ],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "passive-interface: still announced, but nothing is sent there",
+    "default-information originate: share the default route"
+   ],
+   "narration": "On the port to the PCs, there is no router that could listen. Still, RIP would send its list there every 30 seconds. That wastes bandwidth, every PC has to look at it, and an attacker could listen, or send false routes. So make this port passive. The network behind it is still announced to the others. And only one router has the way to the Internet. It has a default route, and with default-information originate, it gives it to all the others.",
+   "code": [
+    "$ R1(config-router)# passive-interface g0/0",
+    "$ R1(config)# ip route 0.0.0.0 0.0.0.0 s0/0/1",
+    "$ R1(config)# router rip",
+    "$ R1(config-router)# default-information originate"
+   ]
+  },
+  {
+   "title": "Summary: RIP from the first second",
+   "slides": [],
+   "picture": "none",
+   "inputs": [],
+   "calculator": "",
+   "must_say": [],
+   "bullets": [
+    "Each router tells its neighbours, until everybody knows everything: convergence.",
+    "Hops, at most 15, a list every 30 seconds, UDP port 520.",
+    "Version 2 with no auto-summary, always.",
+    "passive-interface: no updates to the PCs, but the network is announced."
+   ],
+   "narration": "RIP believes what its neighbours say, and it only counts to 15."
+  }
+ ],
+ "pause_question": {
+  "question": "You make the port to the PCs passive. Can the other routers still reach these PCs?",
+  "answer": "Yes. The network is still announced over the other ports. Only no updates are sent into it."
+ }
+}

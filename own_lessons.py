@@ -101,7 +101,7 @@ FROM THE STUDENT'S OWN COURSE FILES (use it where it is about the subject, other
 
 PROMPT = """You write a short animated lesson for a university student who is a beginner and whose first language is not English.
 The subject the student asked for: "{subject}"
-(The courses are Computer Networks, Kurose and Ross, and Cryptography and Network Security, Stallings{more}.)
+(The courses are Computer Networks, Kurose and Ross, and Cryptography, Stallings{more}.)
 
 If this has nothing to do with computers, networks or security{more}, set fits to false and leave the rest almost empty.
 

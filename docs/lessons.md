@@ -23,7 +23,7 @@ So if you add an animation, the lesson gets better, too. Follow the slides of th
 
 **Every chapter can be played as one lesson**, too. It opens with a few words about the chapter (`OPENINGS` in `chapter_lessons.py`), plays all topics, and closes. A section without an animation is told by Packo. Those sentences are in `lesson_plans/more/` (all sections of our own courses are drawn, so it's empty now): under `# topic`, one line for each section, `number: what he says`. The number is the section of the topic, counted from 0, as in `# nat/2` below.
 
-**A lab is a course of its own** (`netlab`, `infolab` and `seclab` in `COURSES`), with chapters from 1 on and the week of the syllabus in place of a section of the book. Chapter 0 means the whole lab. The tools of the crypto course are its chapter 40. A section of a practical topic can also have `"steps"` (a list of things to do) and `"code"` (lines of a command line: a line that starts with `$ ` is typed by you, the others are answers). What a student should read first stands in `needs.py`.
+**A lab is a course of its own** (`netlab` and `infolab` in `COURSES`), with chapters from 1 on and the week of the syllabus in place of a section of the book. Chapter 0 means the whole lab. The tools of the crypto course are its chapter 40. A section of a practical topic can also have `"steps"` (a list of things to do) and `"code"` (lines of a command line: a line that starts with `$ ` is typed by you, the others are answers). What a student should read first stands in `needs.py`.
 
 ---
 

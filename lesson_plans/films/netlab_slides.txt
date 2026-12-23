@@ -1,0 +1,1791 @@
+# network_cables/0 table | Hold both ends next to each other
+columns cable | pin 1 goes to | pin 2 goes to | pin 3 goes to | pin 6 goes to
+cells straight-through | 1 | 2 | 3 | 6
+cells crossover | 3 | 6 | 1 | 2
+cells rollover | 8 | 7 | 6 | 3
+> Eight pins at each end. Hold both ends next to each other, and follow the colours.
+calc "compare the colours of both ends" @colours
+> In a straight-through cable, every pin goes to the same pin. 1 to 1, 2 to 2.
+row 1 @straight-through
+mark 1 2 good @1
+mark 1 3 good @2
+> In a crossover cable, two pairs change places. Pin 1 goes to 3, and pin 2 goes to 6.
+row 2 @crossover
+mark 2 2 warn @3
+mark 2 3 warn @6
+> In a rollover cable, the whole order is turned round. Pin 1 goes to 8, and pin 2 goes to 7.
+row 3 @rollover
+mark 3 2 bad @8
+mark 3 3 bad @7
+calc "same order, two pairs changed, or all turned round" "good" @7
+
+# network_cables/1 board | Mouth to ear
+box a .12 .3 300 110 | PC: sends | pins 1, 2
+box b .12 .7 300 110 | PC: listens | pins 3, 6
+box c .88 .3 300 110 | switch: listens | pins 1, 2
+box d .88 .7 300 110 | switch: sends | pins 3, 6
+> A PC sends on pins 1 and 2, and it listens on 3 and 6.
+light a @sends
+light b @listens
+> A switch does it the other way round. So a straight cable fits: mouth to ear, in both directions.
+light c @switch
+arrow a c "straight" @straight
+arrow d b "straight" @directions
+note c "mouth to ear" "good" @ear
+## board | Two PCs
+box a .12 .3 300 110 | PC 1: sends | pins 1, 2
+box b .12 .7 300 110 | PC 1: listens | pins 3, 6
+box c .88 .3 300 110 | PC 2: sends | pins 1, 2
+box d .88 .7 300 110 | PC 2: listens | pins 3, 6
+> But two PCs both send on the same pins. With a straight cable, both would talk, and nobody would listen.
+light a @send
+light c @send+0.3
+note c "mouth to mouth" "bad" @talk
+> So the cable has to cross the pairs. Now each side talks into the ear of the other one.
+note c "" @cross
+arrow a d "" @cross
+note a "crossover" @cross
+arrow c b "" @talks
+note d "mouth to ear" "good" @ear
+
+# network_cables/2 table | Which cable?
+columns from | to | cable
+cells PC, server, printer | switch or hub | straight-through
+cells switch | router | straight-through
+cells PC | PC | crossover
+cells switch | switch or hub | crossover
+cells PC | router | crossover
+> Different kinds of devices get a straight cable. A PC and a switch, or a switch and a router.
+row 1 @PC
+row 2 @router
+> The same kind gets a crossover cable. PC with PC, switch with switch.
+row 3 @PC
+row 4 @switch
+> And here comes the surprise. A PC that goes directly into a router also needs a crossover, because both send on the same pins.
+row 5 @directly
+mark 5 3 warn @crossover
+calc "PC + router = the same kind" "warn" @pins
+
+# network_cables/3 network | Two cables that are different
+node p pc .05 .7 | your PC
+node r1 router .4 .35 | R1
+node r2 router .95 .35 | R2
+link r1 r2 "serial"
+link p r1
+> The rollover cable goes from your computer into the console port. No network packet travels here, only your keys and the answers.
+light p @computer
+note r1 "console port" @console
+send p r1 "your keys" @keys
+send r1 p "answers" "ack" @answers
+> Between two routers, there's a serial cable. One end gives the clock, so it decides the speed. That's the DCE side.
+note r1 "" @routers
+light r1 @routers
+note r1 "DCE: gives the clock" "good" @clock
+> The other end is the DTE side, and it follows. In Packet Tracer, look for the small clock.
+note r2 "DTE: follows" @DTE
+light r1 @small
+
+# switch_ports/0 board | A serial number, not a place
+box m .3 .3 520 130 | 00-1A-2B | first 24 bits: the maker
+box n .7 .3 520 130 | 3C-4D-5E | last 24 bits: this card
+box q .3 .75 520 120 | FF-FF-FF-FF-FF-FF | everybody {"hidden":true}
+box r .7 .75 520 120 | only my own address | unicast {"hidden":true}
+> A MAC address has 48 bits, so 12 hex digits. The first half names the maker, and the second half this one card.
+light m @maker
+light n @card
+> It's unique, but it doesn't say where the card is. It's a serial number, and not a postal address.
+note m "no place in it" "warn" @where
+light n @serial
+> A card takes a frame if its own address stands on it, or the address for everybody, with only Fs.
+note m "" @takes
+show r @own
+show q @everybody
+
+# switch_ports/1 network | 1111 talks to 3333
+node a pc .05 .15 | 1111
+node b pc .05 .85 | 2222
+node s switch .5 .5 | switch
+node c pc .95 .15 | 3333
+node d pc .95 .85 | 4444
+link a s
+link b s
+link c s
+link d s
+> The table of the switch is empty. Now 1111 sends a frame to 3333.
+table s "table" ["address","port"] [] @table
+send a s "to 3333" @sends
+> First question: who has sent it? 1111 is new, so the switch writes it down, with the port.
+row s ["1111","1"] @writes
+> Second question: where is 3333? It doesn't stand in the table. So the frame goes out of all other ports.
+note s "3333? no idea" "warn" @where
+send s b "?" "warn" @all
+send s c "?" "warn" @all
+send s d "?" "warn" @all
+> 3333 answers. The switch learns the second address, and it already knows where 1111 is. So this time, only one port gets the frame.
+note s "" @answers
+send c s "to 1111" "ack" @answers
+row s ["3333","6"] @learns
+send s a "to 1111" "ack" @one
+
+# switch_ports/2 network | Two at the same time
+node a pc .05 .2 | PC 1
+node b pc .05 .8 | PC 2
+node s switch .5 .5 | switch
+node c server .95 .5 | server
+link a s
+link b s
+link s c
+> Two PCs send to the same server, at the same moment. With a hub, that would be a collision, and both would have to send again.
+send a s "frame 1" @send
+send b s "frame 2" @send
+note s "hub: collision" "bad" @collision
+> The switch takes both frames into its memory first. Then they leave one after the other.
+note s "2 frames wait" "warn" @memory
+send s c "frame 1" @leave
+send s c "frame 2" @other
+> Nothing was lost, and nobody had to send again. That's store and forward.
+note s "store and forward" "good" @store
+
+# switch_ports/3 timeline | One lane or two lanes
+host laptop | PC
+host server | switch
+> Half duplex is like a police radio. One side talks, and the other side has to wait.
+send "PC talks" @talks
+gap 40 @wait
+> Only then may the other side answer.
+ack "switch answers" @answer
+> With full duplex, both send at the same time. There can't be a collision, so nobody listens for one.
+send "data" @same
+ack "data" @same+0.2
+note 1 "no CSMA/CD" "good" @listens
+> At 1000 megabits per second, it's always full duplex.
+note 0 "always full" "good" @always
+
+# switch_ports/4 timeline | Two sides, two rules
+host switch | full
+host switch | half
+> On the left, somebody has written full by hand. The right side asks, gets no answer, and takes half.
+note 0 "set by hand" "warn" @hand
+note 1 "nobody answers: half" "warn" @half
+> The left side sends whenever it wants, also when the right side is talking.
+send "data" @sends
+ack "data" "warn" @talking
+> For the right side, that's a collision. It stops, waits, and tries again. The left side doesn't even notice.
+note 1 "collision!" "bad" @collision
+> Small pings work, but big files are terribly slow. So set both sides to auto.
+note 0 "both auto" "good" @auto
+note 1 "both auto" "good" @auto+0.3
+
+# lab_ip_addresses/0 table | 192.168.32.15/23
+columns what | how | value
+cells network | all 9 host bits 0 | 192.168.32.0
+cells first host | network + 1 | 192.168.32.1
+cells last host | broadcast - 1 | 192.168.33.254
+cells broadcast | all 9 host bits 1 | 192.168.33.255
+cells hosts | 512 - 2 | 510
+> 32 bits, and 23 of them are for the network. So 9 bits are left for the hosts.
+calc "32 - 23 = 9 host bits" @left
+> Set all 9 bits to 0. That's the name of the network.
+row 1 @0
+> Set them all to 1. That's the broadcast. And look: the third number is 33 now, because one host bit stands in there.
+row 4 @1
+mark 4 3 warn @33
+> Everything between them is for devices.
+row 2 @between
+row 3 @devices
+> 9 bits make 512 addresses. Take away these two, and 510 are left.
+row 5 @512
+mark 5 3 good @510
+calc "192.168.32.255 is a normal host here" "good" @left
+
+# lab_ip_addresses/1 table | Write 20 and 254 in binary
+columns  | 128 | 64 | 32 | 16 | 8 | 4 | 2 | 1
+cells 20 | 0 | 0 | 0 | 1 | 0 | 1 | 0 | 0
+cells 254 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 0
+> Eight weights, from 128 to 1. How do you write 20?
+cell 1 1 @20
+> 128, 64 and 32 are too large. 16 fits, and 4 is left.
+cell 1 2 @128
+cell 1 3 @64
+cell 1 4 @32
+cell 1 5 @16
+mark 1 5 good @fits
+cell 1 6 @4
+cell 1 7 @4
+mark 1 7 good @4
+cell 1 8 @left
+cell 1 9 @left
+calc "16 + 4 = 20" "good" @left
+> For 254, go the other way. All eight together make 255. One less, so only the last bit is 0.
+cell 2 1 @254
+calc "255 - 1 = 254" @255
+row 2 @less
+mark 2 9 warn @last
+
+# lab_ip_addresses/2 table | The first number decided
+columns class | first number | mask | networks | hosts in each
+cells A | 1 - 126 | /8 | 126 | 16,777,214
+cells B | 128 - 191 | /16 | 16,384 | 65,534
+cells C | 192 - 223 | /24 | 2,097,152 | 254
+cells D | 224 - 239 | none | groups | multicast
+cells E | 240 - 255 | none | reserved | experiments
+> In the old days, the first number told you the mask. Class A: few networks, but each one is gigantic.
+row 1 @Class
+mark 1 5 warn @gigantic
+> Class B is in the middle, and class C is small, with 254 hosts.
+row 2 @middle
+row 3 @small
+mark 3 5 good @254
+> D is for groups, and E is reserved.
+row 4 @groups
+row 5 @reserved
+> And a company with 300 computers? C is too small. So it got a B, and more than 65,000 addresses were never used.
+light 3 @small
+light 2 @B
+calc "300 needed, 65,534 given" "bad" @never
+
+# lab_ip_addresses/3 table | The three private blocks
+columns block | from | to
+cells 10.0.0.0/8 | 10.0.0.0 | 10.255.255.255
+cells 172.16.0.0/12 | 172.16.0.0 | 172.31.255.255
+cells 192.168.0.0/16 | 192.168.0.0 | 192.168.255.255
+cells 100.64.0.0/10 | 100.64.0.0 | 100.127.255.255
+> Three blocks belong to everybody. The large one begins with 10.
+row 1 @10
+> The second one ends at 172.31. So 172.32 is a public address already.
+row 2 @second
+mark 2 3 warn @172.31
+calc "172.32.0.1 is public" "warn" @public
+> And the one from your home: 192.168.
+row 3 @home
+> There's one more, but it isn't for you. Providers use it between their customers and their own NAT.
+row 4 @more
+calc "only for providers" @Providers
+
+# lab_ip_addresses/4 table | Never for a device
+columns address | what it means
+cells 127.0.0.1 | this computer itself
+cells 169.254.x.x | no DHCP server has answered
+cells 192.0.2.x | only for examples
+cells 0.0.0.0 | default route, or no address yet
+> 127.0.0.1 is yourself. If this ping fails, something is wrong with your own computer.
+row 1 @yourself
+> 169.254: your PC has made this address itself, because no DHCP server has answered.
+row 2 @169.254
+mark 2 2 bad @answered
+> 192.0.2 is only for books. And 0.0.0.0 stands for everything, or for nothing yet.
+row 3 @books
+row 4 @0.0.0.0
+calc "you see 169.254? look at DHCP!" "warn" @nothing
+
+# lab_ip_addresses/5 network | A broadcast stops at the router
+node a pc 0 .2 | PC 1
+node b pc 0 .8 | PC 2
+node s switch .3 .5 | switch
+node r router .62 .5 | router
+node c pc 1 .5 | PC 3
+link a s
+link b s
+link s r
+link r c
+> PC 1 sends to 255.255.255.255. The switch gives it to everybody.
+send a s "to all" @sends
+send s b "to all" @everybody
+send s r "to all" @everybody
+> But the router doesn't pass it on. So a broadcast stays in its own network.
+drop r "to all" @pass
+note r "stop" "good" @stays
+> Multicast is different. Only the members of a group take the packet, for example all routers that speak RIP.
+note r "" @Multicast
+send a s "to 224.0.0.9" "ack" @members
+send s r "to 224.0.0.9" "ack" @routers
+note r "that's me" "good" @RIP
+
+# router_inside/0 table | What is stored where?
+columns memory | without power | what is in it
+cells RAM | forgets | running-config, routing table, ARP table, packets
+cells NVRAM | remembers | startup-config
+cells Flash | remembers | the IOS
+cells ROM | remembers | start program, small test
+> RAM is fast, but it forgets. Here's what the router needs right now: the running configuration, and the routing table.
+row 1 @RAM
+mark 1 2 bad @forgets
+> NVRAM keeps the startup configuration, also without power.
+row 2 @NVRAM
+mark 2 2 good @power
+> The operating system is in the flash, like on the disk of a PC.
+row 3 @flash
+> And the ROM has the very first instructions, to start everything.
+row 4 @ROM
+calc "ROM starts, flash loads, NVRAM configures, RAM works" "good" @start
+
+# router_inside/1 board | Save it, or lose it
+box k .14 .3 330 120 | you type | every command
+box a .5 .3 400 130 | running-config | RAM: forgets
+box b .5 .78 400 130 | startup-config | NVRAM: remembers
+box p .88 .3 330 120 | power off | {"hidden":true}
+> Every command that you type goes into the running configuration, and it counts at once.
+arrow k a "" @goes
+> But that's in the RAM. Without power, it's gone.
+show p @power
+note a "gone!" "bad" @gone
+> So copy it into the startup configuration.
+note a "" @copy
+arrow a b "copy run start" @copy
+note b "safe" "good" @startup
+> You've made a mess, and you haven't saved it? Then just reload. The router takes the old one again.
+hide p @mess
+arrow b a "" @reload
+note a "reload: the old one" "good" @old
+> Is the mess saved already? Delete the startup configuration first, and then reload. Now the router is empty.
+note b "erase startup-config" "warn" @Delete
+note a "empty" "warn" @empty
+
+# router_inside/2 board | The back of a router
+box c .15 .3 330 120 | Console | RJ-45 or USB
+box x .15 .75 330 120 | AUX | for a modem
+box g .5 .3 330 120 | G0/0, G0/1 | LAN
+box s .5 .75 330 120 | S0/0/0, S0/0/1 | WAN
+box h .85 .5 330 140 | free place | for a HWIC-2T
+> The console port works without any network. So it's your way in when nothing else works.
+light c @console
+note c "always works" "good" @nothing
+> The AUX port is for a modem. That's how people helped by phone in former times.
+light x @AUX
+note x "help by phone" @phone
+> These ports are for the packets. Ethernet goes to your LAN, and serial goes to another place.
+light g @LAN
+light s @serial
+> And in the free place, you put a module. This one brings two serial ports.
+light h @module
+arrow h s "" @two
+
+# router_inside/3 terminal | Look into the configuration
+set {"title":"Router R1","prompt":"R1#"}
+> Somebody has used both commands. Now look at the running configuration.
+type "show running-config" @running
+> The secret is a hash. Nobody can read it.
+out "enable secret 5 $1$mERr$9cTjUIEqNGurQiFU.ZeCi1" @hash
+note 2 "a hash" "good" @read
+> But the password stands there as plain text, for everybody who looks at the screen.
+out "enable password class" @password
+note 3 "readable!" "bad" @plain
+> If both are there, only the secret counts. So use the secret.
+light 2 @counts
+note 2 "this one counts" "good" @use
+> And the banner warns everybody before the login.
+out "banner motd ^CAuthorized access only!^C" @banner
+light 4 @login
+
+# routing_table/0 network | Three steps at every router
+node a pc 0 .5 | PC 1
+node r1 router .36 .5 | R1
+node r2 router .7 .5 | R2
+node b pc 1 .5 | PC 2
+link a r1
+link r1 r2
+link r2 b
+> A frame arrives at R1. First, the router takes off the old frame.
+send a r1 "frame" @arrives
+note r1 "1. take off the frame" @takes
+> Then it looks at the destination IP address, and searches its table.
+note r1 "2. look into the table" "warn" @searches
+> It finds a way. So it makes a new frame for the next cable, and sends it out.
+note r1 "3. new frame" "good" @new
+send r1 r2 "new frame" "ack" @sends
+> R2 does the same thing again. The IP addresses stay, and the MAC addresses are new every time.
+note r1 "" @same
+note r2 "the same 3 steps" "good" @same
+send r2 b "new frame" "ack" @new
+
+# routing_table/1 board | D 10.1.1.0/24 [90/2170112] via 209.165.200.226, S0/0/0
+box a .08 .3 240 120 | D | who told me?
+box b .31 .3 320 120 | 10.1.1.0/24 | which network?
+box c .56 .3 330 120 | [90/2170112] | trust / distance
+box d .32 .75 470 120 | via 209.165.200.226 | next router
+box e .74 .75 380 120 | Serial0/0/0 | my own port
+> The letter says who has told the router. D is EIGRP, O is OSPF, R is RIP, and S is you.
+light a @letter
+note a "D: EIGRP" @EIGRP
+note a "O: OSPF" @OSPF
+note a "R: RIP" @RIP
+note a "S: you" "good" @you
+> Then comes the network that you can reach.
+note a "" @network
+light b @network
+> In the brackets stand two numbers. The first one is the trust, and the second one is the distance.
+light c @brackets
+note c "smaller is better" "good" @distance
+> After via comes the next router, and at the end, my own port.
+light d @via
+light e @port
+
+# routing_table/2 terminal | From empty to two lines
+set {"title":"Router R1","prompt":"R1#"}
+> A new router. The table is empty.
+type "show ip route" @empty
+note 1 "nothing" "warn" @empty
+> Now the port gets an address, and you turn it on.
+type "ip address 192.168.10.1 255.255.255.0" "R1(config-if)#" @address
+type "no shutdown" "R1(config-if)#" @on
+> Look again. Two lines have appeared, and you haven't written any route.
+type "show ip route" @again
+out "C  192.168.10.0/24 is directly connected, G0/0" @Two
+out "L  192.168.10.1/32 is directly connected, G0/0" @Two+0.5
+> C is the network behind the port. L is only the port itself, so one single address.
+note 5 "the whole network" "good" @C
+note 6 "only me: /32" "good" @L
+
+# routing_table/3 table | Administrative distance
+columns source | letter | distance
+cells own port | C | 0
+cells static route | S | 1
+cells EIGRP | D | 90
+cells OSPF | O | 110
+cells RIP | R | 120
+> RIP says 2 hops, and OSPF says cost 65. Nobody can compare these two numbers.
+row 5 @RIP
+row 4 @OSPF
+calc "2 hops or cost 65?" "warn" @compare
+> So every source has a number for the trust. The smallest one wins, here OSPF.
+mark 4 3 good @smallest
+mark 5 3 bad @OSPF
+calc "110 < 120: OSPF wins" "good" @wins
+> A static route has 1. So what you write yourself beats every protocol, also when it's wrong.
+row 2 @static
+mark 2 3 warn @beats
+row 3 @protocol
+> And only the router's own ports are better, with 0.
+row 1 @ports
+mark 1 3 good @0
+
+# routing_table/4 table | A packet for 172.16.0.10
+columns line in the table | fits? | equal bits
+cells 0.0.0.0/0 | yes | 0
+cells 172.16.0.0/12 | yes | 12
+cells 172.16.0.0/18 | yes | 18
+cells 172.16.0.0/26 | yes | 26
+> A packet for 172.16.0.10 arrives. Which line does the router take?
+calc "to 172.16.0.10" @arrives
+> /12 fits. /18 fits, too. And /26 fits as well.
+row 2 @/12
+row 3 @/18
+row 4 @/26
+> The most exact one wins. That's the longest mask, so /26.
+mark 4 3 good @longest
+calc "the longest match wins: /26" "good" @/26
+> And the default route? It also fits, but with 0 bits. So it only gets a packet when nothing else fits.
+row 1 @default
+mark 1 3 warn @0
+calc "gateway of last resort" @else
+
+# routing_table/5 board | Parents and children
+box p .2 .25 460 120 | 172.16.0.0/16 | level 1: parent, no way
+box u .75 .25 460 120 | 192.168.20.0/24 | level 1: ultimate route
+box c1 .2 .55 460 110 | 172.16.1.0/24 | level 2: child, G0/0
+box c2 .2 .85 460 110 | 172.16.2.0/24 | level 2: child, S0/0/0
+box g .75 .8 460 120 | 0.0.0.0/0 | the last chance
+> The router begins on level 1. This line has a way, so it's an ultimate route. If it fits, the search is over.
+light u @ultimate
+note u "finished" "good" @over
+> This one has no way at all. It's only the parent, and its subnets stand below it.
+note u "" @no
+light p @parent
+> So the router looks at the children. The one that fits best gets the packet.
+arrow p c1 "" @children
+arrow c1 c2 "" @children+0.4
+light c2 @best
+> If no child fits, it goes back, and at the end there's only the default route.
+arrow p g "no child fits" @back
+light g @default
+
+# static_route_kinds/0 table | By hand, or by itself?
+columns | static | dynamic
+cells new network | you write it on every router | the routers find it
+cells cable breaks | nobody repairs it | a new way in seconds
+cells traffic | none | some
+cells safe? | yes | needs a password
+cells good for | small, stub | large
+> A new network appears. With static routes, you must write it on every router.
+row 1 @new
+mark 1 2 warn @every
+> A cable breaks. Nobody repairs a static route, but a protocol finds a new way.
+row 2 @breaks
+mark 2 2 bad @Nobody
+mark 2 3 good @finds
+> On the other hand, static routes make no traffic, and nobody can send you a false one.
+row 3 @traffic
+row 4 @false
+mark 4 2 good @false
+> So take them for small networks, and for a stub: a network with only one way out.
+row 5 @stub
+
+# static_route_kinds/1 network | A reserve that floats
+node r1 router .05 .5 | R1
+node r2 router .5 .12 | R2
+node r3 router .95 .5 | R3
+link r1 r2 "OSPF"
+link r2 r3 "OSPF"
+link r1 r3 "slow line"
+> Normally, OSPF knows the way over R2. Its distance is 110.
+light r2 @way
+table r1 "R1 to 192.168.30.0" ["source","distance"] [["O","110"]] @distance
+> You write a reserve over the slow line, with the distance 130. It isn't in the table, because 130 is worse.
+note r1 "reserve: 130" "warn" @reserve
+> Now this cable breaks, and OSPF has no way any more.
+cut r1 r2 @breaks
+note r1 "" @breaks
+> So the reserve comes up into the table, and the packets take the slow line.
+table r1 "R1 to 192.168.30.0" ["source","distance"] [["S","130"]] @table
+send r1 r3 "packet" "ack" @packets
+
+# static_route_kinds/2 terminal | One network, three endings
+set {"title":"Router R1","prompt":"R1(config)#"}
+> The first way: you name the address of the next router.
+type "ip route 192.168.2.0 255.255.255.0 172.16.2.2" @address
+note 1 "next hop: looks twice" @router
+> The router then looks a second time: behind which port is this address? That's called recursive.
+light 1 @second
+> The second way: you name your own port. One look is enough, but it's only good on a serial cable.
+type "ip route 192.168.2.0 255.255.255.0 s0/0/0" @port
+note 2 "exit interface: serial only" "warn" @serial
+> Why? On Ethernet, there can be many devices, and the router doesn't know which one you mean.
+light 2 @Ethernet
+> The third way has both, the port and the address. So it's always clear.
+type "ip route 192.168.2.0 255.255.255.0 g0/1 172.16.2.2" @both
+note 3 "fully specified" "good" @clear
+
+# static_route_kinds/3 network | Five networks, three routers
+node p1 pc .03 .85 | .10.0
+node r1 router .15 .3 | R1
+node p2 pc .5 .85 | .20.0
+node r2 router .5 .3 | R2
+node p3 pc .97 .85 | .30.0
+node r3 router .85 .3 | R3
+link p1 r1
+link p2 r2
+link p3 r3
+link r1 r2 "203.4/30"
+link r2 r3 "203.8/30"
+> Count the networks. Three with PCs, and two between the routers. So there are five.
+light p1 @PCs
+light p2 @PCs+0.3
+light p3 @PCs+0.6
+note r2 "5 networks" @five
+> R1 has two of them at its own ports. So three are missing.
+note r2 "" @R1
+note r1 "5 - 2 = 3 routes" "good" @missing
+> The router in the middle has three already, so it needs only two.
+note r2 "5 - 3 = 2 routes" "good" @two
+> And don't forget the cable at the other end. It's a network, too.
+light r3 @cable
+note r3 "209.165.203.8/30, too" "warn" @network
+
+# static_route_kinds/4 network | A loop between two routers
+node a pc 0 .5 | PC 1
+node r1 router .3 .5 | R1
+node r2 router .65 .5 | R2
+node b pc 1 .5 | PC 3
+link a r1
+link r1 r2
+link r2 b
+> PC 1 can't reach PC 3. So you ask with traceroute.
+send a r1 "ping" @reach
+note a "no answer" "bad" @traceroute
+> R1 sends the packet to R2. That's right. But on R2, somebody has written the wrong next hop.
+send r1 r2 "TTL 3" @sends
+note r2 "next hop: R1?" "bad" @wrong
+> So R2 sends it back. And R1 sends it to R2 again.
+send r2 r1 "TTL 2" "warn" @back
+send r1 r2 "TTL 1" "warn" @again
+> That's a loop. It only ends when the TTL is 0.
+drop r2 "TTL 0" @ends
+> In traceroute, you see the same two addresses again and again. Then you know where to look.
+note a "R1 R2 R1 R2 ..." "warn" @again
+light r2 @look
+
+# rip_details/0 board | Who works where?
+box i .3 .2 560 110 | inside one network | IGP
+box e .82 .2 420 110 | between networks | EGP
+box d .15 .52 330 120 | distance vector | asks the neighbours
+box l .5 .52 330 120 | link-state | has the whole map
+box r .15 .86 330 100 | RIP, EIGRP
+box o .5 .86 330 100 | OSPF, IS-IS
+box b .82 .86 330 100 | BGP
+> Between the providers of the world, there's only one: BGP.
+light e @providers
+arrow e b "" @BGP
+> Inside one network, there are two families.
+light i @Inside
+arrow i d "" @families
+arrow i l "" @families+0.3
+> The first family asks its neighbours: how far is it? That's RIP, and EIGRP from Cisco.
+light d @neighbours
+arrow d r "" @RIP
+> The other one draws a whole map: OSPF and IS-IS.
+light l @map
+arrow l o "" @OSPF
+
+# rip_details/1 network | Two rounds
+node r1 router .08 .3 | R1
+node r2 router .5 .3 | R2
+node r3 router .92 .3 | R3
+link r1 r2 "10.2"
+link r2 r3 "10.3"
+> Cold start. Each router only knows the networks at its own ports.
+table r1 "R1" ["net","hops"] [["10.1","0"],["10.2","0"]] @knows
+table r3 "R3" ["net","hops"] [["10.3","0"],["10.4","0"]] @ports
+> First round. R2 tells both neighbours about its networks. R1 learns 10.3, one hop away.
+send r2 r1 "10.3" @tells
+send r2 r3 "10.2" @tells
+row r1 ["10.3","1"] @learns
+row r3 ["10.2","1"] @learns
+> At the same time, R2 hears about 10.1 and 10.4 from the others.
+send r1 r2 "10.1" "ack" @hears
+send r3 r2 "10.4" "ack" @hears
+> Second round. Now R2 can tell R1 about 10.4. That's two hops.
+send r2 r1 "10.4" @tell
+send r2 r3 "10.1" @tell
+row r1 ["10.4","2"] @two
+row r3 ["10.1","2"] @two+0.3
+> Everybody knows all four networks. That's convergence.
+note r2 "converged" "good" @convergence
+
+# rip_details/2 network | RIP only counts routers
+node r1 router .05 .3 | R1
+node r2 router .95 .3 | R2
+node r3 router .5 .85 | R3
+link r1 r2 "64 kbps"
+link r1 r3 "1000 Mbps"
+link r3 r2 "1000 Mbps"
+> There are two ways from R1 to R2. This one is direct, but terribly slow.
+light r1 @ways
+note r2 "1 hop, 64 kbps" "warn" @slow
+> The other one goes over R3. It's thousands of times faster, but it has two hops.
+light r3 @R3
+note r3 "2 hops, 1000 Mbps" "good" @faster
+> RIP only counts the hops. So it takes the slow way.
+send r1 r2 "packet" "warn" @takes
+note r1 "1 < 2" "bad" @slow
+> And at 15 hops, it's over. 16 means: not reachable.
+note r1 "at most 15 hops" "warn" @15
+
+# rip_details/3 network | The same network on two sides?
+node a router .05 .4 | R1
+node m router .5 .4 | R2
+node b router .95 .4 | R3
+link a m "209.165.200.0"
+link m b "209.165.201.0"
+> R1 has 172.16.1.0, and R3 has 172.16.2.0. Between them, there's another network.
+note a "172.16.1.0/24" @R1
+note b "172.16.2.0/24" @R3
+> Version 1 sends no mask. So both sides only say: I have 172.16.
+send a m "172.16.0.0" "warn" @say
+send b m "172.16.0.0" "warn" @say
+> Now R2 believes that it's the same network, with two ways. Half of the packets go the wrong way.
+note m "2 ways to 172.16?" "bad" @same
+> Version 2 sends the mask, and with no auto-summary, it doesn't make classes any more.
+note m "" @Version
+send a m "172.16.1.0/24" "ack" @mask
+send b m "172.16.2.0/24" "ack" @auto-summary
+note m "two networks" "good" @classes
+
+# rip_details/4 terminal | Two things at once
+set {"title":"Router R1","prompt":"R1(config-router)#"}
+> You write one command with one of your own networks.
+type "network 192.168.10.0" @command
+> It turns RIP on at this port, and it tells the neighbours about this network.
+note 1 "1. RIP on at the port" "good" @port
+note 1 "2. neighbours hear about it" "good" @neighbours
+> If you write a subnet, the router makes the class out of it.
+type "network 192.168.1.32" @subnet
+note 2 "becomes 192.168.1.0" "warn" @class
+> And show ip protocols tells you the whole truth.
+type "show ip protocols" "R1#" @show
+out "Sending updates every 30 seconds, next due in 16 seconds" @truth
+
+# rip_details/5 network | Quiet here, generous there
+node p pc .03 .3 | PCs
+node r1 router .33 .3 | R1
+node r2 router .66 .3 | R2
+node r3 router .97 .3 | R3
+node i cloud .33 .9 | Internet
+link p r1
+link r1 r2
+link r2 r3
+link r1 i
+> RIP sends its list to the PCs every 30 seconds. But nobody there can use it, except an attacker.
+send r1 p "my list" "warn" @list
+note p "for whom?" "bad" @attacker
+> So this port becomes passive. The others still hear about the network.
+note p "" @passive
+note r1 "g0/0: passive" "good" @passive
+send r1 r2 "my list" @hear
+> R1 also has the way to the Internet. Why shouldn't it share it?
+light i @Internet
+> With one command, it sends its default route to everybody.
+send r1 r2 "0.0.0.0/0" "ack" @sends
+send r2 r3 "0.0.0.0/0" "ack" @everybody
+
+# ospf_details/0 table | Two hikers
+columns  | RIP: signs | OSPF: map
+cells knows | direction and hops | all routers and cables
+cells believes | its neighbours | its own calculation
+cells sends | the whole list, every 30 s | only news, at once
+cells after a break | slow | fast
+cells needs | little | more memory and computing
+> RIP follows the signs. It only knows the direction, and how many hops.
+row 1 @signs
+> It has to believe its neighbours. OSPF has the whole map, and calculates by itself.
+row 2 @believe
+mark 2 3 good @calculates
+> RIP sends its whole list all the time. OSPF only sends news.
+row 3 @list
+mark 3 3 good @news
+> So when a cable breaks, OSPF is much faster.
+row 4 @breaks
+mark 4 3 good @faster
+> It isn't free. It needs more memory and more computing.
+row 5 @free
+mark 5 3 warn @memory
+
+# ospf_details/1 network | Hello, is anybody there?
+node r1 router .1 .45 | R1
+node r2 router .6 .15 | R2
+node p pc .6 .85 | PCs
+link r1 r2 "cost 20"
+link r1 p "cost 2"
+> Step one: R1 looks at its own cables. This one costs 20, and that one costs 2.
+light r1 @cables
+note r1 "2 links" @2
+> Step two: it says hello on each port.
+note r1 "" @hello
+send r1 r2 "hello" @hello
+send r1 p "hello" @port
+> R2 answers, so now they're neighbours. From the PCs, nobody answers.
+send r2 r1 "hello" "ack" @answers
+note r2 "neighbour" "good" @neighbours
+note p "silence" "warn" @nobody
+> The hellos go on, every 10 seconds. If nothing comes for 40 seconds, the neighbour is dead.
+send r1 r2 "hello" @on
+note r2 "40 s nothing: dead" "bad" @40
+
+# ospf_details/2 network | Pass it on
+node r1 router .05 .5 | R1
+node r2 router .4 .1 | R2
+node r3 router .4 .9 | R3
+node r4 router .75 .5 | R4
+node r5 router 1 .5 | R5
+link r1 r2 "20"
+link r1 r3 "5"
+link r1 r4 "20"
+link r2 r4 "10"
+link r3 r4 "10"
+link r4 r5 "2"
+> R1 writes a packet about itself: these are my cables, and that's what they cost.
+note r1 "my cables" @cables
+> It sends the packet to all neighbours.
+send r1 r2 "R1's links" @sends
+send r1 r3 "R1's links" @sends
+send r1 r4 "R1's links" @sends
+> And they pass it on, without changing a word.
+send r4 r5 "R1's links" @pass
+> R5 has never met R1. But now it knows all its cables. That's flooding.
+note r5 "I know R1!" "good" @knows
+light r5 @flooding
+
+# ospf_details/3 network | The cheapest way
+node r1 router .05 .3 | R1
+node r3 router .5 .85 | R3
+node r4 router .95 .3 | R4
+link r1 r4 "20"
+link r1 r3 "5"
+link r3 r4 "10"
+> All packets together make the map. Now R1 wants to go to R4.
+light r1 @map
+light r4 @R4
+> There's a direct cable, and it costs 20.
+note r4 "direct: 20" "warn" @20
+> Over R3, it's 5 plus 10, so only 15. One router more, but cheaper.
+light r3 @R3
+note r3 "5 + 10 = 15" "good" @15
+> So R3 goes into the routing table, with the letter O.
+table r1 "R1" ["to","next","cost"] [["R4","R3","15"]] @table
+send r1 r3 "" "ack" @letter
+send r3 r4 "" "ack" @letter+0.6
+
+# ospf_details/4 terminal | Read it like a sentence
+set {"title":"Router R1","prompt":"R1(config)#"}
+> The number is only a name on this router. Your neighbour may have another one.
+type "router ospf 1" @number
+note 1 "only a name" "good" @name
+> Then: every port that fits 192.168.10 and anything behind it takes part, in area 0.
+type "network 192.168.10.0 0.0.0.255 area 0" "R1(config-router)#" @every
+note 2 "0 = equal, 255 = doesn't matter" @anything
+> For the cable between the routers, the mask is a /30. 255 minus 252 is 3.
+type "network 209.165.203.4 0.0.0.3 area 0" "R1(config-router)#" @cable
+note 3 "255 - 252 = 3" "good" @minus
+> The area must be the same on both sides. The process number doesn't have to be.
+light 3 @area
+note 1 "may be different" "good" @process
+
+# ospf_details/5 terminal | First the neighbours, then the routes
+set {"title":"Router R1","prompt":"R1#"}
+> No routes with O? Don't look at the routes. Look at the neighbours first.
+type "show ip ospf neighbor" @neighbours
+> FULL means: we both have the same map. That's what you want to see.
+out "209.165.203.9   FULL/ -   00:00:33   209.165.203.6   S0/0/0" @FULL
+note 2 "same map" "good" @same
+> The time counts down from 40, and jumps up again with each hello.
+light 2 @40
+note 2 "40, 39, 38 ..." @hello
+> If the list is empty, check the cable, the mask, and the area.
+note 1 "empty? cable, mask, area" "warn" @empty
+> And be sure that this port isn't passive. A passive port never says hello.
+type "show ip protocols" @passive
+note 3 "passive = no hello" "bad" @never
+
+# dhcp_details/0 table | Who decides, and for how long?
+columns way | who chooses the address? | for how long?
+cells manual | the administrator | forever
+cells automatic | DHCP, from the pool | forever
+cells dynamic | DHCP, from the pool | rented
+> Manual: the administrator chooses the address, and DHCP only delivers it.
+row 1 @Manual
+> Automatic: DHCP takes one from the pool, and the device keeps it forever.
+row 2 @Automatic
+> Dynamic: the device only rents it. That's the normal way.
+row 3 @Dynamic
+mark 3 3 good @rents
+calc "the normal way" "good" @normal
+> And servers, printers and routers? Write their address by hand. Everybody has to find them.
+calc "servers, printers, routers: by hand" "warn" @hand
+
+# dhcp_details/1 timeline | Why does the PC shout two times?
+host laptop | PC, no address
+host router | R1: DHCP server
+host server | second server
+> The PC has no address. So it writes 0.0.0.0, and sends to everybody.
+note 0 "I'm 0.0.0.0" "warn" @0.0.0.0
+send "Discover" @sends
+> R1 offers an address. Maybe a second server does that, too.
+ack "Offer: .10" @offers
+note 2 "I offer .77" @second
+> The PC takes the one from R1. But it says so to everybody again.
+send "Request: .10" @takes
+> Why? So the second server knows that its offer wasn't taken.
+note 2 "not me. OK" "good" @second
+> R1 agrees. Then the PC asks one last time with ARP: does anybody have this address?
+ack "Ack" @agrees
+note 0 "ARP: anybody .10?" @ARP
+note 0 "it's mine" "good" @anybody
+
+# dhcp_details/2 timeline | Can I keep it?
+host laptop | PC
+host router | R1: DHCP server
+> The PC has rented its address for one day.
+note 0 "lease: 1 day" @rented
+note 1 ".10 is taken" @day
+> Before the day is over, it asks its server directly. No shouting this time.
+send "Request: more time" @asks
+> The server says yes, and the time starts again.
+ack "Ack: 1 more day" @yes
+note 0 "lease: 1 day" "good" @starts
+> And if the PC is gone for a week? Then nobody asks, and the address goes back into the pool.
+note 0 "" @gone
+note 1 ".10 is free again" "good" @back
+
+# dhcp_details/3 terminal | The pool of the lab
+set {"title":"Router R1","prompt":"R1(config)#"}
+> First, take out the first 19 addresses. They're for the router and for the servers.
+type "ip dhcp excluded-address 10.0.0.1 10.0.0.19" @first
+note 1 "first PC gets .20" "good" @servers
+> Then the pool gets a name, and its network.
+type "ip dhcp pool POOL1" @pool
+type "network 10.0.0.0 255.255.255.0" "R1(dhcp-config)#" @network
+> The default router is the gateway for the PCs. So it's the address of the router in this network.
+type "default-router 10.0.0.1" "R1(dhcp-config)#" @gateway
+note 4 "their gateway" "good" @address
+> And a DNS server, or no web page opens.
+type "dns-server 10.0.0.1" "R1(dhcp-config)#" @DNS
+> A second network needs its own pool. The router chooses the right one by the port where the question came in.
+note 2 "one pool for each network" "warn" @second
+light 3 @port
+
+# dhcp_details/4 terminal | Who has which address?
+set {"title":"Router R1","prompt":"R1#"}
+> The list is empty. That's not a mistake. No PC has asked yet.
+type "show ip dhcp binding" @list
+note 1 "nobody has asked" "warn" @asked
+> Now turn on a PC, and look again. Here's its address, and its MAC address.
+type "show ip dhcp binding" @again
+out "10.0.0.20   0060.5C5C.4C01   Automatic" @address
+note 3 "the 19 are left out" "good" @MAC
+> The statistics count the messages.
+type "show ip dhcp server statistics" @statistics
+out "DHCPDISCOVER 5   DHCPOFFER 0" @messages
+> Five times Discover, but no Offer? Then the pool doesn't fit this network, or it's empty.
+note 5 "wrong pool, or empty" "bad" @Offer
+
+# nat_names/0 network | Who is looking?
+node a pc .03 .4 | PC 1
+node r router .5 .4 | NAT router
+node s server .97 .4 | web server
+link a r "inside"
+link r s "outside"
+> The first word says whose address it is. Inside is my device, and outside is the other one.
+light a @Inside
+light s @outside
+> The second word says who is looking. Seen from my side, my PC is 192.168.10.10. That's the inside local address.
+note a "192.168.10.10" @192.168.10.10
+note a "inside local" "good" @local
+> Seen from the Internet, it's 209.165.200.226. That's the inside global address.
+note r "209.165.200.226" @209.165.200.226
+note r "inside global" "good" @global
+send r s "from .226" @address
+> And the server has one address for everybody. So outside local and outside global are the same.
+note s "209.165.201.1" @server
+light s @same
+
+# nat_names/1 network | One line in the table
+node a pc 0 .3 | 192.168.10.10
+node r router .5 .3 | R2
+node s server 1 .3 | web server
+link a r
+link r s
+> PC 1 sends a packet. The source is its private address.
+send a r "from .10.10" @sends
+> The router makes a line in its table, and changes the source.
+table r "NAT table" ["inside local","inside global"] [["192.168.10.10","209.165.200.226"]] @line
+send r s "from .200.226" @changes
+> The server only knows the public address. So it answers to this one.
+send s r "to .200.226" "ack" @answers
+> The router looks into the table, and changes the destination back. PC 1 never notices it.
+light r @looks
+send r a "to .10.10" "ack" @back
+
+# nat_names/2 table | Two PCs, the same port
+columns PC | inside local | inside global
+cells PC 1 | 192.168.10.10:1444 | 209.165.200.225:1444
+cells PC 2 | 192.168.10.11:1444 | 209.165.200.225:1445
+> PC 1 comes out with port 1444. It's free, so the router keeps it.
+cell 1 1 @PC
+cell 1 2 @1444
+cell 1 3 @keeps
+mark 1 3 good @keeps
+> PC 2 has chosen the same port, 1444. That can't work. Two answers would look the same.
+cell 2 1 @PC
+cell 2 2 @1444
+mark 2 2 warn @work
+> So the router takes the next free one, 1445.
+cell 2 3 @next
+mark 2 3 good @1445
+calc "1444 is taken, so 1445" "good" @1445
+> And a ping has no port. There, the router uses the query ID of the ICMP message.
+calc "ping: ICMP query ID" @query
+
+# nat_names/3 table | Three kinds, side by side
+columns  | static NAT | dynamic NAT | PAT
+cells changes | address | address | address + port
+cells how many | one for one | one for one | many for one
+cells how long | forever | for a while | for a conversation
+cells for | servers | PCs, small pool | everybody
+> Static NAT is one for one, and forever. It's for servers.
+cell 1 1 @Static
+cell 1 2 @Static
+cell 2 1 @one
+cell 2 2 @one
+cell 3 1 @forever
+cell 3 2 @forever
+cell 4 1 @servers
+cell 4 2 @servers
+> Dynamic NAT is also one for one, but only for a while. If the pool is empty, you have to wait.
+cell 1 3 @Dynamic
+cell 2 3 @one
+cell 3 3 @while
+cell 4 3 @pool
+mark 4 3 warn @wait
+> PAT changes the port, too. So many PCs share one address.
+cell 1 4 @port
+cell 2 4 @many
+cell 3 4 @share
+cell 4 4 @address
+mark 2 4 good @many
+
+# nat_names/4 board | Two sides of a coin
+box g1 .23 .22 600 100 | saves public addresses {"kind":"good"}
+box g2 .23 .5 600 100 | change the provider easily {"kind":"good"}
+box g3 .23 .78 600 100 | hides the inside {"kind":"good"}
+box b1 .77 .22 600 100 | every packet takes longer {"kind":"bad"}
+box b2 .77 .5 600 100 | no end-to-end address {"kind":"bad"}
+box b3 .77 .78 600 100 | trouble with IPsec and calls {"kind":"bad"}
+> NAT saves public addresses. That kept IPv4 alive for many years.
+light g1 @saves
+> If you change your provider, you only change one router. And nobody outside sees your network.
+light g2 @provider
+light g3 @sees
+> But every packet takes a little longer.
+light b1 @longer
+> And you can't follow a packet from end to end any more, because its address changes.
+light b2 @follow
+> IPsec notices the change, and a call from outside doesn't find your PC.
+light b3 @IPsec
+note b3 "who's there?" "warn" @call
+
+# nat_names/5 network | A bridge between two worlds
+node a pc .03 .4 | only IPv6
+node r router .5 .4 | NAT64
+node s server .97 .4 | only IPv4
+link a r "IPv6"
+link r s "IPv4"
+> This PC only has IPv6, and the old server only has IPv4. They can't talk to each other.
+light a @IPv6
+light s @IPv4
+note r "?" "bad" @talk
+> NAT64 stands between them, and translates in both directions.
+note r "translates" "good" @translates
+send a r "IPv6" @directions
+send r s "IPv4" "ack" @directions+0.6
+> It's a bridge for the change. When everybody has IPv6, nobody needs it any more.
+note r "only for a while" "warn" @bridge
+
+# nat_lab/0 network | Where does the NAT happen?
+node s server .02 .1 | .10.254
+node p pc .02 .85 | PC 1
+node r1 router .27 .45 | R1
+node e router .55 .45 | Edge
+node i router .8 .45 | ISP
+node l laptop 1 .45 | laptop
+link s r1
+link p r1
+link r1 e "OSPF"
+link e i
+link i l
+> Inside are the server and the PCs. Outside are the provider and a laptop.
+light s @server
+light p @PCs
+light i @provider
+light l @laptop
+> The Edge router stands on the border, so it does the NAT.
+light e @border
+note e "NAT" "good" @NAT
+> OSPF only runs inside. Nobody tells the provider about private networks.
+note r1 "OSPF" @OSPF
+note i "no private networks here" "warn" @provider
+> The provider only gets one route: everything for 130.60.30 goes to Edge.
+note i "130.60.30.0/26 to Edge" "good" @130.60.30
+
+# nat_lab/1 network | The laptop visits the server
+node s server 0 .3 | 192.168.10.254
+node e router .5 .3 | Edge
+node l laptop 1 .3 | 100.10.1.5
+link s e "inside"
+link e l "outside"
+> The line is in the table before anybody comes.
+table e "NAT table" ["inside local","inside global"] [["192.168.10.254","130.60.30.3"]] @table
+> The laptop pings the public address, 130.60.30.3.
+send l e "to 130.60.30.3" @pings
+> Edge finds the line, and changes the destination.
+light e @finds
+send e s "to 192.168.10.254" @changes
+> The server answers. And on the way out, Edge puts the public address back in.
+send s e "from 192.168.10.254" "ack" @answers
+send e l "from 130.60.30.3" "ack" @public
+
+# nat_lab/2 terminal | List, pool, knot
+set {"title":"Router Edge","prompt":"Edge(config)#"}
+> The pool: these four addresses may be given out.
+type "ip nat pool NAT-POOL1 130.60.30.4 130.60.30.7 netmask 255.255.255.192" @pool
+note 1 "4 addresses" "good" @four
+> The list: who may have one? Everything that begins with 192.168.
+type "access-list 1 permit 192.168.0.0 0.0.255.255" @list
+note 2 "it chooses, it doesn't block" "warn" @begins
+> The knot ties both together: list 1 gets the pool.
+type "ip nat inside source list 1 pool NAT-POOL1" @knot
+note 3 "list + pool" "good" @gets
+> Before you test, throw away the old lines. Then you only see the new ones.
+type "clear ip nat translation *" "Edge#" @old
+> Ping from PC 1 and PC 2. Each one takes a whole address.
+type "show ip nat translations" "Edge#" @Ping
+out "130.60.30.4   192.168.10.2" @Each
+out "130.60.30.5   192.168.11.2" @whole
+
+# nat_lab/3 terminal | overload
+set {"title":"Router Edge","prompt":"Edge(config)#"}
+> The first way: everybody takes the address of this port. No pool is needed.
+type "ip nat inside source list 1 interface s0/0/1 overload" @port
+note 1 "everybody: 209.20.2.2" "good" @pool
+> Look at the table. The address is the same, and only the port is different.
+type "show ip nat translations" "Edge#" @table
+out "209.20.2.2:1025   192.168.10.2:1025" @same
+out "209.20.2.2:1026   192.168.11.2:1025" @different
+> The second way: the same pool as before, and one word more.
+type "ip nat inside source list 1 pool NAT-POOL1 overload" @pool
+note 5 "+ overload" "good" @word
+> This line replaces the first one, because it has the same list.
+note 1 "replaced" "bad" @replaces
+
+# nat_lab/4 terminal | The statistics
+set {"title":"Router Edge","prompt":"Edge#"}
+> The table shows the lines. The statistics show you why it works, or why not.
+type "show ip nat statistics" @statistics
+out "Total active translations: 3 (1 static, 2 dynamic)" @works
+> One static line, for the server, and two dynamic ones.
+light 2 @static
+note 2 "server + 2 PCs" "good" @dynamic
+> Here are the ports. Is one of them empty? Then you forgot ip nat inside or outside.
+out "Outside: Serial0/0/1    Inside: Serial0/0/0" @ports
+note 3 "empty? you forgot one" "warn" @forgot
+> And the pool: 2 of 4 addresses are taken, so half of them.
+out "pool NAT-POOL1: total 4, allocated 2 (50%)" @pool
+note 4 "two are free" "good" @half
+
+# ftp_rights/0 board | Server1, Services, FTP
+box s .5 .16 520 110 | Service: On | first of all
+box a .2 .5 380 130 | administrator | a password, all rights
+box b .55 .5 380 130 | anonymous | may only look and take
+box c .86 .5 300 130 | cisco | everybody knows it
+box n .5 .86 560 110 | Add | without it, nothing is saved
+> Open the server, and turn the FTP service on.
+light s @on
+> Then make the users. This one may do everything.
+arrow s a "" @users
+light a @everything
+> And this one may only look and take files.
+arrow s b "" @look
+light b @take
+> The user cisco was there from the beginning. Everybody knows his password, so remove him.
+note c "remove" "bad" @remove
+> And click Add after each user. Without it, nothing is saved.
+light n @Add
+note n "the most forgotten click" "warn" @saved
+
+# ftp_rights/1 table | Which right do I need?
+columns right | letter | what you may do | command
+cells Write | W | upload a file | put
+cells Read | R | download a file | get
+cells Delete | D | remove a file | delete
+cells Rename | N | give it a new name | rename
+cells List | L | see the names | dir
+> Look at it from the server. You upload, and the server has to write.
+row 1 @upload
+mark 1 4 good @write
+> You download, and the server has to read.
+row 2 @download
+mark 2 4 good @read
+> Delete is easy. But watch out for the next one: R is already taken, so rename has the letter N.
+row 3 @Delete
+row 4 @rename
+mark 4 2 warn @N
+> And with List, you may see what is there.
+row 5 @List
+> All five letters together: that's full permission.
+calc "RWDNL = full permission" "good" @five
+
+# ftp_rights/2 terminal | From PC1 to the server
+set {"title":"PC1, Command Prompt","prompt":"C:\\>"}
+> Open the connection: ftp, and the address of the server. No mask.
+type "ftp 192.168.2.10" @ftp
+note 1 "only the address" "good" @mask
+out "Username: administrator" @mask+0.6
+> It asks for the name and the password. Then the prompt changes.
+out "230 Logged in" "good" @password
+> ftp> means: now you're on the server.
+type "dir" "ftp>" @server
+> put sends your file up.
+type "put myfile.txt" "ftp>" @put
+out "226 Transfer complete" "good" @up
+> And with quit, you're back on your own PC.
+type "quit" "ftp>" @quit
+type "dir" "C:\\>" @own
+
+# ftp_rights/3 network | Down is allowed, up is not
+node a pc 0 .15 | PC1: admin
+node b pc 0 .85 | PC2: guest
+node r router .45 .5 | router
+node s server 1 .5 | Server1
+link a r
+link b r
+link r s
+> PC1 has uploaded the file. The server has it now.
+send a r "put" @uploaded
+send r s "put" "ack" @server
+note s "myfile.txt" "good" @now
+> PC2 comes with a different user, and takes it: get.
+send b r "get" @different
+send s r "myfile.txt" "ack" @takes
+send r b "myfile.txt" "ack" @get
+note b "it has arrived" "good" @get+1.4
+> But when it wants to upload something itself, the server says no. This user has no Write.
+send b r "put" @upload
+send r s "put" @itself
+drop s "put" @no
+note b "550: denied" "bad" @Write
+
+# ftp_rights/4 board | Three doors, three mistakes
+box a .17 .3 400 130 | ftp 192.168.2.10 | does it open?
+box b .5 .3 400 130 | name, password | are you in?
+box c .83 .3 400 130 | put myfile.txt | does it arrive?
+box x .17 .78 400 120 | ping, service on? | the network
+box y .5 .78 400 120 | the list of users | the account
+box z .83 .78 400 120 | file name, or W | command or right
+> The connection doesn't open? Then it's the network. Ping first, and look if the service is on.
+light a @open
+arrow a x "no" @network
+> The login fails? Then compare the name and the password.
+light b @login
+arrow b y "no" @compare
+> You are in, but the upload fails? Now there are only two reasons left: the command, or the right.
+light c @upload
+arrow c z "no" @reasons
+light z @right
+
+# acl_wildcards/0 table | Look at the last number
+columns last number | in bits | so the router
+cells 0 | 0000 0000 | compares all 8 bits
+cells 15 | 0000 1111 | compares the first 4
+cells 63 | 0011 1111 | compares the first 2
+cells 255 | 1111 1111 | compares nothing
+> For each bit, the mask says: look at it, or ignore it. 0 is look, and 1 is ignore.
+calc "0 = look, 1 = ignore" "good" @ignore
+> 0 has eight zeros. So all eight bits must be equal.
+row 1 @eight
+> 15 has four ones at the end. So the last four bits don't matter.
+row 2 @15
+mark 2 2 warn @matter
+> 63 has six ones. Only the first two bits count.
+row 3 @63
+> And with 255, the router doesn't look at this number at all.
+row 4 @255
+mark 4 3 warn @look
+
+# acl_wildcards/1 table | Sixteen networks in one line
+columns third number | in bits
+cells 16 | 0001 0000
+cells 17 | 0001 0001
+cells ... | ...
+cells 31 | 0001 1111
+cells wildcard: 15 | 0000 1111
+> One line for sixteen networks, from 192.168.16 to 192.168.31. Look at the third number in bits.
+row 1 @192.168.16
+row 2 @192.168.16+0.5
+row 3 @192.168.16+0.9
+row 4 @192.168.31
+> The first four bits are always the same. So they must be equal: four zeros.
+light 1 @first
+light 4 @same
+> The last four are everything from 0000 to 1111. So they don't matter: four ones.
+row 5 @matter
+mark 5 2 good @ones
+> 0000 1111 is 15. So the mask is 0.0.15.255.
+calc "192.168.16.0 0.0.15.255" "good" @15
+
+# acl_wildcards/2 table | 255 minus the mask
+columns  | 1 | 2 | 3 | 4
+cells always | 255 | 255 | 255 | 255
+cells - mask /28 | 255 | 255 | 255 | 240
+cells = wildcard | 0 | 0 | 0 | 15
+cells - mask /23 | 255 | 255 | 254 | 0
+cells = wildcard | 0 | 0 | 1 | 255
+> For one network, simply subtract. Always start with four times 255.
+row 1 @255
+> 14 users are in a /28. Its mask ends with 240.
+row 2 @240
+> 255 minus 240 is 15. So the wildcard mask is 0.0.0.15.
+row 3 @15
+mark 3 5 good @0.0.0.15
+> And two networks at once, 192.168.10 and 11? Together they're a /23.
+row 4 @/23
+> 255 minus 254 is 1. So it's 0.0.1.255.
+row 5 @1
+mark 5 4 good @0.0.1.255
+mark 5 5 good @0.0.1.255
+
+# acl_wildcards/3 terminal | The same, but shorter
+set {"title":"Router R1","prompt":"R1(config)#"}
+> One single computer, the long way.
+type "access-list 10 permit 192.168.10.10 0.0.0.0" @long
+> And with the word host. It means exactly the same.
+type "access-list 10 permit host 192.168.10.10" @host
+note 2 "= 0.0.0.0" "good" @same
+> Everybody in the world, the long way.
+type "access-list 11 permit 0.0.0.0 255.255.255.255" @world
+> And with the word any.
+type "access-list 11 permit any" @any
+note 4 "= 255.255.255.255" "good" @any
+
+# acl_wildcards/4 table | permit 192.168.1.1 0.0.0.248
+columns last number | in bits | fits?
+cells 1 | 0000 0001 | yes
+cells 9 | 0000 1001 | yes
+cells 10 | 0000 1010 | no
+cells 17 | 0001 0001 | yes
+> 248 is 1111 1000. So the router ignores five bits, and compares the last three.
+calc "248 = 1111 1000" @248
+> 1 ends with 001. That's what the line wants.
+row 1 @1
+> 9 ends with 001, too. The five bits before it don't matter.
+row 2 @9
+mark 2 3 good @matter
+> 10 ends with 010. So it doesn't fit.
+row 3 @10
+mark 3 3 bad @fit
+> 17 fits again. It's every eighth address. So this isn't a mask for networks, but for bits.
+row 4 @17
+mark 4 3 good @again
+calc "a mask for bits, not for networks" "good" @networks
+
+# acl_standard/0 network | Who is checked?
+node a laptop .03 .5 | Laptop0
+node r router .5 .5 | R2 with a list
+node s server .97 .5 | Server1
+link a r
+link r s
+> By default, a router has no list, so everything passes.
+send a r "ping" @default
+send r s "ping" "ack" @passes
+> With a list, it compares the header of every packet with its lines.
+note r "1. deny Laptop0" "warn" @compares
+send a r "ping" @packet
+drop r "ping" @lines
+> But look at this. A ping from the router itself isn't checked. It gets through.
+send r s "own ping" "ack" @itself
+note s "it works?!" "warn" @through
+> So always test from the PCs, and never from the router.
+light a @PCs
+note s "" @PCs
+note r "don't test from here" "bad" @never
+
+# acl_standard/1 network | Two doors at one router
+node a pc 0 .3 | PC
+node r router .5 .3 | router
+node b server 1 .3 | server
+link a r
+link r b
+> in means: the packet is checked when it comes into the router.
+note a "in: here" "good" @in
+send a r "packet" @comes
+> If it's forbidden, it's thrown away at once. The router doesn't even look for the way.
+drop r "packet" @thrown
+> out means: the router has already found the way, and checks at the exit.
+note a "" @out
+note b "out: here" "good" @out
+send a r "packet" @found
+drop r "packet" @exit
+> Each port has room for one list in each direction. For IPv4 and IPv6, that makes four.
+note r "at most 4 lists" @four
+
+# acl_standard/2 terminal | The same list, with a name
+set {"title":"Router R2","prompt":"R2(config)#"}
+> With a number. 1 is between 1 and 99, so it's a standard list.
+type "access-list 1 deny host 10.0.0.2" @number
+note 1 "1-99: standard" "good" @99
+type "access-list 1 permit any" @list
+> With a name, the command begins with ip, and you go into the list.
+type "ip access-list standard Secure-FTP-Server" @name
+note 3 "says what it's for" "good" @list
+> Then you only write what each line does.
+type "deny host 10.0.0.2" "R2(config-std-nacl)#" @write
+type "permit any" "R2(config-std-nacl)#" @line
+> And a remark is a comment for yourself, in one year.
+type "remark keeps Laptop0 away from the server" "R2(config-std-nacl)#" @remark
+note 6 "for people, not for the router" @yourself
+
+# acl_standard/3 network | Two possible places on R3
+node a pc 0 .4 | .10.0
+node r1 router .3 .4 | R1
+node r3 router .65 .4 | R3
+node b pc 1 .12 | .30.0
+node c pc 1 .85 | .31.0
+link a r1
+link r1 r3
+link r3 b "g0/0"
+link r3 c "g0/1"
+> Network 10 must not reach network 30. But network 31 is allowed.
+note b "forbidden" "bad" @30
+note c "allowed" "good" @31
+> First idea: check the packets when they come into R3. Then network 31 doesn't get anything any more, either.
+note r3 "in: too early" "warn" @come
+send a r3 "to .31" @Then
+drop r3 "to .31" @anything
+> Second idea: on the port to network 30, on the way out. Now only this one is protected.
+note r3 "out on g0/0" "good" @out
+send r3 c "to .31" "ack" @only
+> So a standard list hangs close to the destination.
+light r3 @close
+light b @destination
+
+# acl_standard/4 terminal | 19 instead of 192
+set {"title":"Router R1","prompt":"R1#"}
+> The list doesn't work. Let's look at it.
+type "show access-lists" @look
+out "10 deny   19.168.10.10" @look+1
+out "20 permit any" @look+1.4
+> There's a typing mistake: 19 in place of 192.
+mark 2 bad @19
+note 2 "19? 192!" "bad" @192
+> You can't write over it. So go into the list, and delete line 10.
+type "ip access-list standard 1" "R1(config)#" @list
+type "no 10" "R1(config-std-nacl)#" @delete
+> Then write it again, with the same number in front. So it stands at the top again.
+type "10 deny host 192.168.10.10" "R1(config-std-nacl)#" @again
+note 6 "back at the top" "good" @top
+> And with 15, you could put a new line between 10 and 20.
+type "15 deny host 192.168.10.5" "R1(config-std-nacl)#" @15
+note 7 "between 10 and 20" "good" @between
+
+# acl_standard/5 terminal | 20 and 64
+set {"title":"Router R1","prompt":"R1#"}
+> Behind each line stands how often it has fitted.
+type "show access-lists" @Behind
+out "10 deny   192.168.10.10 (20 matches)" @often
+out "20 permit 192.168.20.0 (64 matches)" @fitted
+> So the laptop has knocked 20 times, and got nothing.
+light 2 @laptop
+note 2 "20 times: no" "warn" @nothing
+> But how many has the invisible line caught? It doesn't tell you. So write it yourself.
+type "30 deny any" "R1(config-std-nacl)#" @write
+note 4 "now it counts, too" "good" @yourself
+> Before a new test, set the numbers back to zero.
+type "clear access-list counters" @Before
+
+# acl_standard/6 network | Three pings, one stop
+node l laptop 0 .08 | Laptop0
+node p pc 0 .85 | PC1
+node r1 router .33 .45 | R1
+node r2 router .67 .45 | R2
+node s server 1 .45 | Server1
+link l r1
+link p r1
+link r1 r2
+link r2 s
+> The list hangs on R2, on the port where the packets come in.
+note r2 "list 1, in" "good" @list
+> Laptop0 pings the server. But on R2, already the first line fits: deny.
+send l r1 "ping" @Laptop0
+send r1 r2 "ping" @server
+drop r2 "ping" @fits
+note l "unreachable" "bad" @deny
+> PC1 does the same. The first line doesn't fit, so the second one counts: permit any.
+send p r1 "ping" "ack" @same
+send r1 r2 "ping" "ack" @first
+send r2 s "ping" "ack" @permit
+note p "reply" "good" @any
+> One is stopped, and the others get through. That's what your sentence said.
+light r2 @stopped
+light s @through
+
+# ipv6_kinds/0 board | 2001:0DB8:AAAA:1111:0000:0000:0000:0100
+box a .2 .3 560 130 | 2001:0DB8:AAAA | 48 bits: from the provider
+box b .53 .3 300 130 | 1111 | 16 bits: subnet
+box c .82 .3 480 130 | 0000:0000:0000:0100 | 64 bits: the device
+box n .2 .78 560 110 | the network, /64
+box d .82 .78 480 110 | interface ID
+> Eight groups with four hex digits. The first three groups come from your provider.
+light a @provider
+> The fourth one is for your own subnets. 16 bits, so 65,536 networks.
+light b @fourth
+note b "65,536 subnets" "good" @65,536
+> And half of the address is only for the device.
+light c @device
+> So the border is almost always in the middle. That's the /64.
+arrow n a "" @border
+arrow n b "" @border
+arrow d c "" @/64
+
+# ipv6_kinds/1 table | From 39 signs to 25
+columns rule | the address
+cells full | 2001:0DB8:0001:1000:0000:0000:0EF0:BC00
+cells 1: zeros in front | 2001:DB8:1:1000:0:0:EF0:BC00
+cells 2: one :: | 2001:DB8:1:1000::EF0:BC00
+cells wrong! | FE80::95:14::
+> This is the full address. Nobody wants to type that.
+row 1 @full
+> Rule one: the zeros at the front of each group may go. 0DB8 becomes DB8.
+row 2 @front
+> But look at 1000. Its zeros are at the end, so they stay.
+light 2 @1000
+calc "1000 stays 1000" "warn" @stay
+> Rule two: one row of zero groups becomes two colons.
+row 3 @colons
+mark 3 2 good @colons
+calc "" @two
+> And only once. Here, nobody knows how many zeros belong to which place.
+row 4 @once
+mark 4 2 bad @zeros
+
+# ipv6_kinds/2 table | How far does it get?
+columns begins with | kind | works
+cells 2 or 3 | global unicast | everywhere
+cells fc, fd | unique local | in your own site
+cells fe80 | link-local | on this cable
+cells ff | multicast | for a group
+cells ::1 | loopback | inside this device
+> It begins with 2 or 3? Then it's global, and the whole Internet can reach it.
+row 1 @2
+mark 1 3 good @Internet
+> fc or fd is unique local. Your own routers pass it on, but nobody outside does.
+row 2 @fc
+mark 2 3 warn @outside
+> fe80 is link-local. It doesn't even get over the first router.
+row 3 @fe80
+mark 3 3 bad @router
+> ff is for a group, for example all routers on this cable.
+row 4 @group
+> And ::1 is yourself.
+row 5 @yourself
+calc "no broadcast in IPv6" "good" @yourself
+
+# ipv6_kinds/3 network | The same address on every cable
+node a pc 0 .5 | PC1
+node r1 router .33 .5 | R1
+node r2 router .67 .5 | R2
+node b pc 1 .5 | PC3
+link a r1
+link r1 r2
+link r2 b
+> R1 has fe80::1 on all its ports. Is that allowed? Yes, because each one only counts on its own cable.
+note r1 "fe80::1 everywhere" "good" @fe80::1
+> For PC1, this address is the gateway.
+note a "gateway: fe80::1" @gateway
+send a r1 "to PC3" @gateway
+> And the routers use it to tell each other about routes.
+note r2 "fe80::2" @routers
+send r1 r2 "routes" "ack" @tell
+> But no router ever passes it on. PC3 can't ping fe80::1 of R1.
+send b r2 "to fe80::1" "warn" @ping
+drop r2 "to fe80::1" @R1
+note b "too far" "bad" @R1
+
+# ipv6_kinds/4 board | From 48 bits to 64
+box a .3 .2 460 110 | 00-1A-2B | first half
+box b .7 .2 460 110 | 3C-4D-5E | second half
+box f .5 .5 260 110 | FF-FE | {"hidden":true}
+box r .5 .85 900 110 | 021A:2BFF:FE3C:4D5E | interface ID, 64 bits {"hidden":true}
+> A MAC address has 48 bits. But we need 64.
+light a @48
+note b "16 bits are missing" "warn" @64
+> So cut it in the middle, and put FFFE between the halves.
+note b "" @cut
+show f @FFFE
+> Then turn the seventh bit. 00 becomes 02.
+note a "00 becomes 02" "good" @seventh
+> Finished. That's the second half of the IPv6 address.
+show r @Finished
+arrow a r "" @half
+arrow b r "" @half
+light r @address
+
+# ipv6_kinds/5 network | The nearest one answers
+node a pc 0 .5 | you
+node r router .45 .5 | router
+node s1 server 1 .08 | Amman
+node s2 server 1 .85 | London
+link a r
+link r s1 "near"
+link r s2 "far"
+> Two servers have the same address. One is in Amman, and one is in London.
+note s1 "2001:db8::53" @Amman
+note s2 "2001:db8::53" @London
+> You send to this address. The router simply takes the shortest way.
+send a r "to ::53" @send
+send r s1 "to ::53" "ack" @shortest
+> So the nearest one answers. That's anycast.
+light s1 @nearest
+note s1 "answers" "good" @anycast
+
+# ipv6_ospf/0 terminal | Which fe80::2?
+set {"title":"Router R1","prompt":"R1(config)#"}
+> With a global address, everything is as before.
+type "ipv6 route 2001:db8:1:3::/64 2001:db8:1:2::2" @global
+note 1 "works" "good" @before
+> Now take the link-local address of the neighbour.
+type "ipv6 route 2001:db8:1:3::/64 fe80::2" @neighbour
+out "% Interface has to be specified for a link-local nexthop" @neighbour+1.6
+mark 3 bad @neighbour+2
+> The router complains, and it's right. This address could be on every cable.
+note 3 "on which cable?" "bad" @cable
+> So name your own port as well. Now it's clear.
+type "ipv6 route 2001:db8:1:3::/64 s0/0/0 fe80::2" @port
+note 4 "port + address" "good" @clear
+
+# ipv6_ospf/1 terminal | Turn it on at the port
+set {"title":"Router R1","prompt":"R1(config)#"}
+> In IPv4, you wrote the networks into the router mode.
+type "network 192.168.10.0" "R1(config-router)#" @IPv4
+note 1 "the old way" "warn" @router
+> In IPv6, you go to the port, and simply turn RIP on there.
+type "interface g0/0" @port
+type "ipv6 rip RIP-AS enable" "R1(config-if)#" @turn
+note 3 "RIP-AS is only a name" "good" @there
+> The router takes the network from the port itself. So you can't write a wrong one.
+light 3 @itself
+note 2 "it knows its network" "good" @wrong
+> And with ::/0, you can share the way to the Internet, like before.
+type "ipv6 rip RIP-AS default-information originate" "R1(config-if)#" @you
+
+# ipv6_ospf/2 table | What is different?
+columns  | OSPFv2 (IPv4) | OSPFv3 (IPv6)
+cells map and Dijkstra | yes | yes
+cells router ID | 32 bits | 32 bits
+cells sends from | IPv4 address | fe80 address
+cells to all OSPF routers | 224.0.0.5 | ff02::5
+cells turned on with | network ... area 0 | ipv6 ospf 1 area 0
+cells protection | password, MD5 | IPsec
+> Inside, both are the same. One map, and Dijkstra.
+row 1 @same
+> Even the router ID still has 32 bits. It looks like an IPv4 address, but it's only a name.
+row 2 @32
+calc "0.0.0.1 is only a name" @name
+> Version 3 talks from its link-local address, and to its own group.
+row 3 @link-local
+row 4 @group
+> You turn it on at the port, and not with network.
+row 5 @port
+mark 5 3 good @network
+> And for the protection, it takes IPsec.
+row 6 @protection
+
+# ipv6_ospf/3 terminal | OSPFv3 on R1
+set {"title":"Router R1","prompt":"R1(config)#"}
+> Without this line, nothing works in IPv6.
+type "ipv6 unicast-routing" @line
+> Start OSPF. The router complains: I have no IPv4 address, so I have no name.
+type "ipv6 router ospf 1" @Start
+out "%OSPFv3-4-NORTRID: process 1 could not pick a router-id" @complains
+mark 3 warn @complains+0.5
+> So give it one. It looks like an address, but it's only a name.
+type "router-id 0.0.0.1" "R1(config-rtr)#" @give
+note 4 "R2 gets 0.0.0.2" "good" @name
+> The port to the PCs is passive, as always.
+type "passive-interface g0/0" "R1(config-rtr)#" @passive
+> And then each port goes into area 0, also the passive one.
+type "interface g0/0" @port
+type "ipv6 ospf 1 area 0" "R1(config-if)#" @area
+note 7 "the same on s0/0/0" "warn" @passive
+
+# ipv6_ospf/4 terminal | FULL, and via fe80::2
+set {"title":"Router R1","prompt":"R1#"}
+> First the neighbours again. This is the name of R2, and not its address.
+type "show ipv6 ospf neighbor" @neighbours
+out "0.0.0.2     FULL/ -     00:00:35     Serial0/0/0" @name
+note 2 "router ID of R2" "good" @address
+> FULL means: both have the same map.
+light 2 @FULL
+note 2 "same map" "good" @map
+> Now look at the route. The next router stands there with its link-local address.
+type "show ipv6 route ospf" @route
+out "O  2001:DB8:1:3::/64 [110/65] via FE80::2, Serial0/0/0" @next
+note 4 "fe80::2, and the port" "good" @link-local
+> And if you change the router ID, restart the process. Or nothing happens.
+type "clear ipv6 ospf process" @restart
+note 5 "easy to forget" "warn" @nothing
+
+# trunk_rules/0 network | How many VLANs go through?
+node r router .5 .08 | router
+node s1 switch .25 .5 | S1
+node s2 switch .75 .5 | S2
+node a pc 0 .95 | VLAN 15
+node b pc .4 .95 | VLAN 30
+node c pc .62 .95 | VLAN 15
+node d pc 1 .95 | VLAN 30
+link s1 a
+link s1 b
+link s2 c
+link s2 d
+link s1 s2
+link r s1
+> A PC belongs to one VLAN. So its port is an access port.
+note a "access" @access
+note d "access" @access+0.3
+> Between the two switches, there are two VLANs on both sides. So this cable is a trunk.
+light s1 @switches
+light s2 @switches+0.3
+send s1 s2 "15" "15" @both
+send s2 s1 "30" "30" @trunk
+note s2 "trunk" "good" @trunk
+> And the router? With subinterfaces, all VLANs go up to it over one cable. So it's a trunk, too.
+send s1 r "15" "15" @subinterfaces
+send s1 r "30" "30" @up
+note r "trunk" "good" @too
+
+# trunk_rules/1 terminal | The guest list of a cable
+set {"title":"Switch S3","prompt":"S3(config)#"}
+> First go to the port. The list belongs to one port, and not to the whole switch.
+type "interface g0/2" @port
+type "switchport mode trunk" "S3(config-if)#" @switch
+> Then write the list. With spaces, the switch doesn't understand it.
+type "switchport trunk allowed vlan 15 30 45" "S3(config-if)#" @list
+out "% Invalid input detected" "bad" @understand
+> With commas, it does.
+type "switchport trunk allowed vlan 15,30,45" "S3(config-if)#" @commas
+note 5 "commas, no spaces" "good" @does
+
+# trunk_rules/2 table | One word makes the difference
+columns you type | the list after it
+cells allowed vlan 15,30,45 | 15, 30, 45
+cells allowed vlan 55 | 55
+cells allowed vlan add 55 | 15, 30, 45, 55
+cells allowed vlan remove 45 | 15, 30, 55
+> The first list has three VLANs.
+row 1 @three
+> Now you want 55, too. But without add, the old list is gone. Three VLANs stand in the dark.
+row 2 @too
+mark 2 2 bad @gone
+> With add, 55 comes to the others.
+row 3 @add
+mark 3 2 good @others
+> And with remove, you take exactly one away.
+row 4 @remove
+calc "look before and after: show interfaces trunk" "good" @away
+
+# trunk_rules/3 network | 99 here, 1 over there
+node a pc 0 .2 | PC in VLAN 99
+node s1 switch .33 .2 | S1
+node s2 switch .72 .2 | S2
+node b pc 1 .05 | VLAN 99
+node c pc 1 .62 | VLAN 1
+link a s1
+link s1 s2
+link s2 b
+link s2 c
+> A normal frame gets a tag on the trunk, so S2 knows where it belongs.
+send s1 s2 "tag 15" "15" @tag
+> But the native VLAN has no tag. On S1, that's number 99.
+note s1 "native 99" @99
+send a s1 "frame" @99
+send s1 s2 "no tag" "warn" @99+1.1
+> S2 has never been told. Its native VLAN is still 1. So the frame lands in VLAN 1, with the wrong people.
+note s2 "native 1" "warn" @told
+send s2 c "frame" "warn" @lands
+note c "not for me!" "bad" @wrong
+> Set the same number on both sides, and it comes to the right PC.
+note s2 "native 99" "good" @both
+note c "" @both
+send s1 s2 "no tag" "ack" @both+0.5
+send s2 b "frame" "ack" @right
+
+# trunk_rules/4 network | Where does the frame stop?
+node a pc 0 .4 | PC1, VLAN 45
+node s1 switch .28 .4 | S1
+node s2 switch .55 .4 | S2, no PCs
+node s3 switch .8 .4 | S3
+node b laptop 1 .05 | VLAN 45
+link a s1
+link s1 s2
+link s2 s3
+link s3 b
+> Both computers are in VLAN 45, and the ping fails. Follow the frame.
+send a s1 "ping" @Follow
+> First cable: is it a trunk on both ends? Auto on both sides isn't enough.
+note s1 "mode trunk" "good" @trunk
+send s1 s2 "45" "45" @enough
+> Second question: does the switch in the middle know VLAN 45, although it has no PC in it?
+note s2 "vlan 45: yes" "good" @know
+> Third question: is 45 on the list? Here it is: the list says only 15 and 30.
+note s2 "allowed: 15,30" "bad" @list
+drop s2 "45" @only
+> Add it, and the frame gets through.
+note s2 "add 45" "good" @Add
+send s2 s3 "45" "ack" @frame
+send s3 b "ping" "ack" @through

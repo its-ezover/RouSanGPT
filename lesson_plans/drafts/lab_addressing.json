@@ -31,7 +31,9 @@
   },
   {
    "title": "How many networks are there?",
-   "slides": [],
+   "slides": [
+    "Subnetting_IP_Addresses.pptx#10"
+   ],
    "picture": "none",
    "inputs": [],
    "calculator": "",
@@ -44,7 +46,16 @@
   },
   {
    "title": "Cut the block",
-   "slides": [],
+   "slides": [
+    "IP_Addresses.pptx#9",
+    "Subnetting_IP_Addresses.pptx#4",
+    "Subnetting_IP_Addresses.pptx#5",
+    "Subnetting_IP_Addresses.pptx#6",
+    "Subnetting_IP_Addresses.pptx#7",
+    "Subnetting_IP_Addresses.pptx#8",
+    "Subnetting_IP_Addresses.pptx#9",
+    "Subnetting_IP_Addresses.pptx#11"
+   ],
    "picture": "none",
    "inputs": [],
    "calculator": "",
@@ -62,7 +73,12 @@
   },
   {
    "title": "The table",
-   "slides": [],
+   "slides": [
+    "Subnetting_IP_Addresses.pptx#12",
+    "Subnetting_IP_Addresses.pptx#13",
+    "Subnetting_IP_Addresses.pptx#14",
+    "Subnetting_IP_Addresses.pptx#15"
+   ],
    "picture": "none",
    "inputs": [],
    "calculator": "",

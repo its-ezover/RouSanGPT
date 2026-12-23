@@ -142,7 +142,7 @@ def parse(text):
                 if word == "node":
                     setup.setdefault("nodes", []).append({"id": p[0], "icon": p[1], "x": p[2], "y": p[3], "label": more[0] if more else "", **extra})
                 elif word == "link":
-                    setup.setdefault("links", []).append([str(p[0]), str(p[1]), more[0] if more else ""])
+                    setup.setdefault("links", []).append([str(p[0]), str(p[1]), more[0] if more else str(p[2]) if len(p) > 2 else ""])      # link a b | words, or link a b "words"
                 elif word == "box":
                     setup.setdefault("boxes", []).append({"id": p[0], "x": p[1], "y": p[2], "w": p[3], "h": p[4], "text": more[0], "sub": more[1] if len(more) > 1 else "", **extra})
                 elif word == "grid":

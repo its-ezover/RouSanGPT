@@ -1,0 +1,243 @@
+Silent animations for the security lab. The format: docs/lessons.md. (“ and ” stand for the normal quotation mark.)
+
+# firewall_iptables/1 network | A firewall without a memory
+node a laptop .04 .4 | your PC
+node f firewall .4 .4 | firewall
+node w server .96 .1 | web server
+node t attacker .96 .95 | attacker
+link a f
+link f w
+link f t
+> You open a web page. The question goes out, and the answer comes back to a random port of your computer.
+send a w "to port 443" @question
+send w a "from port 443" {"kind":"ack"} @answer
+> A simple firewall looks at each packet alone. So it needs this rule: let in everything that comes from port 443.
+note f "from 443: ok" "warn" @rule
+> But an attacker can also send from port 443. The firewall sees no difference, and lets him in.
+send t f "from port 443" {"kind":"bad"} @send
+send f a "from port 443" {"kind":"bad"} @lets
+note a "?!" "bad" @lets+1
+
+# firewall_iptables/2 network | A firewall that remembers
+node a laptop .04 .4 | your PC
+node f firewall .4 .4 | firewall
+node w server .96 .1 | web server
+node t attacker .96 .95 | attacker
+link a f
+link f w
+link f t
+> This firewall has a table. Your question goes out, and it writes the connection down.
+table f "connections" ["inside","outside"] []
+send a f "SYN" @question
+row f ["you :51234","web :443"] @writes
+send f w "SYN" @writes+0.4
+> The answer fits a line in the table. It is ESTABLISHED, so it may come in.
+send w f "SYN, ACK" {"kind":"ack"}
+mark f 0 @table
+send f a "SYN, ACK" {"kind":"ack"} @may
+> The attacker tries it again, from port 443. But there is no line for him. It is NEW, and it is thrown away.
+send t f "from port 443" {"kind":"bad"}
+drop f "NEW" @NEW
+> There's also RELATED. That's a packet that belongs to a known connection, like an error message of ICMP.
+light f @RELATED
+send w a "ICMP error" {"kind":"warn"} @belongs
+> So one single rule for ESTABLISHED replaces thousands of open ports. That's the whole trick of a stateful firewall.
+light f @ESTABLISHED
+note a "1 rule, not 1000s" "good" @thousands
+
+# firewall_iptables/3 terminal | Five rules, from top to bottom
+set {"title":"Terminal","prompt":"#"}
+> First: what belongs to a known connection may come in.
+type "iptables -A INPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT"
+> Second: the computer may talk to itself.
+type "iptables -A INPUT -i lo -j ACCEPT"
+> Third: new connections to SSH, but only from the network of the lab.
+type "iptables -A INPUT -p tcp -s 192.168.1.0/24 --dport 22 -m conntrack --ctstate NEW -j ACCEPT"
+> Fourth: write the rest into the log. So you see who knocks.
+type "iptables -A INPUT -j LOG --log-prefix “blocked: ”"
+> And at the very end: throw everything else away. If you do that first, you lock yourself out.
+type "iptables -P INPUT DROP"
+mark 5 warn @lock
+
+# secure_tunnels/1 board | The old program notices nothing
+box a .08 .5 250 120 | old client | speaks HTTP
+box h1 .33 .5 230 130 | helper {"kind":"accent"}
+box h2 .67 .5 230 130 | helper {"kind":"accent"}
+box s .92 .5 250 120 | old server | speaks HTTP
+box t .5 .02 330 110 | somebody listens {"kind":"bad"}
+> The old program sends its password in plain text. But only to a helper on the same computer.
+arrow a h1 "password"
+light h1 @helper
+> The helper encrypts everything, and sends it over the network. Whoever listens sees only noise.
+send h1 h2 "8f 2c e1" @sends
+arrow t h1 @listens
+note t "? ? ?" "good" @noise
+> The second helper decrypts it, and gives it to the old server.
+light h2
+arrow h2 s "password" @gives
+> Both old programs work as before. Only the way between them is safe now.
+light a s @Both
+light h1 h2 @way
+
+# secure_tunnels/2 terminal | A tunnel in one line
+> Port 8080 on your own computer becomes the entrance of the tunnel.
+type "ssh -L 8080:localhost:80 sara@old-server"
+> The exit is on the server, at port 80. Everything between them is encrypted.
+note 1 "8080 → tunnel → 80" "good" @exit
+> Now open the entrance in a second terminal, or in your browser.
+type "curl http://localhost:8080"
+> And there is the old page. Nobody on the way could read it.
+out "<h1>Machine 7: temperature 21.4 C</h1>" @page
+mark 3 good @page
+> You need an account on the server for that. But nothing has to be installed.
+note 1 "sara needs an account" "warn" @account
+light 1 @installed
+
+# honeypot_scapy/0 timeline | How a scan reads the answers
+host laptop | scanner
+host laptop | a computer
+> A scanner sends a SYN to port 80. A SYN-ACK comes back: a service listens there, so the port is open.
+send "SYN to port 80" {"from":0,"to":1}
+send "SYN, ACK" {"from":1,"to":0,"kind":"ack"} @SYN-ACK
+note 0 "80 open" "good" @open
+> The next one is port 81. An RST comes back: the port is closed.
+send "SYN to port 81" {"from":0,"to":1}
+send "RST" {"from":1,"to":0,"kind":"bad"} @RST
+note 0 "81 closed" @closed
+> At port 82, nothing comes back at all. Probably a firewall has thrown it away.
+send "SYN to port 82" {"from":0,"to":1,"lost":0.6}
+note 0 "82 filtered" "warn" @firewall
+
+# honeypot_scapy/1 timeline | The man who always says yes
+host person | scanner
+host server | honeypot
+> Our honeypot says yes to everything. Port 80? Yes. Port 81? Yes.
+send "SYN to port 80" {"from":0,"to":1}
+send "SYN, ACK" {"from":1,"to":0,"kind":"ack"}
+send "SYN to port 81" {"from":0,"to":1} @81
+send "SYN, ACK" {"from":1,"to":0,"kind":"ack"}
+> The scanner believes that 65,535 ports are open. Now he knows nothing, because he can't see which one is real.
+note 0 "all open?!" "bad" @open
+> And we have learned something. Nobody has a reason to talk to this computer. So whoever knocks here is a suspect.
+note 1 "scan from 10.0.2.77" "warn" @learned
+
+# tcp_attacks/0 network | A waiting room full of nobody
+node a attacker 0 .3 | attacker
+node s server .55 .4 | server
+node b laptop 0 1 | real visitor
+link a s
+link b s
+> For every SYN, the server keeps a place in a table, and waits for the last ACK.
+queue s 4
+send a s "SYN" {"kind":"bad"} @SYN
+> The attacker sends thousands of them, with false addresses. The last ACK never comes.
+send a s "SYN" {"kind":"bad"}
+send a s "SYN" {"kind":"bad"} +0.5
+send a s "SYN" {"kind":"bad"} +1
+note s "waiting…" "warn" @never
+> Soon the table is full. Now a real visitor comes, and there is no place for him.
+note s "full!" "bad" @full
+send b s "SYN" @real
+note b "no place" "bad" @place
+> On the server, you see it at once: a long list of connections in the state SYN-RECV, from addresses all over the world.
+light s @server
+note s "SYN-RECV, SYN-RECV, …" "warn" @list
+light a @world
+
+# tcp_attacks/1 timeline | SYN cookies: remember nothing
+host laptop | visitor
+host server | server
+> The visitor sends a SYN. The server keeps no place for it.
+send "SYN" {"from":0,"to":1}
+note 1 "nothing stored" @place
+> Instead, it calculates a number from the addresses, the ports and a secret. It sends this as its own sequence number.
+note 1 "cookie = 48213" "warn" @number
+send "SYN, ACK  Seq = 48213" {"from":1,"to":0,"kind":"ack"} @sends
+> A real visitor sends it back, plus one. The server calculates again, and it fits.
+send "ACK = 48214" {"from":0,"to":1} @back
+note 1 "it fits: open" "good" @fits
+> A false address never sends anything back. And the server has lost nothing.
+note 0 "false one: silent" "bad" @false
+> A beautiful idea, isn't it? On Linux, it turns itself on when the table gets full.
+gap 40 @idea
+note 1 "full? cookies on" "good" @Linux
+
+# tcp_attacks/2 timeline | One packet ends the connection
+host laptop | Sara
+host attacker | attacker
+host server | server
+> Sara is connected to a server. Everything works, and the numbers go up.
+send "Seq = 700, 100 bytes" {"from":0,"to":2}
+send "ACK = 800" {"from":2,"to":0,"kind":"ack"} @numbers
+> An attacker in the same network listens. So he knows the next number.
+note 1 "next: 800" "warn" @knows
+> He sends an RST in the name of Sara, with exactly this number. The server believes him.
+send "RST, Seq = 800" {"from":1,"to":2,"kind":"bad"} @RST
+note 2 "closed" "bad" @believes
+> Now the connection is dead. With SSH, he could still do that. But he could never put in a line of his own, because he has no key.
+note 0 "?!" "bad" @dead
+> Somebody outside can't see the numbers, so he has to guess. That's why the first number must be random.
+gap 40 @outside
+note 1 "Seq = ? ? ?" "warn" @guess
+note 2 "random start" "good" @random
+> And modern systems are careful: only an RST with exactly the expected number closes the connection. With any other number, they ask back first.
+gap 40 @modern
+send "RST, Seq = 790" {"from":1,"to":2,"kind":"bad"} @exactly
+send "really?" {"from":2,"to":0,"kind":"ack"} @ask
+
+# spoofing_arp_dns/1 network | The man in the middle
+node a laptop .04 .25 | Sara
+node r router .96 .25 | router
+node t attacker .5 .95 | Trudy
+link a r
+link a t
+link t r
+> Normally, Sara sends everything directly to the router.
+send a r "to the bank" @directly
+> Now Trudy tells two lies. To Sara: I am the router. And to the router: I am Sara.
+send t a "I'm the router" {"kind":"bad"} @Sara
+note a "router = Trudy" "bad" @Sara+1
+send t r "I'm Sara" {"kind":"bad"} @And
+note r "Sara = Trudy" "bad" @And+1
+> From now on, every packet goes to Trudy first. She passes it on, so everything still works.
+send a t "to the bank" @first
+send t r "to the bank" @passes
+> Nobody notices anything. But she can read all that isn't encrypted.
+note t "reads along" "bad" @read
+
+# spoofing_arp_dns/2 terminal | How you see it
+> Look into the table of your computer. Every device has its own MAC address.
+type "arp -a"
+out "192.168.1.1     08-00-27-aa-10-42" @device
+out "192.168.1.37    08-00-27-aa-10-42" @device+0.2
+out "192.168.1.52    3c-6a-a7-1e-90-0b" @device+0.4
+> But here, two of them are the same: the router, and another computer. That can't be right.
+mark 2 bad @router
+mark 3 bad @another
+note 3 "same MAC!" "bad" @right
+> Wireshark finds it, too. With this filter, it shows you every address that two devices claim.
+type "arp.duplicate-address-detected" "filter:" @filter
+mark 5 warn @claim
+
+# spoofing_arp_dns/3 timeline | Who answers first, wins
+host laptop | Sara
+host attacker | attacker
+host server | DNS server
+> Sara asks the DNS server for the address of her bank.
+send "bank?  ID 4711" {"from":0,"to":2}
+> The attacker sits in the same network. He has seen the question, and he is faster.
+note 1 "ID 4711" "warn" @seen
+gap 46
+send "6.6.6.6  ID 4711" {"from":1,"to":0,"kind":"bad"} @faster
+note 0 "6.6.6.6 ?" "bad"
+> The real answer comes a moment later. The ID fits as well, but it is too late.
+gap 40
+send "203.0.113.80  ID 4711" {"from":2,"to":0,"kind":"ack"} @real
+note 2 "too late" "warn" @late
+> Now the browser goes to a wrong computer. But that one has no certificate for the bank, so HTTPS warns her.
+note 0 "warning!" "good" @warns
+> It's even worse when he deceives the DNS server of a whole company. Then one false answer is enough for everybody.
+gap 70 @worse
+send "bank = 6.6.6.6" {"from":1,"to":2,"kind":"bad"} @server
+note 2 "for all!" "bad" @everybody
+

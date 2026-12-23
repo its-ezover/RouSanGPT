@@ -1,0 +1,18 @@
+Questions about ideas for more topics of the three labs. The format is explained in networks_1_3.txt.
+
+# dns_attack
+? Why is a false answer in the DNS server of a university so dangerous?
++ the server keeps it, and gives it to everybody | The lie stays in the cache for hours.
+- it breaks the server | The server works well. That's why nobody notices.
+- it changes the real entry of the domain | The real entry stays the same. Only this cache is wrong.
+- everybody must change their password | Nobody has lost a password yet.
+? What does the attacker from far away have to guess today?
++ the number of the question and the port | Both must be right, and he must be fast.
+- only the number of the question | That was enough before 2008.
+- the password of the server | He doesn't log in anywhere.
+- the address of the real server | Everybody knows that one.
+? Kaminsky asked for names that don't exist. What was the advantage?
++ every name is a new chance, without waiting | None of them is in the cache.
+- the server doesn't check such names | It checks them like all others.
+- there is no real answer | There is one: this name doesn't exist. But then he takes the next name.
+- such answers need no number | Every answer needs the right number.
