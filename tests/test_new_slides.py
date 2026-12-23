@@ -223,5 +223,5 @@ except Exception as e:
 check("without slides, the list is empty, and the added lessons stay", new_slides.every() == {} and own.page(first))
 check("the lessons play", lesson_player.ready(first)["scenes"])
 
-print(f"\n{bad} failed" if bad else "\nall good")
-sys.exit(1 if bad else 0)
+print(f"\n{bad} failed" if bad else "\nall good", flush=True)
+os._exit(1 if bad else 0)                 # (background threads of the libraries can crash a normal exit)
