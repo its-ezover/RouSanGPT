@@ -1711,6 +1711,9 @@ class Session:
             context = graphs + "\n\n" + context
         if lesson:
             context = lesson.text + ("\n\n" + context if context else "")
+        worked_out = [] if hint or waiting or step else tool_choice.calculated(question)     # exact, before the AI is asked
+        if worked_out:
+            context = tool_choice.as_text(worked_out) + "\n\n" + context
         chat_map = followups.chat_map(earlier, question, turns)
         chat_map = "\n\n" + chat_map if chat_map else ""
         prompt = (f"Course material excerpts:\n{context}{chat_map}{self._chat_facts(turn.linked)}\n\n"
@@ -1756,7 +1759,7 @@ class Session:
                     text = slide_tour.nothing_lost(text, step, None if model_used.startswith(ON_THIS_COMPUTER) else lambda request: again(request)[0], language)
                 finally:
                     self.on_text = shows
-            names = [n for n in names if n != "more_tools_needed"]
+            names = list(dict.fromkeys([name for name, _, _ in worked_out] + [n for n in names if n != "more_tools_needed"]))
             self._remember(_ran.get())
             names = list(dict.fromkeys([*names, *(name for name, _ in _ran.get())]))
         finally:

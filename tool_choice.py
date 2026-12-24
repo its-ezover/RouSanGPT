@@ -8,6 +8,7 @@ needed() is the other side: a question that clearly needs a tool ("encrypt NETWO
 key 3", "animate ..."). When the answer came without one, it is asked once more.
 """
 import contextvars
+import json
 import re
 
 _CRYPTO = re.compile(
@@ -78,6 +79,47 @@ _AGAIN = re.compile(r"^\W*(?:and |now |ok |what about |طيب |و\s*|هسا )*(?
 _CRC = re.compile(r"\bcrc\b" + r"(?=.*\b[01]{4,}\b)", re.I)
 
 
+# questions with numbers in them that a small model likes to answer from its head: a word, and enough numbers of the right kind.
+# (Counted one after the other. One big pattern for all of it needed minutes for a long message.)
+_CALCULATE = [(re.compile(word, re.I), [(re.compile(number, re.I), least) for number, least in numbers], tools) for word, numbers, tools in [
+    (r"\bchecksum\b", [(r"\b(?:0x)?(?=[a-f]{0,3}\d)[0-9a-f]{4}\b|\b[01]{8,}\b", 2)], {"internet_checksum_calculate", "internet_checksum_verify"}),
+    (r"\bdelay\b|\bhow long\b", [(r"\d[\s-]?(?:bits?|bytes?|[kmg]?b)\b", 1), (r"\d\s?[kmg]?(?:bps|bit/s|b/s)\b", 1)], {"delay_calculation"}),
+    (r"\bpaths?\b|\bdijkstra\b|\broutes?\b|\brouting\b", [(r"\b[a-z]\d?\s?[-–]\s?[a-z]\d?\s?[:=(]?\s?\d", 3)],
+     {"dijkstra_shortest_paths", "animate_dijkstra", "draw_explainer", "animate_explainer"}),
+]]
+_CIDR = re.compile(r"(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}\s?/\s?\d{1,2}(?!\d|\.\d)")
+_POWER = re.compile(r"\b(\d{1,40})\s?(?:\^|\*\*)\s?\(?(\d{1,40})\)?\s?\(?mod(?:ulo)?\s?(\d{1,40})", re.I)
+_INVERSE = re.compile(r"\binverse of\s(\d{1,40}),?\s?\(?(?:in\s)?(?:mod(?:ulo|ulus)?|Z_?)\s?(\d{1,40})", re.I)
+
+
+def calculated(question):
+    """Numbers that can be read straight from the question are worked out before the AI is asked, so that it only has to
+    explain them: [(tool, what was asked, result)]. A small model often forgets to call the calculator."""
+    from tools import subnet_info
+    from number_theory_tools import modular_inverse, modular_power
+    found = [("subnet_info", c.replace(" ", ""), subnet_info, (c.replace(" ", ""),)) for c in dict.fromkeys(_CIDR.findall(question))][:3]
+    found += [("modular_power", f"{b}^{e} mod {m}", modular_power, (b, e, m)) for b, e, m in _POWER.findall(question)][:3]
+    found += [("modular_inverse", f"the inverse of {a} mod {m}", modular_inverse, (a, m)) for a, m in _INVERSE.findall(question)][:3]
+    out = []
+    for name, asked, tool, values in found:
+        try:
+            result = tool(*values)
+        except Exception:
+            continue
+        if isinstance(result, dict) and "error" not in result:
+            out.append((name, asked, result))
+    return out
+
+
+def as_text(results):
+    """The results for the AI, at the top of the course material."""
+    if not results:
+        return ""
+    return ("EXACT RESULTS of the app's calculators for this message. They are right: use them, copy them exactly, and show the "
+            "student the way to them. Do not calculate them again.\n"
+            + "\n".join(f"- {name}({asked}): {json.dumps(result, default=str)[:1500]}" for name, asked, result in results))
+
+
 def needed(question, before=""):
     """The tools of which one must be called for this question (empty: none must).
     before: the topic's earlier messages, for "and with 5?"."""
@@ -86,6 +128,9 @@ def needed(question, before=""):
             return set(tools)
     if _CRC.search(question):
         return {"crc_calculate", "crc_check"}
+    for word, numbers, tools in _CALCULATE:
+        if word.search(question) and all(len(number.findall(question)) >= least for number, least in numbers):
+            return set(tools)
     short = bool(_AGAIN.match(question)) and bool(_DO.search(before))
     if short or (_DO.search(question) and re.search(r"\d", question)
                  and re.search(r"\b[A-Za-z]{3,}\b", question)):

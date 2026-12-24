@@ -18,6 +18,7 @@ import gemini_models  # noqa: E402
 import plan_router  # noqa: E402
 import progress  # noqa: E402
 import settings  # noqa: E402
+import time  # noqa: E402
 import tool_choice  # noqa: E402
 import topic_pack  # noqa: E402
 import tutor_rules  # noqa: E402
@@ -199,6 +200,22 @@ r = s.ask("quiz me on subnetting")
 check("quiz: the course's own questions, without an AI", r["practice"]["topic"] == "ip_subnetting" and not fake.asked)
 check("quiz: a special one is still written by the AI", not agent.wants_practice("give me a packet analysis quiz on DHCP") and not agent.wants_practice("what is a quiz"))
 asked = "Draw the TCP three-way handshake"
+# ---------- numbers: worked out by the app, and not left to the AI's memory (a small model calls no calculator for half of them) ----------
+exact = {(name, asked): r for name, asked, r in tool_choice.calculated("Is 172.3.209.229/29 in the same subnet as 10.0.0.1/8? And 45^162 mod 91, and the inverse of 64 modulo 271?")}
+check("numbers: subnets, powers and inverses are worked out before the AI is asked", exact[("subnet_info", "172.3.209.229/29")]["broadcast_address"] == "172.3.209.231"
+      and exact[("subnet_info", "10.0.0.1/8")]["network_address"] == "10.0.0.0" and exact[("modular_power", "45^162 mod 91")]["result"] == 64
+      and exact[("modular_inverse", "the inverse of 64 mod 271")]["inverse"] == 72, exact)
+check("numbers: nothing is worked out for a question without them, or with impossible ones", not any(tool_choice.calculated(q) for q in ("What is a /24 network?", "What is NAT?", "slides 3/4", "the host 300.1.1.1/99")))
+for q, tool in (("How long does it take to put a 1500-byte packet on a 10 Mbps link?", "delay_calculation"), ("What is the Internet checksum of 82E2 and C446?", "internet_checksum_calculate"),
+                ("Links: u-v 2, u-w 8, v-z 5. What is the cheapest path from u to z?", "dijkstra_shortest_paths")):
+    check(f"numbers: {q!r} needs a calculator", tool in tool_choice.needed(q), tool_choice.needed(q))
+began = time.time()
+for long in ("path a-b 1 " * 9000, "delay 1500 bytes " * 6000, "checksum 82E2 " * 7000, "2^" * 40000, "1" * 90000, "inverse of " * 9000, "10.0.0.1/" * 9000, "a " * 50000 + "path"):
+    tool_choice.needed(long), tool_choice.calculated(long)
+check("numbers: a very long message is read in a moment", time.time() - began < 3, time.time() - began)
+for q in ("What is the propagation delay?", "Why does UDP have a checksum?", "Explain the shortest path algorithm", "Why is the header checksum 16 bits?"):
+    check(f"numbers: {q!r} needs none", not tool_choice.needed(q), tool_choice.needed(q))
+
 check("drawing: when no tool made one, the lesson's own picture stands there", tool_choice.plain_drawing(asked)
       and len(topic_pack.place("SYN, SYN-ACK, ACK.", topic_pack.for_question(asked), "draw")[1]) == 1)
 check("drawing: never a ready picture for the student's own values", not any(tool_choice.plain_drawing(q) for q in ("Draw a network with 5 routers", "What is NAT?", "draw 10.0.0.0/8 split")))
