@@ -131,7 +131,7 @@ The networks lab was compared on 2026-12-23 with your manuals and slides: labs 1
 
 - The lab sheets of your own semester. Compare them with the practical part, topic by topic. If something is different, change the text in `lesson_plans/drafts/<topic>.json`.
 
-- The guide and the lessons in the Android app. They are web pages, so it can show them.
+- ~~The guide and the lessons in the Android app.~~ Done: the phone app is now the same app as on the computer ([android/README.md](../android/README.md)).
 - An Arabic voice for the lessons. Only the spoken lines need a translation, the pictures stay the same.
 - The student's own numbers in a lesson ("Go-Back-N with window 4, packet 2 lost"). The lab can do it already.
 
@@ -167,7 +167,7 @@ The networks lab was compared on 2026-12-23 with your manuals and slides: labs 1
 - **Packet Tracer, GNS3, MikroTik and pfSense themselves.** The commands and menus come from their documentation, but do one lab with the app next to you.
 - **Microsoft's online voice, and the download of the natural voice inside the app.** Both services are blocked where I work. (The voice itself I could run, from another copy.)
 - **Scanned slides and exams.** Your 18 real files were read and matched, on my side only: they are not in the repo and not on the web page, because they belong to your professor. A scanned page (a photo) can't be read yet.
-- **Windows, Firefox, iPhone, Android and your own PC.** Phone sizes were tested in a browser window.
+- **Windows, Firefox, iPhone, Android and your own PC.** Phone sizes were tested in a browser window. The Android app was played through on a computer with the phone's packages; the real APK is built and checked by GitHub, not by me.
 
 ## 9. What to send your local agent
 

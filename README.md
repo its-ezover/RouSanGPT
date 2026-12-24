@@ -198,7 +198,7 @@ Closing the window stops it.
 
 **Troubleshooting:**
 - **Videos or voice input fail:** install FFmpeg.
-- **Network diagrams fail:** install Graphviz.
+- **Network diagrams look simple:** without Graphviz the app draws them itself. Install Graphviz for finer ones.
 - **It opens as a browser tab:** install Chromium or Firefox.
 - **The local model on Arch:** the `ollama` package runs a system service with its
   models in `/var/lib/ollama`. A manually started `ollama serve` uses `~/.ollama`.
@@ -239,8 +239,12 @@ To add many course files at once, put them in a folder named `materials` and run
 
 ### Android
 
-`android/` holds the phone app, with the same tutor, tools, quizzes and course
-materials. See `android/README.md`. The APK is on the Releases page.
+1. Download **[RouSanGPT.apk](https://github.com/its-ezover/RouSanGPT/releases/latest/download/RouSanGPT.apk)** on your phone.
+2. Open it, and allow "unknown apps" when Android asks. If Play Protect warns you, choose **More details → Install anyway**.
+
+It is the same app as on the computer, and it works without one: the tutor, the course guide, the lessons with their voices, the
+labs, practice, and your own slides. Only the saved MP4 videos, the local models and the natural voice for "Listen" stay on the computer.
+You need Android 7 or newer and about 400 MB. How it is built: [android/README.md](android/README.md).
 
 ---
 
@@ -444,8 +448,8 @@ until Groq's reset time (or midnight UTC for a daily limit) and the next one is 
 card shows the status. A wrong key turns Groq off ("Groq key is not valid"). Pictures of
 slides go only to Groq models that can see them; voice input uses Groq's Whisper when
 Gemini cannot. An answer from Groq shows a small grey label ("Groq · gpt-oss-120b"), and
-a video's `.json` lists the providers and models that wrote it. The Android app uses
-Gemini only.
+a video's `.json` lists the providers and models that wrote it. The Android app can use
+Groq as well.
 
 ### Gemini or a local model
 - **Gemini** (online, the default). Once a day the app asks Google which models the
@@ -514,7 +518,7 @@ voice are free services.
 | Reading files | pypdf, pypdfium2, python-pptx, LibreOffice *(optional)* | slides, PDFs, slide pictures |
 | Pictures and videos | [Pillow](https://python-pillow.org/), [matplotlib](https://matplotlib.org/), [Graphviz](https://graphviz.org/), [FFmpeg](https://ffmpeg.org/) | diagrams on request, saved videos |
 | Installers | Inno Setup 6, the embeddable Python, uv | `RouSanGPT-Setup.exe`, `install.sh` |
-| Phone app | Flet (`android/`) | the Android app |
+| Phone app | [Chaquopy](https://chaquo.com/chaquopy/): Python inside an Android app (`android/`) | the same app on a phone |
 | Tests | Playwright, ruff, GitHub Actions | browser tests, code checks, Linux and Windows |
 
 ---
@@ -554,6 +558,7 @@ voice are free services.
 | `video_*.py`, `lesson_plans.py`, `mascot.py`, `notebook.py`, `slide_lines.py`, `teaching_style.py` | the saved videos ([docs/saved-videos.md](docs/saved-videos.md)) |
 | `history_store.py`, `settings.py`, `recipes.py`, `app_paths.py`, `binaries.py` | chats, settings, redrawing in another look, folders, external programs |
 | `install.sh`, `windows/`, `android/` | the installers and the phone app |
+| `graph_drawing.py` | network diagrams and flowcharts when there is no Graphviz: on the phone, and on a computer without it |
 | `tests/`, `docs/`, `art/` | the tests, more documents, the scripts that draw the mascot's pictures and make the capture of the Wireshark lab |
 
 ---
@@ -583,6 +588,8 @@ where needed.
 | `tests/test_fixes.py`, `test_checks.py`, `test_chat_map.py`, `test_graphs_and_tools.py`, `test_teaching.py`, `test_plain.py` | slides and follow-ups, quizzes, language and homework checks |
 | `tests/test_models.py`, `test_groq.py`, `test_lmstudio.py`, `test_cancel.py`, `test_edge.py` | choosing models, the backups, the Stop button, broken files and bad requests |
 | `tests/ui_test.py` | the page in a real browser: drag and drop, chats, a narrow window, refusing other web sites |
+| `tests/test_graph_drawing.py` | diagrams without Graphviz: nothing covers anything else, in 40 random networks |
+| `android/tests/` | the phone app: played through at phone size, its stand-ins next to the real libraries (every request to Gemini must be the same), and a check of itself in a real Android |
 | ruff | real mistakes in the code (misspelled names, missing imports) |
 
 Run them yourself (they use a temporary data folder):
@@ -630,4 +637,5 @@ python tests/check_pictures.py
   answers are simpler.
 - Hint mode depends on your homework files and on what you say, so it reduces
   cheating but cannot prevent it completely.
-- The phone app still has the older tutor, without the course guide and the lessons.
+- The phone app makes no MP4 videos and has no local model. It searches your files by words, and shows slides as pictures only from
+  a PDF. The table is in [android/README.md](android/README.md).

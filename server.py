@@ -43,7 +43,7 @@ import spoken
 import tts
 import video_tools
 import your_slides
-from app_paths import CODE_DIR, DATA_DIR, INSTALLED
+from app_paths import CODE_DIR, DATA_DIR, INSTALLED, PHONE
 
 agent.disable_popups()          # the web page shows pictures and videos itself
 history_store.init()
@@ -225,6 +225,9 @@ class UrlRequest(BaseModel):
 
 @app.get("/")
 def home():
+    if PHONE:                                    # the page leaves out what only a computer can do (web/phone.js)
+        page = (BASE / "web" / "index.html").read_text(encoding="utf-8")
+        return Response(page.replace("<html ", '<html data-phone="1" ', 1), media_type="text/html; charset=utf-8")
     return FileResponse(BASE / "web" / "index.html")
 
 
@@ -265,6 +268,8 @@ def _lmstudio_brief():
     """LM Studio's state as last seen, at once: /api/status never waits for it (on Windows a
     refused local connection takes seconds). It is looked at again in the background, at
     most every STUDIO_EVERY seconds."""
+    if PHONE:                                    # no LM Studio on a phone: nothing to look for
+        return {**_studio["state"], "lmstudio_known": True}
     if not _studio["busy"] and time.time() - _studio["at"] > STUDIO_EVERY:
         _studio["busy"] = True
         threading.Thread(target=_look_at_studio, daemon=True, name="lmstudio-status").start()
@@ -659,7 +664,7 @@ def lesson_voice(name: str):
     path = lesson_player.voice_file(name)
     if path is None:
         raise HTTPException(404, "There is no such sound")
-    return FileResponse(path, media_type="audio/ogg", headers={"Cache-Control": "no-cache"})
+    return FileResponse(path, media_type="audio/mp4" if path.suffix == ".m4a" else "audio/ogg", headers={"Cache-Control": "no-cache"})
 
 
 @app.post("/api/lesson-sound/{name}")
@@ -950,16 +955,16 @@ def transcribe_audio(audio: UploadFile = File(...), language: str = Form("auto")
     if not settings.api_key() and not providers.groq_on():
         raise HTTPException(400, str(gemini_client.NoApiKey()))
     with tempfile.TemporaryDirectory() as tmp:
-        src, dst = Path(tmp) / "recording", Path(tmp) / "recording.wav"
+        src = Path(tmp) / "recording"
         src.write_bytes(data)
         try:
-            binaries.run_ffmpeg(["-i", str(src), "-ar", "16000", "-ac", "1", str(dst)])
+            heard = binaries.wav_bytes(src)
         except binaries.ToolMissing as e:
             raise HTTPException(500, str(e))
-        except RuntimeError:
+        except (RuntimeError, OSError, subprocess.SubprocessError):
             raise HTTPException(400, "Could not read the audio recording.")
         from voice import transcribe
-        text = transcribe(dst.read_bytes(), language=language)
+        text = transcribe(heard, language=language)
     if not text or text == "[no speech]":
         return {"text": ""}
     return {"text": text}

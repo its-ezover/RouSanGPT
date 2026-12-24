@@ -152,11 +152,12 @@ jobs:
       - name: Every drawing of the lessons and animations in a browser (no text cut off or covered)
         run: python tests/check_pictures.py --shots screenshots
 
-      - name: The phone app (with the files it shares with the PC app)
-        run: |
-          python android/copy_tools.py
-          python android/tests/test_mobile.py
-          python android/tests/test_mobile_checks.py
+      # the app itself is played through in android.yml. Here, next to the real libraries: do its stand-ins do the same?
+      - name: The phone app's stand-ins for FastAPI, pydantic and Google's library
+        run: python android/tests/test_standins.py
+
+      - name: Diagrams without Graphviz (on the phone, and on a computer that doesn't have it)
+        run: python tests/test_graph_drawing.py
 
       - name: Web page scripts parse (one syntax error stops the whole page)
         run: python tests/test_web_page.py

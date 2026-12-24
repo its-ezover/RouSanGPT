@@ -477,7 +477,7 @@ def forget(topic):
     import lesson_player
     path = _file(topic)
     if path:
-        for p in (path, lesson_player.MADE / f"{topic}.json", lesson_player.MADE / f"{topic}.ogg"):
+        for p in (path, lesson_player.MADE / f"{topic}.json", lesson_player.MADE / f"{topic}.ogg", lesson_player.MADE / f"{topic}.m4a"):
             p.unlink(missing_ok=True)
 
 

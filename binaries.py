@@ -7,7 +7,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from app_paths import CODE_DIR
+from app_paths import CODE_DIR, PHONE
 
 WINDOWS = sys.platform.startswith("win")
 MAC = sys.platform == "darwin"
@@ -50,13 +50,16 @@ class ToolMissing(RuntimeError):
     def __init__(self, name):
         self.name = name
         hint = INSTALL_HINTS.get(name, "")
-        super().__init__(f"{NICE_NAMES.get(name, name)} is not installed on this computer."
+        super().__init__(f"This needs {NICE_NAMES.get(name, name)}, which does not run on a phone. Use RouSanGPT on a computer for it." if PHONE else
+                         f"{NICE_NAMES.get(name, name)} is not installed on this computer."
                          + (f" Install it ({hint})." if hint else ""))
 
 
 def find_tool(name):
     """Full path of a program: first CODE_DIR/bin, then PATH, then the usual places.
     Returns None when it cannot be found."""
+    if PHONE:                                    # an app on a phone can't start other programs
+        return None
     exe = name + ".exe" if WINDOWS else name
     bundled = CODE_DIR / "bin" / exe
     if bundled.is_file():
@@ -111,6 +114,47 @@ def run_ffmpeg(args, timeout=None, cwd=None):
     if result.returncode != 0:
         raise RuntimeError("ffmpeg failed: " + result.stderr[-300:])
     return result
+
+
+# ---------- sound: FFmpeg on a computer, Android's own converter on the phone ----------
+phone_sound = None                       # set by the Android app: an object with read(path, rate) and write(sound, rate, path)
+SOUND_FILE = ".m4a" if PHONE else ".ogg"  # what write_sound makes: Opus, or AAC on the phone (every Android can write that)
+
+
+def read_sound(path, rate):
+    """Any sound file as one channel of numbers from -1 to 1 (numpy, float32), `rate` of them a second."""
+    import numpy as np
+    if phone_sound:
+        return phone_sound.read(path, rate)
+    raw = subprocess.run([require_tool("ffmpeg"), "-loglevel", "error", "-i", str(path), "-f", "f32le", "-ac", "1", "-ar", str(rate), "-"],
+                         capture_output=True, timeout=120, check=True, **NO_WINDOW).stdout
+    return np.frombuffer(raw, dtype="<f4").astype(np.float32)
+
+
+def write_sound(sound, rate, path):
+    """These numbers as a small sound file (its name ends with SOUND_FILE)."""
+    if phone_sound:
+        return phone_sound.write(sound, rate, path)
+    run = subprocess.run([require_tool("ffmpeg"), "-y", "-loglevel", "error", "-f", "f32le", "-ar", str(rate), "-ac", "1",
+                          "-i", "-", "-c:a", "libopus", "-b:a", "28k", "-ar", "48000", str(path)],
+                         input=sound.astype("<f4").tobytes(), capture_output=True, timeout=300, **NO_WINDOW)
+    if run.returncode:
+        raise RuntimeError(run.stderr.decode(errors="replace")[-300:])
+
+
+def wav_bytes(path, rate=16000):
+    """Any sound file as the bytes of a WAV file with one channel, for the AI that writes down what was said."""
+    import io
+    import wave
+
+    import numpy as np
+    out = io.BytesIO()
+    with wave.open(out, "wb") as wav:
+        wav.setnchannels(1)
+        wav.setsampwidth(2)
+        wav.setframerate(rate)
+        wav.writeframes((np.clip(read_sound(path, rate), -1, 1) * 32767).astype("<i2").tobytes())
+    return out.getvalue()
 
 
 def x264_args(light=False):

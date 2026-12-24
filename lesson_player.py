@@ -33,6 +33,7 @@ from app_paths import CODE_DIR, DATA_DIR
 LIVE = CODE_DIR / "lesson_plans" / "live"
 VOICE = LIVE / "voice"                  # recorded once, part of the app
 MADE = DATA_DIR / "lesson_voice"        # made on this computer, for a lesson without a recording
+packed = None                           # on the phone the recordings stay inside the app's package: has(name), and file(name) takes one out
 AT_ONCE = 6                             # sentences that the online voice says at the same time
 PAUSE = 0.45                            # the quiet moment after a beat
 LEAD, TAIL = 0.5, 0.7                   # and before and after a scene: the same as in web/player/engine.js (a test checks it)
@@ -129,16 +130,18 @@ def _voice(lesson):
         path = folder / f"{lesson['topic']}.json"
         if path.is_file():
             voice = json.loads(path.read_text(encoding="utf-8"))
-            if voice.get("key") == _key(lesson) and voice.get("file") and (folder / voice["file"]).is_file():
+            if voice.get("key") == _key(lesson) and voice.get("file") and (
+                    (folder / voice["file"]).is_file() or packed and folder == VOICE and packed.has(voice["file"])):
                 return voice
     return None
 
 
 def voice_file(name):
     """The path of a lesson's sound file, or None."""
-    if not re.fullmatch(r"[a-z0-9_]{1,60}\.ogg", str(name)):
+    if not re.fullmatch(r"[a-z0-9_]{1,60}\.(?:ogg|m4a)", str(name)):
         return None
-    return next((folder / name for folder in (VOICE, MADE) if (folder / name).is_file()), None)
+    found = next((folder / name for folder in (VOICE, MADE) if (folder / name).is_file()), None)
+    return packed.file(name) if packed and not found and packed.has(name) else found
 
 
 def ready(topic):
@@ -214,11 +217,8 @@ def caption_words(text, times):
 
 def _online(text, rate, known=()):
     """A sentence from the online voice: (sound, None, [(written word, start, end)])."""
-    import subprocess
     import tempfile
     from types import SimpleNamespace
-
-    import numpy as np
 
     import binaries
     import tts
@@ -227,9 +227,7 @@ def _online(text, rate, known=()):
     with tempfile.TemporaryDirectory(prefix="rousangpt_voice_") as folder:
         path = Path(folder) / "voice.mp3"
         tts.synthesize(text, str(path), video_tools.VOICES, rate=video_tools.VOICE_RATE, words=words, who="online", known=known, bare=False)
-        raw = subprocess.run([binaries.require_tool("ffmpeg"), "-loglevel", "error", "-i", str(path), "-f", "f32le", "-ac", "1", "-ar", str(rate), "-"],
-                             capture_output=True, timeout=120, check=True, **binaries.NO_WINDOW).stdout
-    sound = np.frombuffer(raw, dtype="<f4").astype(np.float32)
+        sound = binaries.read_sound(path, rate)
     if words:                                                  # it leaves almost a second of silence behind every sentence
         sound = sound[:int((words[-1][2] + .2) * rate)]
     return sound, None, [(SimpleNamespace(written=w), s, e) for w, s, e in words]
@@ -261,8 +259,6 @@ def record(topic, folder=VOICE, voice=None, progress=None, online=False):
     """Say a lesson with the natural voice. One sound file, as long as the lesson itself: when it plays, its
     clock is the lesson's clock. With it the time of every word and mouth shape. online: with Microsoft's voice
     instead, for a computer without the natural one (then the mouth moves with the words, and progress counts sentences)."""
-    import subprocess
-
     import numpy as np
 
     import binaries
@@ -302,12 +298,9 @@ def record(topic, folder=VOICE, voice=None, progress=None, online=False):
         if progress and not online:
             progress(k + 1, len(lesson["scenes"]))
     whole = np.concatenate(sounds)
-    run = subprocess.run([binaries.require_tool("ffmpeg"), "-y", "-loglevel", "error", "-f", "f32le", "-ar", str(rate), "-ac", "1",
-                          "-i", "-", "-c:a", "libopus", "-b:a", "28k", "-ar", "48000", str(folder / f"{topic}.ogg")],
-                         input=whole.astype("<f4").tobytes(), capture_output=True, timeout=300, **binaries.NO_WINDOW)
-    if run.returncode:
-        raise RuntimeError(run.stderr.decode(errors="replace")[-300:])
-    out = {"key": _key(lesson), "voice": "online" if online else voice or natural_voice.VOICE, "file": f"{topic}.ogg", "seconds": round(len(whole) / rate, 3), "scenes": scenes}
+    file = f"{topic}{binaries.SOUND_FILE}"
+    binaries.write_sound(whole, rate, folder / file)
+    out = {"key": _key(lesson), "voice": "online" if online else voice or natural_voice.VOICE, "file": file, "seconds": round(len(whole) / rate, 3), "scenes": scenes}
     part = folder / f"{topic}.part"                            # last, and in one step: a lesson is only "recorded" with a complete list
     part.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     part.replace(folder / f"{topic}.json")

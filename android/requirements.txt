@@ -1,0 +1,19 @@
+# The Python packages of the phone app. All versions are fixed: with these the app was tested, and a new one can have a
+# part in C or Rust that nobody offers for Android. (pypdfium2 is in app/build.gradle.kts.)
+# fastapi, pydantic, google-genai, openai and ollama are missing on purpose: see phone/.
+starlette==1.11.2
+uvicorn==0.58.0
+h11==0.16.0
+python-multipart==0.0.37
+httpx==0.29.0
+certifi==2026.11.20
+python-dotenv==1.2.4
+edge-tts==7.4.2
+aiohttp==3.14.5
+pypdf==7.4.2
+python-pptx==1.0.2
+# built for Android by Chaquopy (https://chaquo.com/pypi-13.1/): these are the newest there for Python 3.13
+lxml==5.3.0
+numpy==1.26.2
+pillow==11.0.0
+matplotlib==3.8.4

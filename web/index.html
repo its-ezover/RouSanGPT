@@ -378,7 +378,7 @@
     .card .row { flex-wrap:wrap; }
     .card .row .grow { flex-basis:100%; }
     .card .row > .muted { flex:1; }
-    .uploads .state { max-width:none; text-align:left; }
+    .uploads .state { max-width:100%; text-align:left; flex-shrink:1; white-space:normal; }
     .phead-row { display:none; }
     .hint { display:none; }
     .hero h2 { font-size:1.35rem; }
@@ -801,6 +801,7 @@
   </div>
 </div>
 
+<script src="/static/phone.js"></script>
 <script src="/static/player/looks.js"></script>
 <script src="/static/player/mascot.js"></script>
 <script src="/static/player/acting.js"></script>
@@ -1258,6 +1259,7 @@ async function makePlannedVideo(plan, card, button, detail, length) {
 function playLesson(topic) {
   stopAudio();
   openLesson(topic, {
+    canExport: !PHONE,                              // (an MP4 needs FFmpeg)
     onAnswer: function (id, right) { api("POST", "/api/progress", { topic: id, event: right ? "right" : "wrong" }).catch(function () {}); },
     onFinish: function (id) { api("POST", "/api/progress", { topic: id, event: "lesson" }).catch(function () {}); },
     onLab: labOf(topic.replace("full-", "")) ? function (id) { openLab(id); } : null,
@@ -1714,6 +1716,9 @@ async function renderVoice(box) {
     test.onclick = function () { toggleSpeak(test, "Hi! Let's see what happens when packet 2 gets lost. The RTT is 30 ms, so the sender waits. Ready?"); };
     row.appendChild(test); box.appendChild(row);
     note.textContent = "Arabic is always read by the online Jordanian voice.";
+  } else if (PHONE) {
+    box.appendChild(el("p", null, "Microsoft's online voice reads your answers, in English and Arabic. Most lessons have their own voice in the app and need no internet. " +
+                       "The others get theirs when you open them for the first time."));
   } else {
     box.appendChild(el("p", null, "The natural voice sounds like a real teacher, works without internet and is free. It is downloaded once (" +
                        v.megabytes + " MB). Until then the online voice reads."));
@@ -1754,7 +1759,7 @@ async function toggleMic() {
     setStatus("Listening... press Stop when you finish speaking.");
   } catch (e) {
     const noApi = !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia;
-    setStatus(noApi ? "Voice input is not available in this window. It needs a Chromium-based browser " +
+    setStatus(PHONE ? "The microphone is not allowed yet. Press it again, and choose Allow." : noApi ? "Voice input is not available in this window. It needs a Chromium-based browser " +
                       "(Chromium, Chrome, Brave or Edge) or Firefox."
                     : "Microphone not available: " + e.message, 8000);
   }
@@ -1818,8 +1823,8 @@ async function openMaterials(note) {
   picker.onchange = function () { addUploads(Array.from(picker.files)); picker.value = ""; };
   const drop = el("div", "drop");
   drop.tabIndex = 0; drop.setAttribute("role", "button");
-  drop.innerHTML = UPLOAD_ICON + "<b>Drop files here</b><span>or <u>choose files</u></span>";
-  drop.appendChild(el("span", "muted", "PDF, PPTX, PPT, TXT or MD - you can also drop them anywhere in the window"));
+  drop.innerHTML = UPLOAD_ICON + (PHONE ? "<b>Choose files</b>" : "<b>Drop files here</b><span>or <u>choose files</u></span>");
+  drop.appendChild(el("span", "muted", PHONE ? "PDF, PPTX, TXT or MD" : "PDF, PPTX, PPT, TXT or MD - you can also drop them anywhere in the window"));
   drop.onclick = function () { picker.click(); };
   drop.onkeydown = function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); picker.click(); } };
   const queue = el("div", "uploads");
@@ -2443,6 +2448,11 @@ let firstStatus = true;
 async function checkStatus() {
   try {
     const s = await api("GET", "/api/status");
+    if (PHONE) {                             // only the AIs that a phone can ask, with names that fit
+      ["local", "lmstudio"].forEach(function (v) { const o = backendEl.querySelector('option[value="' + v + '"]'); if (o) o.hidden = o.disabled = true; });
+      backendEl.querySelector('option[value="auto"]').textContent = "Auto"; backendEl.querySelector('option[value="gemini"]').textContent = "Gemini";
+      if (backendEl.value === "local" || backendEl.value === "lmstudio") backendEl.value = "auto";
+    }
     appMode = s.app_mode;
     if (firstStatus) {                       // defaults from Settings, unless chosen here before
       firstStatus = false;
@@ -2454,8 +2464,9 @@ async function checkStatus() {
       if (!saved.backend) backendEl.value = s.default_backend || "auto";
     }
     const groq = backendEl.querySelector('option[value="groq"]');
-    groq.textContent = s.groq_ready ? "Groq (online)" : "Groq (add a key in Settings)";
+    groq.textContent = s.groq_ready ? (PHONE ? "Groq" : "Groq (online)") : "Groq (add a key in Settings)";
     groq.dataset.ready = s.groq_ready ? "1" : "";
+    if (PHONE) return s;
     const studio = backendEl.querySelector('option[value="lmstudio"]');
     const unknown = s.lmstudio_known === false;      // the app just started: never switch away from it yet
     if (unknown) setTimeout(checkStatus, 1000);
@@ -2539,8 +2550,8 @@ async function groqCard() {
   catch (e) { body.appendChild(el("p", "err", "Could not load the Groq settings: " + e.message)); return; }
   function draw(s) {
     body.innerHTML = "";
-    const onWrap = el("label", "field");
-    const on = document.createElement("input"); on.type = "checkbox"; on.checked = !!s.enabled;
+    const onWrap = el("label", "field"); onWrap.style.cssText = "display:flex; align-items:center; gap:8px";
+    const on = document.createElement("input"); on.type = "checkbox"; on.checked = !!s.enabled; on.style.cssText = "width:auto; flex:none; margin:0";
     onWrap.appendChild(on); onWrap.appendChild(el("span", null, " Use Groq when Gemini is busy"));
     body.appendChild(onWrap);
     const key = field(body, "Groq API key", "input");
@@ -2608,7 +2619,8 @@ async function openSettings(note) {
   // Defaults
   const d = section("Defaults", "Used when you open the app. You can still change them at any time.");
   const lang = selectBox(d, "Answer and voice language", [["auto", "Auto (same as the question)"], ["english", "English"], ["arabic", "العربية (Arabic)"]], s.default_language);
-  const back = selectBox(d, "Which AI answers", [["auto", "Auto (Gemini, local if offline)"], ["gemini", "Gemini (online)"], ["groq", "Groq (online)"], ["local", "Local model (Ollama)"], ["lmstudio", "LM Studio"]], s.default_backend);
+  const back = selectBox(d, "Which AI answers", PHONE ? [["auto", "Auto (Gemini)"], ["gemini", "Gemini"], ["groq", "Groq"]] :
+    [["auto", "Auto (Gemini, local if offline)"], ["gemini", "Gemini (online)"], ["groq", "Groq (online)"], ["local", "Local model (Ollama)"], ["lmstudio", "LM Studio"]], s.default_backend);
   const newm = selectBox(d, "New Gemini models", [["all", "Test and use them automatically"], ["known", "Only Flash and Hydrogen models"]], s.new_models);
   d.appendChild(el("p", "muted", "With a free key, new models cost nothing. If your key has billing on, every model costs money and a new kind can cost more: then choose the second option."));
   const dmsg = el("p", "muted", "");
@@ -2625,8 +2637,9 @@ async function openSettings(note) {
   lang.onchange = saveDefaults; back.onchange = saveDefaults; newm.onchange = saveDefaults;
 
   // Look
-  const lk = section("Look", "How the app, its icons, pictures, animations and videos look. Pictures and " +
-                     "videos you already made keep their look until you redraw them (below).");
+  const lk = section("Look", PHONE ? "How the app, its icons, pictures and animations look. Pictures you already have keep their look until you redraw them (below)."
+                                   : "How the app, its icons, pictures, animations and videos look. Pictures and " +
+                                     "videos you already made keep their look until you redraw them (below).");
   const look = selectBox(lk, "Style", [["minimal", "Minimal (calm, warm and flat)"], ["classic", "Classic (flat)"],
                                        ["aero", "Frutiger Aero (glass and gloss)"],
                                        ["cybercore", "Cybercore (neon, grid and scanlines)"],
@@ -2651,8 +2664,8 @@ async function openSettings(note) {
   };
   // redraw what was made before in the chosen look (same files, so the chats show them)
   const redrawRow = el("div", "btnrow");
-  const redrawBtn = el("button", "small", "Redraw my pictures and videos in this look");
-  const rmsg = el("p", "muted", "Videos take a minute or two each and need the internet for the voice.");
+  const redrawBtn = el("button", "small", PHONE ? "Redraw my pictures in this look" : "Redraw my pictures and videos in this look");
+  const rmsg = el("p", "muted", PHONE ? "" : "Videos take a minute or two each and need the internet for the voice.");
   redrawRow.appendChild(redrawBtn);
   lk.appendChild(redrawRow); lk.appendChild(rmsg);
   async function followRedraw() {
@@ -2690,46 +2703,26 @@ async function openSettings(note) {
   const voBody = el("div"); vo.appendChild(voBody);
   renderVoice(voBody);
 
-  // Videos
-  const vd = section("Videos", "How new videos are made.");
-  const quality = selectBox(vd, "Video quality", [["normal", "Normal (smooth movement, talking mascot)"],
-                                                  ["light", "Light (for slower laptops: faster, smaller files)"]],
-                            s.video_quality || "normal");
-  const res = selectBox(vd, "Resolution", [["480p", "480p (smaller files, good for phones)"],
-                                           ["720p", "720p (the default)"],
-                                           ["1080p", "1080p upscaled (a 1080p file, no sharper than 720p)"]],
-                        s.video_resolution || "720p");
-  const caps = selectBox(vd, "Captions in videos", [["on", "On (the narration as captions)"], ["off", "Off"]],
-                         s.captions === false ? "off" : "on");
-  const masc = selectBox(vd, "Mascot", [["on", "On (Packo talks and points)"], ["off", "Off"]],
-                         s.mascot === false ? "off" : "on");
-  const ask = selectBox(vd, "Ask before making a video", [["on", "On (show the plan first)"], ["off", "Off"]],
-                        s.ask_before_video === false ? "off" : "on");
-  const vmsg = el("p", "muted", "");
-  vd.appendChild(vmsg);
-  async function saveVideos() {
-    try {
-      await api("POST", "/api/settings", { video_quality: quality.value, video_resolution: res.value, captions: caps.value === "on",
-                                           mascot: masc.value === "on", ask_before_video: ask.value === "on" });
-      vmsg.className = "ok"; vmsg.textContent = "Saved.";
-    } catch (e) { vmsg.className = "err"; vmsg.textContent = e.message; }
-  }
-  quality.onchange = saveVideos; res.onchange = saveVideos; caps.onchange = saveVideos; masc.onchange = saveVideos; ask.onchange = saveVideos;
+  if (!PHONE) videoSettings(s);
 
   // Local model
-  const box = section("Local model (Ollama)", "Answers without the internet, on your own computer. Slower than Gemini and needs a few GB of disk space.");
-  const localBody = el("div");
-  box.appendChild(localBody);
-  renderLocal(localBody);
+  if (!PHONE) {
+    const box = section("Local model (Ollama)", "Answers without the internet, on your own computer. Slower than Gemini and needs a few GB of disk space.");
+    const localBody = el("div");
+    box.appendChild(localBody);
+    renderLocal(localBody);
+  }
 
   // LM Studio
-  const studioBox = section("LM Studio", "Answers with a model from LM Studio, on your own computer. Download models in LM Studio; it loads the one chosen here when it is asked.");
-  const studioBody = el("div");
-  studioBox.appendChild(studioBody);
-  renderStudio(studioBody);
+  if (!PHONE) {
+    const studioBox = section("LM Studio", "Answers with a model from LM Studio, on your own computer. Download models in LM Studio; it loads the one chosen here when it is asked.");
+    const studioBody = el("div");
+    studioBox.appendChild(studioBody);
+    renderStudio(studioBody);
+  }
 
   // What the student knows (progress.py)
-  const pr = section("Your progress", "What you read and practised in the course guide. It is kept only on this computer.");
+  const pr = section("Your progress", "What you read and practised in the course guide. It is kept only on this " + DEVICE + ".");
   api("GET", "/api/guide").then(function (g) {
     const all = g.courses.flatMap(function (c) { return c.chapters; }), sum = function (key) { return all.reduce(function (n, c) { return n + c[key]; }, 0); };
     const line = el("p", null, "You know " + sum("known") + " of " + sum("count") + " topics.");
@@ -2756,6 +2749,33 @@ async function openSettings(note) {
     };
     a.appendChild(quit);
   }
+}
+
+function videoSettings(s) {
+  const vd = section("Videos", "How new videos are made.");
+  const quality = selectBox(vd, "Video quality", [["normal", "Normal (smooth movement, talking mascot)"],
+                                                  ["light", "Light (for slower laptops: faster, smaller files)"]],
+                            s.video_quality || "normal");
+  const res = selectBox(vd, "Resolution", [["480p", "480p (smaller files, good for phones)"],
+                                           ["720p", "720p (the default)"],
+                                           ["1080p", "1080p upscaled (a 1080p file, no sharper than 720p)"]],
+                        s.video_resolution || "720p");
+  const caps = selectBox(vd, "Captions in videos", [["on", "On (the narration as captions)"], ["off", "Off"]],
+                         s.captions === false ? "off" : "on");
+  const masc = selectBox(vd, "Mascot", [["on", "On (Packo talks and points)"], ["off", "Off"]],
+                         s.mascot === false ? "off" : "on");
+  const ask = selectBox(vd, "Ask before making a video", [["on", "On (show the plan first)"], ["off", "Off"]],
+                        s.ask_before_video === false ? "off" : "on");
+  const vmsg = el("p", "muted", "");
+  vd.appendChild(vmsg);
+  async function saveVideos() {
+    try {
+      await api("POST", "/api/settings", { video_quality: quality.value, video_resolution: res.value, captions: caps.value === "on",
+                                           mascot: masc.value === "on", ask_before_video: ask.value === "on" });
+      vmsg.className = "ok"; vmsg.textContent = "Saved.";
+    } catch (e) { vmsg.className = "err"; vmsg.textContent = e.message; }
+  }
+  quality.onchange = saveVideos; res.onchange = saveVideos; caps.onchange = saveVideos; masc.onchange = saveVideos; ask.onchange = saveVideos;
 }
 
 async function renderStudio(box, note) {
@@ -2926,7 +2946,7 @@ function showSetup(status) {
   li1.appendChild(a); li1.appendChild(document.createTextNode(" and sign in with a Google account."));
   steps.appendChild(li1);
   steps.appendChild(el("li", null, "Press \"Create API key\" and copy it."));
-  steps.appendChild(el("li", null, "Paste it below. It is saved only on this computer."));
+  steps.appendChild(el("li", null, "Paste it below. It is saved only on this " + DEVICE + "."));
   card.appendChild(steps);
   const key = keyForm(card, function () {
     ov.remove();

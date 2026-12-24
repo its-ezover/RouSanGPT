@@ -35,6 +35,9 @@ DATA_DIR = Path(_custom).expanduser().resolve() if _custom else CODE_DIR
 # True when running as the installed app (data kept apart from the code)
 INSTALLED = DATA_DIR != CODE_DIR
 
+# True inside the Android app (android/phone/phone_start.py): no other programs (FFmpeg, Graphviz, LibreOffice), no local AI
+PHONE = os.environ.get("ROUSANGPT_PHONE") == "1"
+
 DATA_FOLDERS = ("course_db", "materials", "videos", "animations", "diagrams", "quizzes", "logs")
 LOG_DIR = DATA_DIR / "logs"
 SETTINGS_FILE = DATA_DIR / "settings.json"

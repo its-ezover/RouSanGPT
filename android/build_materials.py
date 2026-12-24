@@ -5,7 +5,7 @@ that is too heavy for a phone. This script copies the same text pieces into a
 plain SQLite file with a full-text (keyword) index. The phone searches it with
 Python's built-in sqlite3: no extra packages, no model, works offline.
 
-Run it on the PC (build_apk.sh does it for you):
+Run it on the PC:
     python build_materials.py                 # everything except the answer keys
     python build_materials.py --no-books      # no textbooks (slides, homework, study notes)
     python build_materials.py --only-notes    # nothing that others wrote: for an app that you give away
@@ -13,7 +13,7 @@ Run it on the PC (build_apk.sh does it for you):
     python build_materials.py --db PATH       # a different data folder (or course_db folder)
     python build_materials.py --out ../course_materials.db   # for the PC installer
 
-It writes src/course_materials.db. Run it again after adding materials on the PC.
+It writes course_materials.db into this folder, and collect.py packs it into the app. Run it again after adding materials on the PC.
 It reads the PC app's materials file (course_materials.db in its data folder) or,
 for an older PC app, its Chroma database (course_db).
 """
@@ -25,7 +25,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-OUT = HERE / "src" / "course_materials.db"
+OUT = HERE / "course_materials.db"
 
 # Same rules as knowledge.py on the PC (copied, so this script needs nothing from the PC app)
 ANSWER_KEY_WORDS = {"solution", "solutions", "answer", "answers"}
@@ -122,7 +122,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--db", type=Path, help="a data folder, course_materials.db or course_db folder "
                                                  "(default: found by itself)")
-    parser.add_argument("--out", type=Path, default=OUT, help="where to write (default: src/course_materials.db)")
+    parser.add_argument("--out", type=Path, default=OUT, help="where to write (default: course_materials.db in this folder)")
     parser.add_argument("--no-notes", action="store_true", help="leave out the study notes")
     parser.add_argument("--no-books", action="store_true",
                         help="leave out the textbooks and other big files (keep slides and homework)")

@@ -11,7 +11,7 @@ from functools import lru_cache
 from pathlib import Path
 
 import binaries
-from app_paths import LOG_DIR
+from app_paths import LOG_DIR, PHONE
 
 OLLAMA_URL = "http://127.0.0.1:11434"
 INSTALL_URL = "https://ollama.com/download"
@@ -42,6 +42,8 @@ def _get(path, timeout=1.5):
 
 
 def server_version():
+    if PHONE:                                             # no local AI on a phone: don't look for it
+        return None
     try:
         return _get("/api/version").get("version")
     except Exception:
@@ -163,6 +165,8 @@ def best(models, room=None):
 
 def installed_models():
     """The downloaded models: [{"name", "size_gb", "quant", "moe"}]"""
+    if PHONE:
+        return []
     try:
         found = _get("/api/tags", timeout=3).get("models", [])
     except Exception:

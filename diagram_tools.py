@@ -144,8 +144,14 @@ def draw_topology(dot_code: str, name: str) -> dict:
     png_file = Path("diagrams") / f"{safe}.png"
     plain_file = Path("diagrams") / f"{safe}.plain"
     dot = binaries.find_tool("dot")
-    if dot is None:
-        return {"error": str(binaries.ToolMissing("dot"))}
+    if dot is None:                                      # a phone, or a computer without Graphviz: the app draws it itself
+        import graph_drawing
+        try:
+            anchors = graph_drawing.draw(dot_code, png_file)
+        except ValueError as e:
+            return {"error": f"This DOT code could not be drawn: {e}"}
+        _open_image(png_file)
+        return {"saved_to": str(png_file), "message": "Diagram drawn and shown to the student.", "anchors": anchors}
     try:
         with_icons = _with_icons(dot_code)
     except Exception:

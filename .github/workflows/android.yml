@@ -1,0 +1,156 @@
+# Builds the Android app. Every run keeps the APK as a download ("Artifacts" on the run's page). Pushing a tag such as
+# v3.2.0 also publishes it on the GitHub Releases page. Before that, the app is played through on this computer at phone
+# size, and it checks itself in a real Android (an emulator).
+#
+# So that a new version can replace the old one on a phone, the APK is signed with your key: run android/make_key.sh once.
+name: Android app
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write               # to publish the APK on a release
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  play:
+    name: Play it through at phone size
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"          # the fixed numpy has a ready package for this one
+      - name: The phone's packages
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q ffmpeg          # the tests use it in the place of Android's sound converter
+          python -m pip install -q -r android/requirements.txt "pypdfium2==5.16.0" playwright
+          python -m playwright install --with-deps chromium
+      - name: The whole app, like a student uses it
+        run: python android/tests/test_phone.py --shots screenshots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phone-screenshots
+          path: screenshots
+          if-no-files-found: ignore
+
+  build:
+    name: Build the APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"          # the same one as in the app (android/app/build.gradle.kts)
+      - name: The app's files
+        run: python android/collect.py
+      - name: The key
+        env:
+          ANDROID_KEY: ${{ secrets.ANDROID_KEY }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$ANDROID_KEY" ]; then
+            printf %s "$ANDROID_KEY" | base64 -d > "$RUNNER_TEMP/rousangpt.p12"
+            echo "ANDROID_KEY_FILE=$RUNNER_TEMP/rousangpt.p12" >> "$GITHUB_ENV"
+          else
+            echo "::warning::There is no key yet, so this APK is only for a test. Run 'bash android/make_key.sh' once on your computer."
+          fi
+      - name: Build
+        working-directory: android
+        env:
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          version="0.1.${{ github.run_number }}"
+          case "$GITHUB_REF" in refs/tags/v*) version="${GITHUB_REF_NAME#v}" ;; esac
+          ./gradlew --no-daemon --stacktrace assembleRelease "-PappVersion=$version"
+          mkdir -p ../dist
+          cp app/build/outputs/apk/release/app-release.apk ../dist/RouSanGPT.apk
+          ls -lh ../dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RouSanGPT-Android
+          path: dist/RouSanGPT.apk
+          compression-level: 0
+          if-no-files-found: error
+
+  android:
+    name: Check it in a real Android
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Build it for the emulator
+        run: |
+          python android/collect.py
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          cd android && ./gradlew --no-daemon --stacktrace assembleDebug -Pabi=x86_64
+      - name: Let the emulator use the processor directly
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Start Android, install the app, and let it check itself
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          ram-size: 4096M
+          disk-size: 6000M
+          disable-animations: true
+          script: bash android/tests/on_emulator.sh android/app/build/outputs/apk/debug/app-debug.apk android-check
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-check
+          path: android-check
+          if-no-files-found: ignore
+
+  publish:
+    name: Publish on the Releases page
+    needs: [play, build, android]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Only with your own key
+        env:
+          ANDROID_KEY: ${{ secrets.ANDROID_KEY }}
+        run: |
+          if [ -z "$ANDROID_KEY" ]; then
+            echo "::error::The APK is not published, because it is not signed with your key: students could never update it. Run 'bash android/make_key.sh' on your computer, then press 'Re-run all jobs' here."
+            exit 1
+          fi
+      - uses: actions/download-artifact@v4
+        with:
+          name: RouSanGPT-Android
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          # (the Windows workflow publishes on the same page, maybe at the same moment)
+          gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "RouSanGPT $GITHUB_REF_NAME" \
+            --notes "Windows: RouSanGPT-Setup.exe. Android: RouSanGPT.apk." || sleep 5
+          gh release upload "$GITHUB_REF_NAME" RouSanGPT.apk --clobber

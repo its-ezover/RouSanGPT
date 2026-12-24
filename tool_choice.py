@@ -11,6 +11,8 @@ import contextvars
 import json
 import re
 
+from app_paths import PHONE
+
 _CRYPTO = re.compile(
     r"crypto|cipher|encrypt|decrypt|plaintext|caesar|affine|vigen|playfair|\bhill\b|vernam|one[- ]time pad|\bxor\b"
     r"|rail ?fence|transposition|substitution|frequency analysis|letter frequenc|feistel|\b(?:des|aes|rsa|s-?box)\b"
@@ -61,6 +63,8 @@ def asked():
 _ANIMATIONS = {"animate_explainer", "animate_message_exchange", "animate_packet_flow", "animate_sliding_window",
                "animate_dijkstra", "show_animation", "create_video"}
 _VIDEOS = {"create_video", "make_video_from_plan", "change_video_plan", "redo_scene"}
+if PHONE:                                        # no video files on a phone: an animation is the answer to "make a video"
+    _ANIMATIONS = _VIDEOS = _ANIMATIONS - _VIDEOS
 _DRAWINGS = {"draw_explainer", "draw_sequence_diagram", "draw_topology", "draw_packet_header"}
 _NEEDED = [(re.compile(pattern, re.I if flags else 0), tools) for pattern, flags, tools in [
     (r"^\W*(?:please |can you |could you |now |ok |and )*animate\b|(?:اعمل|اعملي|اعمللي|بدي)\w*\s+(?:أنيميشن|انيميشن)"

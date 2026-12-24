@@ -1,8 +1,7 @@
 """The quiz rules that need no AI and no other file of the app: the quiz's state, showing
 a question, checking an answer and keeping the score.
 
-The PC app (quiz.py) and the phone app (android/src/mobile_quiz.py) both use this file,
-so a quiz is checked the same way on both. Only Python's own modules are used here.
+quiz.py uses it. Only Python's own modules are used here.
 """
 import json
 import re

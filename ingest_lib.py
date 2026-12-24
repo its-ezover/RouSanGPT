@@ -72,6 +72,8 @@ def read_ppt(path, progress=None):
         yield from read_pptx(copy, progress)
         return
     catppt = binaries.find_tool("catppt")
+    if catppt is None and binaries.PHONE:
+        raise RuntimeError("A phone can't read old .ppt files. Open it on a computer, save it as .pptx or PDF, and add that one.")
     if catppt is None:
         raise RuntimeError("Old .ppt files need LibreOffice or catdoc. "
                            + str(binaries.ToolMissing("soffice")))

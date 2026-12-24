@@ -92,7 +92,7 @@
 .home .do { text-align:left; font:inherit; color:var(--text); background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:12px 15px; cursor:pointer; line-height:1.4; }
 .home .do b { display:block; } .home .do span { color:var(--muted); font-size:.92rem; }
 .home .do.main { background:var(--accent); color:var(--on-accent, #fff); border-color:transparent; } .home .do.main span { color:inherit; opacity:.88; }
-@media (max-width:560px) { .home .top canvas { width:112px; height:127px; } .home .top { gap:8px; flex-direction:column; align-items:flex-start; } }
+@media (max-width:560px) { .hero.home .top { margin-bottom:14px; } .home .top canvas { width:112px; height:127px; } .home .top { gap:8px; flex-direction:column; align-items:flex-start; } }
 /* practice */
 .pr { position:fixed; inset:0; z-index:58; background:var(--bg); color:var(--text); display:flex; flex-direction:column; }
 .pr-top { display:flex; align-items:center; gap:14px; padding:12px 18px; }

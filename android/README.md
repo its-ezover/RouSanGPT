@@ -1,100 +1,90 @@
 # RouSanGPT for Android 📱
 
-A phone version of RouSanGPT. It runs **on its own** (no PC server needed): the
-phone talks to Gemini directly over the internet and runs the same Python tools as
-the PC app.
+This is **the same app as on the computer**: the same tutor, course guide, lessons, labs, practice and tools. There is no
+second copy to look after. When you change the PC app, the phone app has the change at its next build.
 
-**What it has**
-- Chat with the tutor (English, or Arabic in the Jordanian dialect)
-- All 36 calculator and cryptography tools (subnetting, delays, CRC, checksum,
-  Dijkstra, calculator, number theory, GF(2^n), classical ciphers)
-- Quizzes: the app itself shows the questions, checks the answers (also other words
-  with the same meaning) and keeps the score, the same as the PC app
-- Gemini models that stay up to date: new ones are found and tested once a day, the
-  newest are used first, and a busy or used-up model is skipped for a while
-- Answers in the asked language (a wrong one is translated), and an empty answer is
-  asked again
-- Hint mode for homework
-- The course materials (slides, homework questions, textbooks), packed into the app
-- Your last chat is saved on the phone
+It works on its own, without a computer. You need Android 7 or newer, a 64-bit phone (nearly every phone since 2017),
+and about 400 MB of space.
 
-**What it does not have** (use the PC app for these)
-- Videos, animations and diagrams
-- Adding new materials on the phone (add them in the PC app, then rebuild the APK)
+## Get the APK
 
-## Files
+An APK is the file that installs an app on Android. **GitHub builds it for you after every push**:
+
+1. Open your project on GitHub, then **Actions → Android app**, and the newest run.
+2. At the bottom, under **Artifacts**, download **RouSanGPT-Android** and unzip it.
+3. Copy `RouSanGPT.apk` to your phone and open it there. Android asks if you allow "unknown apps": say yes.
+   If Play Protect warns you, choose **More details → Install anyway**. It says so for every app that isn't in the Play Store.
+
+### Your key: do this once
+
+```bash
+bash android/make_key.sh
+```
+
+Android only installs an update that is signed with the **same key** as the app that is there. This script makes your
+key and gives it to GitHub as a secret. Without it, GitHub uses a new key each time, and you must uninstall the app
+before every update.
+
+**Copy the folder `~/.rousangpt-android-key` to a USB stick.** If you lose it, nobody can update the app any more.
+
+### Publish it
+
+Push a version tag, as for Windows. Then `RouSanGPT.apk` is on the Releases page, next to the Windows setup:
+
+```bash
+git tag v3.2.0 && git push origin v3.2.0
+```
+
+**Was the old app (1.6.7) on the phone?** Uninstall it. The new one is a separate app, and the old chats don't move over.
+
+## What is different on a phone
+
+| | On the phone |
+|---|---|
+| Saved MP4 videos, "a detailed video" | No. Lessons and animations play inside the app. |
+| Local models (Ollama, LM Studio) | No. Gemini, and Groq as a backup. |
+| The natural voice for "Listen" (190 MB) | No. Microsoft's online voice reads the answers. Lessons with a recording have it in the app. |
+| Search in your files | By words, not also by meaning: the search model is too heavy. |
+| Your PowerPoint files | The text is read, but slides are not shown as pictures. **Add the PDF of your slides instead**: then you get the pictures, too. |
+| Old `.ppt` files | No. Save them as PDF or `.pptx` first. |
+| Network drawings | The app draws them itself (`graph_drawing.py`), without Graphviz. |
+
+## How it works
+
+```
+MainActivity.java  →  starts Python and shows the page        (the window, back button, microphone, files, full screen)
+phone/phone_start.py  →  starts server.py on 127.0.0.1        (only this app can open it: every request needs a password)
+server.py, agent.py, web/ ...  →  the app itself, unchanged
+```
 
 | File | What it does |
 |---|---|
-| `src/main.py` | The screens: API key screen and chat screen |
-| `src/mobile_agent.py` | The tutor rules and the tool loop (phone version of `agent.py`) |
-| `src/gemini_rest.py` | Sends requests to Gemini, switches models when one is busy |
-| `src/mobile_quiz.py` | The quiz tools (phone version of `quiz.py`) |
-| `src/materials.py` | Searches the packed course materials (keyword search, works offline) |
-| `build_materials.py` | Packs the PC app's course materials into `src/course_materials.db` |
-| `copy_tools.py` | Copies the tool files from the main project into `src/` |
-| `build_apk.sh` | Copies the tools and builds the APK in one go |
+| `collect.py` | Copies the app's files to where the build takes them from. It finds the needed Python files by itself. |
+| `app/src/main/java/` | `MainActivity`: the window. `Phone`: folders, recordings, and Android's sound converter in the place of FFmpeg. |
+| `phone/` | Small stand-ins for five libraries: `pydantic`, `fastapi`, `google-genai`, `openai`, `ollama`. The real ones need parts written in Rust that nobody offers for Android. |
+| `requirements.txt` | The other packages, with fixed versions. |
+| `../web/phone.js` | What the page does differently on a phone. |
+| `make_key.sh`, `build_apk.sh` | The key; building the APK on your own computer. |
 
-The tool files (`tools.py`, `cipher_tools.py`, ...) and the rules shared with the PC
-app (`gemini_models.py`, `quiz_rules.py`, `reply_check.py`) are **copied** from the main
-project, so if you change one of them on the PC, run `python copy_tools.py` again.
+[Chaquopy](https://chaquo.com/chaquopy/) (free, MIT) puts Python into the app.
 
-## The course materials
+**When you change the PC app:** programs like FFmpeg don't exist on a phone. Ask `app_paths.PHONE` in Python or `PHONE` on
+the page, and leave that part out there. If you add a new package to `requirements.txt` of the PC app, add it here as well.
 
-The PC app searches its materials with a model that is too heavy for a phone. So
-`build_materials.py` packs the same pieces into one SQLite file with a keyword
-index, on the PC, and the APK carries that file. The phone searches it with
-Python's built-in `sqlite3`: no extra packages and no internet needed for the search.
+## Tests
 
 ```bash
-python build_materials.py              # everything except the answer keys (~14 MB)
-python build_materials.py --only-notes # only RouSanGPT's own notes, for an app you give away
-python build_materials.py --no-books   # only slides and homework (much smaller)
+python android/tests/test_standins.py      # do the stand-ins do the same as the real libraries?   (packages of the PC app)
+python android/tests/test_phone.py         # the whole app at phone size, with a pretend phone      (see the top of the file)
+bash android/tests/on_emulator.sh app-debug.apk      # the app checks itself in a real Android
 ```
 
-It finds the installed app's database by itself (`~/.local/share/RouSanGPT/data/course_db`);
-use `--db PATH` for another one. Answer keys (file names with "solution" or "answer")
-are never packed, just like the PC tutor never reads them. After you add materials
-in the PC app, run it again and rebuild the APK.
+GitHub runs all three. The run's **Artifacts** also have pictures of the screen: `phone-screenshots` and `android-check`.
 
-Every question is sent with the best matching excerpts (3 from the slides, 2 from
-the homework, 3 from the books), like on the PC. The materials are in English, so
-for Arabic questions the tutor searches again with English keywords
-(`search_course_materials` tool).
+## Extras
 
-**Sharing the APK:** the default pack includes the full text of the textbooks. That
-is fine on your own phone, but slides and textbooks are copyrighted. If you give the APK to
-others, build it with `bash build_apk.sh --only-notes`: then it holds only RouSanGPT's own notes.
+**Build it on your own computer:** `bash android/build_apk.sh 3.2.0`. It says what is missing. You need Java 17 or 21, Python 3.13 and
+the Android SDK.
 
-## Step 1: try it on your PC first
-
-```bash
-cd android
-python -m venv .venv
-source .venv/bin/activate          # Windows: .venv\Scripts\activate
-pip install "flet[all]==0.28.3" certifi
-python copy_tools.py
-python build_materials.py
-flet run
-```
-
-A phone-shaped window opens. Paste your Gemini key and ask something like
-"how many hosts in 192.168.1.0/26?".
-
-## Step 2: build the APK
-
-```bash
-bash build_apk.sh                  # or: bash build_apk.sh --no-books
-```
-
-The first build takes a long time (10 to 30 minutes): Flet downloads Flutter, Java
-and the Android SDK by itself. Later builds are much faster.
-
-The APK ends up in `android/build/apk/`. Copy it to your phone and open it (allow
-"install unknown apps" when Android asks).
-
-## Tests (no internet needed)
-
-```bash
-python tests/test_mobile.py
-```
+**An app with your own slides inside, only for you:** `python android/build_materials.py`, then `build_apk.sh`. Slides and books belong
+to somebody. Don't give that APK to others, and don't upload it. (Simpler: add your files in the app, under *Materials*.)

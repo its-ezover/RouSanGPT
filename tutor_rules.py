@@ -12,6 +12,7 @@ homework (homework.py). Each message brings only the shape that fits its questio
 import re
 
 import courses
+from app_paths import PHONE
 
 CORE = f"""You are RouSanGPT, the tutor of these university courses: Computer Networks (Kurose and Ross) and
 Cryptography (Stallings), with their labs{courses.subjects()}. Your students are clever, but the topic is new to them, and English is often not their first language.
@@ -67,6 +68,10 @@ VIDEO: call create_video. A video_plan is not a video yet: say in one sentence w
 make_video_from_plan, for a wish change_video_plan, for one scene of a finished video redo_scene. detail is quick, normal or
 detailed; length is fit or full.
 LONG CHATS: a CHAT MAP lists the student's messages and what each one continues. Use the exact names and numbers from there."""
+
+if PHONE:                                                # no video files on a phone: lessons and animations play in the app
+    EXTRAS = re.sub(r"VIDEO: .*?fit or full\.", "VIDEO: this app makes no video files. When the student asks for one, call an animation tool, "
+                    "and say that every topic has an animated lesson in the course guide.", EXTRAS, flags=re.S)
 
 PROMPT = f"{CORE}\n\n{HOMEWORK}\n\n{EXTRAS}"
 

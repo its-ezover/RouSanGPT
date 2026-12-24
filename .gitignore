@@ -53,3 +53,16 @@ groq_models.json
 
 studio/align.so
 studio/__pycache__/
+
+# the Android app: copied by collect.py, or made by the build
+android/app/src/main/python/
+android/app/src/main/assets/voice/
+android/app/build/
+android/build/
+android/.gradle/
+android/.kotlin/
+android/local.properties
+android/course_materials.db
+android/out/
+*.p12
+*.jks

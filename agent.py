@@ -63,6 +63,9 @@ from quiz import QUIZ_TOOLS
 from tools import ALL_TOOLS
 from video_tools import VIDEO_TOOLS
 
+if app_paths.PHONE:                       # a phone makes no video files: lessons and animations play in the app
+    VIDEO_TOOLS = []
+
 # (one request, not one answer: a model that hangs is replaced after this time)
 client = gemini_client.LazyClient(timeout_ms=25000)   # uses the key from Settings or .env
 
@@ -563,6 +566,15 @@ _WHOLE_CHAPTER = re.compile(r"\b(?:teach|explain|cover|study|learn|understand|le
 _WANTS_LESSON = re.compile(r"\b(?:make|create|generate|give|want|need|build|write)\b[^.?!\n]{0,30}\b(?:lesson|animation|animated)\b|(?:اعمل|سوي|بدي)[^.؟!\n]{0,20}(?:درس|أنيميشن)", re.I)
 _POINTS_BACK = re.compile(r"\b(?:this|that|it)\b|هاد|هاي|هذا", re.I)
 _LONG_VIDEO = re.compile(r"\b(?:detailed|long(?:er)?|full|complete|in[- ]depth|whole)\b[^.?!\n]{0,20}\bvideo", re.I)      # "a detailed video about NAT"
+if app_paths.PHONE:                       # only the video maker of the computer makes those: here it is a lesson like any other
+    _LONG_VIDEO = re.compile(r"(?!)")
+
+
+def _no_file(text):
+    """The words about a lesson, on the phone without the offer to save it as an MP4."""
+    for offer, instead in ((" You can also save it as an MP4.", ""), (", or save everything as one MP4", ""), ("، وبتقدر تحفظه MP4", ""), ("، أو تحفظه كله MP4", "")):
+        text = text.replace(offer, instead) if app_paths.PHONE else text
+    return text
 
 
 def wants_video(text):
@@ -657,7 +669,7 @@ def video_request(text):
     """(topic, detail or "") when a message only asks for a video of a topic whose lesson plan is
     written (plan_router.scripted), else None: no AI is needed to understand it."""
     m = _VIDEO_REQUEST.fullmatch(text.strip())
-    if not m:
+    if not m or app_paths.PHONE:
         return None
     topic = re.sub(r"^how (?:does |do |the )?|\bworks?$", "", m.group("topic").strip(), flags=re.I).strip() or m.group("topic")
     import plan_router
@@ -1376,12 +1388,12 @@ class Session:
         """A live lesson (lesson_player.py) for "make a video about ...": it plays at once."""
         lesson = lesson_player.card(topic)
         more = {"english": " For a longer video made from your slides, ask for a **detailed** video.",
-                "arabic": " وإذا بدك فيديو أطول من السلايدات، اطلب **detailed** video."} if lesson["short"] else {}
+                "arabic": " وإذا بدك فيديو أطول من السلايدات، اطلب **detailed** video."} if lesson["short"] and not app_paths.PHONE else {}
         text = {"english": "🎬 Here is the lesson about **{t}** (about {m} min). Press **Play the lesson**: it starts right away and "
                            "stops once to ask you something. You can also save it as an MP4.",
                 "arabic": "🎬 هاي شرح **{t}** (حوالي {m} دقائق). اكبس **Play the lesson**: ببلش عطول وبوقف مرة يسألك سؤال. "
                           "الصوت بالإنجليزي، وبتقدر تحفظه MP4."}
-        said = text.get(language, text["english"]).format(t=lesson["title"], m=lesson["minutes"]) + more.get(language, more.get("english", ""))
+        said = _no_file(text.get(language, text["english"]).format(t=lesson["title"], m=lesson["minutes"])) + more.get(language, more.get("english", ""))
         answer = self._direct(question, said, "RouSanGPT app")
         return {**answer, "lesson": lesson}
 
@@ -1398,7 +1410,7 @@ class Session:
                            "Press **Play the chapter**. You can stop whenever you like: next time it goes on from there. You can also jump to a topic, or save everything as one MP4.",
                 "arabic": "🎬 هاي الشابتر كامل كدرس واحد: **{t}** (حوالي {m} دقيقة). بمر على كل المواضيع ({n}) بالتفصيل، وبسألك سؤال بعد كل موضوع.\n\n"
                           "اكبس **Play the chapter**. بتقدر توقف بأي وقت وبكمل من نفس المكان، أو تنط لموضوع معين، أو تحفظه كله MP4. الصوت بالإنجليزي."}
-        said = text.get(language, text["english"]).format(t=lesson["title"], m=lesson["minutes"], n=len(topics))
+        said = _no_file(text.get(language, text["english"]).format(t=lesson["title"], m=lesson["minutes"], n=len(topics)))
         if lesson["lab"]:
             said = said.replace("the whole chapter", "the whole lab").replace("Play the chapter", "Play the lab").replace("هاي الشابتر كامل", "هاي اللاب كامل")
         said += "\n\n" + "\n".join(f"{i}. {t}" for i, t in enumerate(topics, 1))

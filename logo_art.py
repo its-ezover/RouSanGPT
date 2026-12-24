@@ -1,8 +1,8 @@
 """The RouSanGPT logo: a minimal one-colour mark (a graduation cap on a padlock,
 linked into a small network) for the two courses: Computer Networks and Cryptography.
 
-The mark itself is logo.svg (one colour, "currentColor"). The phone app uses the
-same file (android/art/make_icons.sh). This script makes the PC app's images from it:
+The mark itself is logo.svg (one colour, "currentColor"). This script makes the PC app's images from it (the
+phone app's icon is in android/app/src/main/res):
 
     python logo_art.py
 
