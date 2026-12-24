@@ -312,7 +312,15 @@ their order, and follow its rules for good texts and for what must not go in.
 - Use simple English and short sentences. Explain everything in your own words. Never copy text
   or pictures from the slides or the book.
 - Work out every number with a program, not in your head. If you aren't sure about a fact, tell me.
-- Change only the folder of the new course. Don't change the code of the app.
+- Every topic needs at least one animation, and every important idea should have its own.
+- Icons: first use the ones the app has. If a device or thing in my course has no icon, draw a new
+  one in MORE_ICONS in web/player/engine.js, in the same style. Then run "python tests/test_guide.py".
+- Calculators: if my course has a formula or method to calculate, first look in
+  topic_calculators.py, tools.py, more_tools.py and extra_tools.py. If it isn't there, add it to
+  topic_calculators.py, in the same way as the others, and add a test with an example from the
+  book to tests/test_topic_calculators.py. Then run that test.
+- Apart from new icons, new calculators and their tests, change only the folder of the new course.
+  Never change or delete an icon or calculator that is already there. Tell me what you added.
 - No detail of my slides may get lost: run "python add_course.py compare <course> <slides>", look at
   every slide on its list as a picture, and go on until nothing is open (step 7).
 - You are finished when "python add_course.py check" finds nothing wrong, the pictures are
