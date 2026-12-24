@@ -22,6 +22,7 @@ import settings
 
 DEFAULT_URL = "http://127.0.0.1:1234/v1"
 TIMEOUT = 900                         # a big model on a long prompt can take minutes
+MOST = 8000                           # tokens of an answer (with the thinking): a small model that got lost never stops by itself
 
 
 class _Connection(http.client.HTTPConnection):
@@ -162,8 +163,11 @@ class Message:
 
 
 class _Response:
-    def __init__(self, message):
-        self.message = message
+    def __init__(self, choice):
+        self.message = Message(choice["message"])
+        self.cut = choice.get("finish_reason") == "length"         # it stopped at MOST
+        if (short := local_ai.in_circles(self.message.content)) is not None:
+            self.message.content, self.cut = short, True
 
 
 def openai_messages(messages):
@@ -191,7 +195,7 @@ def chat(model_name, messages, tools):
             specs.append(convert_function_to_tool(f).model_dump(exclude_none=True))
         except Exception:
             pass
-    body = {"model": model_name, "messages": openai_messages(messages), "stream": False}
+    body = {"model": model_name, "messages": openai_messages(messages), "stream": False, "max_tokens": MOST}
     if specs:
         body["tools"] = specs
     request = urllib.request.Request(url() + "/chat/completions", data=json.dumps(body).encode(),
@@ -202,7 +206,7 @@ def chat(model_name, messages, tools):
         try:
             with _open(request, timeout=TIMEOUT) as r:
                 data = json.loads(r.read().decode())
-            return _Response(Message(data["choices"][0]["message"]))
+            return _Response(data["choices"][0])
         except Exception as e:
             last = e
             cancel.check()

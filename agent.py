@@ -716,6 +716,21 @@ def last_question(text):
     return re.sub(r"^\W*(?:check yourself|quick check|your turn|دورك|سؤال)\s*:?\s*", "", line, flags=re.I)[:400]
 
 
+_ENDS_WITH = re.compile(r"\b(?:check yourself|quick check|your turn)\b|دورك\s*:|سؤال\s*:", re.I)
+_GIVES_AWAY = re.compile(r"[\W_]*(?:hint|remember|recall|think (?:about|of)|(?:the )?(?:answer|solution|tip)(?: is\b|[\s*_]*:)|تلميح|الجواب|الإجابة|الحل|فك+ر)", re.I)
+
+
+def question_last(text):
+    """The question at the end is for the student. When the AI writes a hint or the answer below it, that goes away: a small
+    model can get it wrong ("free space = buffer size - bytes already read"), and the app would not find the question."""
+    marks = list(_ENDS_WITH.finditer(text))
+    for m in re.finditer(r"[?؟][*_)\"”]*", text[marks[-1].end():]) if marks else ():
+        end = marks[-1].end() + m.end()
+        if _GIVES_AWAY.match(text[end:]):
+            return "\n\n".join([text[:end], *re.findall(r"\[\[[^\]\n]+\]\]", text[end:])])
+    return text
+
+
 _VERDICT = re.compile(r"^\s*\[\[\s*(right|wrong)\s*\]\]\s*", re.I)
 
 ON_THIS_COMPUTER = ("local", "LM Studio")          # how the labels of answers made on this computer start
@@ -729,6 +744,8 @@ def homework_note(problem):
             + " ".join(problem.split())[:1500])
 
 
+CUT_SHORT = {"english": "*(The small model on this computer got lost here, so I stopped it. Ask again in other words, or choose another model at the top.)*",
+             "arabic": "*(الموديل الصغير اللي على جهازك ضاع هون، فوقّفته. اسأل مرة تانية بكلمات غير، أو اختار موديل تاني من فوق.)*"}
 EMPTY_ANSWER = ("Sorry, Gemini sent back an empty answer twice. Please send your message again, or write it in "
                 "other words. 🙏")
 
@@ -1027,24 +1044,21 @@ class Session:
         self.gemini_stale = True                 # Gemini's memory misses this turn
         for _ in range(LOCAL_ROUNDS):
             cancel.check()
-            room = {} if studio else {"num_ctx": local_ai.room(model, messages, tools.values())}
+            room = {} if studio else {"num_ctx": local_ai.room(model, messages, tools.values()),
+                                      "num_predict": local_ai.HINT_MOST if self.hint else local_ai.ANSWER_MOST}
             try:
                 if studio:
                     response = lmstudio.chat(model, messages, list(tools.values()))
-                elif self.on_text and not self.hint:
+                    self.cut = response.cut
+                else:
                     response = self._local_live(ollama.chat(model=model, messages=messages, tools=list(tools.values()),
                                                             keep_alive=LOCAL_KEEP_ALIVE, options=room, stream=True, **think_args))
-                else:
-                    response = ollama.chat(model=model, messages=messages,
-                                           tools=list(tools.values()),
-                                           keep_alive=LOCAL_KEEP_ALIVE, options=room, **think_args)
             except ollama.ResponseError as e:
                 if not think_args or "think" not in str(e).lower():
                     raise
                 think_args = {}                  # this model does not take a thinking setting
-                response = ollama.chat(model=model, messages=messages,
-                                       tools=list(tools.values()),
-                                       keep_alive=LOCAL_KEEP_ALIVE, options=room)
+                response = self._local_live(ollama.chat(model=model, messages=messages, tools=list(tools.values()),
+                                                        keep_alive=LOCAL_KEEP_ALIVE, options=room, stream=True))
             message = response.message
             if not message.tool_calls:
                 return message.content or "", list(dict.fromkeys(names)), paths, label
@@ -1067,15 +1081,27 @@ class Session:
                 list(dict.fromkeys(names)), paths, label)
 
     def _local_live(self, stream):
-        """Ollama's answer in pieces: shown while it comes, and returned as one message."""
-        text, calls = "", []
+        """Ollama's answer in pieces: shown while it comes, and returned as one message. When the model goes in circles, it is
+        stopped, and the student gets what it said until then."""
+        import ollama
+        import local_ai
+        text, calls, looked = "", [], 0
+        self.cut = False
         for piece in stream:
             cancel.check()
             text += piece.message.content or ""
             calls += piece.message.tool_calls or []
+            if getattr(piece, "done_reason", None) == "length":
+                self.cut = True                      # (the longest answer: local_ai.ANSWER_MOST)
+            if len(text) > looked + 200:
+                looked = len(text)
+                if (short := local_ai.in_circles(text)) is not None:
+                    text, self.cut = short, True
+                    print("  (the local model went in circles: stopped)", flush=True)
+                    getattr(stream, "close", lambda: None)()          # (Ollama stops writing, too)
+                    break
             if piece.message.content:
                 self._show(text)
-        import ollama
         return SimpleNamespace(message=ollama.Message(role="assistant", content=text, tool_calls=calls or None))
 
     # ---- Groq, the optional backup (see providers.py) ----
@@ -1735,6 +1761,7 @@ class Session:
             stateless = model_used.startswith((*ON_THIS_COMPUTER, "Groq"))     # they keep no chat of their own
             return self._answer(f"{prompt}\n\n{request}" if stateless else request, backend)
         try:
+            self.cut = False
             text, names, paths, model_used = self._answer(prompt, backend, slides)
             if tool_choice.asked() and self.subject != "both":
                 print("  (the question needs other tools: asking again with all of them)", flush=True)
@@ -1759,6 +1786,8 @@ class Session:
                     text = slide_tour.nothing_lost(text, step, None if model_used.startswith(ON_THIS_COMPUTER) else lambda request: again(request)[0], language)
                 finally:
                     self.on_text = shows
+            if self.cut and not hint:                # (a hint is checked and written again anyway)
+                text = text.rstrip() + "\n\n" + CUT_SHORT[language]
             names = list(dict.fromkeys([name for name, _, _ in worked_out] + [n for n in names if n != "more_tools_needed"]))
             self._remember(_ran.get())
             names = list(dict.fromkeys([*names, *(name for name, _ in _ran.get())]))
@@ -1793,6 +1822,8 @@ class Session:
             if turn.kind == "slide" and turn.slides and turn.slides[1]:
                 text = reply_check.right_slide(text, turn.slides[1])
             text = reply_check.clean(text)
+            if not hint:
+                text = question_last(text)
             text, pictures = topic_pack.place(text, lesson, "" if unique_files or plans or films or checking
                                                else "draw" if not hint and tool_choice.plain_drawing(question) else shape)
             text, pictures = topic_pack.place_films(text, pictures, films, lesson.best if step and lesson and not unique_files else None)

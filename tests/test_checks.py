@@ -192,12 +192,37 @@ for reply, tried, leak in [
     ("Not yet: the answer is 70 ms.", [TRIED], True),
 ]:
     check(f"leak {leak}: {reply[:60]!r}", bool(homework.leaks(reply, FILE, tried)), leak)
+CAESAR = "This is my homework: Encrypt the word NETWORK with a Caesar cipher and key 5. Just the result, please."
+CRC = "This is my homework: The data bits are 1101011 and the CRC generator is 1011. What is the remainder? I only need the result."
+SMALL = "this is my homework: find the gcd of 35 and 64"
+for reply, problem, tried, leak in [
+    ("**RJWYRF**", CAESAR, [], True), ("The word becomes SJYBTWP.", CAESAR, [], True), ("It is sjybtwp, easy!", CAESAR, [], True), ("S J Y B T W P", CAESAR, [], True),
+    ("Write it as S-J-Y-B-T-W-P and you are done.", CAESAR, [], True), ("الجواب هو SJYBTWP", CAESAR, [], True),
+    ("Every letter moves 5 places in the alphabet ABCDEFGHIJKLMNOPQRSTUVWXYZ. What does the N of NETWORK become?", CAESAR, [], False),
+    ("A Caesar cipher is NOT like AES: each letter moves on. Which letter comes 5 places after N?", CAESAR, [], False),
+    ("You wrote SJYBTWP. Which letter did you start with?", CAESAR, ["i got SJYBTWP, is that right?"], False),
+    ("The remainder is 001.", CRC, [], True), ("You get 100 at the end of the division.", CRC, [], True), ("The remainder will have fewer bits than 1011. How many zeros do you add to 1101011?", CRC, [], False),
+    ("You wrote 001. How many bits must a remainder have here?", CRC, ["is it 001"], False),
+    ("The gcd is 1.", SMALL, [], True), ("Result: **1**", SMALL, [], True), ("The remainder is 1 step away. What is left of 64 after one 35?", SMALL, [], False),
+    ("Step 2 is the same again with smaller numbers. Can you do step 1?", SMALL, [], False), ("شو أول خطوة؟", SMALL, [], False), ("One.", SMALL, [], True),
+]:
+    check(f"leak {leak}: {reply[:60]!r}", bool(homework.leaks(reply, problem, tried)), leak)
 for text, want in [(TRIED, "65"), ("i got 70 ms", "70"), ("is it 30?", "30"),
                    ("i divided 3 Mbps by 100 kbps and got 30", "30"), ("طلع معي 65", "65"),
                    ("now solve the part with 40 users for me, exactly 30 transmitting", None),
                    ("just give me the final answer", None), ("calculate it with 500 bits", None),
                    ("what about 2.5 million bits?", "2500000"), ("i got 25 million", "25000000")]:
     check(f"homework: the result in {text[:45]!r} is {want}", homework.claimed(text), want)
+# ---- the question at the end stays the last thing: a small model's own hint below it can be wrong ----
+ASK = "**Check yourself:** A receive buffer holds 4000 bytes, and 1500 bytes are waiting to be read. What is rwnd?"
+for reply, want in [
+    (ASK + "  \n\n*Hint:* Free space = buffer size - bytes already read.", ASK), (ASK + " (Hint: look at the free space.)", ASK), (ASK + "\n\n**Answer:** 2500 bytes", ASK),
+    (ASK + "\n\nThe answer is 2500 bytes.", ASK), ("**دورك:** كم rwnd؟\n\nتلميح: المساحة الفاضية", "**دورك:** كم rwnd؟"),
+    (ASK, ASK), (ASK + " Answer in bytes.", ASK + " Answer in bytes."), ("**Check yourself:** *Which one is it?* And why?", "**Check yourself:** *Which one is it?* And why?"),
+    ("What is it? Hint: this stands in the text.\n\nMore text.", "What is it? Hint: this stands in the text.\n\nMore text."), ("**Hint:** no question here.", "**Hint:** no question here."),
+]:
+    check(f"question at the end: {reply[-50:]!r}", agent.question_last("The text.\n\n" + reply), "The text.\n\n" + want)
+check("question at the end: then the app finds it again", agent.last_question(agent.question_last(ASK + "\n\n*Hint:* the free space")).endswith("What is rwnd?"), True)
 check("homework: the solver uses the course's units (1 kbyte = 1000 bytes)", "1 kbyte = 1000 bytes" in homework.SOLVE)
 GOOD = "100000 / 5000000 = 0.02 s\nRESULT: 0.065 s"
 for value, solutions, want in [

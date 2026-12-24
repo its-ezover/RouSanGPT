@@ -179,12 +179,12 @@ def run_checks(base, shots, work):
 
             # ---- closing the panel while a file is added (a large one, so it is still on its way) ----
             page.keyboard.press("Escape")
-            dt = drag(page, "#chat", [text_file(f"late-{theme}.txt", "ICMP is used by ping.\n" * 9000)])
+            dt = drag(page, "#chat", [text_file(f"late-{theme}.txt", "ICMP is used by ping.\n" * 2500)])
             fire(page, "#chat", "drop", dt)
             page.wait_for_timeout(100)
             page.keyboard.press("Escape")
             page.wait_for_function("() => document.getElementById('status').textContent.indexOf('Course files added') !== -1",
-                                   timeout=60000)
+                                   timeout=240000)             # (GitHub's computers are slow: reading its meaning takes a while)
             check(f"[{theme}] the panel stays closed while the file is added", page.locator("#modal").is_hidden())
             check(f"[{theme}] the line above the message box says the file was added",
                   "Course files added" in page.locator("#status").inner_text())

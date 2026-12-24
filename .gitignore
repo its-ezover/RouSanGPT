@@ -16,6 +16,10 @@ ppt_originals/
 converted/
 transcripts/
 
+# the evaluation's own app data (its results are kept: evaluation/results)
+evaluation/data/
+evaluation/results/*.tmp
+
 # generated outputs (small examples go in samples/)
 site/out/
 videos/

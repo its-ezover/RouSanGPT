@@ -72,7 +72,9 @@ class Fake(BaseHTTPRequestHandler):
         else:
             result = [m for m in body["messages"] if m["role"] == "tool"][-1]["content"]
             message = {"role": "assistant", "content": f"The sum is {json.loads(result)['sum']}."}
-        self._send(200, {"choices": [{"message": message}]})
+        if "get lost" in body["messages"][-1]["content"]:               # a small model that never stops by itself
+            message = {"role": "assistant", "content": "We add: " + "and then again " * 90}
+        self._send(200, {"choices": [{"message": message, "finish_reason": "length" if "too long" in body["messages"][-1]["content"] else "stop"}]})
 
 
 server = HTTPServer(("127.0.0.1", 0), Fake)
@@ -112,6 +114,11 @@ check("retry: the first request after a model load may fail once", second.conten
 sent = asked[-1]["messages"]
 check("tools: the tool's result carries its call's id", sent[-1] == {"role": "tool", "tool_call_id": "call_1",
                                                                      "content": json.dumps({"sum": 5})})
+
+lost = lmstudio.chat("inkling-2-mini", [{"role": "user", "content": "get lost"}], [])
+check("a model that goes in circles: the piece stays once, and the app knows it", (lost.message.content, lost.cut) == ("We add: and then again ", True))
+check("a limit: every request has one, and an answer that reached it is marked", asked[-1]["max_tokens"] == lmstudio.MOST
+      and lmstudio.chat("m", [{"role": "user", "content": "too long"}], []).cut and not lmstudio.chat("m", [{"role": "user", "content": "hi"}], []).cut)
 
 server.shutdown()
 check("not running: no models, not running", lmstudio.models() == [] and not lmstudio.running())

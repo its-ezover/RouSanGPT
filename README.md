@@ -554,6 +554,7 @@ voice are free services.
 | `video_*.py`, `lesson_plans.py`, `mascot.py`, `notebook.py`, `slide_lines.py`, `teaching_style.py` | the saved videos ([docs/saved-videos.md](docs/saved-videos.md)) |
 | `history_store.py`, `settings.py`, `recipes.py`, `app_paths.py`, `binaries.py` | chats, settings, redrawing in another look, folders, external programs |
 | `install.sh`, `windows/`, `android/` | the installers and the phone app |
+| `evaluation/` | how good the answers are: RouSanGPT against the same Gemini model alone, and the tests of the paper ([evaluation/README.md](evaluation/README.md)) |
 | `tests/`, `docs/`, `art/` | the tests, more documents, the scripts that draw the mascot's pictures and make the capture of the Wireshark lab |
 
 ---
@@ -577,6 +578,7 @@ where needed.
 | `tests/test_marked.py`, `test_stickers.py`, `test_local_ai.py` | questions about marked words, when a sticker comes (never beside something serious), which local model fits a computer |
 | `tests/test_tutor.py` | the right lesson for a question, the rules stay short, pictures at their place, check questions |
 | `tests/test_overhaul.py`, `test_speech.py` | the natural voice, what is said for numbers and abbreviations |
+| `tests/test_evaluation.py` | the comparison with Gemini (`evaluation/`): its questions have the right results, answers are judged correctly, and it goes on where it stopped |
 | `tests/ask_questions.py` | not a test that runs by itself: it asks the real AI 30 questions with your key, and saves the answers for you to judge |
 | `tests/test_backend.py`, `test_course_map.py`, `test_topic_calculators.py` | calculators and crypto tools give the textbook answers; search; settings |
 | `tests/test_video.py` and the other video tests | make real videos with FFmpeg, offline, and check them |

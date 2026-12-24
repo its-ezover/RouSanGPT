@@ -179,6 +179,33 @@ _PLACES = re.compile(r"\b(?:slides?|pages?|chapters?|section|part|step|ch|NES)\W
 _OPERATOR = r"[*/+^×÷·]|\s[-−]\s|\bchoose\b"
 
 
+_SECRET = re.compile(r"cipher|crypt|plain\s?text|شف+ر|تشفير|سيزر", re.I)
+_BITS = r"(?<![\w.])[01]{3,}(?!\w|\.\d)"                       # 1101011 or 001 (also at the end of a sentence)
+_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+# capital letters that are no result: short names, and words that are written large to stress them
+_LARGE = set("""AES DES TDES RSA ECC XOR CRC MAC HMAC SHA ASCII ECB CBC CFB OFB CTR GCM CCM OTP LFSR PRNG PGP TLS SSL IPSEC HEX BIN MOD GCD LCM
+KDC PKI NIST FIPS TCP UDP ICMP ARP DNS DHCP HTTP HTTPS WEP WPA SSH VPN NES AND NOT ONE TWO THE FIRST NEXT EACH KEY ONLY STEP HINT WHY WHAT WHICH HOW
+BEFORE AFTER ALWAYS NEVER ROW COLUMN SAME YOU YOUR MUST ALL EVERY LETTER LETTERS WORD PLAINTEXT CIPHERTEXT CAESAR PLAYFAIR VIGENERE HILL NUMBER TABLE
+ALPHABET SHIFT""".split())
+
+
+def _coded(text, problem, student):
+    """A result in letters or bits, which has no numbers to look at: a coded word ("SJYBTWP"), or a remainder ("001")."""
+    known = set(re.findall(r"[A-Z]+", (problem + " " + student).upper()))
+    if _SECRET.search(problem):
+        spelled = [re.sub(r"[^A-Z]", "", m) for m in re.findall(r"\b[A-Z](?:[ ,|–-]{1,3}[A-Z]\b){3,}", text)]
+        for word in re.findall(r"\b[A-Z]{3,}\b", text) + spelled:
+            if word not in known | _LARGE and word not in _ALPHABET and word not in re.sub(r"[^A-Z]", "", (problem + student).upper()):
+                return word
+        moved = {"".join(_ALPHABET[(_ALPHABET.index(c) + k) % 26] for c in word) for word in known if len(word) > 3 for k in range(1, 26)}
+        if found := next((w for w in re.findall(r"[A-Za-z]{4,}", text) if w.upper() in moved - known), ""):
+            return found                             # (a Caesar cipher's result in small letters)
+    if any(len(b) > 3 and b.strip("0") != "1" for b in re.findall(_BITS, problem)):     # (1000 and 10000 are numbers, no bits)
+        given = set(re.findall(_BITS, problem + " " + student))
+        return next((b for b in re.findall(_BITS, text) if b not in given), "")
+    return ""
+
+
 def leaks(reply, problem, attempts):
     """Why this answer gives too much away, or "". Numbers must come from the problem or
     the student (units may change: 5 Mbps = 5,000,000 bps), and calculations and
@@ -196,6 +223,13 @@ def leaks(reply, problem, attempts):
     for m in re.finditer(rf"\d[\d,.]*\)?\s*(?:{_OPERATOR})\s*\(?\d[\d,.]*", text):
         if not _numbers(m.group(0)) <= theirs:
             return "it writes out a calculation: " + m.group(0)
+    if coded := _coded(text, problem, student):
+        return "it has a result in letters or bits: " + coded
+    if m := re.search(r"(?i)\b(?:answer|result|remainder|inverse|total|sum|gcd|value)\b[^.?!\n]{0,40}?(?:\bis\b|=|:)[\s*]*([0-3])[\s*]*(?=[.!\n]|$)", text):
+        if float(m.group(1)) not in theirs:
+            return "it says the result: " + m.group(1)           # (small numbers are allowed elsewhere: "step 2")
+    if len(re.findall(r"\w+", text)) < 4 and not re.search(r"[?؟]", text):
+        return "it is only a result: " + text.strip()[:60]
     squeezed = re.sub(r"\s|\*\*|`", "", student.lower())
     for m in re.finditer(r"[A-Za-z)]+ / [A-Za-z(]+", text):       # "File Size / Bandwidth"
         if re.sub(r"\s", "", m.group(0).lower()) not in squeezed:

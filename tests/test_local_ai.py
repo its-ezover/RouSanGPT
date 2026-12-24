@@ -16,9 +16,9 @@ import settings  # noqa: E402
 failed = 0
 
 
-def check(name, ok):
+def check(name, ok, detail=""):
     global failed
-    print(("PASS  " if ok else "FAIL  ") + name, flush=True)
+    print(("PASS  " if ok else "FAIL  ") + name + ("" if ok or detail == "" else f"   {detail}"), flush=True)
     failed += not ok
 
 
@@ -104,6 +104,42 @@ tutor.subject = "networks"
 tutor._ask_local("And with 8 subnets?")
 check("ollama: the number never gets smaller, so the model isn't loaded again", asked[-1][1] == big)
 check("ollama: Arabic needs more room", L.room("other", [{"role": "user", "content": "شبكة " * 4000}]) > L.room("third", [{"role": "user", "content": "abcd " * 4000}]))
+
+# ---- a small model that never stops: "+ 0 + 0 + 0 ..." for 20 minutes ----
+circle = [("Let us add: " + "0 + " * 200, "Let us add: 0 + "), ("The way.\n" + "1CECE + 1 = " * 40, "The way.\n1CECE + 1 = "), ("Divide.\n" + "Step: bring down the next bit and compare again.\n" * 9, "Divide.\nStep: bring down the next bit and compare again.\n"),
+          ("The end." + "\n" * 700, "The end.\n")]
+check("circles: found, and the piece stays only once", [L.in_circles(text) for text, _ in circle] == [short for _, short in circle], [L.in_circles(text) for text, _ in circle])
+normal = ["TCP opens a connection with three messages. " * 3, "| a | b |\n|---|---|\n" + "| 1 | 0 |\n" * 5, "11110000" * 8, "0" * 64 + " is the start.", "|" + "-" * 300, "SHA-512 fills up: " + "00 " * 111, "10.0.0.1, 10.0.0.2, 10.0.0.3, " * 4, "ab" * 100 + "c", ""]
+check("circles: normal text, tables, bits and lines are none", not any(L.in_circles(text) for text in normal), [text[:20] for text in normal if L.in_circles(text)])
+
+told, written, closed = [], [0], [0]
+
+
+def lost(model=None, messages=None, tools=(), options=None, stream=False, **rest):
+    told.append(options or {})
+
+    def endless():
+        try:
+            yield type("R", (), {"message": ollama.Message(role="assistant", content="The remainder is 011. Look: ")})()
+            while written[0] < 100000:
+                written[0] += 1
+                yield type("R", (), {"message": ollama.Message(role="assistant", content="0 + ")})()
+        finally:
+            closed[0] += 1
+    return endless()
+
+
+ollama.chat = lost
+tutor.hint = False
+text = tutor._ask_local("What is the CRC?")[0]
+check("lost model: it is stopped after a few lines, and the student gets the start", text == "The remainder is 011. Look: 0 + " and written[0] < 400 and closed[0] == 1 and tutor.cut, (text[-60:], written, closed))
+tutor.hint = True
+tutor._ask_local("This is my homework")
+check("lost model: there is a limit for every answer, and a lower one for a hint", [t["num_predict"] for t in told] == [L.ANSWER_MOST, L.HINT_MOST], told)
+agent.Session._start_ollama = lambda self: True
+written[0] = 0
+answer = agent.Session().ask("What does a router do inside?", language="english", backend="local")["reply"]
+check("lost model: the answer says that it was stopped, and what to do", answer.startswith("The remainder is 011.") and "got lost here" in answer, answer[-200:])
 
 print(f"\n{failed} failed" if failed else "\nall passed")
 sys.exit(1 if failed else 0)
