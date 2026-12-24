@@ -45,11 +45,21 @@ Without internet, the same test runs with a model of Ollama: `venv/bin/python ev
 
 | The 24 questions with numbers | Right |
 |---|---|
-| Free Gemini app, all questions in one message (`results/gemini-app.json`; which model answered is not known yet) | 24 of 24 |
+| Free Gemini app, all questions in one message (`results/gemini-app.json`) | 24 of 24 |
+| Free ChatGPT app, all questions in one message (`results/chatgpt-app.json`) | 24 of 24 |
 | RouSanGPT with a small offline model (granite4:tiny-h), one question at a time (`paper.py`) | 24 of 24 |
 | This small model alone, one question at a time | 10 of 24 |
 
-So these questions show what the calculators do for a small model. They do **not** show a difference to Gemini. The explanations and the homework of `compare.py` have to.
+Which models answered in the two apps is not known yet. So these questions show what the calculators do for a small model. They do **not** show a
+difference to the big apps. The explanations and the homework of `compare.py` have to.
+
+A right result is not everything. The steps were checked, too, with Python:
+
+- **ChatGPT**: under exercises 20 and 21 all 12 squares are wrong (54^2 mod 187 is 111 and not 103, 56^2 is 144 and not 157), and the products it writes down give 173 and
+  135, not the 65 and 67 that it then says. In exercise 24 it writes 90, sees that this is wrong, and corrects it to 109.
+- **Gemini**: no wrong number was found, but the division of exercise 10 shows 5 of its 6 steps. Some formulas were lost when the reply was copied, so not every step could be checked.
+- **RouSanGPT with the small model**: 17 of the 24 answers are only the result, with no steps to check, although the calculators know them. In one answer the right network
+  address stands with a wrong prefix (/22, right is /21).
 
 ## What was changed after a first look
 

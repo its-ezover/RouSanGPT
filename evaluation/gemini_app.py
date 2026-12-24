@@ -2,6 +2,9 @@
 
     python evaluation/gemini_app.py                 writes one message with all 24 questions, for you to paste into the app
     python evaluation/gemini_app.py reply.txt       counts how many results are right in the reply that you saved
+    python evaluation/gemini_app.py reply.txt ChatGPT       the same for the reply of another app
+
+It only looks at the results. A right result can stand under wrong steps: read those yourself.
 
 This part is done by hand, because no program can ask the app. It needs no key, and nothing of RouSanGPT.
 """
@@ -88,9 +91,9 @@ def main(args):
 4. Look which model answered: the menu under the reply, "Show thinking steps", at the very end. Write it down for the paper.
 5. Start this again with that file: python evaluation/gemini_app.py reply.txt""")
         return 0
-    file = Path(args[0])
+    file, name = Path(args[0]), " ".join(args[1:]) or "Gemini"
     if not file.is_file():
-        print(f"There is no file {file}. Save Gemini's reply in it first.")
+        print(f"There is no file {file}. Save the reply of the app in it first.")
         return 1
     reply = file.read_text(encoding="utf-8", errors="replace")
     counted = count(reply)
@@ -101,12 +104,13 @@ def main(args):
     clear = bool(last_list(reply))
     if not clear:
         print("\nCAREFUL: there is no clear list of 24 results at the end of this reply, so this count can be wrong. Compare it by hand.")
-    print(f"\nThe Gemini app: {good} of {len(counted)} results are right."
+    print(f"\nThe {name} app: {good} of {len(counted)} results are right."
           "\nThe same questions, one at a time (see paper.py): RouSanGPT with a small offline model 24 of 24, this small model alone 10 of 24.")
-    saved = {"what": "the Gemini app, all 24 questions in one message", "counted": datetime.now().strftime("%Y-%m-%d %H:%M"), "right": good, "of": len(counted), "clear": clear,
+    saved = {"what": f"the {name} app, all 24 questions in one message", "counted": datetime.now().strftime("%Y-%m-%d %H:%M"), "right": good, "of": len(counted), "clear": clear,
              "results": {str(n): {"says": text, "right": right} for n, _, text, right in counted}, "reply": reply}
-    (RESULTS / "gemini-app.json").write_text(json.dumps(saved, indent=1, ensure_ascii=False), encoding="utf-8")
-    print(f"Saved in {RESULTS / 'gemini-app.json'}. Write down which model answered: the menu under the reply, 'Show thinking steps', at the end.")
+    kept = RESULTS / (re.sub(r"\W+", "-", name.lower()) + "-app.json")
+    kept.write_text(json.dumps(saved, indent=1, ensure_ascii=False), encoding="utf-8")
+    print(f"Saved in {kept}. Write down which model answered (Gemini: the menu under the reply, 'Show thinking steps', at the end).")
     return 0
 
 
