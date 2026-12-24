@@ -9,6 +9,7 @@ import time
 from pathlib import Path
 
 import app_paths
+import calc_steps
 
 os.chdir(app_paths.DATA_DIR)   # always work from the data folder (the repo folder in dev mode)
 
@@ -308,6 +309,10 @@ _NETWORK_NAMES |= {"animate_packet_flow", "animate_sliding_window", "animate_dij
 SUBJECT_CONFIGS = {"networks": None, "crypto": None}       # the settings with fewer tools
 _SUBJECT_NOTE = ("\n\nTOOLS NOW: only the tools of this question's subject were sent. If it needs another tool named "
                  "above that you do not have, call more_tools_needed. Never call a tool that was not sent.")
+
+
+def _few_note(names):
+    return tool_choice.FEW_NOTE.format(tools=", ".join(sorted(names)) if names else "none for this question")
 
 
 def _described(func, text):
@@ -686,6 +691,12 @@ HINT_OFF_NOTE = ("Hint mode is OFF (decided by the app). An exam date, studying,
                  "from a textbook's end-of-chapter problems, give a hint and not the solution.")
 
 
+# the student has chosen "Homework: full answers" next to the message box
+FULL_ANSWERS_NOTE = ("Hint mode is OFF: the student has chosen full answers, also for homework and for exercises from a textbook. Answer directly, say "
+                     "the result, and show and explain every step, so that the student can solve the next one alone. Do not mention hint mode, and do "
+                     "not refuse because it is homework. Hints that you gave earlier in this chat do not count any more.")
+
+
 # a request to teach something (a video ends with its own "Pause and think" instead)
 _TEACHES = re.compile(r"\b(?:explain|teach me|describe|what(?:'s| is| are)|how (?:do|does|is|are)|difference between"
                       r"|compare)\b|اشرح|شو يعني|ما هو|ما هي|كيف|الفرق", re.I)
@@ -728,6 +739,21 @@ def last_question(text):
     return re.sub(r"^\W*(?:check yourself|quick check|your turn|دورك|سؤال)\s*:?\s*", "", line, flags=re.I)[:400]
 
 
+_ENDS_WITH = re.compile(r"\b(?:check yourself|quick check|your turn)\b|دورك\s*:|سؤال\s*:", re.I)
+_GIVES_AWAY = re.compile(r"[\W_]*(?:hint|remember|recall|think (?:about|of)|(?:the )?(?:answer|solution|tip)(?: is\b|[\s*_]*:)|تلميح|الجواب|الإجابة|الحل|فك+ر)", re.I)
+
+
+def question_last(text):
+    """The question at the end is for the student. When the AI writes a hint or the answer below it, that goes away: a small
+    model can get it wrong ("free space = buffer size - bytes already read"), and the app would not find the question."""
+    marks = list(_ENDS_WITH.finditer(text))
+    for m in re.finditer(r"[?؟][*_)\"”]*", text[marks[-1].end():]) if marks else ():
+        end = marks[-1].end() + m.end()
+        if _GIVES_AWAY.match(text[end:]):
+            return "\n\n".join([text[:end], *re.findall(r"\[\[[^\]\n]+\]\]", text[end:])])
+    return text
+
+
 _VERDICT = re.compile(r"^\s*\[\[\s*(right|wrong)\s*\]\]\s*", re.I)
 
 ON_THIS_COMPUTER = ("local", "LM Studio")          # how the labels of answers made on this computer start
@@ -741,6 +767,19 @@ def homework_note(problem):
             + " ".join(problem.split())[:1500])
 
 
+OTHER_WAYS = "Until then you can choose another AI at the top of the window: Groq (free key), or a model on this computer."
+
+
+def _rest(seconds):
+    """Wait, but not longer than until the student presses Stop."""
+    end = time.monotonic() + seconds
+    while (left := end - time.monotonic()) > 0:
+        cancel.check()
+        time.sleep(min(left, .25))
+
+
+CUT_SHORT = {"english": "*(The small model on this computer got lost here, so I stopped it. Ask again in other words, or choose another model at the top.)*",
+             "arabic": "*(الموديل الصغير اللي على جهازك ضاع هون، فوقّفته. اسأل مرة تانية بكلمات غير، أو اختار موديل تاني من فوق.)*"}
 EMPTY_ANSWER = ("Sorry, Gemini sent back an empty answer twice. Please send your message again, or write it in "
                 "other words. 🙏")
 
@@ -776,6 +815,9 @@ class Session:
         self.quiz = quiz.restore_state(state.get("quiz"))   # this chat's quiz (see quiz.py)
         self.subject = "both"                 # whose tools are sent (see tool_choice.py)
         self.hint = False                     # hint mode (see homework.py), for this answer
+        self.language = "english"             # of this answer
+        self.hints = True                     # homework gets hints (the student can switch that off next to the message box)
+        self.few = None                       # the only tools for a small model now (tool_choice.few), or None
         self.lock = threading.Lock()
         self.work = recipes.Work()            # the answer being made (recipes.working)
         self.on_status = None                 # tells the page "Gemini is busy, retrying..."
@@ -892,38 +934,34 @@ class Session:
         return reply
 
     def _send(self, prompt):
-        """Send with the best model that works now (see gemini_models.py): a model that
-        failed is skipped for a while, and used again after that. If every model is busy,
-        wait 2, 4, 8 s and go around again. If every model is gone, look for new ones."""
-        failures = []
-
+        """Send with the best model that works now (see gemini_models.ask). If every model is gone, look for new ones."""
         def call(model):
             if model != self.model:                        # switch, keeping the chat so far
-                if failures:
-                    self._status(f"Gemini is busy, trying another model ({model})...")
                 self.chat = make_chat(model, self.chat.get_history())
                 self.model = model
                 graph_check.new_model()
             try:
                 config = HINT_CONFIG if self.hint else SUBJECT_CONFIGS.get(self.subject)
-                if self.on_text and not self.hint and hasattr(self.chat, "send_message_stream"):
-                    reply = self._send_live(prompt, config)
-                else:
-                    reply = self.chat.send_message(prompt, config=config) if config else self.chat.send_message(prompt)
-            except Exception as e:
+                try:
+                    return self._send_once(prompt, config)
+                except KeyError as e:
+                    # The AI called a tool that was not sent this time (one from earlier in the chat, for example). This is
+                    # nothing that Google or another model could help with: the same question again, with every tool.
+                    if not config or e.args[:1] and e.args[0] not in TOOL_MAP:
+                        raise
+                    if self.hint:                          # (the calculators are off: they would give the result away)
+                        print(f"  (hint mode: the AI called {e.args[0]}: the student gets a safe hint)", flush=True)
+                        return SimpleNamespace(text=homework.SAFE_HINT[self.language], automatic_function_calling_history=self.chat.get_history())
+                    print(f"  (the AI called {e.args[0]}, which was not sent: asking again with all tools)", flush=True)
+                    self._show("")
+                    self.subject = "both"
+                    return self._send_once(prompt, None)
+            except Exception:
                 self._show("")                         # half an answer of a model that failed
-                failures.append(e)
-                gemini_models.failed(model, e)
                 raise
-            gemini_models.worked(model)
-            return reply
 
         def ask_all():
-            return gemini_client.across_models(gemini_models.order(), call, what="chat", on_retry=busy)[0]
-
-        def busy(round_no, wait):
-            self._status(f"Gemini is busy, retrying ({round_no} of "
-                         f"{len(gemini_client.BUSY_WAITS)})...")
+            return gemini_models.ask(call, say=self._status, stop=lambda e: gemini_client.is_bad_key(e) or gemini_client.is_offline(e), sleep=_rest)[0]
         try:
             try:
                 reply = ask_all()
@@ -941,10 +979,20 @@ class Session:
                                    "Open Settings and check your key.") from e
             if gemini_client.is_offline(e):
                 raise RuntimeError(gemini_client.OFFLINE) from e
+            if getattr(e, "code", None) == 429 and (limit := gemini_models.trouble()):
+                raise RuntimeError(f"{limit} {OTHER_WAYS}") from e
+            if not gemini_client.is_busy(e) and getattr(e, "code", None) is None:
+                raise RuntimeError(f"The app could not use Gemini's answer ({type(e).__name__}: {str(e)[:80]}). Please send the message again.") from e
             raise RuntimeError("Gemini is busy or not answering right now. "
                                "Please try again in a minute.") from e
         self._status("")
         return reply
+
+    def _send_once(self, prompt, config):
+        """One message to the model of this chat: shown while it is written, when the page wants that."""
+        if self.on_text and not self.hint and hasattr(self.chat, "send_message_stream"):
+            return self._send_live(prompt, config)
+        return self.chat.send_message(prompt, config=config) if config else self.chat.send_message(prompt)
 
     def _with_pictures(self, prompt, slides):
         """The message for Gemini: the prompt, then a picture of each requested slide
@@ -1010,6 +1058,14 @@ class Session:
             print("  (could not shorten the chat memory:", str(e)[:100], ")")
 
     # ---- Local model (Ollama) ----
+    def _tools_now(self):
+        """{name: tool} for a model that gets fewer tools than Gemini."""
+        if self.few is not None:
+            return {**{name: TOOL_MAP[name] for name in sorted(self.few) if name in TOOL_MAP}, "more_tools_needed": tool_choice.more_tools_needed}
+        if self.subject in ("networks", "crypto"):
+            return {f.__name__: f for f in subject_tools(self.subject, list(TOOL_MAP.values()))}
+        return TOOL_MAP
+
     def _ask_local(self, prompt, studio=False):
         """The local model's answer, with the tutor's tools: Ollama's, or LM Studio's (studio)."""
         import ollama
@@ -1030,33 +1086,30 @@ class Session:
         messages.append({"role": "user", "content": prompt})
         if self.hint:
             tools = {f.__name__: f for f in HINT_TOOLS}
-        elif self.subject in ("networks", "crypto"):           # fewer tools: half the reading for a small computer
-            tools = {f.__name__: f for f in subject_tools(self.subject, list(TOOL_MAP.values()))}
         else:
-            tools = TOOL_MAP
+            tools = self._tools_now()                           # fewer tools: less to read for a small computer
+            if self.few is not None:
+                messages.insert(1, {"role": "system", "content": _few_note(self.few)})
         names, paths = [], []
         label = f"LM Studio: {model}" if studio else f"local: {model}"
         self.gemini_stale = True                 # Gemini's memory misses this turn
         for _ in range(LOCAL_ROUNDS):
             cancel.check()
-            room = {} if studio else {"num_ctx": local_ai.room(model, messages, tools.values())}
+            room = {} if studio else {"num_ctx": local_ai.room(model, messages, tools.values()),
+                                      "num_predict": local_ai.HINT_MOST if self.hint else local_ai.ANSWER_MOST}
             try:
                 if studio:
                     response = lmstudio.chat(model, messages, list(tools.values()))
-                elif self.on_text and not self.hint:
+                    self.cut = response.cut
+                else:
                     response = self._local_live(ollama.chat(model=model, messages=messages, tools=list(tools.values()),
                                                             keep_alive=LOCAL_KEEP_ALIVE, options=room, stream=True, **think_args))
-                else:
-                    response = ollama.chat(model=model, messages=messages,
-                                           tools=list(tools.values()),
-                                           keep_alive=LOCAL_KEEP_ALIVE, options=room, **think_args)
             except ollama.ResponseError as e:
                 if not think_args or "think" not in str(e).lower():
                     raise
                 think_args = {}                  # this model does not take a thinking setting
-                response = ollama.chat(model=model, messages=messages,
-                                       tools=list(tools.values()),
-                                       keep_alive=LOCAL_KEEP_ALIVE, options=room)
+                response = self._local_live(ollama.chat(model=model, messages=messages, tools=list(tools.values()),
+                                                        keep_alive=LOCAL_KEEP_ALIVE, options=room, stream=True))
             message = response.message
             if not message.tool_calls:
                 return message.content or "", list(dict.fromkeys(names)), paths, label
@@ -1079,15 +1132,27 @@ class Session:
                 list(dict.fromkeys(names)), paths, label)
 
     def _local_live(self, stream):
-        """Ollama's answer in pieces: shown while it comes, and returned as one message."""
-        text, calls = "", []
+        """Ollama's answer in pieces: shown while it comes, and returned as one message. When the model goes in circles, it is
+        stopped, and the student gets what it said until then."""
+        import ollama
+        import local_ai
+        text, calls, looked = "", [], 0
+        self.cut = False
         for piece in stream:
             cancel.check()
             text += piece.message.content or ""
             calls += piece.message.tool_calls or []
+            if getattr(piece, "done_reason", None) == "length":
+                self.cut = True                      # (the longest answer: local_ai.ANSWER_MOST)
+            if len(text) > looked + 200:
+                looked = len(text)
+                if (short := local_ai.in_circles(text)) is not None:
+                    text, self.cut = short, True
+                    print("  (the local model went in circles: stopped)", flush=True)
+                    getattr(stream, "close", lambda: None)()          # (Ollama stops writing, too)
+                    break
             if piece.message.content:
                 self._show(text)
-        import ollama
         return SimpleNamespace(message=ollama.Message(role="assistant", content=text, tool_calls=calls or None))
 
     # ---- Groq, the optional backup (see providers.py) ----
@@ -1101,10 +1166,10 @@ class Session:
         messages.append({"role": "user", "content": prompt})
         if self.hint:
             tools = {f.__name__: f for f in HINT_TOOLS}
-        elif self.subject in ("networks", "crypto"):           # fewer tools: a smaller request
-            tools = {f.__name__: f for f in subject_tools(self.subject, list(TOOL_MAP.values()))}
         else:
-            tools = TOOL_MAP
+            tools = self._tools_now()                           # fewer tools: a smaller request
+            if self.few is not None:
+                messages.insert(1, {"role": "system", "content": _few_note(self.few)})
         specs = []
         for f in tools.values():
             try:
@@ -1121,7 +1186,7 @@ class Session:
         client, last = providers._client(), None
         for m in models:
             name = m["id"]
-            self._status(f"Gemini is busy: asking Groq ({name})...")
+            self._status(f"Asking Groq ({name})...")
             names, paths, talk = [], [], list(messages)
             try:
                 for _ in range(6):                   # at most 6 rounds of tool use
@@ -1215,7 +1280,8 @@ class Session:
         """One short request without tools or history, on at most two models and without
         waiting. None when it fails."""
         cancel.check()
-        for model in gemini_models.order(light=True)[:2]:
+        models = gemini_models.ready(light=True)               # (small jobs leave the strong models alone: they have 20 requests a day)
+        for model in ([m for m in models if "lite" in m] or models)[:2]:
             try:
                 return (client.models.generate_content(model=model, contents=instruction).text or "").strip() or None
             except Exception as e:
@@ -1416,13 +1482,20 @@ class Session:
         said += "\n\n" + "\n".join(f"{i}. {t}" for i, t in enumerate(topics, 1))
         return {**self._direct(question, said, "RouSanGPT app"), "lesson": lesson}
 
+    def _homework(self, earlier, text):
+        """homework.status, when the student wants hints for homework."""
+        return homework.status(earlier, text) if self.hints else (False, "", [])
+
+    def _off_note(self):
+        return HINT_OFF_NOTE if self.hints else FULL_ANSWERS_NOTE
+
     def _about_marked(self, mark, question, language, backend, level):
         """The answer about words that the student has marked in an earlier answer, or in the course guide (marked.py). It stays
         with these words. A homework problem still gets only a hint, and an open check question stays open."""
         earlier, private = self._asked(), backend in ("local", "lmstudio", "groq")
         at, around = marked.place(mark, self.transcript)
         before = next((m["text"] for m in reversed(self.transcript[:at or 0]) if m["role"] == "user"), "") if at is not None else ""
-        hint, problem, _ = homework.status(earlier, marked.meaning(mark))
+        hint, problem, _ = self._homework(earlier, marked.meaning(mark))
         most = 1 if private else 2
         lesson = topic_pack.for_question(mark.source or mark.words, (), False, most) or topic_pack.for_question(before or marked.meaning(mark), earlier[-1:], False, most)
         found = [] if lesson else find_material(f"{mark.words} {mark.wish if mark.kind == 'question' else ''}")[:3]
@@ -1561,11 +1634,12 @@ class Session:
             return None
         return self.check
 
-    def ask(self, question, language="auto", backend="auto", on_status=None, level="normal", on_text=None):
+    def ask(self, question, language="auto", backend="auto", on_status=None, level="normal", on_text=None, hints=True):
         """The answer to a message (see _ask), as one piece of work: when another chat's video or a
         redraw ends meanwhile, its files are not taken for this answer's.
-        level: "new", "normal" or "exam" (tutor_rules.LEVELS). on_text(text): the answer so far, again and again."""
-        self.on_text = on_text
+        level: "new", "normal" or "exam" (tutor_rules.LEVELS). on_text(text): the answer so far, again and again.
+        hints: homework gets hints, not solutions."""
+        self.on_text, self.hints = on_text, hints
         try:
             with recipes.working() as self.work:
                 return self._ask(question, language, backend, on_status, level)
@@ -1583,6 +1657,7 @@ class Session:
         earlier = self._asked()
         if language not in LANGUAGE_NAMES:
             language = reply_check.language_of(question, earlier)
+        self.language = language
         if re.fullmatch(r"\s*/plans?\s*", question, re.I):     # which topics have a reviewed lesson plan
             import lesson_plans
             return self._direct(question, lesson_plans.plans_text())
@@ -1595,7 +1670,7 @@ class Session:
         if direct:
             return self._direct(question, direct)
         turns = followups.link(earlier, question, self._hints(), last_slide)
-        hint, problem, attempts = homework.status(earlier, question)
+        hint, problem, attempts = self._homework(earlier, question)
         if not hint and (kept := past_exams.from_message(question)) and kept[0] != question:
             return self._exam_question(question, kept, language, backend, on_status, level)
         if not hint and past_exams.asks_what(question) and (direct := self._exam_topics(question, language)):
@@ -1674,11 +1749,11 @@ class Session:
             seen = "The slides before it were: " + "; ".join(f"{s['n']} {s['title']}" for s in step["before"]) + ". Do not explain them again." if step["before"] else ""
             asked_there = slide_tour.SAYS_EXAM.format(questions="\n".join(f"   - {i['where']}: {i['text'][:500]}" for i in exam["items"][:3])) if exam and exam["here"] else ""
             note = slide_tour.NOTE.format(place=f"{place} {step['n']} of {self.tour['title']}", title=step["title"], where=f"{place} {step['n']}", example="from this slide, or slide 11", exam=asked_there, before=seen) + " " + \
-                HINT_OFF_NOTE + " " + tutor_rules.LEVELS.get(level, "") + " " + note
+                self._off_note() + " " + tutor_rules.LEVELS.get(level, "") + " " + note
         elif hint:
             note = homework_note(problem) + " " + note
         elif not waiting:
-            note = HINT_OFF_NOTE + " " + note
+            note = self._off_note() + " " + note
             if (_TEACHES.search(question) or shape in tutor_rules.TEACHING) and not wants_video(question) and not checking:
                 note = QUICK_CHECK_NOTE + " " + note            # (an open quiz: its answers come first)
             if tutor_rules.LEVELS.get(level):
@@ -1729,7 +1804,7 @@ class Session:
         chat_map = followups.chat_map(earlier, question, turns)
         chat_map = "\n\n" + chat_map if chat_map else ""
         prompt = (f"Course material excerpts:\n{context}{chat_map}{self._chat_facts(turn.linked)}\n\n"
-                  f"Student message: {question}\n\n({note})")
+                  f"Student message: {question}\n\n({note}{' ' + tool_choice.STEPS_NOTE if worked_out else ''})")
 
         graph_check.expect([(self.tour["file"], step["n"])] if step else self._slides_to_check(turn, turns, earlier, question, slides))
         last_answer = next((m["text"] for m in reversed(self.transcript) if m["role"] == "model"), "")
@@ -1741,22 +1816,28 @@ class Session:
         tool_choice.start()
         self.subject = tool_choice.subject([step["title"] + " " + step["text"][:300] if step else question, *linked, *(t for t, _ in self._linked_tools(turn.linked))])
         must = set() if hint or step else tool_choice.needed(question, " ".join(linked))
+        shows_itself = bool(must & tool_choice.MAKES_PICTURES)
+        if must & {name for name, _, _ in worked_out} and not shows_itself:
+            must = set()                         # the calculator has already run
+        self.few = None if hint or step or waiting else tool_choice.few(question, shape, worked_out, must)
 
         def again(request):
             # Gemini's chat still has the question; the local model only sees what is sent now
             stateless = model_used.startswith((*ON_THIS_COMPUTER, "Groq"))     # they keep no chat of their own
             return self._answer(f"{prompt}\n\n{request}" if stateless else request, backend)
+        worked_steps = ""
         try:
+            self.cut = False
             text, names, paths, model_used = self._answer(prompt, backend, slides)
             if tool_choice.asked() and self.subject != "both":
                 print("  (the question needs other tools: asking again with all of them)", flush=True)
-                self.subject = "both"
+                self.subject, self.few = "both", None
                 text, more, more_paths, model_used = again(
                     "(The app: all tools are available now. Answer the student's last message completely, "
                     "and do not mention this note.)")
                 names, paths = names + more, paths + more_paths
             if not must and not hint and not _ran.get() and reply_check.fake_call(text):
-                must = {"draw_sequence_diagram", "draw_topology", "draw_explainer", "animate_explainer"}
+                must, self.few = {"draw_sequence_diagram", "draw_topology", "draw_explainer", "animate_explainer"}, None
             if must and not must & {name for name, _ in _ran.get()} and not must & set(names) \
                     and (reply_check.false_claim(text) or not tool_choice.declined(text)):
                 print("  (no tool was called: asking once more)", flush=True)
@@ -1771,9 +1852,16 @@ class Session:
                     text = slide_tour.nothing_lost(text, step, None if model_used.startswith(ON_THIS_COMPUTER) else lambda request: again(request)[0], language)
                 finally:
                     self.on_text = shows
+            if self.cut and not hint:                # (a hint is checked and written again anyway)
+                text = text.rstrip() + "\n\n" + CUT_SHORT[language]
             names = list(dict.fromkeys([name for name, _, _ in worked_out] + [n for n in names if n != "more_tools_needed"]))
             self._remember(_ran.get())
             names = list(dict.fromkeys([*names, *(name for name, _ in _ran.get())]))
+            if not hint and not step and not waiting and not shows_itself:     # the exact steps, also when the AI has called the calculator itself
+                known = calc_steps.read(question)
+                known += [(name, name.replace("_", " "), inputs) for name, inputs in _ran.get()
+                          if name not in {n for n, _, _ in known} and calc_steps.from_question(inputs, question)]
+                worked_steps = calc_steps.blocks(known, language)
         finally:
             _ran.set(None)
             made_files, _media.paths = _media.paths, None
@@ -1805,9 +1893,12 @@ class Session:
             if turn.kind == "slide" and turn.slides and turn.slides[1]:
                 text = reply_check.right_slide(text, turn.slides[1])
             text = reply_check.clean(text)
+            if not hint:
+                text = question_last(text)
             text, pictures = topic_pack.place(text, lesson, "" if unique_files or plans or films or checking
                                                else "draw" if not hint and tool_choice.plain_drawing(question) else shape)
             text, pictures = topic_pack.place_films(text, pictures, films, lesson.best if step and lesson and not unique_files else None)
+            text = calc_steps.under(text, worked_steps)
             if checking and verdict:
                 graded = verdict[1].lower()
                 if checking["topic"]:

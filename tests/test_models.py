@@ -92,7 +92,7 @@ check("order: 10 is newer than 4", sorted(["gemini-4-flash", "gemini-10-flash"],
 DAILY = Error(429, "RESOURCE_EXHAUSTED {'quotaId': 'GenerateRequestsPerDayPerProjectPerModel-FreeTier', "
                    "'quotaValue': '20', 'retryDelay': '32571s'}")
 for error, seconds in [
-    (DAILY, 32572), (Error(429, "quota, limit: 0, model: x"), 7 * gm.DAY), (Error(429, "limit: 20, per day"), 3600),
+    (DAILY, 32572), (Error(429, "quota, limit: 0, model: x"), 7 * gm.DAY), (Error(429, "limit: 20, per day"), round(gm.next_day() - clock[0])),
     (Error(429, "slow down"), 60), (Error(503, "high demand"), 300), (Error(504), 300), (Error(404), gm.DAY),
     (TimeoutError("The read operation timed out"), 300), (Error(400, "tools are not supported"), 3600),
     (Error(400, "API key not valid"), 0), (OSError("Temporary failure in name resolution"), 0), (KeyError("x"), 0),
@@ -166,6 +166,73 @@ gm.refresh(later)
 check("a year later: every known model is gone, only new names are left",
       gm.order(), ["gemini-7-zinc", "gemini-6.5", "gemini-7-zinc-lite"])
 check("a year later: small jobs still have a lite model", gm.order(light=True)[0], "gemini-7-zinc-lite")
+
+
+gm.forget_failures()
+
+# ---- the free limits (24 December 2026: "Gemini is always busy", and it was the app) ----
+SHORT = Error(429, "RESOURCE_EXHAUSTED {'quotaId': 'GenerateRequestsPerDayPerProjectPerModel-FreeTier', 'quotaValue': '20', 'retryDelay': '31s'}")
+MINUTE = Error(429, "RESOURCE_EXHAUSTED {'quotaId': 'GenerateRequestsPerMinutePerProjectPerModel-FreeTier', 'retryDelay': '20s'}")
+start_over()
+gm.failed("gemini-4-hydrogen", SHORT)
+clock[0] += 60
+check("limits: a used-up day is over at midnight in California, whatever delay Google names", (gm.reason("gemini-4-hydrogen"), "gemini-4-hydrogen" in gm.ready()), (gm.USED_UP, False))
+gm._state.update(key=None, data=None)
+gm._skip.clear()
+check("limits: also after a restart of the app", "gemini-4-hydrogen" in gm.ready(), False)
+clock[0] = gm.next_day() + 1
+check("limits: the next day it is the first again", gm.ready()[0], "gemini-4-hydrogen")
+for day, hours in (((2026, 1, 15), 8), ((2026, 3, 8), 7), ((2026, 3, 7), 8), ((2026, 7, 1), 7), ((2026, 11, 1), 8), ((2026, 10, 31), 7)):
+    noon = gm.calendar.timegm((*day, 20, 0, 0))
+    check(f"limits: California is {hours} hours behind on {day}", gm._california(noon), -hours)
+start_over()
+
+
+def asks(answers):
+    """gm.ask with Google answering `answers` {model: [error or text, ...]}: (result or error, the models asked, what the student read, the waits)"""
+    asked, told, rests = [], [], []
+
+    def call(model):
+        asked.append(model)
+        left = answers.get(model) or ["fine"]
+        answer = left.pop(0) if len(left) > 1 else left[0]
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    def rest(seconds):
+        rests.append(round(seconds))
+        clock[0] += seconds
+    try:
+        out = gm.ask(call, say=told.append, sleep=rest)
+    except Exception as e:
+        out = e
+    return out, asked, told, rests
+
+
+out, asked, told, _ = asks({"gemini-4-hydrogen": [SHORT]})
+check("limits: the first time, the next model answers, and the student reads the real reason", (out[1], "Today's free requests of gemini-4-hydrogen are used up" in told[0], "busy" in told[0]),
+      ("gemini-3.8-flash", True, False))
+out, asked, told, _ = asks({"gemini-4-hydrogen": [SHORT]})
+check("limits: after that the used-up model is not asked, and nothing is said", (asked, told), (["gemini-3.8-flash"], []))
+start_over()
+out, asked, told, rests = asks({m: [MINUTE, "fine"] for m in gm.BUILT_IN})
+check("limits: every model at the limit of the minute: one wait, as long as Google says", (out[0], rests, len(asked)), ("fine", [22], 6))
+start_over()
+out, asked, told, rests = asks({m: [SHORT] for m in gm.BUILT_IN})
+check("limits: the whole day is used up: each model is asked once, without waiting", (len(asked), rests), (5, []))
+check("limits: and the student reads when it goes on", gm.trouble().startswith("Today's free Gemini requests are used up. New ones come "))
+out, asked, _, _ = asks({m: [SHORT] for m in gm.BUILT_IN})
+check("limits: the next question only looks once if that is still so", len(asked), 1)
+start_over()
+out, asked, told, rests = asks({m: [Error(503)] for m in gm.BUILT_IN})
+check("limits: Google itself is overloaded: three more rounds", (rests, len(asked), gm.trouble()), ([2, 4, 8], 20, ""))
+start_over()
+gm.failed("gemini-3.8-flash", Error(429, "Resource has been exhausted (e.g. check quota)."))
+first = gm.wait("gemini-3.8-flash")
+gm.failed("gemini-3.8-flash", Error(429, "Resource has been exhausted (e.g. check quota)."))
+check("limits: 429 without a reason: the pause gets longer", (round(first), round(gm.wait("gemini-3.8-flash"))), (60, 120))
+start_over()
 
 
 class Chat:
@@ -253,6 +320,28 @@ check("chat: a busy model is replaced, and not tried again for the next question
       ("gemini-3.8-flash", "gemini-3.8-flash", ["gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.8-flash"]))
 clock[0] += 301
 check("chat: after the pause the newest model answers again", session.send("c"), "gemini-4-hydrogen")
+
+# ---- the AI calls a tool that was not sent this time ----
+sent = []
+
+
+class Forgetful(Chat):
+    def send_message(self, prompt, config=None):
+        sent.append(self.model)
+        if config is not None:
+            raise KeyError("crc_calculate")           # (this is what Google's library does then)
+        return "answer with every tool"
+
+
+agent.make_chat = lambda model, history=None: Forgetful(model)
+start_over()
+session = agent.Session()
+session._fresh_gemini_chat()
+session.subject = "crypto"
+check("tools: a calculator that was not sent: once more with all of them, on the same model", (session.send("x"), sent, gm.reason("gemini-4-hydrogen")),
+      ("answer with every tool", ["gemini-4-hydrogen"] * 2, ""))
+session.hint, sent[:] = True, []
+check("tools: in hint mode the student gets a safe hint, and no other model is asked", (session.send("x").text[:24], len(sent)), ("This looks like homework", 1))
 agent.make_chat = real[0]
 
 print("\nproblems:", problems if problems else "none")

@@ -55,7 +55,7 @@ def main(args):
         started = time.time()
         try:
             reply = chats[n].ask(question)
-            text = reply.get("text", "") if isinstance(reply, dict) else str(reply)
+            text = reply.get("reply", "") if isinstance(reply, dict) else str(reply)
         except Exception as error:
             reply, text = {}, f"(no answer: {error})"
         extra = reply if isinstance(reply, dict) else {}

@@ -277,6 +277,28 @@ def room(model, messages, tools=()):
     return _room[model]
 
 
+# The longest answer, in tokens. Without a number, a small model that got lost wrote on for 20 minutes and more.
+# (The usual ones have 300 to 1,500; what a model thinks before counts, too.)
+ANSWER_MOST, HINT_MOST = 6000, 2500
+
+
+def in_circles(text, longest=200):
+    """A small model sometimes writes the same piece again and again, and never stops ("+ 0 + 0 + 0 ..."). When the text ends
+    like that, this gives it back with the piece only once, else None."""
+    for size in range(1, longest + 1):
+        if text[-size:] != text[-2 * size:-size]:
+            continue
+        enough = 240 if re.search(r"[^\W\d_]", text[-size:]) else 600       # (zeros in a block of bytes, or a line of ----, can be long)
+        times = max(6, -(-enough // size))       # (a short piece has to come more often: a line of a table is no circle)
+        end = text[-size * times:]
+        if len(end) == size * times and end == end[-size:] * times:
+            piece = end[-size:]
+            while text.endswith(piece):
+                text = text[:-size]
+            return text + piece
+    return None
+
+
 def fast_thinking(model):
     """How to ask `model` for low thinking effort: (extra ollama.chat arguments, system lines)."""
     if model in _thinking_cache:

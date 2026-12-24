@@ -434,7 +434,13 @@ def place_films(text, pictures, films, best=None):
 
 
 def _after_first_part(text):
-    """Where the second part of an answer begins: after the first list, else after the second paragraph."""
+    """Where the second part of an answer begins: after the first list, else after the second paragraph, but always above the
+    question for the student."""
+    asks = list(re.finditer(r"(?:^|(?<=\n))[\s>]*\**(?:check yourself|quick check|your turn|دورك|سؤال)\b", text, re.I))
+    return min(_second_part(text), asks[-1].start()) if asks and asks[-1].start() else _second_part(text)
+
+
+def _second_part(text):
     blocks = [m.end() for m in re.finditer(r"\n\s*\n", text)] + [len(text)]
     lists = [i for i, end in enumerate(blocks) if re.search(r"^\s*(?:[-*]|\d+[.)])\s", text[(blocks[i - 1] if i else 0):end], re.M)]
     if lists:

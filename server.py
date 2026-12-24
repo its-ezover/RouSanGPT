@@ -156,6 +156,7 @@ class ChatRequest(BaseModel):
     language: str = "auto"
     backend: str = "auto"          # "auto", "gemini", "groq", "local" (Ollama) or "lmstudio"
     level: str = "normal"          # "new", "normal" or "exam" (tutor_rules.LEVELS)
+    hints: bool = True             # homework gets hints; False: full answers
 
 
 class FormulaToolRequest(BaseModel):
@@ -315,7 +316,7 @@ def remove_chat(chat_id: str):
 
 # ---------- Asking the tutor ----------
 
-def run_job(job_id, chat_id, text, language, backend, level="normal"):
+def run_job(job_id, chat_id, text, language, backend, level="normal", hints=True):
     """Runs in the background so that long jobs (videos) cannot time out the page."""
     print(f"  (question received: {text[:60]!r}, language={language}, backend={backend})", flush=True)
     token = start_work(job_id)
@@ -336,7 +337,7 @@ def run_job(job_id, chat_id, text, language, backend, level="normal"):
                     jobs[job_id]["partial"] = so_far
         with session.lock:                  # one question at a time per chat
             token.check()
-            result = session.ask(text, language, backend, on_status=show, level=level, on_text=write)
+            result = session.ask(text, language, backend, on_status=show, level=level, on_text=write, hints=hints)
             keep_result(job_id)
             if sticker := stickers.choose(text, result, history_store.get_messages(chat_id)):      # Packo, now and then
                 result = {**result, "sticker": sticker}
@@ -370,7 +371,7 @@ def chat(req: ChatRequest):
     job_id = new_job()
     with jobs_lock:
         jobs[job_id].update(chat_id=req.chat_id, text=text)
-    threading.Thread(target=run_job, args=(job_id, req.chat_id, text, req.language, req.backend, req.level),
+    threading.Thread(target=run_job, args=(job_id, req.chat_id, text, req.language, req.backend, req.level, req.hints),
                      daemon=True).start()
     return {"job_id": job_id}
 
@@ -924,7 +925,7 @@ def draft_tool(req: DraftRequest):
     if len(idea) < 5:
         raise HTTPException(400, "Please describe the calculation in a few words first.")
     try:
-        return formula_tools.draft_from_idea(idea, agent.client, gemini_models.order())
+        return formula_tools.draft_from_idea(idea, agent.client, gemini_models.ready())
     except ValueError as e:
         raise HTTPException(502, str(e))
 
