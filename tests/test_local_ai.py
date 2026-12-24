@@ -92,6 +92,7 @@ def pretend(model=None, messages=None, tools=(), options=None, stream=False, **r
 ollama.chat = pretend
 tutor = agent.Session.__new__(agent.Session)
 tutor.transcript, tutor.hint, tutor.on_text, tutor.subject = [], False, None, "networks"
+tutor.few = None
 tutor._ask_local("Split 192.168.1.0/24 into 4 subnets")
 size, room, names = asked[-1]
 check(f"ollama: a networks question of {size:,} letters gets {room:,} tokens", size / 3.4 + 1500 < room <= 24576)
@@ -140,6 +141,12 @@ agent.Session._start_ollama = lambda self: True
 written[0] = 0
 answer = agent.Session().ask("What does a router do inside?", language="english", backend="local")["reply"]
 check("lost model: the answer says that it was stopped, and what to do", answer.startswith("The remainder is 011.") and "got lost here" in answer, answer[-200:])
+
+ollama.chat = pretend
+agent.Session().ask("Why is ECB a bad choice for a picture?", language="english", backend="local")
+check(f"few tools: an explanation gets no calculators ({asked[-1][0]:,} letters)", asked[-1][2] == {"more_tools_needed"} and asked[-1][0] < 24000)
+answer = agent.Session().ask("What is 54^89 mod 187?", language="english", backend="local")["reply"]
+check("few tools: a finished calculation gets none either, and the app shows the steps", asked[-1][2] == {"more_tools_needed"} and "Step by step" in answer and "= **65**" in answer, answer[:300])
 
 print(f"\n{failed} failed" if failed else "\nall passed")
 sys.exit(1 if failed else 0)

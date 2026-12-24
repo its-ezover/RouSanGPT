@@ -13,7 +13,6 @@ import base64
 import inspect
 import json
 import ssl
-import time
 import typing
 import urllib.error
 import urllib.request
@@ -27,7 +26,6 @@ MODELS = gemini_models.BUILT_IN
 
 API_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 LIST_URL = "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000"
-BUSY_WAITS = (2, 4, 8)        # seconds to wait when every model is busy
 
 
 def _ssl_context():
@@ -90,29 +88,14 @@ def _send(request, timeout):
 
 
 def across_models(body, key, on_status=None, light=False, start=None):
-    """Try the models in turn (see gemini_models.order; light: for small jobs) until one
-    answers. Returns (answer, the model's name)."""
-    for round_no, wait in enumerate(BUSY_WAITS + (None,), start=1):
-        any_busy, last = False, None
-        for i, model in enumerate(gemini_models.order(light)):
-            if i and on_status:
-                on_status(f"Gemini is busy, trying {model}...")
-            try:
-                answer = post(model, body, key)
-                gemini_models.worked(model)
-                return answer, model
-            except Exception as e:
-                print(f"  ({model} failed: {str(e)[:200]})", flush=True)
-                if is_bad_key(e):
-                    raise
-                gemini_models.failed(model, e)
-                any_busy = any_busy or is_busy(e)
-                last = e
-        if wait is None or not any_busy:
-            raise last
-        if on_status:
-            on_status(f"Gemini is busy, retrying ({round_no} of {len(BUSY_WAITS)})...")
-        time.sleep(wait)
+    """The best model that is free now, else the next one (see gemini_models.ask). Returns (answer, the model's name)."""
+    try:
+        return gemini_models.ask(lambda model: post(model, body, key), light, on_status, is_bad_key)
+    except Exception as e:
+        limit = "" if is_bad_key(e) else gemini_models.trouble()
+        if limit:
+            raise GeminiError(limit, code=getattr(e, "code", None)) from e
+        raise
 
 
 def text_of(answer):

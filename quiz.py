@@ -103,7 +103,7 @@ Every question needs a short "explanation". Do not repeat questions."""
             quiz = providers.ask_groq(prompt, Quiz, task="json").value
         except Exception as e:
             print(f"  (quiz: Groq problem: {str(e)[:80]}... asking Gemini)")
-    for model in ([] if quiz is not None else gemini_models.order()):
+    for model in ([] if quiz is not None else gemini_models.ready()):
         try:
             response = client.models.generate_content(
                 model=model,

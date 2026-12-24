@@ -77,7 +77,7 @@ runs on **Windows**, **Linux** and **Android**.
 | **Cryptography solvers** | Euclid and extended Euclid, modular inverse and powers, Euler's totient, Miller-Rabin, CRT, primitive roots, discrete logs, GF(p) and GF(2^n) polynomials (AES), and the classical ciphers. Each one shows its working the way the slides do. |
 | **Pictures on request** | "Draw the TCP three-way handshake": message sequences, network layouts, flowcharts, packet headers, and 40 figures from the lectures, with your own numbers. |
 | **Quizzes** | Multiple choice, fill in the blank and Wireshark-style packet questions from your materials, graded by the app, not the AI. |
-| **Hint mode** | Homework gets hints and similar practice problems, never the final answer. Answer keys are hidden from the tutor. |
+| **Hint mode** | Homework gets hints and similar practice problems, never the final answer. You can switch it off next to the message box ("Homework: full answers"). Answer keys are hidden from the tutor. |
 | **Voice** | Listen to any answer with a natural voice that is made on your own computer. Ask by speaking, in English or Arabic. |
 | **Your own tools** | Describe a formula in words, and the AI turns it into a calculator that the tutor can use. |
 | **Several AIs** | Google Gemini (online, free key), Groq as a backup, or a local model with Ollama or LM Studio (offline). |
@@ -547,6 +547,7 @@ voice are free services.
 | `studio/` | records the voices of all lessons on GitHub's computers, many at the same time |
 | `knowledge.py`, `ingest_lib.py`, `ingest.py`, `slide_images.py` | your materials: reading, searching, pictures of slides |
 | `followups.py`, `homework.py`, `quiz.py`, `quiz_rules.py` | follow-up questions, hint mode, quizzes |
+| `calc_steps.py` | reads the numbers of a question, and shows the exact steps under the answer (made by the app, not by the AI) |
 | `fact_check.py`, `drawing_check.py`, `graph_check.py`, `slide_graph.py`, `reply_check.py`, `tool_choice.py` | the app's checks on the AI |
 | `gemini_models.py`, `gemini_client.py`, `providers.py`, `local_ai.py`, `lmstudio.py` | choosing and calling the AI models |
 | `tools.py`, `more_tools.py`, `extra_tools.py`, `number_theory_tools.py`, `finite_field_tools.py`, `cipher_tools.py`, `cipher_steps.py`, `formula_tools.py` | the exact calculators, and your own formula tools |
@@ -578,6 +579,7 @@ where needed.
 | `tests/test_marked.py`, `test_stickers.py`, `test_local_ai.py` | questions about marked words, when a sticker comes (never beside something serious), which local model fits a computer |
 | `tests/test_tutor.py` | the right lesson for a question, the rules stay short, pictures at their place, check questions |
 | `tests/test_overhaul.py`, `test_speech.py` | the natural voice, what is said for numbers and abbreviations |
+| `tests/test_calc_steps.py` | the exact steps under a number answer: the results agree with separate code, and nothing is calculated when a number is missing |
 | `tests/test_evaluation.py` | the comparison with Gemini (`evaluation/`): its questions have the right results, answers are judged correctly, and it goes on where it stopped |
 | `tests/ask_questions.py` | not a test that runs by itself: it asks the real AI 30 questions with your key, and saves the answers for you to judge |
 | `tests/test_backend.py`, `test_course_map.py`, `test_topic_calculators.py` | calculators and crypto tools give the textbook answers; search; settings |

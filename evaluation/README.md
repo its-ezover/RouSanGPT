@@ -70,5 +70,9 @@ The answers showed three mistakes of the app, and they were corrected before the
 2. A homework hint could be only a result in letters or bits (a coded word). The check of the hints now sees that.
 3. The AI could write a hint or the answer below the question for the student, and that could be wrong. It is now removed.
 
+After that, on the same evening, three more things were changed, for every question and not for these ones: the app works out the numbers before the AI is asked and shows
+the exact steps itself, small models get only the calculators that a question needs, and a used-up free limit of Google is no longer asked again and again. The 24 of 24 in
+the table were measured before these changes.
+
 No question and no right result was changed. In a paper, say that these 8 questions were seen before.
 The same look showed that explanations of so small a model can be wrong also inside RouSanGPT: it corrects numbers, not sentences.

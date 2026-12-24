@@ -62,6 +62,7 @@ _ANIMATIONS = {"animate_explainer", "animate_message_exchange", "animate_packet_
                "animate_dijkstra", "show_animation", "create_video"}
 _VIDEOS = {"create_video", "make_video_from_plan", "change_video_plan", "redo_scene"}
 _DRAWINGS = {"draw_explainer", "draw_sequence_diagram", "draw_topology", "draw_packet_header"}
+MAKES_PICTURES = _ANIMATIONS | _VIDEOS | _DRAWINGS
 _NEEDED = [(re.compile(pattern, re.I if flags else 0), tools) for pattern, flags, tools in [
     (r"^\W*(?:please |can you |could you |now |ok |and )*animate\b|(?:اعمل|اعملي|اعمللي|بدي)\w*\s+(?:أنيميشن|انيميشن)"
      r"|^\W*(?:حرك|حركلي)\b", True, _ANIMATIONS),
@@ -87,23 +88,15 @@ _CALCULATE = [(re.compile(word, re.I), [(re.compile(number, re.I), least) for nu
     (r"\bpaths?\b|\bdijkstra\b|\broutes?\b|\brouting\b", [(r"\b[a-z]\d?\s?[-–]\s?[a-z]\d?\s?[:=(]?\s?\d", 3)],
      {"dijkstra_shortest_paths", "animate_dijkstra", "draw_explainer", "animate_explainer"}),
 ]]
-_CIDR = re.compile(r"(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}\s?/\s?\d{1,2}(?!\d|\.\d)")
-_POWER = re.compile(r"\b(\d{1,40})\s?(?:\^|\*\*)\s?\(?(\d{1,40})\)?\s?\(?mod(?:ulo)?\s?(\d{1,40})", re.I)
-_INVERSE = re.compile(r"\binverse of\s(\d{1,40}),?\s?\(?(?:in\s)?(?:mod(?:ulo|ulus)?|Z_?)\s?(\d{1,40})", re.I)
-
-
 def calculated(question):
     """Numbers that can be read straight from the question are worked out before the AI is asked, so that it only has to
-    explain them: [(tool, what was asked, result)]. A small model often forgets to call the calculator."""
-    from tools import subnet_info
-    from number_theory_tools import modular_inverse, modular_power
-    found = [("subnet_info", c.replace(" ", ""), subnet_info, (c.replace(" ", ""),)) for c in dict.fromkeys(_CIDR.findall(question))][:3]
-    found += [("modular_power", f"{b}^{e} mod {m}", modular_power, (b, e, m)) for b, e, m in _POWER.findall(question)][:3]
-    found += [("modular_inverse", f"the inverse of {a} mod {m}", modular_inverse, (a, m)) for a, m in _INVERSE.findall(question)][:3]
+    explain them: [(tool, what was asked, result)]. A small model often forgets to call the calculator, and with a big one it
+    saves a request (Google gives 20 a day for free to its strong models)."""
+    import calc_steps
     out = []
-    for name, asked, tool, values in found:
+    for name, asked, inputs in calc_steps.read(question):
         try:
-            result = tool(*values)
+            result = calc_steps.result(name, inputs)
         except Exception:
             continue
         if isinstance(result, dict) and "error" not in result:
@@ -111,12 +104,39 @@ def calculated(question):
     return out
 
 
+_WANTS_MORE = re.compile(r"\b(?:quiz|test me|exam|practi[cs]e|exercises?|video|animat\w*|draw|calculator|slides?|chapter)\b|\b(?:show|make|give|with|see|create)\b[^.?!\n]{0,40}\b(?:picture|diagram|image|figure)"
+                         r"|كويز|اختبر|امتحان|تمرين|تمارين|فيديو|ارسم|رسمة|سلايد|شابتر", re.I)
+
+
+def few(question, kind, done, must):
+    """The names of the tools that a small model gets for this question, or None: those of the subject. The description of
+    every tool has to be read before the first word of the answer: 65 to 77% of all the text, minutes on a weak computer.
+    kind: tutor_rules.kind. done: calculated(question). must: needed(question)."""
+    if must:
+        return set(must)
+    if done and kind == "calculate":
+        return set()
+    if kind in ("what", "how", "why", "compare", "yes", "more", "confused", "simpler") and not _WANTS_MORE.search(question) and (done or not re.search(r"\d{2}", question)):
+        return set()                             # an explanation: the lesson and the course's words are in the message
+    return None
+
+
+STEPS_NOTE = ("The app adds the exact steps under your answer. So write only: the result in bold, then at most four sentences about the idea of the way (why it works). "
+              "No calculation of your own, no list of steps, no table and no intermediate results.")
+FEW_NOTE = ("TOOLS NOW: {tools}. The lesson, the excerpts and the calculators' results that you need are already in the message, so write the answer "
+            "now. Only when the question needs a calculation that is not there, call more_tools_needed. Never call a tool that was not sent.")
+
+
 def as_text(results):
     """The results for the AI, at the top of the course material."""
     if not results:
         return ""
-    return ("EXACT RESULTS of the app's calculators for this message. They are right: use them, copy them exactly, and show the "
-            "student the way to them. Do not calculate them again.\n"
+    # (without the calculator's steps: the app shows them, and a small model copies them with mistakes)
+    results = [(name, asked, {k: v for k, v in result.items() if k not in ("steps", "division_steps", "table", "exponent_in_binary", "shortcut", "t1_from_table")})
+               for name, asked, result in results]
+    return ("EXACT RESULTS of the app's calculators for this message. They are right: use them, copy them exactly, and tell the "
+            "student what they mean. The app itself shows the exact steps under your answer: do not write out the calculation. Say the result first, "
+            "then explain in a few sentences how one gets there, and why it works like that.\n"
             + "\n".join(f"- {name}({asked}): {json.dumps(result, default=str)[:1500]}" for name, asked, result in results))
 
 

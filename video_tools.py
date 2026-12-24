@@ -896,7 +896,7 @@ def _ask_gemini_json(prompt, schema, what, fast=False):
     one, at the same time: the first good answer is used. (Measured: a hanging model
     held the script for 89 s, when the next one wrote it in 5 s.)"""
     from concurrent.futures import FIRST_COMPLETED, wait
-    models = list(gemini_models.order())
+    models = list(gemini_models.ready())
     stop = threading.Event()                 # an answer came, or Gemini cannot answer at all
 
     def one(model):

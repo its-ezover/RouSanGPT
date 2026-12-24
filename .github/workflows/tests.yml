@@ -37,6 +37,9 @@ jobs:
       - name: Inner parts
         run: python tests/test_backend.py
 
+      - name: The calculator's exact steps (against separate code)
+        run: python tests/test_calc_steps.py
+
       - name: The evaluation (its questions, how answers are judged; both sides are faked)
         run: python tests/test_evaluation.py
 

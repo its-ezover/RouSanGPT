@@ -512,25 +512,25 @@ def chat_with(answers):
     session.model = agent.MODELS[0]
     session.chat = FakeChat(agent.MODELS[0], answers)
     session.on_status = shown.append
-    real_make, real_sleep = agent.make_chat, gemini_client.time.sleep
+    real_make, real_rest = agent.make_chat, agent._rest
     agent.make_chat = lambda model, history=None: FakeChat(model, answers)
-    gemini_client.time.sleep = slept.append
+    agent._rest = slept.append
     try:
         return session.send("hi"), shown, slept, session
     except RuntimeError as e:
         return str(e), shown, slept, session
     finally:
-        agent.make_chat, gemini_client.time.sleep = real_make, real_sleep
+        agent.make_chat, agent._rest = real_make, real_rest
 
 
 reply, shown, slept, session = chat_with([BUSY, BUSY, "the answer"])
 check("a busy chat switches to the next models and stays there",
       reply == (agent.MODELS[2], "the answer") and session.model == agent.MODELS[2] and slept == [])
-check("the page is told 'Gemini is busy, trying another model', then the note is cleared",
-      shown[0].startswith("Gemini is busy, trying another model") and shown[-1] == "")
+check("the page is told which model is busy and which one answers now, then the note is cleared",
+      shown[0] == f"{agent.MODELS[0]} is busy. {agent.MODELS[1]} answers now..." and shown[-1] == "")
 reply, shown, slept, _ = chat_with([BUSY] * len(agent.MODELS) + ["the answer"])
 check("every model busy: the chat waits 2 s and retries",
-      reply[1] == "the answer" and slept == [2] and any("retrying (1 of 3)" in m for m in shown))
+      reply[1] == "the answer" and slept == [2] and any("trying again (1 of 3)" in m for m in shown))
 reply, shown, slept, _ = chat_with([BUSY] * 100)
 check("busy for too long: a friendly message, not the raw error",
       reply.startswith("Gemini is busy") and "{" not in reply and slept == [2, 4, 8])

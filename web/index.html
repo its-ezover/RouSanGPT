@@ -266,7 +266,9 @@
            color:var(--text); font:inherit; outline:none; }
   #input:focus-visible { outline:none; }
   .bar-row { display:flex; align-items:center; gap:6px; }
-  #lang, #level { border:0; background:var(--surface-2); font-size:.85rem; padding:6px 10px; border-radius:999px; }
+  .bar-row select { min-width:0; flex:0 1 auto; text-overflow:ellipsis; }
+  @media (max-width:620px) { .bar-row { flex-wrap:wrap; } .bar-row select { flex:0 0 auto; } }
+  #lang, #level, #homework { border:0; background:var(--surface-2); font-size:.85rem; padding:6px 10px; border-radius:999px; }
   .bar-row .spacer { flex:1; }
   #mic { color:var(--muted); background:none; padding:8px; border-radius:50%; display:inline-flex; }
   #mic:hover { background:var(--surface-2); color:var(--text); }
@@ -529,7 +531,7 @@
   /* fields */
   :root[data-look="aero"] select, :root[data-look="aero"] #search, :root[data-look="aero"] .field input, :root[data-look="aero"] .field textarea, :root[data-look="aero"] .prow input {
     background:var(--gloss), var(--surface); border:1px solid var(--border); box-shadow:inset 0 1px 2px rgba(15,70,120,.1); }
-  :root[data-look="aero"] #lang, :root[data-look="aero"] #level { background:var(--gloss), var(--surface-2); }
+  :root[data-look="aero"] #lang, :root[data-look="aero"] #level, :root[data-look="aero"] #homework { background:var(--gloss), var(--surface-2); }
   /* welcome screen */
   :root[data-look="aero"] .hero-logo { filter:drop-shadow(0 8px 18px rgba(20,120,200,.35)); }
   /* badges, pills, chips, tables */
@@ -770,6 +772,10 @@
             <option value="normal" selected>Normal</option>
             <option value="exam">Exam review</option>
           </select>
+          <select id="homework" title="What do you want for homework questions?" aria-label="What do you want for homework questions?">
+            <option value="hints" selected>Homework: hints</option>
+            <option value="full">Homework: full answers</option>
+          </select>
           <span class="spacer"></span>
           <button id="mic" title="Speak your question" aria-label="Speak your question"></button>
           <button id="send" title="Send (Enter)" aria-label="Send">
@@ -777,7 +783,7 @@
           </button>
         </div>
       </div>
-      <div class="hint">Enter to send · Shift+Enter for a new line · homework questions get hints, not answers</div>
+      <div class="hint">Enter to send · Shift+Enter for a new line · <span id="homeworkSays">homework questions get hints, not answers</span></div>
     </div>
   </main>
 </div>
@@ -841,6 +847,7 @@ const statusEl = document.getElementById("status");
 const langEl = document.getElementById("lang");
 const backendEl = document.getElementById("backend");
 const levelEl = document.getElementById("level");
+const homeworkEl = document.getElementById("homework");
 const modalEl = document.getElementById("modal");
 const mtitle = document.getElementById("mtitle");
 const mbody = document.getElementById("mbody");
@@ -1608,7 +1615,7 @@ async function send(text, note) {
     }
     const j = await api("POST", "/api/chat", {
       chat_id: currentChat, message: note ? text + "\n\n" + note : text, language: langEl.value,
-      backend: backendEl.value, level: levelEl.value
+      backend: backendEl.value, level: levelEl.value, hints: homeworkEl.value !== "full"
     });
     jobStarted(j.job_id);
     // the answer is prepared in the background: the server holds each request until
@@ -2980,6 +2987,13 @@ langEl.onchange = function () { localStorage.setItem("lang", langEl.value); };
 try { levelEl.value = localStorage.getItem("level") || "normal"; } catch (e) {}
 if (!levelEl.value) levelEl.value = "normal";
 levelEl.onchange = function () { store("level", levelEl.value); };
+try { homeworkEl.value = localStorage.getItem("homework") || "hints"; } catch (e) {}
+if (!homeworkEl.value) homeworkEl.value = "hints";
+function sayHomework() {
+  document.getElementById("homeworkSays").textContent = homeworkEl.value === "full" ? "homework questions get full answers with the steps" : "homework questions get hints, not answers";
+}
+homeworkEl.onchange = function () { store("homework", homeworkEl.value); sayHomework(); };
+sayHomework();
 backendEl.value = localStorage.getItem("backend") || "auto";
 backendEl.onchange = async function () {
   const groq = backendEl.querySelector('option[value="groq"]');

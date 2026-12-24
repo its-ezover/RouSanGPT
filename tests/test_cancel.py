@@ -126,7 +126,7 @@ class Session:
     def state(self):
         return {}
 
-    def ask(self, text, language, backend, on_status=None, level="", on_text=None):
+    def ask(self, text, language, backend, on_status=None, level="", on_text=None, hints=True):
         if text == "stuck":                  # a request that cannot be ended in the middle
             release.wait(20)
         return {"reply": "the answer to " + text}

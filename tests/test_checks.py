@@ -240,6 +240,9 @@ chat = session_with("The total is 65 ms.", "What does the 5 Mbps rate tell you?"
 check("homework: the second look replaces an answer that gives too much",
       chat.ask(FILE, backend="gemini")["reply"], "What does the 5 Mbps rate tell you?")
 check("homework: hint mode is on and the AI is told", (chat.hint, "HINT MODE IS ON" in chat.prompts[0]), (True, True))
+chat = session_with("The total is 65 ms.")
+full = chat.ask(FILE, backend="gemini", hints=False)["reply"]
+check("homework: switched off, the student gets the full answer", ("65 ms" in full, chat.hint, "student has chosen full answers" in chat.prompts[0], "HINT MODE IS ON" in chat.prompts[0]), (True, False, True, False))
 chat = session_with("The total is 65 ms.", "It is 65 ms.")
 check("homework: if that still leaks, the student gets the safe hint",
       chat.ask(FILE, backend="gemini")["reply"], rc.clean(homework.SAFE_HINT["english"]))
