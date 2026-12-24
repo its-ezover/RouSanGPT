@@ -47,7 +47,9 @@ class Track {
 
 // ---------- the pen: everything a stage draws with, in the colours of the look ----------
 class Pen {
-  constructor(ctx, look, big) { this.c = ctx; this.look = look; this.log = null; this.big = big || 1; }     // big: larger words for a small picture
+  // big: larger words for a small picture. geometricPrecision: without it some computers round the width of every
+  // letter to whole pixels, and a word is then wider there than its place
+  constructor(ctx, look, big) { this.c = ctx; this.look = look; this.log = null; this.big = big || 1; ctx.textRendering = "geometricPrecision"; }
   color(name) { return this.look[name] || name; }
   font(size, weight) { return (weight || 600) + " " + size + "px " + this.look.font; }
   // text that never runs out of its place: opts.max = the most width; it shrinks down to 70%, then breaks into lines
