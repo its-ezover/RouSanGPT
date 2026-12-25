@@ -849,6 +849,8 @@ light "subnet part" "host part" @nobody
 field "host part" "easy to remember" @remember
 field "host part" "" @223
 field "subnet part" "11011111 00000001 00000001 00000001" @223
+light "host part" @00000001
+light "subnet part" "host part" @00000001+1.5
 > The high bits, on the left, are the subnet part. It's like the name of a street: all houses there share it.
 light "subnet part" @high
 field "subnet part" "the high bits" @high
@@ -861,6 +863,8 @@ field "subnet part" "mask 255.255.255.0 = /24" @mask
 field "subnet part" "255.255.255.0 = 24 ones, then 8 zeros" @255.255.255.0
 field "host part" "192.168.1.34: host 34" @34
 field "subnet part" "192.168.1.34: network 192.168.1" @network
+light "host part" @means
+light "subnet part" @192.168.1.34
 ## table | Who lives in the same street?
 columns interface | subnet part | host part
 cells 223.1.1.1 | 223.1.1 | 1

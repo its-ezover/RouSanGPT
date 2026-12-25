@@ -679,6 +679,7 @@ link m b "209.165.201.0"
 > R1 has 172.16.1.0, and R3 has 172.16.2.0. Between them, there's another network.
 note a "172.16.1.0/24" @R1
 note b "172.16.2.0/24" @R3
+light m @another
 > Version 1 sends no mask. So both sides only say: I have 172.16.
 send a m "172.16.0.0" "warn" @say
 send b m "172.16.0.0" "warn" @say
@@ -1274,6 +1275,7 @@ row 4 @192.168.31
 > The first four bits are always the same. So they must be equal: four zeros.
 light 1 @first
 light 4 @same
+light 2 @zeros
 > The last four are everything from 0000 to 1111. So they don't matter: four ones.
 row 5 @matter
 mark 5 2 good @ones
@@ -1553,8 +1555,8 @@ send a r1 "to PC3" @gateway
 note r2 "fe80::2" @routers
 send r1 r2 "routes" "ack" @tell
 > But no router ever passes it on. PC3 can't ping fe80::1 of R1.
-send b r2 "to fe80::1" "warn" @ping
-drop r2 "to fe80::1" @R1
+send b r2 "ping" "warn" @ping
+drop r2 "" @R1
 note b "too far" "bad" @R1
 
 # ipv6_kinds/4 board | From 48 bits to 64

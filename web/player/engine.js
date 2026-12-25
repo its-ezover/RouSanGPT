@@ -443,6 +443,7 @@ class Crew {
       const w = 1120, h = 92, x = W / 2 - 60 - w / 2, y = 560 - n * 58 + i * 116;
       pen.box(x - (1 - q) * 60, y, w, h, { alpha: q, lift: true, line: "accent", fill: pen.look.dark || pen.look.finish === "glass" || pen.look.finish === "chrome" ? pen.look.bg[0] : "panel" }); pen.chip(String(i + 1), x + 58 - (1 - q) * 60, y + h / 2, { h: 50, w: 50, alpha: q });
       pen.text(k[1], x + 108 - (1 - q) * 60, y + h / 2 + 2, { size: 38, weight: 650, align: "left", alpha: q, max: w - 140, two: 30 });
+      const read = since(u, k[0], 11); if (i === self.keeps.filter(function (x) { return u >= x[0]; }).length - 1 && read > 0) pen.box(x + 108, y + h - 14, Math.max(6, (w - 160) * clamp(read)), 6, { fill: "accent", line: "accent", alpha: q });      // a line grows while it is read
     });
   }
 }

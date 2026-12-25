@@ -1075,6 +1075,7 @@ cell 2 2 @0.6
 cell 2 3 @divided
 mark 2 3 good @0.17
 calc "0.17 s + 2 s = 2.17 s" "good" @2.17
+calc "the slide has a slip: 0.0014 s and 2.014 s" "warn" @slip
 ## table | Exam question P9
 columns step | no cache | cache, 60% hits
 cells send one object | 0.0567 s | 0.0567 s

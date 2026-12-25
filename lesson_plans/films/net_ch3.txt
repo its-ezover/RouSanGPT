@@ -1224,6 +1224,8 @@ link a b
 light a b @real
 send a b "TCP" @TCP
 rule "RFC 793, 1122, 1323, 2018, 2581" @793
+light a @1122
+light a b @2018
 > TCP connects exactly two: one sender, one receiver. That's point-to-point. There's no group chat in TCP.
 rule "point-to-point" @two
 light a b @point-to-point
@@ -1306,6 +1308,7 @@ cells window | 16 a0 | 5792 bytes
 light 1 @detective
 calc "00 50 be fa b5 36 ce 18 e0 bb b5 58 a0 12 16 a0" "warn" @real
 calc "from 209.132.177.50 to 192.168.12.21" "good" @507
+light 2 @computer
 > Everything is in hex. The first two bytes are 00 50. In binary, that's 64 plus 16, so 80. Port 80 is HTTP: a web server is talking to us.
 cell 1 1 @first
 cell 1 2 @00

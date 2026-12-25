@@ -27,8 +27,8 @@ note a "RIP" @RIP
 note b "RIP" @RIP+0.2
 note c "RIP" @RIP+0.4
 note d "RIP" @RIP+0.6
-broadcast b "RIP" {"kind":"ack"} @talks
-broadcast c "RIP" {"kind":"ack"} @around
+light a b c d @talks
+light b c @around
 ## network | And what comes out of it
 node p laptop 0 .2 | you
 node a router .42 .2 | router 1
@@ -240,8 +240,8 @@ light x y x-y @news
 > And all this time, packets for x run in circles: y sends them to z, and z sends them back to y.
 light y z y-z @circles
 send y z "packet" @sends
-send z y "packet" {"kind":"bad"} @sends#2
-send y z "packet" @back+0.6
+send z y "packet" {"kind":"bad"} @sends#2+1.3
+send y z "packet" @back+2
 
 # intra_as_routing/2 network | Three autonomous systems
 node a1 router 0 .25 | 3c
