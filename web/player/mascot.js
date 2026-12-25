@@ -74,6 +74,7 @@ const POSES = {
   cheer: function (t) { return { L: [-74, -124 - Math.sin(t * 13) * 7, "fist"], R: [74, -124 + Math.sin(t * 13) * 7, "fist"], rise: .035, brow: 5 }; },
   clap: function (t) { const c = Math.abs(Math.sin(t * 9)); return { L: [-9 - c * 23, -37, "open"], R: [9 + c * 23, -37, "open"], front: 3, rise: c * .012, tilt: Math.sin(t * 4.5) * .03 }; },
   think: function (t) { return { R: [32, -46 + Math.sin(t * 2.4) * 1.2, "fist"], front: 2, tilt: -.05, brow: 1, tap: 1 }; },
+  sixseven: function (t) { const s = Math.sin(t * 9.5); return { L: [-84, -96 - s * 30, "open"], R: [84, -96 + s * 30, "open"], tilt: s * .05, brow: 4 }; },
   shrug: function () { return { L: [-90, -80, "open"], R: [90, -80, "open"], tilt: .09, brow: 6, rise: -.02 }; },
   right: function (t) { return { R: [87, -72 - Math.max(0, Math.sin(t * 6)) * 9, "open"], lean: .025, tilt: .02 }; },
   left: function (t) { return { L: [-87, -72 - Math.max(0, Math.sin(t * 6)) * 9, "open"], lean: -.025, tilt: -.02 }; },

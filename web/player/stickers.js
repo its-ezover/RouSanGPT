@@ -53,6 +53,16 @@ const STICKERS = {
       [[84, 92, 150], [276, 92, 158], [128, 100, 214], [236, 100, 206], [182, 116, 238]].forEach(function (f, i) { z.shape(function (c) { flame(c, f[0], 338, f[1], f[2] * up, t, i); }, hot[0]); }); [[92, 58, 104], [268, 58, 108], [134, 66, 160], [230, 66, 152], [182, 80, 184]].forEach(function (f, i) { z.shape(function (c) { flame(c, f[0], 338, f[1], f[2] * up, t, i + 2); }, hot[1], 0); }); [[112, 40, 78], [250, 40, 72], [182, 50, 118]].forEach(function (f, i) { z.shape(function (c) { flame(c, f[0], 338, f[1], f[2] * up, t, i + 5); }, hot[2], 0); });
     }
   },
+  sixseven: { ink: "accent", mood: "happy", acts: [["sixseven", .2, 99]], words: -.05, long: 14, m: { x: 180, y: 338, size: 168 }, back: function (z) { z.rays(z.L.accent); },
+    front: function (z) {                                     // a big 6 and a big 7, each goes up and down with its hand
+      const t = z.t, s = t < .2 ? 0 : Math.sin((t - .2) * 9.5);
+      [["6", 56, 1, z.L.second], ["7", 304, -1, z.neon ? "#ff3df0" : "#f2742d"]].forEach(function (n, i) {
+        z.at(n[1], 190 - s * n[2] * 36, -n[2] * .14, pop(t, .25 + i * .2) * (1 + Math.max(0, s * n[2]) * .18), function (c) {
+          c.font = "900 108px Inter, 'Segoe UI', Arial, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.lineJoin = "round"; c.strokeStyle = z.neon ? "#0a0619" : z.edge; c.lineWidth = 16; c.strokeText(n[0], 0, 0); c.fillStyle = n[3]; c.fillText(n[0], 0, 0);
+        });
+      });
+    }
+  },
   wrong: { ink: "warn",
     mood: "glad", acts: [["shrug", .3, 9]], words: .06, m: { x: 146, y: 338, size: 200 }, back: function (z) { z.rays(z.L.warn, 186); },
     front: function (z) {                                     // the dart sits beside the middle
@@ -199,11 +209,12 @@ function paintSticker(c, n, pose, say, t, look) {
 // still. A tap plays it again.
 function stickerView(sticker, fresh) {
   const c = document.createElement("canvas"), n = Math.round(188 * Math.min(2, Math.max(1.5, window.devicePixelRatio || 1))); c.width = c.height = n; c.className = "sticker"; c.setAttribute("role", "img"); c.setAttribute("aria-label", "Packo: " + sticker.say); c.title = "Play it again"; let from = null, last = 0, seen = null;
+  const ends = (STICKERS[sticker.pose] || {}).long || STICKER_ENDS;
   const draw = function (t) { paintSticker(c.getContext("2d"), n, sticker.pose, sticker.say, t, pageLook()); };
-  const run = function (now) { if (from === null) return; const t = (now - from) / 1000; if (t > STICKER_ENDS || !c.isConnected) { from = null; draw(STICKER_ENDS); return; } if (!document.hidden && now - last > 30) { last = now; draw(Math.max(0, t)); } requestAnimationFrame(run); };
+  const run = function (now) { if (from === null) return; const t = (now - from) / 1000; if (t > ends || !c.isConnected) { from = null; draw(ends); return; } if (!document.hidden && now - last > 30) { last = now; draw(Math.max(0, t)); } requestAnimationFrame(run); };
   const play = function () { if (calmMotion()) return; const on = from !== null; from = performance.now(); if (!on) requestAnimationFrame(run); };
-  draw(fresh && !calmMotion() ? 0 : STICKER_ENDS); onLook(c, function () { if (from === null) draw(STICKER_ENDS); }); c.onclick = play;
-  if (document.fonts) document.fonts.load("900 40px Inter").then(function () { if (from === null && (!fresh || calmMotion())) draw(STICKER_ENDS); }).catch(function () {});
+  draw(fresh && !calmMotion() ? 0 : ends); onLook(c, function () { if (from === null) draw(ends); }); c.onclick = play;
+  if (document.fonts) document.fonts.load("900 40px Inter").then(function () { if (from === null && (!fresh || calmMotion())) draw(ends); }).catch(function () {});
   if (fresh && window.IntersectionObserver) { seen = new IntersectionObserver(function (e) { if (e[0].isIntersecting) { seen.disconnect(); setTimeout(play, 120); } }, { threshold: .55 }); seen.observe(c); } else if (fresh) setTimeout(play, 200);
   return c;
 }

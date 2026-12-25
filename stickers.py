@@ -28,15 +28,17 @@ SAYS = {                                               # pose: (English, Arabic)
     "night": (["GOOD NIGHT!"], ["تصبح على خير!"]),
     "bye": (["SEE YOU!"], ["مع السلامة!"]),
     "ready": (["IT'S READY!"], ["جاهز!"]),
+    "sixseven": (["SIX SEVEN!"], ["ستة سبعة!"]),
 }
 GREETINGS = {"hello", "thanks", "night", "bye"}
-FREE = GREETINGS | {"streak", "half", "done"}          # they don't wait for their turn, and nobody waits for them
+FREE = GREETINGS | {"streak", "half", "done", "sixseven"}         # they don't wait for their turn, and nobody waits for them
 
 _ARABIC = re.compile(r"[\u0600-\u06ff]")
 # no sticker at all next to a sad or a frightening message
 _SERIOUS = re.compile(r"\b(?:suicid\w*|kill(?:ing)? my ?self|hurt(?:ing)? my ?self|self[- ]harm\w*|want to die|end my life|die(?:d)?|death|funeral|depress\w*|panic attack|abus\w*|hopeless|cancer)\b"
                       r"|انتحر|انتحار|أموت|اموت|أذي نفسي|مات(?:ت)?\b|توف[يى]|اكتئاب|مكتئب", re.I)
 _SHORT = [                                             # what a whole short message means
+    ("sixseven", re.compile(r"\W*(?:6[\s,.-]*7+|six[\s,.-]*seven|٦[\s-]*٧)\W*", re.I)),
     ("thanks", re.compile(r"\W*(?:(?:ok(?:ay)?|great|perfect|nice|wow|cool|awesome|good)[\s,.!]+)*(?:many |so many )?(?:thanks?(?: you)?(?: so much| a lot)?|thx|ty|tysm|appreciate it)\b.{0,30}|\W*(?:شكرا|شكراً|يسلمو|مشكور|يعطيك العافية|الله يعطيك العافية|تسلم).{0,30}", re.I)),
     ("night", re.compile(r"\W*(?:good ?night|gn|i'?m going to (?:sleep|bed)|time to sleep)\b.{0,30}|\W*(?:تصبح على خير|بدي أنام|بدي انام).{0,20}", re.I)),
     ("bye", re.compile(r"\W*(?:good ?bye|bye(?: bye)?|see you(?: (?:later|tomorrow))?|that'?s (?:all|it) for today)\W*|\W*(?:مع السلامة|باي|بشوفك).{0,15}", re.I)),
