@@ -268,7 +268,7 @@ with sync_playwright() as p:
     check("back: with nothing open, the app goes to the background", closes() is False)
 
     # a lesson without a recording: the online voice, saved as AAC
-    first = next(t for t in ("nat", "dhcp", "routing_to_another_subnet") if not lesson_player.ready(t)["voice"])
+    lesson_player.VOICE, first = WORK / "no_recordings", "nat"  # pretend nothing is recorded
     page.evaluate(f"playLesson('{first}')")
     page.wait_for_function("lessonNow && !lessonNow.closed && lessonNow.lesson.voice", timeout=90000)
     page.evaluate("lessonNow.play()")
