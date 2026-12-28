@@ -29,6 +29,7 @@ import own_lessons
 import past_exams
 import practice
 import progress
+import paid_ai
 import providers
 import quiz
 import recipes
@@ -1227,6 +1228,47 @@ class Session:
         self._status("")
         raise last or RuntimeError("Groq did not answer")
 
+    # ---- ChatGPT and Claude: paid, only when the student picks them (see paid_ai.py) ----
+    def _ask_paid(self, who, prompt):
+        from ollama._utils import convert_function_to_tool
+        history = [{"role": "user" if m["role"] == "user" else "assistant", "content": m["text"]} for m in self.transcript[-12:]]
+        history.append({"role": "user", "content": prompt})
+        system = TUTOR_PERSONALITY
+        if self.hint:
+            tools = {f.__name__: f for f in HINT_TOOLS}
+        else:
+            tools = self._tools_now()
+            if self.few is not None:
+                system += "\n\n" + _few_note(self.few)
+        functions = []
+        for f in tools.values():
+            try:
+                functions.append(convert_function_to_tool(f).model_dump(exclude_none=True)["function"])
+            except Exception:
+                pass
+        names, paths = [], []
+
+        def run(tool, arguments):
+            try:
+                args = json.loads(arguments or "{}")
+                result = tools[tool](**args) if tool in tools else {"error": f"There is no tool called {tool}."}
+            except Exception as e:
+                args, result = {}, {"error": str(e)}
+            names.append(tool)
+            if not _find_values(result, "error"):
+                self._remember([(tool, args)])
+            paths.extend(_find_values(result, "saved_to"))
+            return json.dumps(result, default=str)[:6000]
+
+        self.gemini_stale = True                 # Gemini's memory misses this turn
+        label = paid_ai.PAID[who]["label"]
+        self._status(f"Asking {label}...")
+        try:
+            text = paid_ai.ask(who, system, history, functions, run)
+        finally:
+            self._status("")
+        return text, list(dict.fromkeys(names)), paths, f"{label} · {paid_ai.model(who)}"
+
     def _start_ollama(self):
         """Start Ollama when the local model is needed and it is not running yet."""
         import local_ai
@@ -1242,6 +1284,8 @@ class Session:
         return True
 
     def _answer(self, prompt, backend, slides=()):
+        if backend in paid_ai.PAID:              # no backup and no switching: a wrong key must be seen
+            return self._ask_paid(backend, prompt)
         if backend == "lmstudio":
             import lmstudio
             if not lmstudio.running():
@@ -1823,7 +1867,7 @@ class Session:
 
         def again(request):
             # Gemini's chat still has the question; the local model only sees what is sent now
-            stateless = model_used.startswith((*ON_THIS_COMPUTER, "Groq"))     # they keep no chat of their own
+            stateless = model_used.startswith((*ON_THIS_COMPUTER, "Groq", "ChatGPT", "Claude"))     # they keep no chat of their own
             return self._answer(f"{prompt}\n\n{request}" if stateless else request, backend)
         worked_steps = ""
         try:

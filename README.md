@@ -77,6 +77,7 @@ runs on **Windows**, **Linux** and **Android**.
 | **Cryptography solvers** | Euclid and extended Euclid, modular inverse and powers, Euler's totient, Miller-Rabin, CRT, primitive roots, discrete logs, GF(p) and GF(2^n) polynomials (AES), and the classical ciphers. Each one shows its working the way the slides do. |
 | **Pictures on request** | "Draw the TCP three-way handshake": message sequences, network layouts, flowcharts, packet headers, and 40 figures from the lectures, with your own numbers. |
 | **Quizzes** | Multiple choice, fill in the blank and Wireshark-style packet questions from your materials, graded by the app, not the AI. |
+| **ChatGPT and Claude** | Optional and paid: add your own key in Settings, then pick one at the top. PC version only. |
 | **Hint mode** | Homework gets hints and similar practice problems, never the final answer. You can switch it off next to the message box ("Homework: full answers"). Answer keys are hidden from the tutor. |
 | **Voice** | Listen to any answer with a natural voice that is made on your own computer. Ask by speaking, in English or Arabic. |
 | **Your own tools** | Describe a formula in words, and the AI turns it into a calculator that the tutor can use. |

@@ -35,6 +35,8 @@ DEFAULTS = {
     "voice_name": "",                 # which natural voice (natural_voice.VOICES); empty: the default one
     "ask_before_video": True,         # show the video's plan first (video_tools.plan_video)
     "groq_enabled": False,            # Groq as a backup when Gemini is busy or out of quota (providers.py)
+    "openai_model": "gpt-6-luna",     # ChatGPT, paid and optional (paid_ai.py)
+    "claude_model": "claude-haiku-5-5",
     "groq_model": "auto",             # auto (the best one available) or a Groq model's id
 }
 LOOKS = ("minimal", "classic", "aero", "cybercore", "y2k")

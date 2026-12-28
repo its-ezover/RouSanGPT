@@ -35,6 +35,7 @@ import own_lessons
 import new_slides
 import past_exams
 import progress
+import paid_ai
 import providers
 import settings
 import stickers
@@ -247,6 +248,7 @@ def status():
             "local_installed": running or local_ai.is_installed(),
             "local_model": wanted,
             "groq_ready": bool(providers.groq_key()) and providers.status().get("state") != "invalid",
+            **{who + "_ready": bool(paid_ai.key(who)) for who in paid_ai.PAID},
             **_lmstudio_brief()}
 
 
@@ -1023,7 +1025,7 @@ def install_voice():
 # ---------- Settings ----------
 
 LANGUAGES = ("auto", "english", "arabic")
-BACKENDS = ("auto", "gemini", "groq", "local", "lmstudio")
+BACKENDS = ("auto", "gemini", "groq", "openai", "claude", "local", "lmstudio")
 
 
 @app.get("/api/settings")
@@ -1136,6 +1138,38 @@ def change_settings(req: SettingsRequest):
     settings.save(changes)
     settings._look_cache[0] = 0.0            # the pictures follow at once
     return get_settings()
+
+
+# ---------- ChatGPT and Claude, paid and optional (paid_ai.py) ----------
+
+class PaidRequest(BaseModel):
+    who: str
+    key: str | None = None
+    model: str | None = None
+
+
+def _paid_state():
+    return {who: {"label": p["label"], "has_key": bool(paid_ai.key(who)), "key_hint": "..." + paid_ai.key(who)[-4:] if paid_ai.key(who) else "",
+                  "model": paid_ai.model(who), "models": p["models"], "key_url": p["key_url"]} for who, p in paid_ai.PAID.items()}
+
+
+@app.get("/api/paid")
+def paid_settings():
+    return _paid_state()
+
+
+@app.post("/api/paid")
+def change_paid(req: PaidRequest):
+    if req.who not in paid_ai.PAID:
+        raise HTTPException(400, "Unknown AI.")
+    if req.key is not None:
+        key = req.key.strip()
+        if key and not re.fullmatch(r"sk-[A-Za-z0-9_\-]{20,300}", key):
+            raise HTTPException(400, "That does not look like a key (it starts with sk-).")
+        paid_ai.save_key(req.who, key)
+    if req.model in paid_ai.PAID[req.who]["models"]:
+        settings.save({req.who + "_model": req.model})
+    return _paid_state()
 
 
 # ---------- Groq, the optional backup (providers.py) ----------

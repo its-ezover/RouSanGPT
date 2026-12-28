@@ -747,6 +747,8 @@
           <option value="auto">Auto (Gemini, local if offline)</option>
           <option value="gemini">Gemini (online)</option>
           <option value="groq">Groq (online)</option>
+          <option value="openai">ChatGPT (paid)</option>
+          <option value="claude">Claude (paid)</option>
           <option value="local">Local model</option>
           <option value="lmstudio">LM Studio</option>
         </select>
@@ -2473,6 +2475,13 @@ async function checkStatus() {
     const groq = backendEl.querySelector('option[value="groq"]');
     groq.textContent = s.groq_ready ? (PHONE ? "Groq" : "Groq (online)") : "Groq (add a key in Settings)";
     groq.dataset.ready = s.groq_ready ? "1" : "";
+    ["openai", "claude"].forEach(function (who) {
+      const o = backendEl.querySelector('option[value="' + who + '"]');
+      if (!o) return;
+      if (PHONE) { o.remove(); return; }              // the phone app does not have them
+      o.textContent = (who === "openai" ? "ChatGPT" : "Claude") + (s[who + "_ready"] ? " (paid)" : " (add a key in Settings)");
+      o.dataset.ready = s[who + "_ready"] ? "1" : "";
+    });
     if (PHONE) return s;
     const studio = backendEl.querySelector('option[value="lmstudio"]');
     const unknown = s.lmstudio_known === false;      // the app just started: never switch away from it yet
@@ -2604,6 +2613,35 @@ async function groqCard() {
   draw(st);
 }
 
+async function paidCard() {
+  const g = section("ChatGPT and Claude (paid)", "Optional. They answer only when you pick them at the top. Each question costs a little money from your own account.");
+  const body = el("div", null); g.appendChild(body);
+  function draw(all) {
+    body.innerHTML = "";
+    Object.keys(all).forEach(function (who) {
+      const s = all[who];
+      const key = field(body, s.label + " API key", "input");
+      key.type = "password"; key.autocomplete = "off"; key.spellcheck = false;
+      key.placeholder = s.has_key ? "A key is set (" + s.key_hint + "). Paste a new one to change it." : "Paste your key (it starts with sk-)";
+      const link = el("a", null, "Get a " + s.label + " key");
+      link.href = s.key_url; link.target = "_blank"; link.rel = "noopener";
+      body.appendChild(link);
+      const model = selectBox(body, "Model (the first one is cheaper)", s.models.map(function (m) { return [m, m]; }), s.model);
+      const save = el("button", "small primary", "Save " + s.label);
+      const msg = el("p", "muted", "");
+      body.appendChild(save); body.appendChild(msg);
+      save.onclick = async function () {
+        const data = { who: who, model: model.value };
+        if (key.value.trim()) data.key = key.value.trim();
+        try { draw(await api("POST", "/api/paid", data)); checkStatus(); }
+        catch (e) { msg.className = "err"; msg.textContent = e.message; }
+      };
+    });
+  }
+  try { draw(await api("GET", "/api/paid")); }
+  catch (e) { body.appendChild(el("p", "err", "Could not load: " + e.message)); }
+}
+
 async function openSettings(note) {
   showModal("Settings");
   let s;
@@ -2622,12 +2660,13 @@ async function openSettings(note) {
 
   // Groq, the optional backup
   groqCard();
+  if (!PHONE) paidCard();
 
   // Defaults
   const d = section("Defaults", "Used when you open the app. You can still change them at any time.");
   const lang = selectBox(d, "Answer and voice language", [["auto", "Auto (same as the question)"], ["english", "English"], ["arabic", "العربية (Arabic)"]], s.default_language);
   const back = selectBox(d, "Which AI answers", PHONE ? [["auto", "Auto (Gemini)"], ["gemini", "Gemini"], ["groq", "Groq"]] :
-    [["auto", "Auto (Gemini, local if offline)"], ["gemini", "Gemini (online)"], ["groq", "Groq (online)"], ["local", "Local model (Ollama)"], ["lmstudio", "LM Studio"]], s.default_backend);
+    [["auto", "Auto (Gemini, local if offline)"], ["gemini", "Gemini (online)"], ["groq", "Groq (online)"], ["openai", "ChatGPT (paid)"], ["claude", "Claude (paid)"], ["local", "Local model (Ollama)"], ["lmstudio", "LM Studio"]], s.default_backend);
   const newm = selectBox(d, "New Gemini models", [["all", "Test and use them automatically"], ["known", "Only Flash and Hydrogen models"]], s.new_models);
   d.appendChild(el("p", "muted", "With a free key, new models cost nothing. If your key has billing on, every model costs money and a new kind can cost more: then choose the second option."));
   const dmsg = el("p", "muted", "");
@@ -3016,6 +3055,12 @@ homeworkEl.onchange = function () { store("homework", homeworkEl.value); sayHome
 sayHomework();
 backendEl.value = localStorage.getItem("backend") || "auto";
 backendEl.onchange = async function () {
+  const picked = backendEl.selectedOptions[0];
+  if ((backendEl.value === "openai" || backendEl.value === "claude") && !picked.dataset.ready) {
+    backendEl.value = localStorage.getItem("backend") || "auto";
+    openSettings("Add your key in the section \"ChatGPT and Claude\" below.");
+    return;
+  }
   const groq = backendEl.querySelector('option[value="groq"]');
   if (backendEl.value === "groq" && !groq.dataset.ready) {   // no Groq key yet: Settings, where it is added
     backendEl.value = localStorage.getItem("backend") || "auto";

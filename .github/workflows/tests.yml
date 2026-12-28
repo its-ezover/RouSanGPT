@@ -40,6 +40,9 @@ jobs:
       - name: The calculator's exact steps (against separate code)
         run: python tests/test_calc_steps.py
 
+      - name: ChatGPT and Claude, against a stand-in server
+        run: python tests/test_paid.py
+
       - name: The evaluation (its questions, how answers are judged; both sides are faked)
         run: python tests/test_evaluation.py
 
