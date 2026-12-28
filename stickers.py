@@ -45,6 +45,23 @@ _SHORT = [                                             # what a whole short mess
 ]
 _EXAM_SOON = re.compile(r"\b(?:exam|midterm|mid|final|quiz)\b.{0,25}\b(?:today|tomorrow|tonight|in (?:\d+|two|three|a few) (?:hours?|days?))\b|\b(?:today|tomorrow)\b.{0,25}\b(?:exam|midterm|final|quiz)\b|(?:امتحان|الفاينل|الميد).{0,15}(?:بكرا|اليوم|بعد بكرا)", re.I)
 _LOST = re.compile(r"\b(?:i (?:still )?(?:don'?t|do not|can'?t) (?:get|understand)|i'?m (?:so )?(?:lost|confused)|makes no sense|too (?:hard|difficult))\b|مش فاهم|ما فهمت|صعب", re.I)
+_FINAL_67 = re.compile(                                 # the answer itself is 67, not just a 67 in the steps or a slide number
+    r"(?:\b(?:is|are|equals?|be|gives?|yields?)\b|=|→|⇒|←|\b(?:final\s+)?(?:answer|result|value|total|gcd)\s*(?::|=)?|هو|هي|يساوي|الإجابة|النتيجة|الحل)"
+    r"\s*(?:\*\*|__|`|\$)?\s*(?:67|٦٧)(?:\*\*|__|`)?"
+    r"(?=\s*(?:$|[.,;:!?)\]\u201d\"']|\b(?:because|since|so|therefore|which|as)\b))", re.I)
+
+
+def _final_is_67(reply):
+    """Whether the tutor's final answer is the number 67."""
+    text = str(reply or "").strip()
+    if not text:
+        return False
+    mark = r"(?:\*\*|__|`|\$)?"
+    bare = mark + r"\s*(?:67|٦٧)\s*" + mark + r"\s*[.!]?"
+    lines = [line.strip() for line in text.splitlines() if line.strip()]
+    if re.fullmatch(bare, text, re.I) or (lines and re.fullmatch(bare, lines[-1], re.I)):
+        return True
+    return bool(_FINAL_67.search(text))
 
 
 def _streak(messages):
@@ -66,6 +83,8 @@ def _wanted(text, result, messages):
         return ("streak", n) if n == 3 or n % 5 == 0 else ("right", n)
     if result.get("graded") == "wrong":
         return "wrong", 0
+    if _final_is_67(result.get("reply")):
+        return "sixseven", 0
     short = next((pose for pose, sign in _SHORT if sign.fullmatch(text)), None)
     if short:
         return short, 0
