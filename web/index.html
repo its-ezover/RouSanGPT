@@ -270,6 +270,16 @@
   @media (max-width:620px) { .bar-row { flex-wrap:wrap; } .bar-row select { flex:0 0 auto; } }
   #lang, #level, #homework { border:0; background:var(--surface-2); font-size:.85rem; padding:6px 10px; border-radius:999px; }
   .bar-row .spacer { flex:1; }
+  .bar-row { position:relative; flex-wrap:wrap; }
+  #plusBtn { width:34px; height:34px; border-radius:50%; border:1px solid var(--line, #ccc); background:transparent; color:inherit; font-size:20px; cursor:pointer; }
+  #plus { position:absolute; bottom:44px; left:0; z-index:30; width:min(290px, 85vw); padding:10px; border-radius:14px; border:1px solid var(--line, #ccc); background:Canvas; color:CanvasText; box-shadow:0 8px 30px rgba(0,0,0,.2); }
+  #plus.hidden { display:none; }
+  #plus label { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:4px 0; font-size:14px; }
+  #plus select { max-width:180px; }
+  #plusFiles { width:100%; margin-top:6px; padding:8px; border:0; border-radius:8px; background:transparent; color:inherit; cursor:pointer; text-align:left; }
+  #chips { display:flex; flex-wrap:wrap; gap:4px; flex:1 1 0; min-width:0; }
+  .bar-row { flex-wrap:nowrap !important; } .bar-row .spacer { display:none; }
+  #chips button { border:1px solid var(--line, #ccc); border-radius:12px; background:transparent; color:inherit; font-size:12px; padding:3px 8px; cursor:pointer; }
   #mic { color:var(--muted); background:none; padding:8px; border-radius:50%; display:inline-flex; }
   #mic:hover { background:var(--surface-2); color:var(--text); }
   #mic.rec { background:var(--danger); color:#fff; animation:pulse 1.2s infinite; }
@@ -764,20 +774,39 @@
       <div id="bar">
         <textarea id="input" rows="1" aria-label="Your question" placeholder="Ask about networks or security, or ask for a quiz, diagram or video..."></textarea>
         <div class="bar-row">
-          <select id="lang" title="Language for voice and answers" aria-label="Language for voice and answers">
-            <option value="auto">Auto language</option>
-            <option value="english">English</option>
-            <option value="arabic">العربية</option>
-          </select>
+          <button id="plusBtn" type="button" title="Options" aria-label="Options" aria-expanded="false">+</button>
+          <div id="plus" class="hidden">
+            <label>Answer as
+              <select id="want" aria-label="Answer as">
+                <option value="">Auto</option><option value="explain">Normal explanation</option><option value="video">Video lesson</option><option value="diagram">Diagram</option><option value="quiz">Quiz me</option>
+              </select>
+            </label>
+            <label>Course
+              <select id="course" aria-label="Course"><option value="">Any course</option></select>
+            </label>
+            <label>My level
           <select id="level" title="How much do you know already?" aria-label="How much do you know already?">
             <option value="new">New to this</option>
             <option value="normal" selected>Normal</option>
             <option value="exam">Exam review</option>
           </select>
+            </label>
+            <label>Language
+          <select id="lang" title="Language for voice and answers" aria-label="Language for voice and answers">
+            <option value="auto">Auto language</option>
+            <option value="english">English</option>
+            <option value="arabic">العربية</option>
+          </select>
+            </label>
+            <label>Homework
           <select id="homework" title="What do you want for homework questions?" aria-label="What do you want for homework questions?">
             <option value="hints" selected>Homework: hints</option>
             <option value="full">Homework: full answers</option>
           </select>
+            </label>
+            <button id="plusFiles" type="button">Add my slides or files</button>
+          </div>
+          <span id="chips"></span>
           <span class="spacer"></span>
           <button id="mic" title="Speak your question" aria-label="Speak your question"></button>
           <button id="send" title="Send (Enter)" aria-label="Send">
@@ -1619,7 +1648,7 @@ async function send(text, note) {
     }
     const j = await api("POST", "/api/chat", {
       chat_id: currentChat, message: note ? text + "\n\n" + note : text, language: langEl.value,
-      backend: backendEl.value, level: levelEl.value, hints: homeworkEl.value !== "full"
+      backend: backendEl.value, level: levelEl.value, course: courseEl.value, want: wantEl.value, hints: homeworkEl.value !== "full"
     });
     jobStarted(j.job_id);
     // the answer is prepared in the background: the server holds each request until
@@ -3053,6 +3082,31 @@ function sayHomework() {
 }
 homeworkEl.onchange = function () { store("homework", homeworkEl.value); sayHomework(); };
 sayHomework();
+
+// ---- the + menu: its choices, and a small chip for each one that is not the usual ----
+const plusEl = document.getElementById("plus"), plusBtn = document.getElementById("plusBtn");
+const wantEl = document.getElementById("want"), courseEl = document.getElementById("course");
+const usual = [[wantEl, ""], [courseEl, ""], [levelEl, "normal"], [document.getElementById("lang"), "auto"], [homeworkEl, "hints"]];
+function chips() {
+  const box = document.getElementById("chips"); box.innerHTML = "";
+  usual.forEach(function (u) {
+    if (u[0].value === u[1] || !u[0].selectedOptions[0]) return;
+    const b = document.createElement("button"); b.type = "button"; b.textContent = u[0].selectedOptions[0].textContent + " ✕"; b.title = "Remove";
+    b.onclick = function () { u[0].value = u[1]; u[0].dispatchEvent(new Event("change")); };
+    box.appendChild(b);
+  });
+}
+function openPlus(open) { plusEl.classList.toggle("hidden", !open); plusBtn.setAttribute("aria-expanded", String(open)); }
+plusBtn.onclick = function () { openPlus(plusEl.classList.contains("hidden")); };
+document.addEventListener("click", function (e) { if (!plusEl.contains(e.target) && e.target !== plusBtn) openPlus(false); });
+document.addEventListener("keydown", function (e) { if (e.key === "Escape") openPlus(false); });
+plusEl.addEventListener("change", chips);
+usual.forEach(function (u) { u[0].addEventListener("change", chips); });
+document.getElementById("plusFiles").onclick = function () { openPlus(false); openMaterials(); };
+fetch("/api/course-names").then(function (r) { return r.json(); }).then(function (names) {
+  names.forEach(function (n) { courseEl.add(new Option(n, n)); });
+}).catch(function () {});
+setTimeout(chips, 0);
 backendEl.value = localStorage.getItem("backend") || "auto";
 backendEl.onchange = async function () {
   const picked = backendEl.selectedOptions[0];
